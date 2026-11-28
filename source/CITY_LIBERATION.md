@@ -8,8 +8,8 @@ District 1 runs ten minutes of district time in two stages. `LIBERATION_STAGES` 
 
 **Stage 1 — Build your foundation (0:00–5:00)**
 1. **Small enemy introduction.** Packs `B`, `BD`, `BB` arrive every 15 s, with at most 5 enemies alive. Kills earn credits and XP. The first level-up is held: the XP bar fills and waits.
-2. **First elite (1:25).** An *Elite Bruiser* enters from across the district. It is 1.45× larger and gold-lit, with 5× health (1,225). Kage's dash takes only 12% of its health. Basic spawns pause until it falls, and it is never recycled as a straggler.
-3. **First power-up.** Killing the elite releases a guaranteed pick-one-of-three hero evolution ("First power-up"). It also pays 20 credits and 24 XP.
+2. **First mini-boss (1:25).** "MINI-BOSS INBOUND": a random mini-boss arrives where the Elite Bruiser used to come, at 55% of its Stage 2 health (`firstMiniBoss.healthScale`). Basic spawns pause until it falls, and the Siege Walker never enters while it lives. (The Elite Bruiser code remains but is no longer scheduled.)
+3. **First power-up.** Defeating the first mini-boss releases a guaranteed pick-one-of-three hero evolution ("First power-up") and pays a 30-credit bounty. The Stage 2 mini-boss is always a different kind from the first.
 4. **Enemy surge.** Right after the pick, 12 basic enemies (`BBB`, `BDB`, `BBD`) arrive every 1.6 s, with up to 14 alive. After that, regular packs run until 5:00.
 
 **Stage 2 — Build your identity (5:00–10:00)**
@@ -72,7 +72,7 @@ Generated effects have a five-generation ancestry limit, a 160 generated-hit bud
 
 - `node QA/liberation-synergy-test.mjs` exercises the three combined builds, resource feedback, relic triggers, recursion limits and boss damage routes for two loadouts per hero.
 - `node QA/city-liberation-test.mjs` uses the actual enemy pools, drone physics, district director and Walker components to cover spawns, pacing, menus, boss transitions and reset.
-- `node QA/city-liberation-stages-test.mjs` plays District 1's stages: introduction cap and held level-up, elite size/health/tint/spawn pause, first power-up, surge size, Stage 2, the Ronin flying in from 165 m, scaled Ronin damage, trickle cap, the Walker waiting for the Ronin, the mini-boss reward and reset.
+- `node QA/city-liberation-stages-test.mjs` plays District 1's stages: introduction cap and held level-up, the first mini-boss (reduced health, spawn pause, no repeat in Stage 2), first power-up, surge size, Stage 2, the Ronin flying in from 165 m, scaled Ronin damage, trickle cap, the Walker waiting for the Ronin, the mini-boss reward and reset.
 - `node QA/luxmancer-test.mjs` covers native casts, Solar Blink, sustained inputs, repeated locks and Communion reserves.
 - `node QA/liberation-browser.cjs` selects each hero in Chromium, opens the run inventory and depot, buys, refreshes and chooses an evolution. Serve the game locally and set `GAME_URL` if the server is elsewhere than port 8234.
 - Wave Defense, kunai, Laser Star, Ball Lightning and boss suites remain independent regression checks.
@@ -99,7 +99,7 @@ An indestructible cyberpunk megastructure (`dist/liberation-arcology.js`) stands
 | Crown block | 84–92 m | armoured; fins and an antenna mast above |
 
 **Routes on foot.** Every step is 0.43 m; heroes step up 0.46 m.
-- Spiral stairs (seven flights) wind round the NE and SW legs from the street to the plaza. Glass balustrades on their outer edges stop fast heroes overshooting the corners.
+- Spiral stairs (seven flights) wind round the NE and SW legs from the street to the plaza. They have no guardrails (removed at the user's request), so fast heroes have to ease off at the corners; `QA/liberation-arcology-test.mjs` steers with analog input that eases near each turn.
 - Switchback stairs on the north side climb plaza → gallery → crown.
 - Kage can shortcut with jumps (12.5 m single, 22 m double) and wall jumps.
 

@@ -134,6 +134,9 @@ export class LiberationUI {
   if(this.hud.firstChild.textContent!==title)this.hud.firstChild.textContent=title;
   if(this.hud.children[1].textContent!==status)this.hud.children[1].textContent=status;
   const meter=this.hud.lastChild;if(meter.max!==b.maxHP)meter.max=b.maxHP;if(meter.value!==b.hp)meter.value=b.hp;
+  // The Siege Walker readout (weapons and status) only while the Walker is on the battlefield.
+  const walker=run.options.walker,readout=document.querySelector('.robot-readout'),walkerHere=run.stage===0&&run.phase==='boss'&&!!walker?.root.visible&&!walker.dead;
+  if(readout&&readout.hidden===walkerHere)readout.hidden=!walkerHere;
   const boss=document.querySelector('.boss-health-hud');
   boss.hidden=!run.miniBossActive&&(run.phase!=='boss'||run.stage===1&&!run.options.bastionActive());
   const label=run.miniBossActive?run.miniBossName.toUpperCase()+' · MINI-BOSS':run.stage===0?'SIEGE WALKER · WEAPONS':null;

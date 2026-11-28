@@ -82,12 +82,15 @@ tick(.1);assert.equal(run.build.kills,2);tick(1);assert.equal(run.build.kills,2)
 while(run.upgradePending){run.build.draft();run.build.choose(run.build.cards[0].id);}
 const ground=run.members.find(a=>a.combatUnit?.alive);
 ground.root.position.copy(hero.root.position).x+=4;ground.sync();
-// The first level-up is held for the Stage 1 elite: the bar fills and waits.
+// The first level-up is held for Stage 1's first mini-boss: the bar fills and waits.
 for(let i=0;i<30;i++)run.build.reward(false);assert(!run.upgradePending&&run.build.level===1&&run.build.xp<run.build.threshold);
 run.build.releaseFirstPowerUp();assert(run.upgradePending);
 const frozen=run.elapsed;tick(1);assert.equal(run.elapsed,frozen);
 function pick(){while(run.upgradePending){run.build.draft();run.build.choose(run.build.cards[0].id);}}
-pick();run.stageTime=DISTRICTS[0].seconds;tick(.1);assert.equal(arsenal,1);assert(walker.root.visible);assert.equal(walker.root.position.z,edges.maxZ);assert(walker.spawnOrigin.z<edges.maxZ);
+// Jumping to 10:00 also brings Stage 1's first mini-boss; the Walker never enters while a mini-boss lives.
+pick();run.stageTime=DISTRICTS[0].seconds;tick(.1);
+if(run.miniBossActive){assert.equal(arsenal,0,'no Walker during a mini-boss');const b=run.miniBoss;damage.hurt(b.combatUnit,1e6,b.root.position,'torso');tick(.1);pick();tick(.1);}
+assert.equal(arsenal,1);assert(walker.root.visible);assert.equal(walker.root.position.z,edges.maxZ);assert(walker.spawnOrigin.z<edges.maxZ);
 assert.equal(damage.hurt(walker.combatUnit,1e6,walker.root.position,'head'),0);
 for(const m of walker.weapons.modules)damage.hurt(walker.combatUnit,1e6,walker.meshes[m.part].getWorldPosition(new THREE.Vector3()),m.part);
 tick(.1);assert(walker.dead);assert.equal(run.stage,1);assert.equal(run.build.rewards[0],'boss');pick();
@@ -99,12 +102,14 @@ for(let i=0;i<4;i++){run.hitHero(45);run.build.tick(.4);}
 assert.equal(run.phase,'lost');
 run.reset();run.start('ninja',hero);assert.equal(run.build.credits,0,'victory bonus is consumed once');
 // Scripted pacing probe: one ordinary kill every eight seconds and 50 seconds on Walker mounts.
-let firstDraftAt=null;
+let firstDraftAt=null,duelFrom=null;
 finalDead=false;
 for(let seconds=1;seconds<=300;seconds++){
  tick(1);
  if(run.upgradePending&&firstDraftAt===null)firstDraftAt=seconds;
  pick();
+ // The first mini-boss (1:25) falls after a 25-second duel.
+ if(run.miniBossActive){duelFrom??=seconds;if(seconds-duelFrom>=25){const b=run.miniBoss;damage.hurt(b.combatUnit,1e6,b.root.position,'torso');}}else duelFrom=null;
  if(seconds%8===0){
   const target=run.actors.find(a=>a.combatUnit?.alive&&!a.dead);
   if(target)kill(target);
@@ -113,6 +118,6 @@ for(let seconds=1;seconds<=300;seconds++){
   for(const m of walker.weapons.modules)damage.hurt(walker.combatUnit,1e6,walker.root.position,m.part);
  }
 }
-assert(firstDraftAt>=85&&firstDraftAt<=120,'first power-up follows the elite');assert(run.build.level>=5);assert.equal(run.stage,0);
+assert(firstDraftAt>=85&&firstDraftAt<=125,'first power-up follows the first mini-boss');assert(run.build.level>=5);assert.equal(run.stage,0);
 console.log('Five-minute script:',{firstDraftAt,level:run.build.level,kills:run.build.kills,upgrades:[...run.build.ranks.values()].reduce((n,u)=>n+u.rank,0)});
 console.log('City Liberation passed: far-side edge spawns, weak points, district and relic progression, pause, win, loss, replay and five-minute pacing.');

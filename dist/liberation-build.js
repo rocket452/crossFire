@@ -29,9 +29,10 @@ export class LiberationBuild {
   const heal=this.value('Field Medic');
   if(heal){this.shield=Math.min(60,this.shield+Math.max(0,this.hp+heal-this.maxHP));this.shieldUntil=this.time+8;this.hp=Math.min(this.maxHP,this.hp+heal);}
  }
- // First power-up: released by the Stage 1 elite, a guaranteed pick-one-of-three hero upgrade.
- releaseFirstPowerUp(){this.levelHold=false;this.level++;this.xp=0;this.rewards.push('level');
-  this.headline={title:'First power-up',detail:'The elite is down. Pick one of three upgrades to start your build.'};}
+ // First power-up: released when Stage 1's first mini-boss (formerly an elite) falls, with its bounty, and a
+ // guaranteed pick-one-of-three hero upgrade.
+ releaseFirstPowerUp(name=null,bounty=0){this.levelHold=false;this.level++;this.xp=0;this.credits+=bounty;this.rewards.push('level');
+  this.headline={title:'First power-up',detail:(name?name+' is down':'The elite is down')+(bounty?'. Earned '+bounty+' credits':'')+'. Pick one of three upgrades to start your build.'};}
  // Mini-boss: bonus credits and another pick-one-of-three hero upgrade.
  miniBossReward(name='The mini-boss'){this.headline={title:'Mini-boss defeated',detail:name+' is down. Earned 40 credits. Pick an upgrade to shape your build.'};this.credits+=40;this.xp+=20;this.rewards.push('level');while(this.xp>=this.threshold){this.xp-=this.threshold;this.level++;this.rewards.push('level');}}
  bossReward(final=false){

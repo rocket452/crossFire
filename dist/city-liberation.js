@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import {MissionEnemyWaves} from './mission-enemy-waves.js?v=478';
 import {HeroEvolutionCombat} from './liberation-evolutions.js?v=439';
-import {LiberationBuild} from './liberation-build.js?v=476';
+import {LiberationBuild} from './liberation-build.js?v=488';
 import {AstraRonin} from './astra-ronin.js?v=474';
 import {Pyroclast} from './pyroclast.js?v=476';
 import {PYROCLAST} from './pyroclast-config.js?v=461';
@@ -35,14 +35,16 @@ export const LIBERATION_APPROACH=Object.freeze({travelSpeed:7,engage:50,blend:35
 export const LIBERATION_AWARENESS=Object.freeze({radius:70,replanSeconds:2.5,drift:24});
 // A far straggler is recycled only after ten unseen seconds without closing this many metres.
 const STRAGGLER_PROGRESS=8;
-// District 1 plays as two stages (district seconds). Stage 1, Build your foundation: a small introduction,
-// the first elite, the first power-up, then an enemy surge. Stage 2, Build your identity: a mini-boss, picked at
-// random between the Astra Ronin and Pyroclast, a second power-up, more streets, then the Siege Walker (never
-// while the mini-boss lives).
+// District 1 plays as two stages (district seconds). Stage 1, Build your foundation: a small introduction, a first
+// mini-boss at reduced health (where the elite Bruiser used to come), the first power-up, then an enemy surge.
+// Stage 2, Build your identity: another mini-boss (a different kind from the first), a second power-up, more
+// streets, then the Siege Walker (never while the mini-boss lives). Mini-bosses are picked at random.
 export const LIBERATION_STAGES=Object.freeze({
  stage2:300,
  intro:{gap:15,cap:5,packs:['B','BD','BB']},
  elite:{at:85,health:5,scale:1.45,kageDashFraction:.12,tint:'#ffb020'},
+ // Stage 1's first mini-boss replaces the elite Bruiser at elite.at, at a fraction of its Stage 2 health.
+ firstMiniBoss:{healthScale:.55,bounty:30},
  surge:{count:12,gap:1.6,cap:14,packs:['BBB','BDB','BBD','BBB'],until:75},
  miniboss:{at:315,kinds:['ronin','pyroclast'],trickle:{gap:24,cap:3,packs:['B','D']}},
  // Mini-boss tuning for City Liberation's 120 HP heroes (Combat Testing keeps the full RONIN values).
@@ -87,7 +89,7 @@ export class CityLiberation extends MissionEnemyWaves {
   const walker=this.options.walker;
   walker.dead=true;walker.root.visible=false;walker.combatUnit.alive=false;walker.combatUnit.shapes=[];
   this.nextScan=0;this.stragglers=new Map();this.options.ui.reset();
-  this.beat='intro';this.beatTime=0;this.elite=null;this.surgeLeft=0;this.surgeStart=0;this.miniBossKind=null;this.miniBossDown=false;this.ronin?.reset();this.pyroclast?.reset();
+  this.beat='intro';this.beatTime=0;this.elite=null;this.surgeLeft=0;this.surgeStart=0;this.miniBossKind=null;this.firstMiniBossKind=null;this.miniBossDown=false;this.ronin?.reset();this.pyroclast?.reset();
   for(const actor of this.bruiserPoolActors())this.setElite(actor,false);
  }
  start(id,hero){
@@ -305,31 +307,34 @@ export class CityLiberation extends MissionEnemyWaves {
  // The mini-boss actor of this run (null until Stage 2 picks one).
  get miniBoss(){return this.miniBossKind?this.miniBosses[this.miniBossKind].actor:null;}
  get miniBossName(){return this.miniBossKind?this.miniBosses[this.miniBossKind].name:'';}
- get miniBossActive(){return this.beat==='miniboss'&&!!this.miniBoss?.spawned&&!this.miniBossDown;}
+ get miniBossActive(){return (this.beat==='miniboss'||this.beat==='first-miniboss')&&!!this.miniBoss?.spawned&&!this.miniBossDown;}
  // Compatibility with the first mini-boss checks.
  get roninDown(){return this.miniBossKind==='ronin'&&this.miniBossDown;}
- chooseMiniBoss(){const kinds=LIBERATION_STAGES.miniboss.kinds;return kinds[Math.floor(Math.random()*kinds.length)%kinds.length];}
- firstPowerUp(){this.build.releaseFirstPowerUp();this.setBeat('power-up');this.announce('FIRST POWER-UP','Choose one of three upgrades');}
+ // Random kind, never the one already fought this run when another is available.
+ chooseMiniBoss(exclude=this.firstMiniBossKind){const all=LIBERATION_STAGES.miniboss.kinds,kinds=all.filter(k=>k!==exclude).length?all.filter(k=>k!==exclude):all;return kinds[Math.floor(Math.random()*kinds.length)%kinds.length];}
+ firstPowerUp(){this.build.releaseFirstPowerUp(this.firstMiniBossKind?this.miniBossName:null,LIBERATION_STAGES.firstMiniBoss.bounty);this.setBeat('power-up');this.announce('FIRST POWER-UP','Choose one of three upgrades');}
  spawnElite(){this.setBeat('elite');const n=this.spawnPack({packs:['E'],cap:99});if(!n){this.beat='intro';return;}this.announce('ELITE INBOUND','Elite Bruiser');}
  startSurge(){const S=LIBERATION_STAGES.surge;this.setBeat('surge');this.surgeLeft=S.count;this.surgeStart=this.stageTime;this.nextPack=this.elapsed+1;this.announce('ENEMY SURGE','Test your new power against the crowd');}
- spawnMiniBoss(kind=this.chooseMiniBoss()){this.miniBossKind=kind;this.miniBossDown=false;
+ spawnMiniBoss(kind=this.chooseMiniBoss(),{first=false}={}){this.miniBossKind=kind;this.miniBossDown=false;if(first)this.firstMiniBossKind=kind;
   const spot=this.streetSpawns()[0]||new THREE.Vector3(entryBounds.minX+12,.1,entryBounds.minZ+12);
   if(kind==='ronin'){const r=this.ronin;r.spawnPosition={x:spot.x,y:.1,z:spot.z};r.reset();r.spawn();}
   else this.pyroclast.spawn({x:spot.x,y:(this.options.pyroclastGround?.(spot.x,spot.z)?.y??0)+18,z:spot.z});
-  this.setBeat('miniboss');this.announce('MINI-BOSS',this.miniBossName);}
+  const unit=this.miniBoss.combatUnit;if(first&&unit){unit.maxHealth=unit.health=Math.ceil(unit.maxHealth*LIBERATION_STAGES.firstMiniBoss.healthScale);}
+  this.setBeat(first?'first-miniboss':'miniboss');this.announce(first?'MINI-BOSS INBOUND':'MINI-BOSS',this.miniBossName);}
  spawnRonin(){this.spawnMiniBoss('ronin');}
  // Which reinforcements flow during the current beat (null: none).
  spawnPlan(){const d=this.district,S=LIBERATION_STAGES;
   if(this.stage>0||this.phase==='boss')return{packs:d.packs,cap:d.cap,gap:d.gap*(this.phase==='boss'?1.8:1)-Math.min(3,this.stageTime/45)};
   switch(this.beat){
    case 'intro':return S.intro;
-   case 'elite':case 'power-up':return null;
+   case 'elite':case 'first-miniboss':case 'power-up':return null;
    case 'surge':return this.surgeLeft>0?S.surge:null;
    case 'miniboss':return S.miniboss.trickle;
    default:return{packs:d.packs,cap:d.cap,gap:d.gap-Math.min(3,this.stageTime/90)};
   }}
  updateStages(dt){const S=LIBERATION_STAGES,t=this.stageTime;this.beatTime+=dt;
-  if(this.beat==='intro'&&t>=S.elite.at)this.spawnElite();
+  if(this.beat==='intro'&&t>=S.elite.at)this.spawnMiniBoss(this.chooseMiniBoss(null),{first:true});
+  else if(this.beat==='first-miniboss'&&this.miniBossDown)this.firstPowerUp();
   else if(this.beat==='elite'&&this.elite&&!this.elite.spawned)this.firstPowerUp();
   else if(this.beat==='power-up'&&!this.upgradePending)this.startSurge();
   else if(this.beat==='surge'&&(this.surgeLeft<=0&&this.actors.filter(a=>a.combatUnit?.alive).length<=3||t-this.surgeStart>=S.surge.until))this.setBeat('hold');
@@ -341,7 +346,8 @@ export class CityLiberation extends MissionEnemyWaves {
   if(this.phase==='cleared')return 'Bastion defeated';if(this.phase==='boss')return 'Defeat '+this.district.boss;
   if(this.stage>0)return this.district.boss+' in '+left(this.district.seconds);
   switch(this.beat){
-   case 'intro':return 'Stage 1 · Build your foundation · Elite in '+left(S.elite.at);
+   case 'intro':return 'Stage 1 · Build your foundation · Mini-boss in '+left(S.elite.at);
+   case 'first-miniboss':return 'Stage 1 · Defeat '+(this.miniBossKind==='ronin'?'the ':'')+this.miniBossName;
    case 'elite':return 'Stage 1 · Defeat the Elite Bruiser';
    case 'power-up':return 'Stage 1 · Choose your first power-up';
    case 'surge':return 'Stage 1 · Enemy surge';

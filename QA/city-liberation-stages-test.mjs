@@ -1,6 +1,6 @@
 // City Liberation stage director, District 1 (0-10 min).
-// Stage 1, Build your foundation: small introduction packs, the first elite, the first power-up (held until the
-// elite falls), then an enemy surge. Stage 2, Build your identity: the Astra Ronin mini-boss (scaled for 120 HP
+// Stage 1, Build your foundation: small introduction packs, a first mini-boss at reduced health (where the elite
+// Bruiser used to come), the first power-up (held until it falls), then an enemy surge. Stage 2, Build your identity: the Astra Ronin mini-boss (scaled for 120 HP
 // heroes, flies in from across the district), a second guaranteed power-up, then the Siege Walker, which never
 // enters while the Ronin lives. Needs the private Bruiser SpiderBot runtime asset.
 import assert from 'node:assert/strict';
@@ -43,7 +43,8 @@ run=new CityLiberation(scene,damage,{
   particle(){},burst(){},onWreck(){},onRemoveSmoke(){},cameraImpact(){},onRoundHit(){}}
 });
 run.start('ninja',hero);
-run.chooseMiniBoss=()=>'ronin';
+// Stage 1's mini-boss is picked with no exclusion (null); Stage 2's excludes the first. Pyroclast first, then the Ronin.
+run.chooseMiniBoss=exclude=>exclude===null?'pyroclast':'ronin';
 const pyroHits=[];hero.receiveEyeHit=(point,power)=>{pyroHits.push(power);};
 let t=0,maxAlive=0,entered=0;
 const spawn=run.spawnPack.bind(run);run.spawnPack=plan=>{const n=spawn(plan);entered+=n;return n;};
@@ -61,21 +62,19 @@ assert(run.build.credits>0&&run.build.xp>0,'XP and credits accrue');assert.equal
 for(let i=0;i<20;i++)run.build.reward(false);assert(!run.upgradePending&&run.build.xp<run.build.threshold,'XP bar fills and waits');
 for(const a of alive())kill(a);tick(.2);
 
-// ---- First elite: a larger, gold-lit Bruiser with five times the health; basic spawns pause.
-tick(1.5);assert.equal(run.beat,'elite');assert.equal(banners.at(-1),'ELITE INBOUND');
-const elite=run.elite;assert(elite?.spawned&&elite.elite);
-const base=Math.ceil(350*.7);assert.equal(elite.combatUnit.maxHealth,Math.ceil(base*S.elite.health));
-assert.equal(elite.root.scale.x,S.elite.scale);assert.equal(elite.combatUnit.kageDashFraction,S.elite.kageDashFraction);
-assert(elite.restMaterials.some(s=>s.m.emissive?.getHexString()===S.elite.tint.slice(1)&&s.m.emissiveIntensity>=1.2),'gold-lit');
-assert(elite.combatUnit.shapes.length>0,'elite is hittable');
-const enteredBefore=entered;tick(20);assert.equal(entered,enteredBefore,'basic spawns pause during the elite');
-damage.hurt(elite.combatUnit,base*2,elite.root.position,'hull');tick(.1);assert(elite.combatUnit.alive,'survives what would kill two Bruisers');
-assert(!run.recycleStragglers()&&elite.spawned,'never recycled');
-const credits=run.build.credits;kill(elite);tick(.1);
+// ---- First mini-boss (where the elite used to come): a random mini-boss at reduced health; basic spawns pause.
+tick(1.5);assert.equal(run.beat,'first-miniboss');assert.equal(banners.at(-1),'MINI-BOSS INBOUND');
+assert.equal(run.miniBoss,run.pyroclast);assert(run.miniBossActive);assert.equal(run.miniBossName,'Pyroclast');assert(!run.elite?.spawned,'no elite Bruiser');
+const first=run.miniBoss.combatUnit;assert.equal(first.maxHealth,Math.ceil(S.pyroclast.health*S.firstMiniBoss.healthScale),'reduced health for Stage 1');
+assert(run.objective().startsWith('Stage 1 · Defeat Pyroclast'));
+const enteredBefore=entered;tick(20);assert.equal(entered,enteredBefore,'basic spawns pause during the first mini-boss');
+assert(first.alive&&!run.upgradePending,'power-up waits for the mini-boss');
+const credits=run.build.credits;damage.hurt(first,1e6,run.pyroclast.aimPoint(),'torso');tick(.1);pyroHits.length=0;
 
-// ---- First power-up: a guaranteed pick-one-of-three when the elite falls.
+// ---- First power-up: a guaranteed pick-one-of-three when the first mini-boss falls.
 assert.equal(run.beat,'power-up');assert(run.upgradePending);assert.equal(run.build.level,2);assert(!run.build.levelHold);
-assert.equal(run.build.headline.title,'First power-up');assert(run.build.credits>=credits+20,'elite bounty');
+assert.equal(run.build.headline.title,'First power-up');assert(run.build.headline.detail.startsWith('Pyroclast is down'));
+assert(run.build.credits>=credits+S.firstMiniBoss.bounty,'mini-boss bounty');
 run.build.draft();assert.equal(run.build.cards.length,3,'pick one of three');
 const frozen=run.elapsed;tick(1);assert.equal(run.elapsed,frozen,'combat pauses for the pick');
 assert.equal(pick(),1);assert.equal(run.build.ranks.size,1);assert(!run.build.headline);
@@ -129,7 +128,8 @@ run.start('volt',{...hero,dash:{dashes:0,cooldown:0},energy:{}});assert.equal(ru
 
 // ---- The other mini-boss: Pyroclast, picked at random in play (forced here).
 assert.deepEqual(S.miniboss.kinds,['ronin','pyroclast']);
-{const seen=new Set();const real=Math.random;for(let i=0;i<40;i++)seen.add(CityLiberation.prototype.chooseMiniBoss.call(run));assert.deepEqual([...seen].sort(),['pyroclast','ronin'],'both mini-bosses can be chosen');}
+{const seen=new Set();for(let i=0;i<40;i++)seen.add(CityLiberation.prototype.chooseMiniBoss.call(run,null));
+ for(let i=0;i<40;i++)assert.notEqual(CityLiberation.prototype.chooseMiniBoss.call(run,'pyroclast'),'pyroclast','Stage 2 never repeats the first mini-boss');assert.deepEqual([...seen].sort(),['pyroclast','ronin'],'both mini-bosses can be chosen');}
 run.reset();run.start('ninja',hero);run.chooseMiniBoss=()=>'pyroclast';run.build.levelHold=false;
 run.setBeat('stage2');run.stageTime=S.miniboss.at-.2;tick(.5);
 assert.equal(run.beat,'miniboss');assert(run.miniBossActive);assert.equal(run.miniBossName,'Pyroclast');assert.equal(run.miniBoss,run.pyroclast);assert(!run.ronin.spawned);

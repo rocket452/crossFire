@@ -59,15 +59,7 @@ export function arcologyLayout(){
   for(let f=0;f<7;f++){
    const [axis,from,to,band]=sides[f%4],y0=f*6*rise,y1=(f+1)*6*rise;
    const local=[],localStrips=[];flight(local,localStrips,{axis,from,to,band,y0,y1,count:6});
-   // Glass balustrade on the outer edge of every step so fast heroes slide round the corners, not off them.
-   const outer=Math.abs(band[1])>Math.abs(band[0])?[band[1]-.16,band[1]]:[band[0],band[0]+.16];
-   for(const step of local.filter(b=>b.kind==='step')){const top=step.y+step.sy/2,a0=(axis==='x'?step.x:step.z)-(axis==='x'?step.sx:step.sz)/2,a1=a0+(axis==='x'?step.sx:step.sz);
-    if(axis==='x')box(local,'rail',a0,a1,top-.6,top+1.1,outer[0],outer[1]);else box(local,'rail',outer[0],outer[1],top-.6,top+1.1,a0,a1);}
    const [cxr,czr]=corners[f%4];box(local,'step',cxr[0],cxr[1],Math.max(0,y1-.6),y1,czr[0],czr[1]);
-   if(f<6){ // intermediate corner landings: rails on both outer edges; the top landing stays open onto the deck
-    const ox=Math.abs(cxr[1])>Math.abs(cxr[0])?[cxr[1]-.16,cxr[1]]:[cxr[0],cxr[0]+.16],oz=Math.abs(czr[1])>Math.abs(czr[0])?[czr[1]-.16,czr[1]]:[czr[0],czr[0]+.16];
-    box(local,'rail',ox[0],ox[1],Math.max(0,y1-.6),y1+1.1,czr[0],czr[1]);box(local,'rail',cxr[0],cxr[1],Math.max(0,y1-.6),y1+1.1,oz[0],oz[1]);
-   }
    for(const s of [...local,...localStrips]){const [wx,wz]=W(s.x,s.z);(s.kind==='magenta'?strips:solids).push({...s,x:wx,z:wz});}
   }
  }
@@ -172,8 +164,7 @@ export class LiberationArcology {
    deck:paneled(new THREE.MeshStandardMaterial({color:'#2a3042',metalness:.5,roughness:.58}),{cell:[2,2]}),
    step:paneled(new THREE.MeshStandardMaterial({color:'#323a4f',metalness:.55,roughness:.5}),{cell:[.86,.86]}),
    cyan:new THREE.MeshBasicMaterial({color:new THREE.Color('#19e6ff').multiplyScalar(2.4),toneMapped:false}),
-   magenta:new THREE.MeshBasicMaterial({color:new THREE.Color('#ff2bd6').multiplyScalar(2.4),toneMapped:false}),
-   glass:new THREE.MeshStandardMaterial({color:'#7fe9ff',emissive:'#1fb8ff',emissiveIntensity:.45,metalness:.1,roughness:.08,transparent:true,opacity:.28,depthWrite:false})
+   magenta:new THREE.MeshBasicMaterial({color:new THREE.Color('#ff2bd6').multiplyScalar(2.4),toneMapped:false})
   };
   this.materials=materials;this.meshes={};
   const instanced=(name,items,material,shadow)=>{
@@ -189,7 +180,6 @@ export class LiberationArcology {
   instanced('stairs',solids.filter(b=>b.kind==='step'),materials.step,true);
   instanced('cyan neon',strips.filter(b=>b.kind==='cyan'),materials.cyan,false);
   instanced('magenta neon',strips.filter(b=>b.kind==='magenta'),materials.magenta,false);
-  instanced('glass rails',solids.filter(b=>b.kind==='rail'),materials.glass,false);
   // Holograms (visual only).
   const palette=[['#20e8ff','#ff3fd2'],['#ff3fd2','#ffe04a'],['#7dfcff','#ff4fb8']];
   this.holos=holos.map((h,i)=>{

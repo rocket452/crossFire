@@ -1,6 +1,7 @@
 // Zenith Arcology (City Liberation landmark): indestructible collision, streets and depot left open, and every
 // level and rooftop link reachable on foot by the real hero movement code (Volt's RunnerMotion, and Kage's
-// RunnerMotion body without wall running), steering waypoint to waypoint at 30/60/120 Hz.
+// RunnerMotion body without wall running), steering waypoint to waypoint at 30/60/120 Hz. The stairs have no
+// guardrails, so the steering eases off the stick near each waypoint the way a player takes a corner.
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
 registerHooks({resolve(name,ctx,next){return name==='three'?{url:new URL('../dist/vendor/three.module.js',import.meta.url).href,shortCircuit:true}:next(name,ctx);}});
@@ -39,7 +40,8 @@ function walk(motion,start,route,dt){
  while(i<route.length&&t<30){
   const [x,z]=route[i],p=motion.position;
   if(Math.hypot(x-p.x,z-p.z)<(i===route.length-1?.3:.45)){i++;continue;}
-  motion.yaw=Math.atan2(x-p.x,z-p.z);motion.step({forward:1,player:true},dt,world.chunks);t+=dt;lowest=Math.min(lowest,p.y);
+  // The stairs have no guardrails: like a player, ease off the stick approaching a turn (analog input).
+  const d=Math.hypot(x-p.x,z-p.z);motion.yaw=Math.atan2(x-p.x,z-p.z);motion.step({forward:Math.max(.35,Math.min(1,d/3)),player:true},dt,world.chunks);t+=dt;lowest=Math.min(lowest,p.y);
  }
  return{reached:i===route.length,position:{...motion.position},t,mode:motion.mode,lowest};
 }
