@@ -59,7 +59,7 @@ export class VioletHero {
   }else{
    if(this.mode==='defending')this.mode='patrol';
    if(this.mode==='blocking'||this.mode==='intercepting')this.mode='patrol';
-   const a=time*.10+2.8;this.goal.set(Math.cos(a)*18,31+Math.sin(time*.55)*1.5,Math.sin(a)*18);this.safeGoal(this.goal);
+   const a=time*.10+2.8,c=this.patrolCenter||{x:0,z:0};this.goal.set(c.x+Math.cos(a)*18,31+Math.sin(time*.55)*1.5,c.z+Math.sin(a)*18);this.safeGoal(this.goal);
    this.shieldEnergy=Math.min(3000,this.shieldEnergy+250*dt);
   }
   const destination=this.goal.clone();if(this.mode==='intercepting'&&this.root.position.distanceTo(this.goal)>10)destination.y=Math.max(destination.y,29);

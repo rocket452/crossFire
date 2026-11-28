@@ -2,8 +2,10 @@ import {MathUtils,Spherical,Vector3} from './vendor/three.module.js';
 
 // Cut on shot boundaries. Within each shot the camera eases behind its subject.
 export class DefenseTitle {
- constructor({startRound,rebuild,enter,leave,actors,obstruction,openingDelay=0,subtitle='Wave Defense'}){
-  Object.assign(this,{startRound,rebuild,enter,leave,actors,obstruction,openingDelay});
+ // orbitSpan (radians, optional) keeps the wide shots' orbit within that arc of the Walker's +z side, sweeping back
+ // and forth at the same angular speed instead of circling it.
+ constructor({startRound,rebuild,enter,leave,actors,obstruction,openingDelay=0,subtitle='Wave Defense',orbitSpan=null}){
+  Object.assign(this,{startRound,rebuild,enter,leave,actors,obstruction,openingDelay,orbitSpan});
   this.dialog=document.createElement('dialog');
   this.dialog.className='defense-title';
   this.dialog.setAttribute('aria-labelledby','defense-title-heading');
@@ -87,7 +89,7 @@ export class DefenseTitle {
   const shot=walker.dead?6:Math.floor(Math.max(0,this.time-this.openingDelay)/5.5)%6;
   const target=boss.clone(),eye=new Vector3();
   if(shot%2===0){
-   const angle=.45+this.time*.055;
+   const half=this.orbitSpan/2,angle=this.orbitSpan?half*Math.sin(Math.asin(Math.min(1,.45/half))+this.time*.055/half):.45+this.time*.055;
    const opening=shot===0;
    const radius=opening?47/Math.min(1,Math.max(.6,camera.aspect+.25)):47;
    eye.copy(boss).add(new Vector3(Math.sin(angle)*radius,opening?40:32,Math.cos(angle)*radius));
@@ -95,6 +97,8 @@ export class DefenseTitle {
     const violet=heroes[1].root.position.clone().add(new Vector3(0,1.4,0));
     target.lerp(violet,.32);
    }
+   const hit=this.obstruction(target,eye);
+   if(hit&&hit.t>.025)eye.lerpVectors(target,hit.point,.94);
   }else{
    const p=heroes[(shot-1)/2].root.position.clone();p.y+=1.65;
    const away=p.clone().sub(boss);away.y=0;away.normalize();

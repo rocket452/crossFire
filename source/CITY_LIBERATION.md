@@ -138,3 +138,20 @@ An indestructible cyberpunk megastructure (`dist/liberation-arcology.js`) stands
   - no Bruiser or drone enters the structure;
   - ground units close to about 21 m beneath the hero, and enemies fire;
   - every section stays intact.
+
+## Title cinematic staging — revision 485
+
+The opening title (`DefenseTitle`, shared with Wave Defense) used to stage the Walker at the crossroads (0,0), which is now
+the centre of the Zenith Arcology. In City Liberation the title now stages the fight at the Walker's boss home (0,48)
+on the avenue between the arcology and the hero start. Violet starts at (-17,31,54), Volt at (3,0,68) and Rift at (-3,0,30),
+all on open streets.
+
+- **Patrol centre.** The CPU heroes' patrols centre on (0,48) while the title runs (`TITLE_STAGE.patrol`):
+  - Volt loops the streets at x = ±24, z = 24–72 (`runnerRoute`).
+  - Violet orbits (0,48) at 18 m radius and 31 m altitude.
+  - Rift hops between the six roofs nearest (0,48).
+  Previously Volt's patrol waypoint (12,12) left him stuck on the arcology's NE leg, and Violet's orbit ran through the
+  arcology's gallery level. Pressing Start (`enter`) restores the default patrols. Wave Defense staging is unchanged.
+- **Wide shots.** Towers of 30–42 m flank the Walker's home, so wide shots sweep ±0.3 rad (`orbitSpan` 0.6) looking up the
+  avenue from the hero-start side, with the arcology behind the Walker. They also use the same obstruction pull-in as the
+  hero shots and the drag orbit, so the camera never sits inside a building.

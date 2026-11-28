@@ -2,7 +2,7 @@ import {alertEnemiesToAttacker,inFrontOfEnemy} from './enemy-alert.js?v=421';
 import {Luxmancer,LuxPlayer} from './luxmancer.js?v=483';
 import {RiftPlayer} from './rift-player.js?v=483';
 import {VioletPlayer} from './violet-player.js?v=480';
-import {DefenseTitle} from './defense-title.js?v=462';
+import {DefenseTitle} from './defense-title.js?v=485';
 import {kageDashCanFinish} from './kage-attacks.js?v=465';
 import {NINJA} from './ninja-motion.js?v=424';
 import {AssetCityLighting} from './asset-city-lighting.js?v=315';
@@ -71,7 +71,7 @@ import {SiegeWalker} from './siege-walker.js?v=482';
 import {WalkerBeamImpact} from './walker-beam-impact.js?v=392';
 import {EnergyBeamEffect} from './energy-beam.js?v=runner-6';
 import {BeamCombat} from './beam-combat.js?v=393';
-import {VioletHero} from './violet-hero.js?v=428';
+import {VioletHero} from './violet-hero.js?v=485';
 import {Speedster} from './speedster.js?v=480';
 import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSILE_UNIT_BLAST_RADIUS} from './robot-missiles.js?v=424';
 import {MissileExplosions} from './missile-explosions.js?v=neon-missiles-318';
@@ -209,10 +209,23 @@ const TITLE_WALK_SECONDS=4;
 // Opening cinematic (title card over a CPU battle with the Walker) shared by Wave Defense and City
 // Liberation. The CPU heroes patrol the district centre, so both stage the Walker there; Liberation hides
 // its central supply depot until the mission starts.
-const TITLE_STAGE={walker:{x:0,z:0},violet:[-17,31,6],ground:{x:12,y:.1,z:17},groundYaw:Math.PI,rift:[12,.1,-15]};
+// City Liberation's centre is the indestructible Zenith Arcology, so its title stages the fight at the Walker's
+// boss home on the avenue between the arcology and the hero start, with every hero on an open street.
+// The CPU heroes' patrols (Volt's street loop, Violet's orbit, Rift's rooftop hops) centre on it there too.
+const TITLE_STAGE=liberationMode?{walker:{x:0,z:48},violet:[-17,31,54],ground:{x:3,y:.1,z:68},groundYaw:Math.PI,rift:[-3,.1,30],
+ patrol:{x:0,z:48},runnerRoute:[{x:0,z:72},{x:24,z:72},{x:24,z:24},{x:-24,z:24},{x:-24,z:72}]}
+ :{walker:{x:0,z:0},violet:[-17,31,6],ground:{x:12,y:.1,z:17},groundYaw:Math.PI,rift:[12,.1,-15]};
+let heroPatrolCenter={x:0,z:0},defaultRunnerRoute=null;
+function setHeroPatrol(stage){
+ defaultRunnerRoute??=runner.ai.route;heroPatrolCenter=stage?.patrol||{x:0,z:0};
+ hero.patrolCenter=stage?.patrol||null;runner.ai.route=stage?.runnerRoute||defaultRunnerRoute;runner.ai.index=0;
+}
 const setDepotVisible=on=>{const depot=liberationMode?missionRaiders?.options?.ui?.depot:null;if(depot)depot.visible=on;};
 const openingTitle=defenseMode||liberationMode?new DefenseTitle({
  openingDelay:TITLE_WALK_SECONDS,subtitle:liberationMode?'City Liberation':'Wave Defense',
+ // Liberation's wide shots look up the avenue from the hero-start side: towers flank the Walker's home, and the
+ // arcology stays behind it rather than in front of the camera.
+ orbitSpan:liberationMode?.6:null,
  actors:()=>({walker:robot,heroes:[runner,hero,portalHero]}),
  obstruction:(a,b)=>traceImpact(a,b,{sections:physics.chunks,ground:false,radius:.25}),
  rebuild:()=>resetDistrict(),
@@ -226,7 +239,7 @@ const openingTitle=defenseMode||liberationMode?new DefenseTitle({
   for(const actor of [runner,hero,portalHero])actor.setEnabled(true);
   ninja.setEnabled(false);
   const stage=TITLE_STAGE,violetStart=new THREE.Vector3(...stage.violet);
-  robot.spawnOrigin={...stage.walker};robot.reset({yaw:Math.atan2(violetStart.x-stage.walker.x,violetStart.z-stage.walker.z)});
+  setHeroPatrol(stage);robot.spawnOrigin={...stage.walker};robot.reset({yaw:Math.atan2(violetStart.x-stage.walker.x,violetStart.z-stage.walker.z)});
   robot.root.visible=true;robot.dead=false;robot.combatUnit.alive=true;
   robot.combatUnit.health=robot.combatUnit.maxHealth;
   positionGroundHeroes(stage.ground,stage.groundYaw);
@@ -235,7 +248,7 @@ const openingTitle=defenseMode||liberationMode?new DefenseTitle({
   robot.weapon.reset({startupSeconds:TITLE_WALK_SECONDS});
   arsenal.reset({openingBeam:true});refreshUnitShapes();
  },
- enter:()=>{setDepotVisible(true);configureHeroes();setView('overview');evacuationBriefing.open();}
+ enter:()=>{setHeroPatrol(null);setDepotVisible(true);configureHeroes();setView('overview');evacuationBriefing.open();}
 }):null;
 function configureHeroes(){
  if($('play-lux'))$('play-lux').hidden=!roster.has('lux');
@@ -642,7 +655,7 @@ function portalThreats(){const live=projectiles.filter(p=>p.life>0&&(p.player||p
 function portalExitClear(p,unit){const radius=unit.kind==='tank'?2.8:.85;if(layout.buildings.some(b=>!physics.buildings.get(b.id)?.collisionDisabled&&Math.abs(p.x-b.x)<5.2+radius&&Math.abs(p.z-b.z)<5.2+radius))return false;const center={x:p.x,y:p.y+(unit.kind==='tank'?1.1:1),z:p.z};if(traceImpact(center,center,{sections:physics.chunks,targets:unitDamage.units.filter(u=>u.alive&&u!==unit),radius,ground:false}))return false;for(const t of portalThreats()){if(t.impactPoint){if(Math.hypot(p.x-t.impactPoint.x,p.z-t.impactPoint.z)<t.blastRadius+radius+1)return false;continue;}const end={x:t.position.x+t.velocity.x*2,y:t.position.y+t.velocity.y*2,z:t.position.z+t.velocity.z*2};if(segmentBoxFraction(t.position,end,center,{x:radius+3,y:2,z:radius+3})!==null)return false;}return true;}
 function teleportFriendly(unit,destination){if(!unit.alive||unit.dashCarried)return false;const e=unit.entity;if(unit.kind==='tank'){e.root.position.set(destination.x,.1,destination.z);e.root.updateMatrixWorld(true);}else if(unit.kind==='infantry'){e.x=destination.x;e.y=.035;e.z=destination.z;soldierCrowd.renderSoldier(e);for(const b of soldierCrowd.batches)for(const mesh of Object.values(b))mesh.instanceMatrix.needsUpdate=true;}else if(unit.kind==='civilian'){civilianScene().relocateCivilian(e,destination);}else return false;unit.shapes=[];for(const m of robotMissiles.missiles)if(m.alive&&m.target===unit)m.lockLost=true;refreshUnitShapes();civilianScene()?.sync();return true;}
 function moveDashAlly(unit,p){if(!unit.alive)return;unit.dashSweep??=unit.shapes.map(s=>({...s.center}));const e=unit.entity;if(unit.kind==='civilian'){civilianScene().moveCarriedCivilian(e,p);}else if(unit.kind==='tank'){e.root.position.set(p.x,p.y,p.z);e.root.updateMatrixWorld(true);}else{e.x=p.x;e.y=p.y;e.z=p.z;}}
-function portalTravelPositions(){const result=[];for(const b of [...layout.buildings].sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z)).slice(0,6)){const l=Math.hypot(b.x,b.z)||1,x=b.x-b.x/l*3.1,z=b.z-b.z/l*3.1,roof=traceImpact({x,y:b.floors*3+1,z},{x,y:b.floors*3-.5,z},{sections:physics.chunks.filter(c=>c.building===b.id&&c.type==='slab'&&c.state==='intact'&&c.hp>0),ground:false,radius:0});if(roof)result.push({x,y:roof.point.y,z});}return result;}
+function portalTravelPositions(){const result=[],c=heroPatrolCenter,d=b=>Math.hypot(b.x-c.x,b.z-c.z);for(const b of [...layout.buildings].sort((a,b)=>d(a)-d(b)).slice(0,6)){const l=d(b)||1,x=b.x-(b.x-c.x)/l*3.1,z=b.z-(b.z-c.z)/l*3.1,roof=traceImpact({x,y:b.floors*3+1,z},{x,y:b.floors*3-.5,z},{sections:physics.chunks.filter(c=>c.building===b.id&&c.type==='slab'&&c.state==='intact'&&c.hp>0),ground:false,radius:0});if(roof)result.push({x,y:roof.point.y,z});}return result;}
 function sniperImpact(point,hit,id){
  const power=WALKER_SNIPER.damage;
  emitParticle('spark',point,16,1.25);
