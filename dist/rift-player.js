@@ -6,6 +6,7 @@ const UP=new Vector3(0,1,0);
 const ROOF_AIM_MARGIN=1.15,ROOF_EDGE_MARGIN=1.25,ROOF_AIM_HEIGHT=4;
 const ROOF_BLINK_RANGE=112,ROOF_BLINK_HEIGHT=90;
 const facadeDepth=top=>MathUtils.clamp(top*.18,ROOF_AIM_HEIGHT,12);
+const RIFT_STEP_HEIGHT=.46;
 export function riftRoofTarget(feet,from,to,{trace,roofBelow,getBuilding,buildings=[],standingBuilding,isClear,onOutOfRange=()=>{}}){
  const hit=trace(from,to,0);
  const direct=hit?.section?.state==='intact'&&getBuilding(hit.section.building);
@@ -113,12 +114,28 @@ export class RiftPlayer extends ManualHeroControls {
   const motion=new Vector3();
   if(allowInput)motion.set(Math.sin(this.yaw)*f-Math.cos(this.yaw)*r,0,Math.cos(this.yaw)*f+Math.sin(this.yaw)*r).clampLength(0,1);
   this.walking=false;
-  for(const axis of ['x','z']){
-   const next=position.clone();next[axis]+=motion[axis]*RIFT.moveSpeed*speedMultiplier*dt;this.clamp(next);
-   if(position.distanceToSquared(next)<1e-9||this.sweep(position,next))continue;
-   position.copy(next);this.walking=true;
+  // Sub-steps of at most 0.3 m, so a long frame cannot carry the hero past a stair step.
+  const travel=Math.hypot(motion.x,motion.z)*RIFT.moveSpeed*speedMultiplier*dt,subs=Math.min(8,Math.max(1,Math.ceil(travel/.3)));
+  for(let sub=0;sub<subs;sub++){
+   for(const axis of ['x','z']){
+    const next=position.clone();next[axis]+=motion[axis]*RIFT.moveSpeed*speedMultiplier*dt/subs;this.clamp(next);
+    if(position.distanceToSquared(next)<1e-9)continue;
+    if(this.sweep(position,next)){
+     // Blocked low down: step up when a surface at most RIFT_STEP_HEIGHT above the feet is there and the raised move is clear.
+     if(!this.grounded)continue;
+     // The sweep reaches ~0.8 m ahead, so look there too: on stairs it meets the step after next first.
+     const feet=position.y-.08,dx=next.x-position.x,dz=next.z-position.z,length=Math.hypot(dx,dz)||1;
+     const step=this.roofBelow(next.x,next.z,feet+RIFT_STEP_HEIGHT,feet+.03)||this.roofBelow(next.x+dx/length*.8,next.z+dz/length*.8,feet+RIFT_STEP_HEIGHT,feet+.03);if(!step)continue;
+     // Pass if the move is clear one step higher; the feet rise below once they are actually over that step.
+     const from=position.clone(),to=next.clone();from.y=to.y=step.point.y+.08;if(this.sweep(from,to))continue;
+    }
+    position.copy(next);this.walking=true;
+   }
+   // Step up stairs and kerbs up to 0.46 m (the runner heroes' step height); feet stand .08 above a surface.
+   if(this.walking&&this.grounded&&this.vertical<=0){const step=this.roofBelow(position.x,position.z,position.y-.08+RIFT_STEP_HEIGHT,position.y-.08+.03);if(step&&step.point.y>position.y-.08)position.y=step.point.y+.08;}
   }
   if(this.walking)this.moveYaw=Math.atan2(position.x-startX,position.z-startZ);
+
   if(allowInput&&this.grounded&&this.taps.has('Space')){this.vertical=RIFT.jumpSpeed;this.platform=null;}
   this.vertical-=24*dt;
   const next=this.clamp(position.clone().addScaledVector(UP,this.vertical*dt));

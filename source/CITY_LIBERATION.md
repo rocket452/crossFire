@@ -78,3 +78,63 @@ Generated effects have a five-generation ancestry limit, a 160 generated-hit bud
 - Wave Defense, kunai, Laser Star, Ball Lightning and boss suites remain independent regression checks.
 
 Instrumented encounters verify damage routing. Human 15–25 minute runs, late-run handheld frame times, and the frequency of affordable shop visits need playtesting.
+
+## Zenith Arcology — revision 483
+
+An indestructible cyberpunk megastructure (`dist/liberation-arcology.js`) stands over the (0, 0) crossroads, about 96 m ahead of the hero start.
+
+**Footprint and the street**
+- Its four 5 × 5 m legs stand in the four empty city cells around the crossroads.
+- Both streets and the supply depot stay open underneath. The decks are rings around an open atrium, so the depot's beacon rises straight through the middle.
+- Nothing solid sits in a street corridor below 15 m.
+
+**Levels (deck tops)**
+
+| Level | Height | Size / note |
+| --- | ---: | --- |
+| Plaza | 18 m | 44 m square ring |
+| Gallery | 30 m | 34 m ring |
+| Crown | 42 m | 24 m ring |
+| Halo | 56 m | 28 m ring; Kage's jump-up vantage |
+| Crown block | 84–92 m | armoured; fins and an antenna mast above |
+
+**Routes on foot.** Every step is 0.43 m; heroes step up 0.46 m.
+- Spiral stairs (seven flights) wind round the NE and SW legs from the street to the plaza. Glass balustrades on their outer edges stop fast heroes overshooting the corners.
+- Switchback stairs on the north side climb plaza → gallery → crown.
+- Kage can shortcut with jumps (12.5 m single, 22 m double) and wall jumps.
+
+**Rooftop links**
+
+| From | To | Roof height | Link |
+| --- | --- | ---: | --- |
+| Plaza | B02 | 18 m | flat bridge |
+| Plaza | B03 | 21 m | stairs |
+| Plaza | B05 (west) | 24 m | stairs |
+| Plaza | B08 (east) | 24 m | stairs |
+| Gallery | T8 | 39 m | sky-stair |
+| Crown | T11 | 42 m | skywalk |
+
+**Cover:** low blocks on the plaza and gallery.
+
+**Collision and enemies**
+- **Collision:** 390 ordinary physics sections flagged `indestructible`. `damageChunk`, `queueDetach` and `detach` ignore them, and none is a column, so building-collapse checks never apply. Hero movement, shots, sight lines and enemy pathing therefore treat the arcology as solid.
+- **Rendering:** the city batches never draw these sections. The art takes 23 draw calls:
+  - instanced armour, deck, stair and glass boxes with world-space panel seams;
+  - cyan and magenta bloom strips;
+  - ten animated holograms;
+  - two rotating halo rings and blinking beacons.
+- **Flyers:** a 44 m pseudo-building in the wave controller's building list makes drones and the flying Ronin climb over the structure.
+- **Skitters:** the structure is excluded from their climbable boxes.
+- **Bruisers:** decks count as rooftops, so the existing rule applies: they target a hero up there only once engaged or hit.
+
+**Luxmancer and the Rift Warden** walk with `rift-player.js`, which previously could not climb steps. It now steps onto surfaces up to 0.46 m high, looking ahead as far as its collision sweep reaches. It also splits long frames into ≤ 0.3 m sub-steps, so a slow frame cannot skip a step. In the live game, Luxmancer walks the plaza → gallery stair to 30 m; Volt and Kage do too.
+
+**Verification**
+- `node QA/liberation-arcology-test.mjs`:
+  - **Clearance:** streets and depot clear.
+  - **Indestructible:** sections survive point-blank 10⁶-power impacts and detach requests.
+  - **Walking:** Volt's `RunnerMotion` and Kage's wall-run-less body walk nine waypoint routes at 30/60/120 Hz — both spirals, plaza → gallery → crown, the skywalk and all five rooftop links.
+- `node QA/liberation-arcology-enemies-test.mjs` runs a 45 s surge against a hero on the plaza deck:
+  - no Bruiser or drone enters the structure;
+  - ground units close to about 21 m beneath the hero, and enemies fire;
+  - every section stays intact.

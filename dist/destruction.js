@@ -50,8 +50,8 @@ export class DestructionWorld {
   }
  }
  resizeCollider(c,factor){const shape=c.body.shapes[0];shape.halfExtents.set(c.size[0]*factor,c.size[1]*factor,c.size[2]*factor);shape.updateConvexPolyhedronRepresentation();shape.updateBoundingSphereRadius();c.body.updateBoundingRadius();c.body.aabbNeedsUpdate=true;}
- queueDetach(c,origin,strength=1,urgent=false){if(c.state!=='intact'||c.collisionDisabled)return;if(this.pending.has(c)){if(urgent){const i=this.queue.findIndex(t=>t.c===c);if(i>=0){const t=this.queue.splice(i,1)[0];t.urgent=urgent;t.origin={...origin};t.strength=strength;this.queue.unshift(t);}}return;}this.pending.add(c);const task={c,origin:{...origin},strength,urgent};if(urgent)this.queue.unshift(task);else this.queue.push(task);}
- detach(c,origin,strength,urgent=false){
+ queueDetach(c,origin,strength=1,urgent=false){if(c.indestructible||c.state!=='intact'||c.collisionDisabled)return;if(this.pending.has(c)){if(urgent){const i=this.queue.findIndex(t=>t.c===c);if(i>=0){const t=this.queue.splice(i,1)[0];t.urgent=urgent;t.origin={...origin};t.strength=strength;this.queue.unshift(t);}}return;}this.pending.add(c);const task={c,origin:{...origin},strength,urgent};if(urgent)this.queue.unshift(task);else this.queue.push(task);}
+ detach(c,origin,strength,urgent=false){if(c.indestructible)return false;
   if(c.state!=='intact'||c.collisionDisabled)return;
   const limit=urgent==='beam'?this.maxDynamic-Math.ceil(this.playerReserve/2):urgent?this.maxDynamic:this.maxDynamic-this.playerReserve;
   if(this.dynamic.length>=limit){const resting=this.dynamic.find(d=>d.body.sleepState===CANNON.Body.SLEEPING||(this.clock-d.born>2&&d.body.velocity.length()<.3));if(resting)this.freeze(resting);else return false;}
@@ -120,7 +120,8 @@ export class DestructionWorld {
  // Every weapon shares health and persistent scorch, including nonlethal hits.
  damageChunk(c,amount,{source=null}={}){
   amount*=(source==='siege-walker'||source==='bastion'||source==='argus'||source==='astra-ronin')?1:NON_ROBOT_BUILDING_DAMAGE_MULTIPLIER;
-  if(!(amount>0)||c.collisionDisabled)return;
+  // Sections flagged indestructible (landmark structures) ignore all damage, detachment and collapse.
+  if(!(amount>0)||c.collisionDisabled||c.indestructible)return;
   c.hp=Math.max(0,c.hp-amount);
   const scorch=Math.min(.72,.24+.48*(1-c.hp/c.maxHp));
   if(scorch>c.scorch){c.scorch=scorch;this.onDamage(c);}if(c.hp<=0)this.recordDestroyed(c);
