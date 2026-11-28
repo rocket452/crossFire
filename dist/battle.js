@@ -1096,7 +1096,7 @@ function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;renderer.
 // FORGE mecha preview (not in gameplay): Combat Testing's "TITAN-06" preset, or ?mecha=titan-06[&clip=Run].
 let forgeMechaPreview=null,forgeMechaLoad=null;
 async function showForgeMecha(id,{clip=null,position,yaw=0}){
- forgeMechaLoad??=import('./forge-mecha.js?v=475').then(async m=>({m,model:await m.loadForgeMecha(new GLTFLoader(),id)}));
+ forgeMechaLoad??=import('./forge-mecha.js?v=486').then(async m=>({m,model:await m.loadForgeMecha(new GLTFLoader(),id)}));
  const {m,model}=await forgeMechaLoad;
  if(!forgeMechaPreview){forgeMechaPreview=new m.ForgeMechaPreview(scene,model,{position,yaw});window.forgeMechaPreview=forgeMechaPreview;}
  else{forgeMechaPreview.root.position.copy(position);forgeMechaPreview.root.rotation.y=yaw;}

@@ -6,7 +6,12 @@ every animation, every material and the scene graph are copied from the original
 primitives' vertex data and indices are replaced with the decimated ones exported by decimate_mecha.py
 (joint indices remapped by bone name), and embedded textures larger than --max-texture are downscaled.
 
-  python3 source/forge-mecha/transplant_mesh.py original.glb decimated-mesh.glb out.glb [--max-texture 1024]
+With --flat-colors (the "Star Fox" build from starfox_mecha.py) the decimated mesh's per-face COLOR_0 is kept and
+the materials become flat colours: every texture and the clearcoat extension are removed, base colour factors
+become white (the vertex colours carry the palette) and emissive colours stay. Skeleton and animations are still
+copied unchanged.
+
+  python3 source/forge-mecha/transplant_mesh.py original.glb decimated-mesh.glb out.glb [--max-texture 1024] [--flat-colors]
 """
 import argparse, copy, io, json, os, struct, sys
 from PIL import Image
@@ -58,6 +63,7 @@ def main():
     parser.add_argument('original'); parser.add_argument('decimated'); parser.add_argument('output')
     parser.add_argument('--max-texture', type=int, default=1024)
     parser.add_argument('--jpeg-quality', type=int, default=90)
+    parser.add_argument('--flat-colors', action='store_true')
     args = parser.parse_args()
     if os.path.abspath(args.output) in (os.path.abspath(args.original), os.path.abspath(args.decimated)):
         sys.exit('refusing to overwrite an input file')
@@ -123,7 +129,7 @@ def main():
             new = matches[0]
             attributes = {}
             for key, index in new['attributes'].items():
-                if key not in prim['attributes']:
+                if key not in prim['attributes'] and not (args.flat_colors and key == 'COLOR_0'):
                     continue
                 meta, data = dec['accessors'][index], accessor_bytes(dec, dec_bin, index)
                 if key.startswith('JOINTS_'):
@@ -137,6 +143,29 @@ def main():
             prim['indices'] = add_accessor(dec['accessors'][index], accessor_bytes(dec, dec_bin, index), 34963)
             report.append({'material': name, 'vertices': dec['accessors'][new['attributes']['POSITION']]['count'],
                            'triangles': dec['accessors'][index]['count'] // 3, 'dropped': dropped})
+
+    if args.flat_colors:
+        for material in out.get('materials', []):
+            pbr = material.setdefault('pbrMetallicRoughness', {})
+            was_textured = 'baseColorTexture' in pbr
+            for key in ('baseColorTexture', 'metallicRoughnessTexture'):
+                pbr.pop(key, None)
+            for key in ('normalTexture', 'occlusionTexture', 'emissiveTexture'):
+                material.pop(key, None)
+            material.get('extensions', {}).pop('KHR_materials_clearcoat', None)
+            if not material.get('extensions'):
+                material.pop('extensions', None)
+            pbr['baseColorFactor'] = [1, 1, 1, 1]
+            if was_textured:  # matte lacquer: the facets, not the reflections, carry the shape
+                pbr['metallicFactor'], pbr['roughnessFactor'] = 0.3, 0.55
+        for key in ('images', 'textures', 'samplers'):
+            out.pop(key, None)
+        used = {k for m in out.get('materials', []) for k in m.get('extensions', {})}
+        for key in ('extensionsUsed', 'extensionsRequired'):
+            if key in out:
+                out[key] = [e for e in out[key] if not e.startswith('KHR_materials_') or e in used]
+                if not out[key]:
+                    out.pop(key)
 
     # Embedded textures, downscaled to the maximum size (aspect kept). Smaller images are copied as-is.
     textures = []
@@ -158,7 +187,8 @@ def main():
 
     out['buffers'] = [{'byteLength': len(blob)}]
     out.setdefault('asset', {})['extras'] = {**out['asset'].get('extras', {}),
-        'crossfire': 'Low-poly conversion of %s (skeleton, animations and materials unchanged)' % os.path.basename(args.original)}
+        'crossfire': ('Flat-colour low-poly conversion of %s (skeleton and animations unchanged)' if args.flat_colors else
+                      'Low-poly conversion of %s (skeleton, animations and materials unchanged)') % os.path.basename(args.original)}
     text = json.dumps(out, separators=(',', ':')).encode('utf8')
     text += b' ' * (-len(text) % 4)
     while len(blob) % 4:

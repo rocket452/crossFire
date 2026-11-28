@@ -1,14 +1,16 @@
 import * as THREE from './vendor/three.module.js';
 
-// FORGE mecha (CC0, github.com/RamonLinares/atlas-09) prepared as low-poly runtime models by
-// source/forge-mecha/build_lowpoly.sh. Asset preparation only: nothing here is wired into enemy AI or gameplay.
+// FORGE mecha (CC0, github.com/RamonLinares/atlas-09) prepared as "Star Fox" runtime models by
+// source/forge-mecha/build_starfox.sh: ~2k big flat facets in solid palette colours (per-face vertex colours, no
+// textures) on the original skeleton and animations. Asset preparation only: nothing here is wired into enemy AI or gameplay.
 export const FORGE_MECHA=Object.freeze({
- 'titan-06':{url:'city-assets/forge-mecha/titan-06-lowpoly.glb?v=475',height:19,
+ 'titan-06':{url:'city-assets/forge-mecha/titan-06-starfox.glb?v=486',height:19,
   clips:{idle:'Sentinel',run:'Run',chestBeam:'ChestBeam',rocketPunch:'RocketPunch',kneelFire:'KneelFire',backflip:'Backflip'}}
 });
 
-// Loads a FORGE mecha and gives only its materials the faceted low-poly look (flatShading). Other models'
-// shading is untouched because the materials belong to this GLB alone.
+// Loads a FORGE mecha and gives only its materials the faceted low-poly look (flatShading; the Star Fox build also
+// has per-face normals, so it stays faceted in any viewer). Other models' shading is untouched because the
+// materials belong to this GLB alone.
 export async function loadForgeMecha(loader,id){
  const spec=FORGE_MECHA[id];if(!spec)throw Error('Unknown FORGE mecha '+id);
  const gltf=await loader.loadAsync(spec.url);

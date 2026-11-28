@@ -63,7 +63,7 @@ const summary={original:{triangles:before.triangles,bones:before.bones,clips:bef
  lowpoly:{triangles:after.triangles,ratio:+(after.triangles/before.triangles).toFixed(4),bones:after.bones,clips:after.clips.map(c=>c.name),bytes:after.bytes,mb:after.mb,textures:after.images.map(i=>i.name+' '+i.size.join('x'))},
  identical:{boneNamesAndOrder:true,nodes:true,inverseBindMatrices:true,animationSamplers:samplers},
  skinning:{lowVertices:low.length,distanceToOwnBoneOriginalSurface:{median:+pct(.5).toFixed(4),p99:+pct(.99).toFixed(4),max:+distances.at(-1).toFixed(4)},
-  boneParts:grids.size,maxChangeInAnyPose:+worst.toExponential(2),at:worstClip,samplesPerClip:13}};
+  boneParts:grids.size,farthestVertices:[...matched].sort((a,b)=>b.d-a.d).slice(0,6).map(m=>[after.boneNames[m.low.j],+m.d.toFixed(3)]),maxChangeInAnyPose:+worst.toExponential(2),at:worstClip,samplesPerClip:13}};
 console.log(JSON.stringify(summary,null,1));
 assert(distances.at(-1)<.75,'every low-poly vertex lies on its own bone part of the original (max '+distances.at(-1).toFixed(3)+' m)');
 assert(worst<1e-3,'posed low-poly surface moves rigidly with the original in every clip');
