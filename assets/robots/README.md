@@ -20,7 +20,7 @@
    - that every animation sampler is byte-identical;
    - that every low-poly vertex lies on its own bone's part of the original and moves rigidly with it in 13 samples of every clip.
 
-The game gives only this model's materials `flatShading` (`dist/forge-mecha.js`), which produces the faceted look. To view it, open `?scene=testing&mecha=titan-06&clip=Run` (any clip name). This is an asset check only; the mech is not in enemy AI or gameplay.
+The game gives only this model's materials `flatShading` (`dist/forge-mecha.js`), which produces the faceted look. To view it, choose **TITAN-06 — FORGE mecha (preview, does not fight)** in Combat Testing's enemy dropdown and press Spawn. It stands at the enemy spawn point facing the heroes, and the **Mecha animation** picker plays any of its six clips. `?scene=testing&enemy=titan-06` opens straight to it, and `?mecha=titan-06&clip=Run` previews it beside the hero in other scenes. It is not in enemy AI or gameplay yet: it does not move, attack or take damage.
 
 ## TITAN / 06 results
 
