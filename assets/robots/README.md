@@ -21,7 +21,7 @@
    - that every animation sampler is byte-identical;
    - that every low-poly vertex lies on its own bone's part of the original and moves rigidly with it in 13 samples of every clip.
 
-The game loads the Star Fox build and gives only its materials `flatShading` (`dist/forge-mecha.js`). To view it, choose **TITAN-06 — FORGE mecha (preview, does not fight)** in Combat Testing's enemy dropdown and press Spawn. It stands at the enemy spawn point facing the heroes, and the **Mecha animation** picker plays any of its six clips. `?scene=testing&enemy=titan-06` opens straight to it, and `?mecha=titan-06&clip=Run` previews it beside the hero in other scenes. It is not in enemy AI or gameplay yet: it does not move, attack or take damage.
+The game loads the Star Fox build and gives only its materials `flatShading` (`dist/forge-mecha.js`). In Combat Testing, **TITAN-06 — super robot boss** in the enemy dropdown (or `?scene=testing&enemy=titan-06`) spawns it as a fighting boss built on these clips; see `source/TITAN_BOSS.md`. `?mecha=titan-06&clip=Run` still previews a single clip beside the hero in other scenes.
 
 ## TITAN / 06 results
 

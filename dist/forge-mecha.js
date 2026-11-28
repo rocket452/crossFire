@@ -2,7 +2,7 @@ import * as THREE from './vendor/three.module.js';
 
 // FORGE mecha (CC0, github.com/RamonLinares/atlas-09) prepared as "Star Fox" runtime models by
 // source/forge-mecha/build_starfox.sh: ~2k big flat facets in solid palette colours (per-face vertex colours, no
-// textures) on the original skeleton and animations. Asset preparation only: nothing here is wired into enemy AI or gameplay.
+// textures) on the original skeleton and animations. The Combat Testing boss (titan.js) and the ?mecha= preview load it.
 export const FORGE_MECHA=Object.freeze({
  'titan-06':{url:'city-assets/forge-mecha/titan-06-starfox.glb?v=486',height:19,
   clips:{idle:'Sentinel',run:'Run',chestBeam:'ChestBeam',rocketPunch:'RocketPunch',kneelFire:'KneelFire',backflip:'Backflip'}}
