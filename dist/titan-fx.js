@@ -5,7 +5,8 @@ import {glowBillboard} from './lightning-kit.js?v=451';
 // TITAN-06 visuals: chest beam, lens charge, rocket-fist thruster, knuckle-blaster rounds, the rocket-punch aim line
 // and the backflip shockwave ring. Explosions, telegraph/scorch decals, sparks and glows come from the shared
 // PyroclastFX kit. Gameplay lives in titan.js.
-export const TITAN_GOLD=new THREE.Color('#ffc46a'),TITAN_HOT=new THREE.Color('#fff0c8'),TITAN_RED=new THREE.Color('#ff4a2a');
+// Cyberpunk palette (matches the makeover in titan-cyber.js): magenta beam, cyan thrusters, rounds and shockwave.
+export const TITAN_GOLD=new THREE.Color('#ff3fd8'),TITAN_HOT=new THREE.Color('#ffe6ff'),TITAN_RED=new THREE.Color('#ff4a2a'),TITAN_CYAN=new THREE.Color('#3ff0ff');
 const UP=new THREE.Vector3(0,1,0);
 const additive={transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false};
 
@@ -42,23 +43,23 @@ export class TitanFX {
   this.sight=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,1,6,1,true),new THREE.MeshBasicMaterial({color:'#ff3a1e',...additive,opacity:.7}));
   this.sight.frustumCulled=false;this.sight.visible=false;this.group.add(this.sight);
   // Rocket-fist thruster: flame cone, core and glow, pointing back along the fist's flight.
-  this.flame=new THREE.Mesh(new THREE.ConeGeometry(.9,1,14,1,true),new THREE.MeshBasicMaterial({color:'#ffa24a',...additive,opacity:.85,side:THREE.DoubleSide}));
-  this.flameCore=new THREE.Mesh(new THREE.ConeGeometry(.4,1,10,1,true),new THREE.MeshBasicMaterial({color:'#fff0d0',...additive,opacity:.95}));
-  this.flameGlow=glowBillboard('#ffa24a',8);
+  this.flame=new THREE.Mesh(new THREE.ConeGeometry(.9,1,14,1,true),new THREE.MeshBasicMaterial({color:'#3ff0ff',...additive,opacity:.85,side:THREE.DoubleSide}));
+  this.flameCore=new THREE.Mesh(new THREE.ConeGeometry(.4,1,10,1,true),new THREE.MeshBasicMaterial({color:'#eaffff',...additive,opacity:.95}));
+  this.flameGlow=glowBillboard('#3ff0ff',8);
   for(const m of [this.flame,this.flameCore]){m.frustumCulled=false;m.renderOrder=8;}
   this.group.add(this.flame,this.flameCore,this.flameGlow);this.setThruster(null);
   // Knuckle-blaster rounds.
   this.bolts=Array.from({length:16},()=>{
    const g=new THREE.Group();g.visible=false;
-   const body=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,3.2,8),new THREE.MeshBasicMaterial({color:'#ffd59a',...additive}));
-   const glow=glowBillboard(TITAN_GOLD,8);glow.scale.setScalar(3.4);body.frustumCulled=false;g.add(body,glow);this.group.add(g);return{group:g,body,glow};
+   const body=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,3.2,8),new THREE.MeshBasicMaterial({color:'#b8fcff',...additive}));
+   const glow=glowBillboard(TITAN_CYAN,8);glow.scale.setScalar(3.4);body.frustumCulled=false;g.add(body,glow);this.group.add(g);return{group:g,body,glow};
   });
   this.muzzleGlow=glowBillboard(TITAN_HOT,9);this.muzzleGlow.visible=false;this.group.add(this.muzzleGlow);this.muzzleAge=1;
   // Rocket-punch lane on the ground.
   this.lane=new THREE.Mesh(new THREE.PlaneGeometry(1,1),laneMaterial());this.lane.geometry.translate(0,.5,0);this.lane.rotation.order='YXZ';
   this.lane.frustumCulled=false;this.lane.renderOrder=5;this.lane.visible=false;this.group.add(this.lane);
   // Backflip shockwave: a low glowing wall that expands from the landing point.
-  this.ring=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,64,1,true),bandMaterial('#ffd27a',{edge:.45}));this.ring.geometry.translate(0,.5,0);
+  this.ring=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,64,1,true),bandMaterial('#5ff3ff',{edge:.45}));this.ring.geometry.translate(0,.5,0);
   this.ring.frustumCulled=false;this.ring.renderOrder=6;this.ring.visible=false;this.group.add(this.ring);
  }
  setEnabled(on){this.kit.setEnabled(on);}

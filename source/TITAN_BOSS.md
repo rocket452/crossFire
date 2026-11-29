@@ -1,6 +1,6 @@
-# TITAN-06 boss (Combat Testing)
+# TITAN-06 boss (Combat Testing and City Liberation mini-boss)
 
-TITAN-06 is the FORGE super robot from [RamonLinares/atlas-09](https://github.com/RamonLinares/atlas-09): CC0 assets, MIT code, rendered here as the Star Fox build in `assets/robots/`. In Combat Testing it is a 19 m boss.
+TITAN-06 is the FORGE super robot from [RamonLinares/atlas-09](https://github.com/RamonLinares/atlas-09): CC0 assets, MIT code, rendered here as the Star Fox build in `assets/robots/`. It is a 19 m boss in Combat Testing and one of City Liberation's three random mini-bosses.
 
 - **Where to fight it:** Combat Testing's enemy dropdown, **TITAN-06 — super robot boss**, or `?scene=testing&enemy=titan-06`.
 - **Clips:** every attack is one of the model's own baked clips.
@@ -10,6 +10,8 @@ TITAN-06 is the FORGE super robot from [RamonLinares/atlas-09](https://github.co
 | --- | --- |
 | `dist/titan-config.js` | Tuning only |
 | `dist/titan.js` | `TitanBoss`: clips, rig control, hit boxes, brain, attacks, weak points |
+| `dist/titan-moves.js` | Walk, TurnL/TurnR and Taunt, authored in code on the rig |
+| `dist/titan-cyber.js` | Cyberpunk makeover: palette re-colour with glow, and the skinned neon kit |
 | `dist/titan-fx.js` | Beam, lens charge, thruster, rounds, punch lane and shockwave ring. Explosions and decals come from the shared `PyroclastFX` kit. |
 | `dist/combat-testing.js`, `dist/battle.js` | Spawn, HUD (**TITAN-06**), impacts on the city and Violet's barrier |
 
@@ -64,9 +66,63 @@ Combat Testing heroes have no hit points, so a hit plays the hurt reaction and k
 - **Stagger.** Uses `KneelFire`: kneel 0.9–2.0 s, hold, then stand from 6.4 s.
 - **Hit boxes.** 15 oriented boxes, one per rigid bone, measured from that bone's own vertices, plus an enlarged lens box on the chest. They follow every clip and the flying fist. Part names (`lens`, `head`, `legs`, `fist`, …) feed `modifyDamage`.
 
+
+## Movement, idle and presentation
+
+The six source clips stay byte-identical. `titan-moves.js` authors four more on the same rig when the model loads, in about 25 ms. Poses are model-space rotations about the rest pose, converted to each bone's local frame.
+
+- **Walk** (1.6 s cycle, 5 m/s at timeScale 1): a heavy planted-foot walk.
+  - Each leg is solved with two-bone IK, so the stance foot stays fixed on the ground while the root moves.
+  - The pelvis bobs and sways, the chest counter-twists and the arms swing.
+  - It plays scaled to the real speed. Played backwards, it is the retreat.
+- **TurnL / TurnR** (1.2 s, 1.05 rad/s): stepping turns on the spot. The planted foot counter-rotates in model space so it stays put in the world.
+- **Taunt** (2.6 s): a power pose with arms raised and flexed, chest back and knees bent, feet planted.
+- **Measured:** planted-foot drift is 0.000 m in Walk and both turns, and the soles stay on the ground (no lower than −0.004 m).
+
+How the brain uses them:
+
+- **Idle:** stands in `Sentinel`, and step-turns on the spot when the target is more than 0.4 rad off its nose.
+- **Approach:** walks when within 22 m of the attack's range and runs (`Run`, 12 m/s) when farther. A target more than 1.2 rad off is faced first with a step-turn. Walk heel strikes stomp like the run footfalls, but lighter.
+- **Retreat:** crowded while the Backflip recharges, it backs off with the Walk played backwards.
+- **Entrance** (City Liberation, and Combat Testing's Spawn):
+  - it falls 62 m on boot thrusters and lands on the `Backflip` clip's landing frames (2.78–3.6 s);
+  - the landing sends a knock-back shockwave;
+  - it strikes the Taunt, then fights.
+- **Overdrive** opens with the Taunt as a roar, with the neon surging.
+- **Flinch:** damage throws the chest and head back on a spring, added on top of any clip.
+- **Death:** the knees give (`KneelFire`'s kneel), then it falls forward onto its face.
+
+## Cyberpunk makeover
+
+`titan-cyber.js` restyles the Star Fox build at load; the GLB is unchanged.
+
+- **Palette by role:**
+  - royal-blue armour becomes gunmetal (`#2e3a5e`);
+  - navy and graphite become black chrome;
+  - grey becomes steel;
+  - the crimson chest becomes magenta neon panels;
+  - gold trim and horns become cyan neon;
+  - the knuckles, gauntlet rings and eyes glow hot pink-red, and the lens cyan-white.
+- **Glow:** a per-vertex `glow` attribute feeds a shader hook. One uniform pulses it (beam charge, Taunt, Overdrive) and fades it on death.
+- **Neon kit:** one skinned mesh on the same skeleton, in one draw call. It carries the visor, crest, chest strips and back exhausts, the belt, pauldron trim, two rings per gauntlet, thigh and shin strips, knee and toe lights.
+  - Each strip is ray-projected onto its own bone's armour surface and built from short segments, so it hugs the facets.
+  - It is rigid on its bone, so the gauntlet rings fly with the rocket fist.
+- **Effects:** recoloured to match. The beam is magenta, and the thrusters, rounds and shockwave are cyan; the fist's aim lane stays orange-red as a warning.
+
+## City Liberation mini-boss
+
+- **Pool:** TITAN-06 joins the Astra Ronin and Pyroclast in the random mini-boss pool, at both the Stage 1 first mini-boss (1:25, 55% health) and Stage 2.
+- **Tuning** (`LIBERATION_STAGES.titan`): 3,200 health and `heroPowerScale` 10 against 120 HP heroes:
+  - Rocket Fist 20;
+  - beam 15 per tick;
+  - blaster 10 a round (plus 6 splash);
+  - crush 30, ring 15, stomp 8.
+- **Scaling thresholds:** the buckle, lens-overload and fist thresholds are fractions of max health (10%, 6.9%, 4.1%), so they scale with the Liberation tuning.
+- **Terrain:** it drops in at the far street spawn and steers round the city blocks. The Zenith Arcology is a solid block to it, since its decks start at 18 m. Its fist, beam and rounds hit the real buildings.
+
 ## Verification
 
-- `node QA/titan-boss-test.mjs` drives the real GLB and clips with stand-in heroes. It checks:
+- `node QA/titan-boss-test.mjs` drives the real GLB and clips with stand-in heroes. It checks the authored gaits (planted-foot drift, soles on the ground), step-turns, walk versus run, the drop-in, the Overdrive taunt, flinch, retreat and the kneel-then-fall death, and the makeover (palette roles and neon kit riding the flying fist). It also checks:
   - **Rig and fist:** the rig measurements, then the Rocket Fist timing, flight, hit and docking.
   - **Fist counters:** the lock-then-sidestep dodge, and the shoot-down, disarm and recall.
   - **Beam:** timing and hits; dodges by cover, under-run and altitude; the lens overload and kneel.
@@ -82,6 +138,5 @@ Combat Testing heroes have no hit points, so a hit plays the hurt reaction and k
 
 ## Not done yet
 
-- The Titan is only in Combat Testing. City Liberation (mini-boss or final boss) would need its HP and `heroPowerScale` tuned against hero hit points.
 - The fist has no cable and no ricochet physics; it flies straight with light homing.
 - Physical-device performance has not been measured.

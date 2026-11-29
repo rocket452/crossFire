@@ -5,6 +5,7 @@ import {LiberationBuild} from './liberation-build.js?v=488';
 import {AstraRonin} from './astra-ronin.js?v=474';
 import {Pyroclast} from './pyroclast.js?v=476';
 import {PYROCLAST} from './pyroclast-config.js?v=461';
+import {TitanBoss} from './titan.js?v=489';
 import {EvacuationNavigation} from './evacuation-navigation.js?v=evacuation-57';
 import {escortMovementBounds} from './evac-approach.js?v=315';
 
@@ -46,11 +47,13 @@ export const LIBERATION_STAGES=Object.freeze({
  // Stage 1's first mini-boss replaces the elite Bruiser at elite.at, at a fraction of its Stage 2 health.
  firstMiniBoss:{healthScale:.55,bounty:30},
  surge:{count:12,gap:1.6,cap:14,packs:['BBB','BDB','BBD','BBB'],until:75},
- miniboss:{at:315,kinds:['ronin','pyroclast'],trickle:{gap:24,cap:3,packs:['B','D']}},
+ miniboss:{at:315,kinds:['ronin','pyroclast','titan'],trickle:{gap:24,cap:3,packs:['B','D']}},
  // Mini-boss tuning for City Liberation's 120 HP heroes (Combat Testing keeps the full RONIN values).
  ronin:{health:2600,swordDamage:16,overheadDamage:24,dashDamage:22,waveDamage:12,initialDelay:2.5,guardInitialDelay:6,flightStartRange:90},
  // Pyroclast: fireball 14, tornado 14 per tick, meteor 14 (finale 28) after heroPowerScale.
- pyroclast:{health:2600,heroPowerScale:14,openingDelay:3}
+ pyroclast:{health:2600,heroPowerScale:14,openingDelay:3},
+ // TITAN-06: fist 20, beam 15 per tick, blaster 10 a round (+6 splash), crush 30, ring 15, stomp 8 after heroPowerScale.
+ titan:{health:3200,heroPowerScale:10}
 });
 const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 
@@ -77,7 +80,13 @@ export class CityLiberation extends MissionEnemyWaves {
   this.pyroclast=new Pyroclast(scene,damage,{getTargets:options.getTargets,trace:options.bruiser.trace,visible:options.visible,rainLanding:options.pyroclastGround,
    onImpact:options.onPyroclastImpact,onDeath:options.bruiser.onDeath,onEvent:()=>{},heroPowerScale:P.heroPowerScale},
    {...PYROCLAST,health:P.health,openingDelay:P.openingDelay,bounds:entryBounds});
-  this.miniBosses={ronin:{actor:this.ronin,name:'Astra Ronin'},pyroclast:{actor:this.pyroclast,name:'Pyroclast'}};
+  // TITAN-06 drops into the streets (needs its model; battle.js loads it for City Liberation). It steers round the
+  // buildings and the arcology and shells them with its fist and beam.
+  const T=LIBERATION_STAGES.titan;
+  this.titan=options.titanModel?new TitanBoss(scene,damage,options.titanModel,{getTargets:options.getTargets,trace:options.bruiser.trace,redirect:options.drone?.redirect,
+   groundHeight:options.groundHeight,rainLanding:options.pyroclastGround,getBuildingBoxes:options.titanBuildingBoxes,bounds:entryBounds,onImpact:options.onTitanImpact,
+   onDeath:options.bruiser.onDeath,onEvent:()=>{},heroPowerScale:T.heroPowerScale}):null;
+  this.miniBosses={ronin:{actor:this.ronin,name:'Astra Ronin'},pyroclast:{actor:this.pyroclast,name:'Pyroclast'},...(this.titan?{titan:{actor:this.titan,name:'TITAN-06'}}:{})};
   this.reset();
  }
  reset(){
@@ -89,7 +98,7 @@ export class CityLiberation extends MissionEnemyWaves {
   const walker=this.options.walker;
   walker.dead=true;walker.root.visible=false;walker.combatUnit.alive=false;walker.combatUnit.shapes=[];
   this.nextScan=0;this.stragglers=new Map();this.options.ui.reset();
-  this.beat='intro';this.beatTime=0;this.elite=null;this.surgeLeft=0;this.surgeStart=0;this.miniBossKind=null;this.firstMiniBossKind=null;this.miniBossDown=false;this.ronin?.reset();this.pyroclast?.reset();
+  this.beat='intro';this.beatTime=0;this.elite=null;this.surgeLeft=0;this.surgeStart=0;this.miniBossKind=null;this.firstMiniBossKind=null;this.miniBossDown=false;this.ronin?.reset();this.pyroclast?.reset();this.titan?.reset();
   for(const actor of this.bruiserPoolActors())this.setElite(actor,false);
  }
  start(id,hero){
@@ -311,13 +320,14 @@ export class CityLiberation extends MissionEnemyWaves {
  // Compatibility with the first mini-boss checks.
  get roninDown(){return this.miniBossKind==='ronin'&&this.miniBossDown;}
  // Random kind, never the one already fought this run when another is available.
- chooseMiniBoss(exclude=this.firstMiniBossKind){const all=LIBERATION_STAGES.miniboss.kinds,kinds=all.filter(k=>k!==exclude).length?all.filter(k=>k!==exclude):all;return kinds[Math.floor(Math.random()*kinds.length)%kinds.length];}
+ chooseMiniBoss(exclude=this.firstMiniBossKind){const all=LIBERATION_STAGES.miniboss.kinds.filter(k=>this.miniBosses[k]),kinds=all.filter(k=>k!==exclude).length?all.filter(k=>k!==exclude):all;return kinds[Math.floor(Math.random()*kinds.length)%kinds.length];}
  firstPowerUp(){this.build.releaseFirstPowerUp(this.firstMiniBossKind?this.miniBossName:null,LIBERATION_STAGES.firstMiniBoss.bounty);this.setBeat('power-up');this.announce('FIRST POWER-UP','Choose one of three upgrades');}
  spawnElite(){this.setBeat('elite');const n=this.spawnPack({packs:['E'],cap:99});if(!n){this.beat='intro';return;}this.announce('ELITE INBOUND','Elite Bruiser');}
  startSurge(){const S=LIBERATION_STAGES.surge;this.setBeat('surge');this.surgeLeft=S.count;this.surgeStart=this.stageTime;this.nextPack=this.elapsed+1;this.announce('ENEMY SURGE','Test your new power against the crowd');}
  spawnMiniBoss(kind=this.chooseMiniBoss(),{first=false}={}){this.miniBossKind=kind;this.miniBossDown=false;if(first)this.firstMiniBossKind=kind;
   const spot=this.streetSpawns()[0]||new THREE.Vector3(entryBounds.minX+12,.1,entryBounds.minZ+12);
   if(kind==='ronin'){const r=this.ronin;r.spawnPosition={x:spot.x,y:.1,z:spot.z};r.reset();r.spawn();}
+  else if(kind==='titan'){const h=this.hero?.root.position||new THREE.Vector3();this.titan.spawn(spot,Math.atan2(h.x-spot.x,h.z-spot.z),{intro:'drop',health:LIBERATION_STAGES.titan.health});}
   else this.pyroclast.spawn({x:spot.x,y:(this.options.pyroclastGround?.(spot.x,spot.z)?.y??0)+18,z:spot.z});
   const unit=this.miniBoss.combatUnit;if(first&&unit){unit.maxHealth=unit.health=Math.ceil(unit.maxHealth*LIBERATION_STAGES.firstMiniBoss.healthScale);}
   this.setBeat(first?'first-miniboss':'miniboss');this.announce(first?'MINI-BOSS INBOUND':'MINI-BOSS',this.miniBossName);}

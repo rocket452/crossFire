@@ -11,7 +11,7 @@ import {RaiderEnergyEffects} from './raider-energy-effects.js?v=hazard-red-355';
 import {Pyroclast} from './pyroclast.js?v=476';
 import {AssaultSentinel,SentinelFX} from './assault-sentinel.js?v=466';
 import {Skitter} from './skitter.js?v=479';
-import {TitanBoss} from './titan.js?v=487';
+import {TitanBoss} from './titan.js?v=489';
 // Reuses the live drone, projectile, damage and wreck systems; no mission spawning.
 export class CombatTesting {
  constructor(scene,damage,{getHeroes,readConfig,bastionConfig,...options}){
@@ -29,7 +29,7 @@ export class CombatTesting {
  }
  heroUnits(){return this.getHeroes().map((h,i)=>{let u=this.targets.get(i);if(!u){u={id:'hero-target-'+i,kind:'hero',entity:h};this.targets.set(i,u);}u.alive=!!h?.enabled;u.dashPhased=!!(h?.dash?.active||h?.motion?.dash);u.shapes=u.alive?[{center:h.root.position.clone().add(new THREE.Vector3(0,1.4,0)),half:{x:.5,y:1,z:.5},rotation:h.root.quaternion.clone()}]:[];return u;}).filter(u=>u.alive&&!u.dashPhased);}
  reset(){const config=this.readConfig();this.walkerEnabled=!!config.walker&&config.preset!=='bastion';this.bastion.reset(config.preset==='bastion');this.preset=config.preset||'basic';this.ronin.setModelVariant(config.roninModel||'original');this.count=Math.max(0,Math.min(7,Number(config.drones)||0));for(const r of this.members)r.reset();for(const drone of this.flightDrones)drone.reset();this.pyroclast.reset();if(this.preset==='pyroclast')this.pyroclast.spawn();
-  this.titan?.reset();if(this.preset==='titan-06'&&this.titan){const c=COMBAT_ARENA.enemyCorner,h=COMBAT_ARENA.heroStart;this.titan.spawn(c,Math.atan2(h.x-c.x,h.z-c.z));}
+  this.titan?.reset();if(this.preset==='titan-06'&&this.titan){const c=COMBAT_ARENA.enemyCorner,h=COMBAT_ARENA.heroStart;this.titan.spawn(c,Math.atan2(h.x-c.x,h.z-c.z),{intro:'drop'});}
   if(this.preset==='drone'||this.preset==='drone-pair'){
    const positions=this.preset==='drone'?[[0,80]]:[[0,76],[9,87]];
    positions.forEach(([x,z],i)=>this.flightDrones[i]?.spawn({x,y:COMBAT_DRONE.flight.altitude,z}));

@@ -21,7 +21,7 @@
    - that every animation sampler is byte-identical;
    - that every low-poly vertex lies on its own bone's part of the original and moves rigidly with it in 13 samples of every clip.
 
-The game loads the Star Fox build and gives only its materials `flatShading` (`dist/forge-mecha.js`). In Combat Testing, **TITAN-06 — super robot boss** in the enemy dropdown (or `?scene=testing&enemy=titan-06`) spawns it as a fighting boss built on these clips; see `source/TITAN_BOSS.md`. `?mecha=titan-06&clip=Run` still previews a single clip beside the hero in other scenes.
+The game loads the Star Fox build and gives only its materials `flatShading` (`dist/forge-mecha.js`). In Combat Testing, **TITAN-06 — super robot boss** in the enemy dropdown (or `?scene=testing&enemy=titan-06`) spawns it as a fighting boss built on these clips; see `source/TITAN_BOSS.md`. In the game it also gets a cyberpunk makeover applied at load (`dist/titan-cyber.js`: neon re-colour and a skinned neon kit) and four extra clips authored on its rig (`dist/titan-moves.js`: Walk, TurnL, TurnR, Taunt); this GLB is not modified. `?mecha=titan-06&clip=Run` still previews a single clip beside the hero in other scenes.
 
 ## TITAN / 06 results
 

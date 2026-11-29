@@ -10,22 +10,30 @@ export const TITAN=Object.freeze({
  // Ground movement. The Run clip's stride (2 x 8.8 m per 1.17 s cycle) matches 15 m/s at timeScale 1.
  run:{speed:12,strideSpeed:15,turn:1.5,accel:9,footfalls:[.05,.63],stompRadius:5.5,stompPower:.8},
  turnIdle:1.7,
+ // Authored gaits (titan-moves.js): walk when within runBeyond metres of the attack range, step-turn on the spot
+ // beyond turnInPlace radians (idle) or turnFirst (before moving); Walk footfalls at its heel strikes.
+ walk:{runBeyond:22,turn:1.1,turnInPlace:.4,turnStop:.08,turnFirst:1.2,footfalls:[.02,.82],stompPower:.55},
+ retreat:{crowd:1.4,seconds:1.6,speed:.8},
+ intro:{height:62,fall:1.35,holdAt:2.74,resume:2.78,ringPower:.6},
+ flinch:{stiffness:60,damping:11,per:140,max:2.2},
+ deathKneel:.8,
  recover:[1.3,2.1],
  approachSeconds:4.5,
  // Weak points (damage multipliers by hit part). Kneeling (buckle, overload, barrage) adds kneelBonus.
  parts:{armor:1,lens:2.5,lensCharging:3.5,head:1.6,legs:1,fist:1},kneelBonus:1.25,
  // Leg damage within the window drops the Titan to one knee: the head and lens come within reach.
- buckle:{damage:1600,window:8,seconds:3.6,cooldown:12},
+ // Thresholds below are fractions of max health, so they scale with City Liberation's lower health.
+ buckle:{fraction:.1,window:8,seconds:3.6,cooldown:12},
  rocketPunch:{
   range:[16,58],aimLock:.35,launchAt:1.125,holdAt:1.55,dockAt:2.4,
   speed:56,returnSpeed:46,homing:.55,maxRange:62,hover:.22,radius:2.6,power:2,knock:22,lift:8,
-  fistHealth:650,downSeconds:5,recallSpeed:24,
+  fistFraction:.041,downSeconds:5,recallSpeed:24,
   ricochetRange:34
  },
  chestBeam:{
   range:[18,48],chargeEnd:1.28,beamStart:1.28,beamEnd:2.88,
   beamSeconds:2.1,overdriveSeconds:3.2,sweep:1.25,length:95,radius:1.8,
-  power:1.5,tick:.3,knock:8,lift:3,pitchLag:.8,overload:1100,
+  power:1.5,tick:.3,knock:8,lift:3,pitchLag:.8,overloadFraction:.069,
   worldTick:.14,worldRadius:2.4
  },
  kneelFire:{
@@ -39,5 +47,5 @@ export const TITAN=Object.freeze({
  },
  overdrive:{at:.5,recoverScale:.6,speedScale:1.15,clipScale:1.12},
  staggerScale:.35,
- deathSeconds:2.6
+ deathSeconds:3.2
 });

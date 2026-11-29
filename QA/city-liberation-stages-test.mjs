@@ -23,6 +23,9 @@ if(!fs.existsSync(asset)){console.log('SKIP City Liberation stages (private Brui
 const {GLTFLoader}=await import('../dist/vendor/GLTFLoader.js');
 const bytes=fs.readFileSync(asset);
 const spiderModel=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+const titanBytes=fs.readFileSync(new URL('../dist/city-assets/forge-mecha/titan-06-starfox.glb',import.meta.url));
+const titanGltf=await new GLTFLoader().parseAsync(titanBytes.buffer.slice(titanBytes.byteOffset,titanBytes.byteOffset+titanBytes.byteLength),'');
+const titanModel={scene:titanGltf.scene,animations:titanGltf.animations};
 const scene=new THREE.Scene(),physics=new DestructionWorld(),hero={root:new THREE.Group(),motion:new NinjaMotion()};
 hero.root.position.set(0,.08,96);
 const heroUnit={id:'kage',kind:'hero',alive:true,entity:hero,shapes:[{center:hero.root.position.clone().add(new THREE.Vector3(0,1,0)),half:{x:.6,y:1,z:.6}}]};
@@ -36,7 +39,8 @@ const damage=new UnitDamage((u,p)=>{if(u===walker.combatUnit)walker.destroy();el
 damage.add('siege-walker','robot',walker,walker.weapons.maxHealth);
 const ui={reset(){},sync(r){if(r.upgradePending)r.build.draft();},announce(title,subtitle){banners.push(title);}};
 run=new CityLiberation(scene,damage,{
- walker,ui,buildings,visible:clear,openStreet:p=>clear({...p,y:.3},{...p,y:24},3),getTargets:()=>[heroUnit],
+ walker,ui,buildings,visible:clear,titanModel,groundHeight:()=>0,onTitanImpact(){},
+ titanBuildingBoxes:()=>buildings.map(b=>({minX:b.x-5,maxX:b.x+5,minZ:b.z-5,maxZ:b.z+5})),openStreet:p=>clear({...p,y:.3},{...p,y:24},3),getTargets:()=>[heroUnit],
  onEvent(){},ring(){},arc(){},startArsenal(){},finalBossDefeated:()=>false,onRoninBuildingStrike:spec=>strikes.push(spec),
  bruiser:{spiderModel,visible:clear,isPathClear:(a,b)=>clear({...a,y:a.y+1.3},{...b,y:b.y+1.3},1.9),trace:()=>null,onHeroHit:(u,p,power)=>heroHits.push({power,from:run.ronin.spawned&&!run.roninDown?'ronin':'basic'})},
  drone:{physics,visible:clear,trace:()=>null,roof:()=>null,redirect:()=>null,audio:()=>null,
@@ -127,9 +131,9 @@ assert(run.members.every(a=>!a.elite&&a.root.scale.x===1));
 run.start('volt',{...hero,dash:{dashes:0,cooldown:0},energy:{}});assert.equal(run.beat,'intro');assert(run.build.levelHold);assert(!run.ronin.spawned);
 
 // ---- The other mini-boss: Pyroclast, picked at random in play (forced here).
-assert.deepEqual(S.miniboss.kinds,['ronin','pyroclast']);
+assert.deepEqual(S.miniboss.kinds,['ronin','pyroclast','titan']);
 {const seen=new Set();for(let i=0;i<40;i++)seen.add(CityLiberation.prototype.chooseMiniBoss.call(run,null));
- for(let i=0;i<40;i++)assert.notEqual(CityLiberation.prototype.chooseMiniBoss.call(run,'pyroclast'),'pyroclast','Stage 2 never repeats the first mini-boss');assert.deepEqual([...seen].sort(),['pyroclast','ronin'],'both mini-bosses can be chosen');}
+ for(let i=0;i<40;i++)assert.notEqual(CityLiberation.prototype.chooseMiniBoss.call(run,'pyroclast'),'pyroclast','Stage 2 never repeats the first mini-boss');assert.deepEqual([...seen].sort(),['pyroclast','ronin','titan'],'all three mini-bosses can be chosen');}
 run.reset();run.start('ninja',hero);run.chooseMiniBoss=()=>'pyroclast';run.build.levelHold=false;
 run.setBeat('stage2');run.stageTime=S.miniboss.at-.2;tick(.5);
 assert.equal(run.beat,'miniboss');assert(run.miniBossActive);assert.equal(run.miniBossName,'Pyroclast');assert.equal(run.miniBoss,run.pyroclast);assert(!run.ronin.spawned);
@@ -138,12 +142,28 @@ assert(run.nearby(pyro.aimPoint(),12).some(h=>h.unit===pyro.combatUnit),'targeta
 pyroHits.length=0;let pyroMax=0,inside=true;
 tick(45,()=>{const p=pyro.root.position;inside&&=p.x>=-158&&p.x<=62&&p.z>=-62&&p.z<=158;pyroMax=Math.max(pyroMax,alive().length);});
 assert(inside,'Pyroclast stays over the district');assert(pyroMax<=S.miniboss.trickle.cap);
-assert(pyroHits.length>=1,'Pyroclast attacks the hero: '+pyroHits.length);assert(pyroHits.every(p=>p>=S.pyroclast.heroPowerScale&&p<=2*S.pyroclast.heroPowerScale),'scaled hero damage '+pyroHits);
+assert(pyroHits.length>=1,'Pyroclast attacks the hero: '+pyroHits.length);const pyroclastHits=[...pyroHits];assert(pyroHits.every(p=>p>=S.pyroclast.heroPowerScale&&p<=2*S.pyroclast.heroPowerScale),'scaled hero damage '+pyroHits);
 run.stageTime=DISTRICTS[0].seconds+1;tick(.5);run.build.rewards.length=0;assert.equal(run.phase,'streets','Walker waits for Pyroclast');
 const credits2=run.build.credits;damage.hurt(pyro.combatUnit,1e6,pyro.aimPoint(),'torso');tick(.1);
 assert(run.miniBossDown&&!run.miniBossActive&&!run.roninDown);assert.equal(run.beat,'identity');assert.equal(run.build.headline.title,'Mini-boss defeated');assert(run.build.headline.detail.startsWith('Pyroclast'));assert(run.build.credits>=credits2+40);
 pick();tick(.2);assert.equal(run.phase,'boss');
 run.reset();assert(!run.pyroclast.spawned&&!run.pyroclast.root.visible&&run.miniBoss===null);
+
+// ---- TITAN-06 mini-boss: drops into the streets, keeps out of the buildings, hits the hero with scaled damage, falls.
+run.start('ninja',hero);run.chooseMiniBoss=()=>'titan';run.build.levelHold=false;
+run.setBeat('stage2');run.stageTime=S.miniboss.at-.2;tick(.5);
+const titan=run.titan;assert.equal(run.beat,'miniboss');assert(run.miniBossActive);assert.equal(run.miniBossName,'TITAN-06');assert.equal(run.miniBoss,titan);
+assert.equal(titan.combatUnit.maxHealth,S.titan.health);assert.equal(titan.state.name,'intro','drops in from the sky');assert(run.objective().includes('TITAN-06'));
+assert(run.nearby(titan.aimPoint(),12).some(h=>h.unit===titan.combatUnit),'targetable by hero abilities');
+pyroHits.length=0;let titanClear=true,titanInside=true,titanAttacks=0;
+const solid=p=>buildings.some(b=>Math.abs(p.x-b.x)<5&&Math.abs(p.z-b.z)<5);
+tick(70,()=>{const p=titan.root.position;titanClear&&=!solid(p);titanInside&&=p.x>=-158&&p.x<=62&&p.z>=-62&&p.z<=158;titanAttacks=titan.stats.attacks;});
+assert(titanClear,'never walks into a building');assert(titanInside,'stays in the district');assert(titanAttacks>=3,'keeps attacking: '+titanAttacks);
+assert(pyroHits.length>=1,'TITAN-06 hits the hero: '+pyroHits.length);
+assert(pyroHits.every(p=>p>=S.titan.heroPowerScale*.5&&p<=S.titan.heroPowerScale*3+1e-9),'scaled hero damage '+pyroHits);
+const credits3=run.build.credits;damage.hurt(titan.combatUnit,1e6,titan.aimPoint(),'chest');tick(.1);
+assert(run.miniBossDown&&!run.miniBossActive);assert.equal(run.beat,'identity');assert(run.build.headline.detail.startsWith('TITAN-06'));assert(run.build.credits>=credits3+40);
+const titanHits=[...pyroHits];run.reset();assert(!titan.spawned&&!titan.root.visible&&run.miniBoss===null);
 
 // ---- Awareness: ground enemies follow the hero across the district and sense them from behind.
 {const {LIBERATION_AWARENESS:A}=await import('../dist/city-liberation.js');
@@ -163,4 +183,4 @@ run.reset();assert(!run.pyroclast.spawned&&!run.pyroclast.root.visible&&run.mini
  assert(b.sensesHero(heroUnit),'senses a hero 20 m behind it');
  console.log('Awareness:',JSON.stringify({before:+before.toFixed(1),after:+after.toFixed(1),replans}));
  run.reset();moveHero(new THREE.Vector3(0,.08,96));}
-console.log('PASS City Liberation stages:',JSON.stringify({pyroclastHits:pyroHits.slice(0,6),introPeak:maxAlive,surge:surgeCount,surgePeak,roninStart:+start.toFixed(1),roninNear:+near.toFixed(1),roninHits:roninHits.map(h=>h.power),trickle,banners}));
+console.log('PASS City Liberation stages:',JSON.stringify({titanHits,pyroclastHits:pyroclastHits.slice(0,6),introPeak:maxAlive,surge:surgeCount,surgePeak,roninStart:+start.toFixed(1),roninNear:+near.toFixed(1),roninHits:roninHits.map(h=>h.power),trickle,banners}));

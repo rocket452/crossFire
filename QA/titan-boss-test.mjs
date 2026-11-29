@@ -9,6 +9,7 @@ const {GLTFLoader}=await import('../dist/vendor/GLTFLoader.js');
 const {UnitDamage,traceImpact}=await import('../dist/combat-collision.js?v=evac-performance-233');
 const {TitanBoss}=await import('../dist/titan.js');
 const {TITAN}=await import('../dist/titan-config.js');
+const {TITAN_MOVES}=await import('../dist/titan-moves.js');
 
 const file=fs.readFileSync(new URL('../dist/city-assets/forge-mecha/titan-06-starfox.glb',import.meta.url));
 async function loadModel(){const g=await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.length),'');return{scene:g.scene,animations:g.animations};}
@@ -210,6 +211,77 @@ const report={};
  assert.equal(T.mode,'dying');assert.equal(T.combatUnit.shapes.length,0,'no hit boxes once defeated');
  A.step(TITAN.deathSeconds+.2);assert.equal(T.mode,'dead');assert(Math.abs(T.root.rotation.x)>1.3,'toppled');
  assert(A.events.includes('TITAN-06 defeated.'));
+}
+// ---- Authored gaits: planted feet in Walk and the step-turns, soles on the ground ------------------------------
+{
+ const A=await arena({heroes:[hero('a',0,40)]});const T=A.titan;T.spawn({x:0,z:0},0);
+ const get=n=>T.bones[n],skinned=[];T.model.scene.traverse(o=>{if(o.isSkinnedMesh&&o.name!=='TITAN-06 neon kit')skinned.push(o);});
+ const feet={L:[],R:[]};for(const m of skinned){const p=m.geometry.attributes.position,j=m.geometry.attributes.skinIndex;for(let i=0;i<p.count;i++){const n=m.skeleton.bones[j.getX(i)].name;if(n==='footL'||n==='footR')feet[n.slice(-1)].push({m,i});}}
+ const sole=s=>{let y=Infinity;const v=new THREE.Vector3();for(const {m,i} of feet[s]){v.fromBufferAttribute(m.geometry.attributes.position,i);m.applyBoneTransform(i,v);v.applyMatrix4(m.matrixWorld);y=Math.min(y,v.y);}return y;};
+ const W=TITAN_MOVES.walk,Tn=TITAN_MOVES.turn,out={};
+ for(const [name,speed,rate,stance] of [['Walk',W.speed,0,(s,f)=>{const p=s==='L'?f:(f+.5)%1;return p>.04&&p<W.stance-.04;}],['TurnL',0,Tn.rate,(s,f)=>{const p=s==='L'?f:(f+.5)%1;return p>Tn.swing+.04&&p<.96;}],['TurnR',0,-Tn.rate,(s,f)=>{const p=s==='L'?f:(f+.5)%1;return p>Tn.swing+.04&&p<.96;}]]){
+  const a=T.actions[name],clip=a.getClip();T.mixer.stopAllAction();a.reset().play();let drift=0,low=Infinity;const anchor={};
+  for(let i=0;i<=96;i++){const t=clip.duration*i/48;T.mixer.setTime(t);T.root.position.set(0,0,speed*t);T.root.rotation.set(0,rate*t,0);T.root.updateMatrixWorld(true);
+   for(const sd of ['L','R']){const f=get('foot'+sd).getWorldPosition(new THREE.Vector3());if(stance(sd,(t/clip.duration)%1)){anchor[sd]??=f.clone();drift=Math.max(drift,Math.hypot(f.x-anchor[sd].x,f.z-anchor[sd].z));}else anchor[sd]=null;low=Math.min(low,sole(sd));}}
+  assert(drift<.05,name+': planted foot stays put ('+drift.toFixed(3)+' m)');assert(low>-.06,name+': soles stay on the ground ('+low.toFixed(3)+' m)');out[name]={drift:+drift.toFixed(3),sole:+low.toFixed(3)};
+ }
+ report.gaits=out;
+}
+// Step-turns: a target behind it is faced by stepping round on the spot, without drifting.
+{
+ const target=hero('behind',0,-40,{active:true}),A=await arena({heroes:[target]});const T=A.titan;T.spawn({x:0,z:0},0);
+ T.state.duration=10;const clips=new Set();A.step(Math.PI/TITAN_MOVES.turn.rate+.8,1/60,()=>clips.add(T.clip));
+ assert(clips.has('TurnL')||clips.has('TurnR'),'turns with the stepping clip, not by sliding');
+ assert(Math.abs(Math.atan2(Math.sin(T.root.rotation.y-Math.PI),Math.cos(T.root.rotation.y-Math.PI)))<.2,'faces the target');
+ assert(Math.hypot(T.root.position.x,T.root.position.z)<1e-6,'turns on the spot');
+}
+// Walk near, run far.
+for(const [z,gait] of [[72,'Walk'],[110,'Run']]){
+ const target=hero('t',0,z,{active:true}),A=await arena({heroes:[target]});const T=A.titan;T.spawn({x:0,z:0},0);
+ A.step(.2);T.force('rocketPunch');until(A,()=>T.state.name==='approach');A.step(.6);
+ assert.equal(T.clip,gait,(z)+' m away: '+gait);
+}
+// Drop-in entrance: falls from the sky, lands with a knock-back ring, strikes the Taunt, then fights.
+{
+ const near=hero('near',0,12,{active:true}),A=await arena({heroes:[near]});const T=A.titan;T.spawn({x:0,z:0},0,{intro:'drop'});
+ assert(T.root.position.y>50&&T.state.name==='intro','starts high in the sky');
+ const land=until(A,()=>T.state.phase==='land');assert(Math.abs(land-TITAN.intro.fall)<.1&&Math.abs(T.root.position.y)<1e-6,'lands after the fall');
+ until(A,()=>T.clip==='Taunt',4);until(A,()=>T.state.name==='idle',5);
+ assert(near.hits.some(h=>h.power===TITAN.intro.ringPower),'landing shockwave knocks back a hero nearby');
+ report.intro={landed:+land.toFixed(2)};
+}
+// Overdrive opens with a Taunt; damage throws the chest back (flinch spring); crowding during the flip cooldown backs it off.
+{
+ const a=hero('a',0,8,{active:true}),A=await arena({heroes:[a]});const T=A.titan;T.spawn({x:0,z:0},0);
+ A.step(.5);const chest=T.bones.chest,before=chest.getWorldQuaternion(new THREE.Quaternion());
+ A.damage.hurt(T.combatUnit,TITAN.health*.55,T.aimPoint(),'chest');A.step(.08);
+ assert(chest.getWorldQuaternion(new THREE.Quaternion()).angleTo(before)>.05,'flinches on a heavy hit');
+ assert(T.overdrive);until(A,()=>T.state.name==='taunt',20);assert.equal(T.clip,'Taunt','Overdrive roar');
+ until(A,()=>T.state.name!=='taunt',5);
+ {const y=T.root.rotation.y;a.root.position.set(T.root.position.x+Math.sin(y)*8,0,T.root.position.z+Math.cos(y)*8);}
+ T.flipCooldown=8;T.crowd=3;T.state={name:'idle',t:0,duration:5};const back=T.root.position.clone(),away=new THREE.Vector3(-Math.sin(T.root.rotation.y),0,-Math.cos(T.root.rotation.y));
+ until(A,()=>T.state.name==='retreat',2);A.step(1);
+ assert(T.clip==='Walk'&&T.actions.Walk.timeScale<0,'backs off with the Walk played backwards');assert(T.root.position.clone().sub(back).dot(away)>2,'moves away from the hero');
+}
+// Death: kneels, then falls forward onto its face.
+{
+ const a=hero('a',0,40,{active:true}),A=await arena({heroes:[a]});const T=A.titan;T.spawn({x:0,z:0},0);A.step(.3);
+ A.damage.hurt(T.combatUnit,1e6,T.aimPoint(),'chest');assert.equal(T.clip,'KneelFire','drops to a knee');
+ A.step(TITAN.deathKneel*.9);assert(T.root.rotation.x<.05,'kneels before falling');
+ A.step(TITAN.deathSeconds);assert.equal(T.mode,'dead');assert(T.root.rotation.x>1.25,'falls forward');
+}
+// Cyberpunk makeover: re-coloured palette with glow, and the neon kit rides its bones (here the flying fist).
+{
+ const a=hero('a',0,50,{active:true}),A=await arena({heroes:[a]});const T=A.titan;T.spawn({x:0,z:0},0);
+ const c=T.cyber.counts;for(const k of ['armor','magenta','cyan','black'])assert(c[k]>0,'palette role '+k);
+ const neon=T.cyber.neon;assert(neon.isSkinnedMesh&&neon.skeleton===T.bones.root.parent&&false||neon.skeleton.bones.includes(T.bones.forearmR),'neon kit shares the skeleton');
+ assert(neon.userData.segments>80,'neon strips: '+neon.userData.segments);
+ const fore=T.cyber.neon.skeleton.bones.indexOf(T.bones.forearmR),si=neon.geometry.attributes.skinIndex;let vi=-1;for(let i=0;i<si.count;i++)if(si.getX(i)===fore){vi=i;break;}
+ assert(vi>=0,'gauntlet rings exist');
+ T.force('rocketPunch');until(A,()=>T.fist.state==='out'&&T.fist.travel>15);
+ const v=new THREE.Vector3().fromBufferAttribute(neon.geometry.attributes.position,vi);neon.applyBoneTransform(vi,v);v.applyMatrix4(neon.matrixWorld);
+ assert(v.distanceTo(T.bones.forearmR.getWorldPosition(new THREE.Vector3()))<6,'gauntlet neon flies with the fist');
+ report.cyber={roles:c,neonSegments:neon.userData.segments};
 }
 // Frame-rate independence of the fist flight and the beam timing.
 for(const hz of [30,120]){

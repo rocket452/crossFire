@@ -1,7 +1,9 @@
 import * as THREE from './vendor/three.module.js';
-import {TITAN} from './titan-config.js?v=487';
-import {TitanFX,TITAN_HOT} from './titan-fx.js?v=487';
+import {TITAN} from './titan-config.js?v=489';
+import {TitanFX,TITAN_HOT} from './titan-fx.js?v=489';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
+import {buildTitanMoves} from './titan-moves.js?v=489';
+import {cyberpunkTitan} from './titan-cyber.js?v=489';
 
 // TITAN-06: the FORGE super robot (github.com/RamonLinares/atlas-09, CC0) as a Combat Testing boss. Every attack is
 // one of its baked clips, with the source viewer's own event windows:
@@ -30,11 +32,15 @@ export class TitanBoss {
   this.root.add(model.scene);this.root.visible=false;scene.add(this.root);
   this.bones={};model.scene.traverse(o=>{if(o.isBone||o.name.startsWith('Muzzle_'))this.bones[o.name]=o;});
   for(const name of ['root','chest','head','upper_armR','forearmR','handR','Muzzle_R','Muzzle_Chest','Muzzle_Rocket_R'])if(!this.bones[name])throw Error('TITAN-06 rig is missing '+name);
+  // Walk, step-turns and the Taunt are authored on the rig (titan-moves.js); the cyberpunk look is applied at load.
+  this.moves=buildTitanMoves(model.scene);
+  this.cyber=options.cyber===false?null:cyberpunkTitan(model.scene);
   this.mixer=new THREE.AnimationMixer(model.scene);this.actions={};
-  for(const clip of model.animations){const a=this.mixer.clipAction(clip);if(clip.name!=='Run'&&clip.name!=='Sentinel'){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;}this.actions[clip.name]=a;}
+  const loops=new Set(['Run','Sentinel','Walk','TurnL','TurnR']);
+  for(const clip of [...model.animations,...this.moves.clips]){const a=this.mixer.clipAction(clip);if(!loops.has(clip.name)){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;}this.actions[clip.name]=a;}
   for(const name of ['Sentinel','Run','RocketPunch','ChestBeam','KneelFire','Backflip'])if(!this.actions[name])throw Error('TITAN-06 is missing clip '+name);
   this.parts=this.measureParts();this.armYaw=this.measureArmYaw();
-  this.glow=[];model.scene.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))if(m.emissive&&m.emissive.getHex())this.glow.push({material:m,base:m.emissiveIntensity});});
+  this.glow=[];if(!this.cyber)model.scene.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))if(m.emissive&&m.emissive.getHex())this.glow.push({material:m,base:m.emissiveIntensity});});
   this.fx=new TitanFX(scene);this.fx.setEnabled(false);
   this.tmpQ=new THREE.Quaternion();this.tmpV=new THREE.Vector3();
   this.reset();
@@ -43,7 +49,7 @@ export class TitanBoss {
  measureParts(){
   const boxes=new Map(),lens=new THREE.Box3();
   this.model.scene.traverse(o=>{
-   if(!o.isSkinnedMesh)return;const g=o.geometry,pos=g.attributes.position,ji=g.attributes.skinIndex,w=g.attributes.skinWeight,sk=o.skeleton,isLens=/lens/i.test(o.material.name||'');
+   if(!o.isSkinnedMesh||o.name==='TITAN-06 neon kit')return;const g=o.geometry,pos=g.attributes.position,ji=g.attributes.skinIndex,w=g.attributes.skinWeight,sk=o.skeleton,isLens=/lens/i.test(o.material.name||'');
    for(let i=0;i<pos.count;i++){
     let b=0;for(let k=1;k<4;k++)if(w.getComponent(i,k)>w.getComponent(i,b))b=k;const bone=ji.getComponent(i,b);
     const v=new THREE.Vector3().fromBufferAttribute(pos,i).applyMatrix4(o.bindMatrix).applyMatrix4(sk.boneInverses[bone]),name=sk.bones[bone].name;
@@ -76,16 +82,20 @@ export class TitanBoss {
   this.fist={state:'docked',pos:new THREE.Vector3(),vel:new THREE.Vector3(),dir:new THREE.Vector3(),q:new THREE.Quaternion(),damage:0,hit:new Set(),legs:0,timer:0,travel:0};
   this.beam=null;this.punch=null;this.barrage=null;this.flip=null;this.ring=null;this.rounds=[];this.hitClock=new Map();this.warn=null;
   this.stats={attacks:0,rocketPunch:0,chestBeam:0,kneelFire:0,backflip:0,stomps:0,rounds:0,redirectedRounds:0,redirectHits:0,heroHits:{},lensOverloads:0,buckles:0,fistDowns:0,worldImpacts:0,damageByPart:{}};
-  for(const g of this.glow)g.material.emissiveIntensity=g.base;
+  for(const g of this.glow)g.material.emissiveIntensity=g.base;this.cyber?.setGlow(1);
+  this.flinch={a:0,v:0};this.prevHealth=null;this.pendingTaunt=false;this.turning=0;
  }
- spawn(position=this.config.spawn,yaw=0){
+ // intro 'drop': it falls in from the sky on boot thrusters, lands on the Backflip clip's landing frames (with a
+ // knock-back shockwave) and strikes the Taunt pose before it fights. 'none': it stands and scans (Sentinel).
+ spawn(position=this.config.spawn,yaw=0,{intro='none',health=this.config.health}={}){
   this.reset();
   this.root.position.set(position.x,this.groundAt(position.x,position.z),position.z);this.root.rotation.y=yaw;
-  this.combatUnit=this.damage.add(this.id,'robot',this,this.config.health);
+  this.combatUnit=this.damage.add(this.id,'robot',this,health);
   this.spawned=true;this.mode='active';this.root.visible=true;this.fx.setEnabled(true);
-  this.play('Sentinel',{fade:0});this.setState('opening',this.config.openingDelay);
-  this.mixer.update(0);this.sync();
-  this.options.onEvent?.('TITAN-06 is online.');
+  if(intro==='drop'){const I=this.config.intro;this.setState('intro',Infinity,{phase:'fall'});this.root.position.y+=I.height;this.play('Backflip',{time:I.holdAt,timeScale:0,fade:0});}
+  else{this.play('Sentinel',{fade:0});this.setState('opening',this.config.openingDelay);}
+  this.mixer.update(0);this.root.updateMatrixWorld(true);this.sync();
+  this.options.onEvent?.(intro==='drop'?'TITAN-06 is dropping in!':'TITAN-06 is online.');
  }
  get dead(){return this.mode!=='active';}
  get disarmed(){return this.fist.state!=='docked';}
@@ -104,8 +114,8 @@ export class TitanBoss {
   if(this.kneeling)scale*=this.config.kneelBonus;
   const dealt=power*scale,key=part||'body';this.stats.damageByPart[key]=(this.stats.damageByPart[key]||0)+dealt;
   if(part==='legs')this.legLog.push({t:this.time,d:dealt});
-  if(part==='lens'&&this.lensCharging){this.overload+=dealt;if(this.overload>=this.config.chestBeam.overload)this.pending??='overload';}
-  if(part==='fist'&&fistOut){this.fist.damage+=dealt;if(this.fist.damage>=this.config.rocketPunch.fistHealth)this.pending??='fist';}
+  if(part==='lens'&&this.lensCharging){this.overload+=dealt;if(this.overload>=this.config.chestBeam.overloadFraction*this.combatUnit.maxHealth)this.pending??='overload';}
+  if(part==='fist'&&fistOut){this.fist.damage+=dealt;if(this.fist.damage>=this.config.rocketPunch.fistFraction*this.combatUnit.maxHealth)this.pending??='fist';}
   return dealt;
  }
  destroy(){
@@ -113,7 +123,8 @@ export class TitanBoss {
   this.endAttack();this.mode='dying';this.deathTime=0;this.setState('dying',this.config.deathSeconds);
   if(this.combatUnit){this.combatUnit.alive=false;this.combatUnit.shapes=[];}
   if(['out','hover','return','recall'].includes(this.fist.state))this.dropFist();
-  this.deathYaw=this.root.rotation.y;this.mixer.timeScale=.25;
+  // Death: the knees give (KneelFire's kneel), then it falls forward onto its face.
+  this.deathYaw=this.root.rotation.y;this.play('KneelFire',{time:.9,timeScale:1.5,restart:true,fade:.2});
   this.options.onEvent?.('TITAN-06 is going down!');
  }
  // ---- helpers ------------------------------------------------------------
@@ -174,12 +185,13 @@ export class TitanBoss {
    this.retarget-=dt;if(this.retarget<=0||!this.target?.alive||!this.target.shapes?.length){this.target=this.pickTarget();this.retarget=4;}
    this.updateCrowd(dt);this.flipCooldown-=dt;this.buckleCooldown-=dt;
    if(!stunned)this.updateBrain(dt);
-   runBefore=this.clip==='Run'?this.actions.Run.time:null;
+   runBefore=this.clip==='Run'||this.clip==='Walk'?{clip:this.clip,time:this.actions[this.clip].time}:null;
    this.mixer.update(dt*(stunned?.15:1));
   }
   if(this.mode==='dying'||this.mode==='dead')this.mixer.update(dt);
   this.root.updateMatrixWorld(true);
-  if(runBefore!=null&&this.clip==='Run'&&this.state.name==='approach')this.footfalls(runBefore);
+  if(runBefore&&this.clip===runBefore.clip&&(this.state.name==='approach'||this.state.name==='retreat'))this.footfalls(runBefore.clip,runBefore.time);
+  this.updateFlinch(dt);
   this.updateFist(dt);this.updateRounds(dt);this.updateRing(dt);this.updateGlow(dt);
   this.root.updateMatrixWorld(true);this.sync();this.fx.update(dt);
  }
@@ -193,22 +205,30 @@ export class TitanBoss {
   if(p==='fist'&&['out','hover','return'].includes(this.fist.state)){this.stats.fistDowns++;this.dropFist();this.options.onEvent?.('Rocket fist shot down: TITAN-06 is disarmed!');if(this.attack==='rocketPunch'){this.endAttack();this.toIdle();}}
  }
  enterOverdrive(){
-  this.overdrive=true;this.options.onEvent?.('TITAN-06 OVERDRIVE: faster attacks, double beam sweep, ricocheting fist.');
+  this.overdrive=true;this.pendingTaunt=true;this.options.onEvent?.('TITAN-06 OVERDRIVE: faster attacks, double beam sweep, ricocheting fist.');
   this.fx.kit.explosion(this.aimPoint(),3,{ground:false});
  }
  updateBrain(dt){
   const s=this.state,c=this.config;s.t+=dt;
   // Leg damage within the window buckles a knee (not mid-flip, not while already down).
   this.legLog=this.legLog.filter(e=>this.time-e.t<=c.buckle.window);
-  if(s.name!=='stagger'&&this.buckleCooldown<=0&&!(this.attack==='backflip'&&this.flip?.airborne)&&this.legLog.reduce((a,e)=>a+e.d,0)>=c.buckle.damage){
+  if(s.name!=='stagger'&&this.buckleCooldown<=0&&!(this.attack==='backflip'&&this.flip?.airborne)&&this.legLog.reduce((a,e)=>a+e.d,0)>=c.buckle.fraction*this.combatUnit.maxHealth){
    this.legLog=[];this.stats.buckles++;this.options.onEvent?.('Knee joints buckled: TITAN-06 drops to one knee!');this.endAttack();this.stagger(c.buckle.seconds);return;
   }
   const tp=this.target?this.heroPosition(this.target):null;
   switch(s.name){
    case 'opening':case 'idle':
-    this.play('Sentinel',{timeScale:1});if(tp)this.turnTowards(this.bearing(tp),c.turnIdle,dt);this.speed=0;
+    this.speed=0;if(!this.turnInPlace(dt,tp?this.bearing(tp):null))this.play('Sentinel',{timeScale:1});
+    // Crowded while the Backflip recharges: back off a few strides.
+    if(s.name==='idle'&&tp&&this.crowd>c.retreat.crowd&&this.flipCooldown>0&&this.flatDistance(tp)<c.backflip.crowdRange){this.setState('retreat',c.retreat.seconds);break;}
     if(s.t>=s.duration&&tp){const next=this.chooseAttack();if(next)this.approach(next);}
     break;
+   case 'intro':this.updateIntro(dt);break;
+   case 'taunt':this.speed=0;if(this.clipTime()>=this.actions.Taunt.getClip().duration-1e-3)this.toIdle();break;
+   case 'retreat':{
+    this.turnTowards(tp?this.bearing(tp):this.root.rotation.y,.6,dt);const speed=this.moves.walkSpeed*c.retreat.speed;
+    this.play('Walk',{timeScale:-c.retreat.speed});this.moveForward(-speed*dt);
+    if(s.t>=s.duration||!tp||this.flatDistance(tp)>c.backflip.crowdRange+6)this.toIdle();break;}
    case 'approach':this.updateApproach(dt,tp);break;
    case 'attack':this.updateAttack(dt,tp);break;
    case 'stagger':this.updateStagger(dt);break;
@@ -227,6 +247,46 @@ export class TitanBoss {
   let r=this.random()*total;for(const k in w){r-=w[k];if(r<=0)return k;}
   return 'chestBeam';
  }
+ // Turn on the spot with stepping feet (TurnL/TurnR, matched to the turn rate) rather than sliding round.
+ // Starts beyond walk.turnInPlace radians off the target, stops inside walk.turnStop. Returns true while turning.
+ turnInPlace(dt,want){
+  const W=this.config.walk;if(want==null){this.turning=0;return false;}
+  const err=wrap(want-this.root.rotation.y);
+  if(!this.turning&&Math.abs(err)>W.turnInPlace)this.turning=Math.sign(err);
+  if(this.turning&&(Math.abs(err)<W.turnStop||Math.sign(err)!==this.turning))this.turning=0;
+  if(!this.turning)return false;
+  const rate=this.moves.turnRate*(this.overdrive?this.config.overdrive.speedScale:1);
+  this.play(this.turning>0?'TurnL':'TurnR',{timeScale:rate/this.moves.turnRate});
+  this.root.rotation.y+=this.turning*Math.min(Math.abs(err),rate*dt);return true;
+ }
+ // Entrance: fall from the sky on boot thrusters, land (Backflip's landing frames) with a knock-back ring, Taunt.
+ updateIntro(dt){
+  const s=this.state,I=this.config.intro,g=this.groundAt(this.root.position.x,this.root.position.z);
+  if(s.phase==='fall'){
+   const u=Math.min(1,s.t/I.fall);this.root.position.y=g+I.height*(1-u*u);
+   for(const f of ['footL','footR']){const p=this.bones[f].getWorldPosition(new THREE.Vector3());this.fx.kit.kit.glow(p,{size:3.4,life:.08,color:TITAN_HOT,peak:.9});if(Math.random()<dt*30)this.fx.kit.puff(p.clone().add(new THREE.Vector3(0,-1.5,0)),2.2,.35,-6);}
+   if(u>=1){
+    s.phase='land';this.root.position.y=g;this.play('Backflip',{time:I.resume,timeScale:1,restart:true,fade:0});
+    const p=this.root.position.clone();this.fx.kit.explosion(p,9,{scorch:false});this.fx.kit.decal('scorch',p,6,5);this.impact(p,8,null);
+    this.ring={center:p,radius:this.config.backflip.ring.start,hit:new Set(),power:I.ringPower};
+    this.options.onEvent?.('TITAN-06 has landed!');
+   }
+  }else if(s.phase==='land'&&this.clipTime()>=this.actions.Backflip.getClip().duration-1e-3){s.phase='taunt';this.play('Taunt',{restart:true,fade:.2});}
+  else if(s.phase==='taunt'&&this.clipTime()>=this.actions.Taunt.getClip().duration-1e-3)this.toIdle();
+ }
+ // A spring that throws the chest and head back when damage lands, added on top of whatever clip is playing.
+ updateFlinch(dt){
+  const F=this.config.flinch,f=this.flinch,hp=this.combatUnit?.health;
+  if(this.mode==='active'&&this.prevHealth!=null&&hp<this.prevHealth)f.v-=Math.min(F.max,(this.prevHealth-hp)/F.per);
+  this.prevHealth=hp??null;
+  f.v+=(-F.stiffness*f.a-F.damping*f.v)*dt;f.a=THREE.MathUtils.clamp(f.a+f.v*dt,-.35,.2);
+  if(Math.abs(f.a)<1e-4||this.mode!=='active')return;
+  const axis=new THREE.Vector3(1,0,0).applyQuaternion(this.root.quaternion);
+  for(const [bone,k] of [[this.bones.chest,1],[this.bones.head,.7]]){
+   const R=new THREE.Quaternion().setFromAxisAngle(axis,f.a*k),world=bone.getWorldQuaternion(new THREE.Quaternion()),parent=bone.parent.getWorldQuaternion(new THREE.Quaternion());
+   bone.quaternion.copy(parent.invert().multiply(R.multiply(world)));bone.updateMatrixWorld(true);
+  }
+ }
  approach(name){
   const range=this.config[name].range,p=this.heroPosition(this.target);
   if(!range||this.flatDistance(p)<=range[1])return this.beginAttack(name);
@@ -236,10 +296,16 @@ export class TitanBoss {
   const s=this.state,c=this.config;if(!tp){this.toIdle();return;}
   const range=c[s.next].range,d=this.flatDistance(tp);
   if(d<=range[1]*.92||s.t>=s.duration){this.speed=0;this.beginAttack(s.next);return;}
-  const speed=c.run.speed*(this.overdrive?c.overdrive.speedScale:1),heading=this.steer(this.bearing(tp));
-  this.turnTowards(heading,c.run.turn,dt);const facing=Math.cos(wrap(heading-this.root.rotation.y));
+  const heading=this.steer(this.bearing(tp)),od=this.overdrive?c.overdrive.speedScale:1;
+  // A target far off the nose: step round on the spot first.
+  if(this.speed<1&&Math.abs(wrap(heading-this.root.rotation.y))>c.walk.turnFirst){s.t-=dt*.5;this.turnInPlace(dt,heading);return;}
+  this.turning=0;
+  // Far: run (Run clip, 12 m/s). Near: walk (authored Walk, ~5 m/s), both matched to their stride.
+  const run=d>range[1]+c.walk.runBeyond,speed=(run?c.run.speed:this.moves.walkSpeed)*od;
+  this.turnTowards(heading,run?c.run.turn:c.walk.turn,dt);const facing=Math.cos(wrap(heading-this.root.rotation.y));
   this.speed=THREE.MathUtils.damp(this.speed,speed*Math.max(.2,facing),c.run.accel*.4,dt);
-  this.play('Run',{timeScale:Math.max(.35,this.speed/c.run.strideSpeed)});
+  if(run)this.play('Run',{timeScale:Math.max(.35,this.speed/c.run.strideSpeed)});
+  else this.play('Walk',{timeScale:Math.max(.3,this.speed/this.moves.walkSpeed)});
   this.moveForward(this.speed*dt);
  }
  moveForward(distance){
@@ -255,14 +321,14 @@ export class TitanBoss {
   for(const off of [0,.35,-.35,.7,-.7,1.05,-1.05,1.45,-1.45]){const a=want+off;if([8,16].every(r=>!this.blocked(p.x+Math.sin(a)*r,p.z+Math.cos(a)*r)))return a;}
   return want;
  }
- // Run footfalls (clip seconds) stomp the ground around that foot.
- footfalls(before){
-  const a=this.actions.Run,after=a.time,c=this.config.run;
+ // Run and Walk footfalls (clip seconds) stomp the ground around that foot (either playback direction).
+ footfalls(clip,before){
+  const a=this.actions[clip],after=a.time,c=clip==='Run'?this.config.run:this.config.walk,forward=a.timeScale>=0;
   for(const [i,t] of c.footfalls.entries()){
-   const crossed=after>=before?(t>before&&t<=after):(t>before||t<=after);if(!crossed)continue;
+   const crossed=forward?(after>=before?t>before&&t<=after:t>before||t<=after):(after<=before?t<before&&t>=after:t<before||t>=after);if(!crossed)continue;
    const foot=this.bones[i?'footR':'footL'].getWorldPosition(new THREE.Vector3());foot.y=this.groundAt(foot.x,foot.z);
    this.stats.stomps++;this.fx.kit.puff(foot.clone().add(new THREE.Vector3(0,.4,0)),2.6,.5,2);this.fx.kit.decal('shock',foot,1.4,.4);
-   this.hurtArea(foot,c.stompRadius,c.stompPower,{groundOnly:true,key:'stomp',interval:.5,knock:10,lift:6,attack:'stomp'});
+   this.hurtArea(foot,this.config.run.stompRadius,c.stompPower,{groundOnly:true,key:'stomp',interval:.5,knock:10,lift:6,attack:'stomp'});
    this.impact(foot,1.6,null);
   }
  }
@@ -285,6 +351,8 @@ export class TitanBoss {
  }
  toIdle(){
   const c=this.config,[a,b]=c.recover;this.attack=null;this.lensCharging=false;
+  // Overdrive opens with a Taunt (roar) as soon as the current move ends.
+  if(this.pendingTaunt){this.pendingTaunt=false;this.setState('taunt',Infinity);this.play('Taunt',{restart:true,fade:.2});return;}
   this.setState('idle',(a+(b-a)*this.random())*(this.overdrive?c.overdrive.recoverScale:1));
   if(this.random()<.3)this.retarget=0;
  }
@@ -513,7 +581,7 @@ export class TitanBoss {
   for(const u of this.targets()){
    if(R.hit.has(u.id))continue;const p=this.heroPosition(u),d=Math.hypot(p.x-R.center.x,p.z-R.center.z);
    if(Math.abs(d-R.radius)>c.band)continue;const feet=this.heroFeet(u)-this.groundAt(p.x,p.z);if(feet>c.height)continue;
-   R.hit.add(u.id);this.hurtHero(u,p,c.power,{knock:c.knock,lift:c.lift,from:R.center,attack:'shockwave'});
+   R.hit.add(u.id);this.hurtHero(u,p,R.power??c.power,{knock:c.knock,lift:c.lift,from:R.center,attack:'shockwave'});
   }
   if(R.radius>=c.max){this.ring=null;this.fx.setRing(null);return;}
   this.fx.setRing(R.center,R.radius,c.height,1-Math.pow(R.radius/c.max,2));
@@ -522,8 +590,9 @@ export class TitanBoss {
  // ---- glow, hit shapes, death -------------------------------------------------------------
  updateGlow(){
   const charge=this.attack==='chestBeam'&&this.beam?.phase==='charge'?Math.min(1,this.clipTime()/this.config.chestBeam.chargeEnd):0;
-  const k=this.mode==='active'?(this.overdrive?1.7+.5*Math.sin(this.time*9):1)+charge*1.5:Math.max(0,1-this.deathTime);
-  for(const g of this.glow)g.material.emissiveIntensity=g.base*k;
+  const taunt=this.clip==='Taunt'?Math.sin(Math.PI*Math.min(1,this.clipTime()/this.actions.Taunt.getClip().duration))*1.4:0;
+  const k=this.mode==='active'?(this.overdrive?1.6+.45*Math.sin(this.time*9):1)+charge*1.5+taunt:Math.max(0,1-this.deathTime/this.config.deathSeconds);
+  for(const g of this.glow)g.material.emissiveIntensity=g.base*k;this.cyber?.setGlow(k);
  }
  sync(){
   if(!this.combatUnit)return;
@@ -536,23 +605,24 @@ export class TitanBoss {
   }
   this.combatUnit.shapes=shapes;
  }
- // Topples backwards from its boots, showering sparks, and stays as a wreck until the test field is reset.
+ // Drops to one knee, then falls forward onto its face showering sparks; stays as a wreck until reset.
  updateDeath(dt){
   if(this.mode==='dead'){this.fx.setThruster(null);return;}
-  this.deathTime+=dt;const u=Math.min(1,this.deathTime/this.config.deathSeconds),fall=u*u;
-  this.root.rotation.x=-fall*1.42;
+  this.deathTime+=dt;const D=this.config.deathSeconds,K=this.config.deathKneel,u=Math.min(1,this.deathTime/D);
+  if(this.clip==='KneelFire'&&this.clipTime()>=2)this.current.timeScale=0;
+  const fall=Math.max(0,(this.deathTime-K)/(D-K));this.root.rotation.x=fall*fall*1.32;
   if(Math.random()<dt*10){const p=this.aimPoint().add(new THREE.Vector3((Math.random()-.5)*8,(Math.random()-.5)*6,(Math.random()-.5)*8));this.fx.kit.explosion(p,2.4,{ground:false});}
   if(u>=1){
-   const forward=new THREE.Vector3(Math.sin(this.deathYaw),0,Math.cos(this.deathYaw)),p=this.root.position.clone().addScaledVector(forward,-10);
+   const forward=new THREE.Vector3(Math.sin(this.deathYaw),0,Math.cos(this.deathYaw)),p=this.root.position.clone().addScaledVector(forward,10);
    this.fx.kit.explosion(p,11,{scorch:true});this.impact(p,10,null);this.options.onDeath?.(p.clone().setY(p.y+2),{large:true});
-   this.mode='dead';this.mixer.timeScale=1;this.fx.setRing(null);this.options.onEvent?.('TITAN-06 defeated.');
+   this.mode='dead';this.fx.setRing(null);this.options.onEvent?.('TITAN-06 defeated.');
   }
  }
  // Combat Testing / QA hook: the next attack the brain chooses.
  force(name){this.forced=name;if(this.state.name==='idle'||this.state.name==='opening')this.state.t=this.state.duration;}
  diagnostics(){
   return{spawned:this.spawned,mode:this.mode,state:this.state.name,attack:this.attack,clip:this.clip,clipTime:+this.clipTime().toFixed(3),
-   health:Math.round(this.combatUnit?.health??0),maxHealth:this.config.health,overdrive:this.overdrive,kneeling:this.kneeling,crowd:+this.crowd.toFixed(2),
+   health:Math.round(this.combatUnit?.health??0),maxHealth:this.combatUnit?.maxHealth??this.config.health,overdrive:this.overdrive,kneeling:this.kneeling,crowd:+this.crowd.toFixed(2),
    fist:{state:this.fist.state,damage:Math.round(this.fist.damage)},rounds:this.rounds.length,ring:this.ring?+this.ring.radius.toFixed(1):null,
    position:this.root.position.toArray().map(v=>+v.toFixed(2)),yaw:+this.root.rotation.y.toFixed(3),stats:JSON.parse(JSON.stringify(this.stats))};
  }

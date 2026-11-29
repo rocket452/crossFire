@@ -68,6 +68,15 @@ The Walker enters at 10:00 of district combat time, after the Astra Ronin mini-b
 
 Generated effects have a five-generation ancestry limit, a 160 generated-hit budget per simulation update, 64 homing projectiles, 24 persistent fields, and at most seven satellite orbs beside the original orb. A generated effect cannot re-enter its own ancestry. Repeated Luxmancer shots use the regular projectile controller. Echoed melee and sustained beams use a single spectral sweep. Echoed dashes leave the player in place. Stored kunai copies and fragments home toward visible targets. Miniature suns and satellite orbs use pooled lightweight visuals. Closed Circuit tests the enclosed horizontal polygon. The model does not simulate electrical conduction through terrain.
 
+## TITAN-06 mini-boss — revision 489
+
+The mini-boss pool is now the Astra Ronin, Pyroclast and **TITAN-06**, the cyberpunk super robot. It is picked at random at 1:25 (first mini-boss, 55% health) and in Stage 2, never the same kind twice in a run.
+
+- **Entrance:** it drops in at the far street spawn and lands with a knock-back shockwave and a Taunt.
+- **Movement:** it walks or runs through the streets, steering round the blocks and the arcology, and step-turns on the spot.
+- **Tuning:** 3,200 health and `heroPowerScale` 10.
+- **Rest of the fight:** see `source/TITAN_BOSS.md`.
+
 ## Verification
 
 - `node QA/liberation-synergy-test.mjs` exercises the three combined builds, resource feedback, relic triggers, recursion limits and boss damage routes for two loadouts per hero.
