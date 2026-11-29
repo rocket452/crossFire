@@ -274,7 +274,7 @@ for(const [z,gait] of [[72,'Walk'],[110,'Run']]){
 // flying fist); an antenna on the head; hit flash and Overdrive heat.
 {
  const a=hero('a',0,50,{active:true}),A=await arena({heroes:[a]});const T=A.titan;T.spawn({x:0,z:0},0);
- const c=T.cyber.counts;for(const k of ['armor','magenta','ice','black','eye','lens'])assert(c[k]>0,'palette role '+k);
+ const c=T.cyber.counts;for(const k of ['armor','magenta','ice','black','socket','lens'])assert(c[k]>0,'palette role '+k);
  assert(c.magenta>c.armor*.08,'magenta blocks beyond the chest: '+JSON.stringify(c));assert(!('cyan' in c),'no busy trace roles');
  const neon=T.cyber.neon;assert(neon.isSkinnedMesh&&neon.skeleton.bones.includes(T.bones.forearmR),'neon kit shares the skeleton');
  assert(neon.userData.segments>=40&&neon.userData.segments<=90,'a few long neon lines: '+neon.userData.segments);
@@ -289,6 +289,19 @@ for(const [z,gait] of [[72,'Walk'],[110,'Run']]){
  T.combatUnit.health-=300;A.step(1/60);assert(T.cyber.uniforms.hit.value>.5,'hit flash');A.step(1);assert(T.cyber.uniforms.hit.value<.05,'flash fades');
  T.combatUnit.health=T.combatUnit.maxHealth*.4;A.step(2.5);assert(T.overdrive&&T.cyber.uniforms.heat.value>.9,'overdrive heat: '+T.cyber.uniforms.heat.value);
  report.cyber={roles:c,neonSegments:neon.userData.segments,antennaVerts:hs.count};
+}
+// Single centre eye: one glowing mono-eye on the head bone replaces the two eye pods; it slides across its visor slit
+// towards the target (a hero on the Titan's left moves it left, +x), scans with no target and centres for the beam.
+{
+ const a=hero('a',30,30,{active:true}),A=await arena({heroes:[a]});const T=A.titan;T.spawn({x:0,z:0},0);
+ const eye=T.cyber.eye,si=eye.geometry.attributes.skinIndex,head=eye.skeleton.bones.indexOf(T.bones.head),slide=eye.userData.slide;
+ assert(eye.isSkinnedMesh&&eye.name==='TITAN-06 mono-eye'&&slide>.3,'one mono-eye with room to slide');for(let i=0;i<si.count;i++)assert.equal(si.getX(i),head,'eye rides the head');
+ assert(!('eye' in T.cyber.counts),'the two source eyes are gone');
+ A.step(.5);const left=T.cyber.uniforms.eyeX.value,rel=Math.atan2(Math.sin(T.bearing(T.heroPosition(T.target))-T.root.rotation.y),Math.cos(T.bearing(T.heroPosition(T.target))-T.root.rotation.y));
+ assert(left>.1&&Math.abs(left-Math.min(slide,rel*.6))<.1,'looks left towards the hero: '+left.toFixed(2)+' for '+rel.toFixed(2)+' rad');
+ a.enabled=false;T.target=null;const seen=[];for(let i=0;i<120;i++){A.step(1/30);seen.push(T.cyber.uniforms.eyeX.value);}
+ assert(Math.max(...seen)-Math.min(...seen)>.4,'scans with no target');
+ report.cyber.eye={slide:+slide.toFixed(2),left:+left.toFixed(2)};
 }
 // Frame-rate independence of the fist flight and the beam timing.
 for(const hz of [30,120]){

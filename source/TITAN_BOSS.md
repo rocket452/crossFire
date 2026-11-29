@@ -100,7 +100,7 @@ How the brain uses them:
   - near-black navy armour (`#25274b`), darker panels and slate mid-tones;
   - a hot magenta V-chest (`#e3187c`) with its white V inlay and an ice-cyan lens;
   - ice-white horns and trim;
-  - magenta glowing eyes, and dark plum knuckles and hip skirts.
+  - dark plum knuckles and hip skirts.
 - **Colour blocks:** painted per face. The geometry is made non-indexed at load, and each face is classed by its bone, its bind-space normal and its position within the part. That gives magenta shoulder tops, elbow trim, knee pads (the shin's upper front), hip plates and toe caps.
 - **Neon lines:** a few long cyan strips, ray-projected onto the armour in one draw call:
   - down each forearm's outer face, with a short foot at the wrist;
@@ -108,11 +108,15 @@ How the brain uses them:
   - one spine line down the back.
 
   They are rigid on their bones, so the forearm line flies with the rocket fist.
-- **Hardware:** only a thin antenna on the head with a glowing magenta tip. Hit boxes ignore it, like every `TITAN-06 …` mesh.
+- **Single centre eye** (revision 495): the source's two eye pods are now a dark socket behind a visor band, with a brow bar above it. One glowing magenta mono-eye (an octagonal lens with a hot core) sits in the slit.
+  - It slides across the slit toward the target: 0.6 m per radian of relative bearing, clamped to the slit, with +x being the Titan's left.
+  - It scans side to side when there is no target, centres while the chest beam fires, and drifts back to centre once the Titan is down.
+  - A vertex-shader offset on the head-bone mesh does the sliding, so no extra bone is needed.
+- **Hardware:** the visor band and brow, and a thin antenna on the head with a glowing magenta tip. Hit boxes ignore these and the eye, like every `TITAN-06 …` mesh.
 - **Shading:** flat and matte, with a soft violet-magenta rim light.
 - **Effects:**
   - `setGlow` pulses the glows (beam charge, Taunt, Overdrive) and fades them on death;
-  - `setHeat` turns the lines, eyes, lens and rim red in Overdrive;
+  - `setHeat` turns the lines, eye, lens and rim red in Overdrive;
   - `hit()` gives a brief magenta flash.
 
   The beam is magenta, and the thrusters, rounds and shockwave are cyan; the fist's aim lane stays orange-red as a warning.
@@ -130,7 +134,7 @@ How the brain uses them:
 
 ## Verification
 
-- `node QA/titan-boss-test.mjs` drives the real GLB and clips with stand-in heroes. It checks the authored gaits (planted-foot drift, soles on the ground), step-turns, walk versus run, the drop-in, the Overdrive taunt, flinch, retreat and the kneel-then-fall death, and the skin (palette roles and magenta blocks, neon lines riding the flying fist, the antenna on the head adding no hit parts, hit flash and Overdrive heat). It also checks:
+- `node QA/titan-boss-test.mjs` drives the real GLB and clips with stand-in heroes. It checks the authored gaits (planted-foot drift, soles on the ground), step-turns, walk versus run, the drop-in, the Overdrive taunt, flinch, retreat and the kneel-then-fall death, and the skin (palette roles and magenta blocks, neon lines riding the flying fist, the antenna on the head adding no hit parts, the mono-eye replacing the two eyes and tracking the target or scanning, hit flash and Overdrive heat). It also checks:
   - **Rig and fist:** the rig measurements, then the Rocket Fist timing, flight, hit and docking.
   - **Fist counters:** the lock-then-sidestep dodge, and the shoot-down, disarm and recall.
   - **Beam:** timing and hits; dodges by cover, under-run and altitude; the lens overload and kneel.

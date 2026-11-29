@@ -8,10 +8,12 @@ import * as THREE from './vendor/three.module.js';
 //     within the part: magenta shoulder tops, elbow trim, knee caps, hip plates and toe caps; plum hip skirts.
 //  3. Neon lines: a few long cyan strips, ray-projected onto the armour in one draw call. There is one down each
 //     forearm with a short foot, one on each upper arm, shin and calf, and a single spine line down the back.
-//  4. Hardware: only a thin antenna with a glowing magenta tip.
+//  4. Hardware: a dark visor band across the face and a thin antenna with a glowing magenta tip.
+//  5. A single centre eye: a glowing magenta mono-eye in the visor slit. It slides across the slit to follow the
+//     target and scans side to side when it has none (look()).
 // Shading is flat and matte with a soft violet-magenta rim light. Overdrive heats every glow to red and hits flash.
 export const TITAN_CYBER=Object.freeze({
- colors:{armor:'#25274b',black:'#16172e',steel:'#363a5e',plum:'#3d1a45',magenta:'#e3187c',ice:'#bff4ff',white:'#eef0f8',eye:'#ff2a9a',lens:'#a6f8ff',tip:'#ff2a9a',neon:'#4ff0ff'},
+ colors:{armor:'#25274b',black:'#16172e',socket:'#090a14',steel:'#363a5e',plum:'#3d1a45',magenta:'#e3187c',ice:'#bff4ff',white:'#eef0f8',eye:'#ff2a9a',lens:'#a6f8ff',tip:'#ff2a9a',neon:'#4ff0ff'},
  glow:{eye:1.9,lens:1.7,tip:2.2,magenta:.1,ice:.16},
  neonBoost:2.1,heatColor:'#ff2a3c',rim:{strength:.22,power:3,a:'#7a3cff',b:'#ff2a9a'}
 });
@@ -61,19 +63,21 @@ function armourMaterial(u,P){
 export function cyberpunkTitan(scene,palette=TITAN_CYBER){
  const meshes=[];scene.traverse(o=>{if(o.isSkinnedMesh)meshes.push(o);});
  const ref=meshes[0];
- const u={glow:{value:1},heat:{value:0},hit:{value:0}},counts={},P=palette.colors,material=armourMaterial(u,palette);
+ const u={glow:{value:1},heat:{value:0},hit:{value:0},eyeX:{value:0}},counts={},P=palette.colors,material=armourMaterial(u,palette);
  // Per-face painting needs unshared vertices.
  for(const mesh of meshes)if(mesh.geometry.index){const old=mesh.geometry;mesh.geometry=old.toNonIndexed();old.dispose();}
  const K=surfaceKit(ref,meshes),boxes=new Map();
  const partBox=name=>{if(!boxes.has(name)){const b=K.modelBox(name);boxes.set(name,{c:b.getCenter(V()),h:b.getSize(V()).multiplyScalar(.5)});}return boxes.get(name);};
- const a=V(),b=V(),c=V(),n=V(),centre=V(),col=new THREE.Color();
+ const a=V(),b=V(),c=V(),n=V(),centre=V(),col=new THREE.Color(),eyes=new THREE.Box3();
  for(const mesh of meshes){
   const g=mesh.geometry,color=g.attributes.color,pos=g.attributes.position,ji=g.attributes.skinIndex,w=g.attributes.skinWeight,name=(mesh.material.name||'').toLowerCase();if(!color)continue;
   const count=color.count,out=new Float32Array(count*3),glow=new Float32Array(count),special=/reactor/.test(name)?'reactor':/lens/.test(name)?'lens':null;
   for(let f=0;f<count;f+=3){
    let k=0;for(let m=1;m<4;m++)if(w.getComponent(f,m)>w.getComponent(f,k))k=m;const bone=K.bones[ji.getComponent(f,k)].name,side=bone.endsWith('L')?1:bone.endsWith('R')?-1:0;
    col.setRGB(color.getX(f),color.getY(f),color.getZ(f)).convertLinearToSRGB();
-   let kind=special==='reactor'?(bone==='head'?'eye':'plum'):special||role(col.r,col.g,col.b);
+   // The source's two eye pods become a dark socket behind the visor band; the mono-eye replaces them.
+   let kind=special==='reactor'?(bone==='head'?'socket':'plum'):special||role(col.r,col.g,col.b);
+   if(kind==='socket')for(let i=f;i<f+3;i++)eyes.expandByPoint(a.fromBufferAttribute(pos,i).applyMatrix4(mesh.bindMatrix));
    if(['armor','black','steel'].includes(kind)){
     a.fromBufferAttribute(pos,f).applyMatrix4(mesh.bindMatrix);b.fromBufferAttribute(pos,f+1).applyMatrix4(mesh.bindMatrix);c.fromBufferAttribute(pos,f+2).applyMatrix4(mesh.bindMatrix);
     n.subVectors(c,b).cross(V().subVectors(a,b)).normalize();
@@ -86,14 +90,17 @@ export function cyberpunkTitan(scene,palette=TITAN_CYBER){
   g.setAttribute('color',new THREE.BufferAttribute(out,3));g.setAttribute('cyberGlow',new THREE.BufferAttribute(glow,1));
   mesh.userData.materialName=mesh.material.name;mesh.material.dispose();mesh.material=material;
  }
- const neon=buildNeonKit(ref,K,palette),hardware=buildHardware(ref,K,palette,material);K.dispose();
+ if(eyes.isEmpty())eyes.set(V(-.58,16.44,1.22),V(.59,16.8,1.38));
+ const neon=buildNeonKit(ref,K,palette),hardware=buildHardware(ref,K,palette,material,eyes),eye=buildEye(ref,K,palette,u,eyes);K.dispose();
  neon.material.onBeforeCompile=shader=>{shader.uniforms.uHeat=u.heat;shader.uniforms.uHeatColor={value:C(palette.heatColor)};
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uHeat;uniform vec3 uHeatColor;')
    .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,uHeatColor*max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b),uHeat*.75);');};
  neon.material.customProgramCacheKey=()=>'titan-neon-heat';
- return{uniforms:u,material,neon,hardware,decals:[],emitters:[],counts,
+ return{uniforms:u,material,neon,hardware,eye,decals:[],emitters:[],counts,
   // k scales every glow (idle 1, charge/Taunt/Overdrive brighter, falling to 0 as the wreck goes dark).
-  setGlow(k){u.glow.value=k;neon.material.color.setScalar(Math.max(.08,k));},
+  setGlow(k){u.glow.value=k;neon.material.color.setScalar(Math.max(.08,k));eye.material.color.setScalar(Math.max(.04,k));},
+  // Mono-eye position across the visor slit, in metres from the centre (+x is the Titan's left).
+  look(x){u.eyeX.value=THREE.MathUtils.clamp(x,-eye.userData.slide,eye.userData.slide);},
   setHeat(h){u.heat.value=h;},
   hit(amount=1){u.hit.value=Math.min(1,u.hit.value+amount);},
   update(time,dt){u.hit.value=Math.max(0,u.hit.value-dt*4);}};
@@ -163,14 +170,17 @@ function buildNeonKit(ref,K,palette){
  return neon;
 }
 
-// ---- hardware: the antenna -----------------------------------------------------------------------------------------
-function buildHardware(ref,K,palette,material){
+// ---- hardware: visor band and antenna ---------------------------------------------------------------------------------
+function buildHardware(ref,K,palette,material,eyes){
  const pos=[],col=[],glow=[],skinIndex=[],skinWeight=[],head=K.index.get('head');
  function add(geo,matrix,hex,g=0){const p=geo.toNonIndexed();p.applyMatrix4(matrix);const a=p.attributes.position,c=C(hex);
   for(let i=0;i<a.count;i++){pos.push(a.getX(i),a.getY(i),a.getZ(i));col.push(c.r,c.g,c.b);glow.push(g);skinIndex.push(head,0,0,0);skinWeight.push(1,0,0,0);}p.dispose();geo.dispose();}
  const ray=new THREE.Raycaster();ray.set(V(0,40,-.7),V(0,-1,0));ray.far=60;
  const top=ray.intersectObject(K.surfaces.get('head'),false)[0]?.point||V(0,17.4,-.7),P=palette.colors;
  const M=(p,rx=0)=>new THREE.Matrix4().compose(p,new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,0,0)),V(1,1,1));
+ const e=eyes.getCenter(V()),es=eyes.getSize(V());
+ add(new THREE.BoxGeometry(es.x+.4,es.y+.34,.16),M(V(0,e.y,eyes.max.z-.05)),P.socket);
+ add(new THREE.BoxGeometry(es.x+.56,.12,.22),M(V(0,eyes.max.y+.23,eyes.max.z-.06)),P.black);
  add(new THREE.CylinderGeometry(.2,.26,.3,6),M(top.clone().add(V(0,.1,0))),P.steel);
  add(new THREE.CylinderGeometry(.05,.09,2.6,5),M(top.clone().add(V(0,1.35,-.09)),-.07),P.black);
  add(new THREE.OctahedronGeometry(.26,0),new THREE.Matrix4().compose(top.clone().add(V(0,2.85,-.19)),new THREE.Quaternion(),V(.8,1.25,.8)),P.tip,palette.glow.tip);
@@ -180,4 +190,31 @@ function buildHardware(ref,K,palette,material){
  const hardware=new THREE.SkinnedMesh(geo,material);hardware.name='TITAN-06 cyber hardware';hardware.frustumCulled=false;hardware.castShadow=true;
  ref.parent.add(hardware);hardware.bind(K.skeleton,ref.bindMatrix);
  return hardware;
+}
+
+// ---- the mono-eye ------------------------------------------------------------------------------------------------------
+// One glowing magenta eye (octagonal lens and a hot core) on the head bone, in front of the visor band. A vertex shader
+// offset slides it along the slit (bind-space x, which is across the face); Overdrive heat turns it red.
+function buildEye(ref,K,palette,u,eyes){
+ const e=eyes.getCenter(V()),es=eyes.getSize(V()),r=Math.min(.32,(es.y+.34)/2-.04),z=eyes.max.z+.05,head=K.index.get('head');
+ const pos=[],col=[];
+ function add(geo,hex,boost){geo.rotateX(Math.PI/2).rotateZ(Math.PI/8);const p=geo.toNonIndexed(),a=p.attributes.position,c=C(hex).multiplyScalar(boost);
+  for(let i=0;i<a.count;i++){pos.push(a.getX(i),a.getY(i),a.getZ(i));col.push(c.r,c.g,c.b);}p.dispose();geo.dispose();}
+ add(new THREE.CylinderGeometry(r,r,.06,8).translate(0,0,0),palette.colors.eye,2.2);
+ const core=new THREE.CylinderGeometry(r*.42,r*.42,.05,8);add(core,'#ffd6ef',1.6);
+ // Place: the lens at the slit's centre, the core just in front of it.
+ for(let i=0;i<pos.length;i+=3){const isCore=i>=pos.length/2;pos[i]+=0;pos[i+1]+=e.y;pos[i+2]+=z+(isCore?.05:0);}
+ const geo=new THREE.BufferGeometry(),n=pos.length/3;
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+ geo.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(new Array(n).fill(0).flatMap(()=>[head,0,0,0]),4));geo.setAttribute('skinWeight',new THREE.Float32BufferAttribute(new Array(n).fill(0).flatMap(()=>[1,0,0,0]),4));
+ const material=new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false});
+ material.onBeforeCompile=shader=>{Object.assign(shader.uniforms,{uEyeX:u.eyeX,uHeat:u.heat,uHeatColor:{value:C(palette.heatColor)}});
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float uEyeX;').replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.x+=uEyeX;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uHeat;uniform vec3 uHeatColor;')
+   .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,uHeatColor*max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b),uHeat*.75);');};
+ material.customProgramCacheKey=()=>'titan-mono-eye';
+ const eye=new THREE.SkinnedMesh(geo,material);eye.name='TITAN-06 mono-eye';eye.frustumCulled=false;eye.castShadow=false;
+ eye.userData.slide=Math.max(0,(es.x+.4)/2-r-.04);eye.userData.centre=V(0,e.y,z);
+ ref.parent.add(eye);eye.bind(K.skeleton,ref.bindMatrix);
+ return eye;
 }

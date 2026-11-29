@@ -3,7 +3,7 @@ import {TITAN} from './titan-config.js?v=489';
 import {TitanFX,TITAN_HOT} from './titan-fx.js?v=489';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
 import {buildTitanMoves} from './titan-moves.js?v=489';
-import {cyberpunkTitan} from './titan-cyber.js?v=494';
+import {cyberpunkTitan} from './titan-cyber.js?v=495';
 
 // TITAN-06: the FORGE super robot (github.com/RamonLinares/atlas-09, CC0) as a Combat Testing boss. Every attack is
 // one of its baked clips, with the source viewer's own event windows:
@@ -82,7 +82,7 @@ export class TitanBoss {
   this.fist={state:'docked',pos:new THREE.Vector3(),vel:new THREE.Vector3(),dir:new THREE.Vector3(),q:new THREE.Quaternion(),damage:0,hit:new Set(),legs:0,timer:0,travel:0};
   this.beam=null;this.punch=null;this.barrage=null;this.flip=null;this.ring=null;this.rounds=[];this.hitClock=new Map();this.warn=null;
   this.stats={attacks:0,rocketPunch:0,chestBeam:0,kneelFire:0,backflip:0,stomps:0,rounds:0,redirectedRounds:0,redirectHits:0,heroHits:{},lensOverloads:0,buckles:0,fistDowns:0,worldImpacts:0,damageByPart:{}};
-  for(const g of this.glow)g.material.emissiveIntensity=g.base;this.cyber?.setGlow(1);this.cyber?.setHeat(0);this.heat=0;
+  for(const g of this.glow)g.material.emissiveIntensity=g.base;this.cyber?.setGlow(1);this.cyber?.setHeat(0);this.cyber?.look?.(0);this.heat=0;this.eyeX=0;
   this.flinch={a:0,v:0};this.prevHealth=null;this.pendingTaunt=false;this.turning=0;
  }
  // intro 'drop': it falls in from the sky on boot thrusters, lands on the Backflip clip's landing frames (with a
@@ -600,6 +600,12 @@ export class TitanBoss {
   const C=this.cyber,heat=this.overdrive&&this.mode==='active'?1:0;
   this.heat=(this.heat??0)+(heat-(this.heat??0))*Math.min(1,dt*2.5);
   C.setGlow(k);C.setHeat(this.heat);C.update(this.time,dt);
+  // The mono-eye slides across its visor slit towards the target (+x is the Titan's left), centres to fire the
+  // beam, scans side to side with no target and drifts back to centre once it is down.
+  let want=this.mode==='active'?Math.sin(this.time*1.3)*.4:0;
+  if(this.mode==='active'&&this.target?.alive&&this.target.shapes?.length)want=wrap(this.bearing(this.heroPosition(this.target))-this.root.rotation.y)*.6;
+  if(this.attack==='chestBeam')want=0;
+  this.eyeX=THREE.MathUtils.damp(this.eyeX??0,want,7,dt);C.look?.(this.eyeX);
  }
 
  sync(){
