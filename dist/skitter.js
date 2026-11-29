@@ -2,7 +2,7 @@ import * as THREE from './vendor/three.module.js';
 import {EvacRaider} from './evac-raider.js?v=421';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=mireguard-pairs-260';
 import {SKITTER} from './skitter-config.js?v=479';
-import {SkitterModel} from './skitter-model.js?v=479';
+import {SkitterModel} from './skitter-model.js?v=490';
 // Skitter: a four-legged melee hunter on the user-supplied quadruped robot. It always moves on a surface,
 // either the street, a building wall or a roof. Heroes standing on a roof are reached by climbing the nearest
 // wall face and mantling over the edge; a building in the way is climbed over; from a roof it leaps after a

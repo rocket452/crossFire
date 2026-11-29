@@ -66,3 +66,17 @@ The feet used to re-step whenever they trailed 0.73 m behind, with 0.09–0.2 s 
 - **Body:** the bob and roll follow the step phase.
 
 Strikes, pounces, leaps, mantles, wall stuns and the death curl keep their own foot handling. Measured: 11 steps/s at 9.5 m/s (was 20) and 6 at 3 m/s (was 10), never more than two feet in the air, maximum foot lag 0.98 m.
+
+## Spider legs — revision 490
+
+Requested change: legs "more spider-like" while keeping the animation. `spiderLegs()` in `dist/skitter-model.js` reshapes the legs once, on the loaded model, before it is cloned. The private GLB is unchanged.
+
+- **Shape** (`SPIDER_LEGS`):
+  - femurs are 1.7× longer and tibias 1.5× longer, both slimmed to 58% thickness;
+  - each claw's four fingers are 1.3× longer and slimmed to 42%;
+  - the fingers fold 95% of the way onto the tibia's line, into one slim tarsal spike.
+- **Rest pose:** re-solved so every ankle stays exactly on its original spot while the knee rises (pole straight up) into a high spider arch. The knee strut follows the knee.
+- **Skin rebuild:** vertices are rebuilt with three.js's own skinning formula, with each bone's stretch inserted: `bindMatrix⁻¹ · Σ w · (newWorld · S · oldInverse) · bindMatrix · v`. The meshes use attached bind mode, so this uses `bindMatrix⁻¹`, not `bindMatrixInverse`. Inverse bind matrices are recomputed and the bind matrices are untouched.
+- **Unchanged:** feet, footprint, the trot, IK, claw flare, climbing and leaps all use the same code and foot positions; only the legs' shape and knee height differ.
+- **Hit boxes:** unaffected; they are the body and head only.
+- **Tests:** `QA/skitter-test.mjs` passes unchanged: chase, strike, climb, mantle, leap, pounce, stun, death and pack spacing at 30/60/120 Hz. The model's triangle budget is unchanged (3,667).

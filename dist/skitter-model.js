@@ -12,6 +12,61 @@ const LEGS=[
  {hip:'Bone027',knee:'Bone028',ankle:'Bone029',fingers:['Bone030','Bone032','Bone034','Bone036'],bar:'Bone038',post:'Bone039'},
  {hip:'Bone040',knee:'Bone041',ankle:'Bone042',fingers:['Bone043','Bone045','Bone047','Bone049'],bar:'Bone051',post:'Bone052'}];
 
+// Spider legs (applied once to the loaded model, before any clone): each femur and tibia is lengthened and slimmed,
+// the claw's four fingers are lengthened, slimmed and folded together into one tarsal spike along the tibia, and the
+// rest pose is re-solved so every ankle stays exactly where it was while the knee rises into a high arch. Feet,
+// footprint and the procedural gait are unchanged; only the legs' shape is. The skin is rebuilt from the per-bone
+// changes (linear blend of each vertex's bone deltas) and the inverse bind matrices are recomputed.
+export const SPIDER_LEGS=Object.freeze({femur:1.7,tibia:1.5,thickness:.58,claw:{length:1.3,thickness:.42,fold:.95}});
+export function spiderLegs(gltf,S=SPIDER_LEGS){
+ if(gltf.userData.spiderLegs)return;gltf.userData.spiderLegs=true;
+ const root=gltf.scene;root.updateMatrixWorld(true);
+ const meshes=[];root.traverse(o=>{if(o.isSkinnedMesh)meshes.push(o);});if(!meshes.length)return;
+ const skeleton=meshes[0].skeleton,bones=skeleton.bones,byName=n=>bones.find(b=>b.name===n);
+ const scales=new Map(),stretch=(dir,len,thick)=>{const d=dir.clone().normalize(),k=len-thick;return new THREE.Matrix4().set(
+  thick+k*d.x*d.x,k*d.x*d.y,k*d.x*d.z,0, k*d.y*d.x,thick+k*d.y*d.y,k*d.y*d.z,0, k*d.z*d.x,k*d.z*d.y,thick+k*d.z*d.z,0, 0,0,0,1);};
+ const worldQ=b=>b.getWorldQuaternion(new THREE.Quaternion()),worldP=b=>b.getWorldPosition(V());
+ const setQ=(b,q)=>{b.quaternion.copy(b.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q));b.updateMatrixWorld(true);};
+ const setP=(b,p)=>{b.position.copy(b.parent.worldToLocal(p.clone()));b.updateMatrixWorld(true);};
+ const aim=(b,child,target)=>{const at=worldP(b),cur=worldP(child).sub(at).normalize(),want=target.clone().sub(at).normalize();setQ(b,new THREE.Quaternion().setFromUnitVectors(cur,want).multiply(worldQ(b)));};
+ for(const names of LEGS){
+  const hip=byName(names.hip),knee=byName(names.knee),ankle=byName(names.ankle),bar=byName(names.bar),fingers=names.fingers.map(byName);
+  if(!hip||!knee||!ankle)continue;
+  const A0=worldP(ankle),ankleQ=worldQ(ankle),K0=worldP(knee),kneeQ0=worldQ(knee),barP0=bar&&worldP(bar),barQ0=bar&&worldQ(bar);
+  scales.set(hip,stretch(knee.position,S.femur,S.thickness));scales.set(knee,stretch(ankle.position,S.tibia,S.thickness));
+  if(bar)scales.set(bar,stretch(bar.children[0]?.position||V(0,1,0),S.tibia,S.thickness));
+  knee.position.multiplyScalar(S.femur);ankle.position.multiplyScalar(S.tibia);root.updateMatrixWorld(true);
+  // Re-solve the rest pose: ankle back on its original spot, the knee raised high (pole straight up).
+  const H=worldP(hip),L1=worldP(knee).distanceTo(H),L2=worldP(ankle).distanceTo(worldP(knee)),delta=A0.clone().sub(H);
+  const d=Math.min(delta.length(),L1+L2-1e-5),dir=delta.normalize(),pole=V(0,1,0).addScaledVector(dir,-dir.y).normalize();
+  const along=(L1*L1-L2*L2+d*d)/(2*d),K=H.clone().addScaledVector(dir,along).addScaledVector(pole,Math.sqrt(Math.max(0,L1*L1-along*along)));
+  aim(hip,knee,K);aim(knee,ankle,A0);setQ(ankle,ankleQ);
+  if(bar){const kq=worldQ(knee);setP(bar,worldP(knee).add(barP0.clone().sub(K0)));setQ(bar,kq.multiply(kneeQ0.clone().invert().multiply(barQ0)));}
+  // Claw fingers: folded together along the tibia into one long, slim spike.
+  const tibia=A0.clone().sub(worldP(knee)).normalize();
+  for(const f of fingers){if(!f)continue;const tip=f.children[0];
+   for(const seg of [f,tip].filter(Boolean)){const child=seg.children[0];scales.set(seg,stretch(child?.position||seg.position.clone(),S.claw.length,S.claw.thickness));}
+   const fd=(tip?worldP(tip):worldP(f).add(V(0,-1,0))).sub(worldP(f)).normalize(),want=fd.clone().lerp(tibia,S.claw.fold).normalize();
+   setQ(f,new THREE.Quaternion().setFromUnitVectors(fd,want).multiply(worldQ(f)));
+   if(tip){tip.position.multiplyScalar(S.claw.length);tip.updateMatrixWorld(true);}
+  }
+ }
+ root.updateMatrixWorld(true);
+ // Three.js skinning with each bone's stretch inserted: v' = bindMatrix^-1 * sum(w * newWorld * S * oldInverse) * bindMatrix * v.
+ const skin=bones.map((b,i)=>b.matrixWorld.clone().multiply(scales.get(b)||new THREE.Matrix4()).multiply(skeleton.boneInverses[i]));
+ for(const mesh of meshes){
+  // (Attached bind mode keeps bindMatrixInverse as the inverse WORLD matrix, so invert bindMatrix itself.)
+  const g=mesh.geometry,p=g.attributes.position,j=g.attributes.skinIndex,w=g.attributes.skinWeight,v=V(),acc=V(),t=V(),unbind=mesh.bindMatrix.clone().invert();
+  for(let i=0;i<p.count;i++){
+   v.fromBufferAttribute(p,i).applyMatrix4(mesh.bindMatrix);acc.set(0,0,0);let sum=0;
+   for(let k=0;k<4;k++){const wk=w.getComponent(i,k);if(!wk)continue;acc.addScaledVector(t.copy(v).applyMatrix4(skin[j.getComponent(i,k)]),wk);sum+=wk;}
+   if(sum>0){acc.multiplyScalar(1/sum).applyMatrix4(unbind);p.setXYZ(i,acc.x,acc.y,acc.z);}
+  }
+  p.needsUpdate=true;g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
+ }
+ // The re-posed rest is the new bind pose (the bind matrices are unchanged).
+ skeleton.calculateInverses();
+}
 // A skinned clone whose skeleton binds to its own bones (the vendor set has no SkeletonUtils).
 export function cloneSkinned(source){
  const clone=source.clone(true),from=[],to=[];source.traverse(o=>from.push(o));clone.traverse(o=>to.push(o));const map=new Map(from.map((o,i)=>[o,to[i]]));
@@ -46,7 +101,7 @@ const glowMaterial=()=>new THREE.ShaderMaterial({uniforms:{uPower:{value:1}},tra
 
 export class SkitterModel{
  constructor(gltf,span){
-  this.span=span;this.root=new THREE.Group();this.root.name='Skitter model';
+  this.span=span;this.root=new THREE.Group();this.root.name='Skitter model';spiderLegs(gltf);
   this.rig=cloneSkinned(gltf.scene);this.rig.scale.setScalar(span);this.root.add(this.rig);
   this.materials=materials();
   // Faceted low-poly look: every lit armour material is flat shaded.
