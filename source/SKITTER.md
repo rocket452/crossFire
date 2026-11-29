@@ -1,6 +1,6 @@
 # Skitter: wall-climbing melee hunter
 
-A fast eight-legged robo-spider. It is available in Combat Testing as **1 Skitter** and **3 Skitters** (`?scene=city-test&enemy=skitter-1|skitter-3`). The model is original and built in code (`dist/skitter-model.js`), so it needs no asset. The earlier private quadruped model is retired; see `source/PRIVATE_ASSETS.md`.
+A fast four-legged robo-crawler. It is available in Combat Testing as **1 Skitter** and **3 Skitters** (`?scene=city-test&enemy=skitter-1|skitter-3`). The model is original and built in code (`dist/skitter-model.js`), so it needs no asset. The earlier private quadruped model is retired; see `source/PRIVATE_ASSETS.md`.
 
 ## Behaviour (`dist/skitter.js`, tuning in `dist/skitter-config.js`)
 
@@ -19,32 +19,42 @@ It always stands on a surface: the street, a building wall or a roof. Its root f
 
 Building data comes from `climbableBuildingBoxes()` in `battle.js`. It uses the axis-aligned bounds of each building's intact destructible sections and the top of the highest intact roof slab, cached for one second, so climbing follows damaged and destroyed buildings. Buildings are treated as rectangular footprints, so irregular or rotated shapes are approximated by their bounding boxes.
 
-## Rig and look (`dist/skitter-model.js`) — revision 493
+## Rig and look (`dist/skitter-model.js`) — revision 496
 
-An original low-poly mech spider in a Star Fox / Mega Man style, built from faceted primitives with flat shading:
-- **Cephalothorax:** an octagonal black hull with a lip and belly plate, a hazard-yellow carapace and a magenta spine strip.
-- **Head:** a Met-style yellow helmet over a black dome, with two big hexagonal red eyes, four small eyes, a jaw and two fangs. It is the turret and tracks the target; head hits take 1.5×.
-- **Abdomen:** a black shell under three overlapping yellow armour segments, with magenta neon seams, a magenta hourglass on top, a cyan-lit spinneret and a hazard-striped collar.
-- **Legs:** eight legs. Each has a chrome hip, a femur with a yellow armour plate, a chrome knee with a yellow spike, an armoured shin, and twin claw blades whose tips glow hot magenta and flare on strikes and pounces.
+A simple, blocky robo-crawler in the Bruiser's visual family, built from chamfered blocks and tapered square struts. It replaces revision 493's eight-legged Star Fox / Mega Man spider.
+
+**Shared with the Bruiser:**
+- matte, flat-shaded chamfered blocks in its slate violet (`#42426a`);
+- navy-black joints and recesses (`#0b0b1e`);
+- one bright sensor.
+
+**Its own:**
+- **Silhouette:** a low, wide hull with a boxy abdomen tilted up behind it.
+- **Legs:** four tall, arched spider legs on dark hip and knee blocks with lighter caps, and slate shin guards.
+- **Feet:** twin pincer blades whose tips glow magenta and flare on strikes and pounces.
+- **Sensor:** a narrow magenta slit eye on a block head, instead of the Bruiser's big square eye. It also has swept feelers and two small fangs.
+- **Accents:** a magenta spine light on the hull and abdomen, and lighter top plates.
 - **Underglow:** a magenta pool that follows the surface it stands on, including walls.
 
-**Rig.** There are 45 bones: body, head, two fangs, abdomen, and per leg a hip, knee, ankle and two claw blades. Every vertex follows one bone, and there is one skinned mesh per material. That makes 2,364 triangles in 7 draw calls plus the underglow. The geometry is built once and shared; materials are per Skitter, so elite tints stay per actor.
+**Rig:**
+- **Bones:** 25. These are the body, head, two fangs, the abdomen, and per leg a hip, knee, ankle and two blades.
+- **Skinning:** every vertex follows one bone, with one skinned mesh per material. That gives 1,304 triangles in 4 draw calls plus the underglow.
+- **Sharing:** the geometry is built once and shared. Materials are per Skitter, so elite tints stay per actor.
 
 **Animation** is unchanged and procedural, driven by `skitter.js`:
-- **Leg slots:** the trot drives four leg slots, its diagonal pairs (front and back on each side). Each slot moves two legs: the slot's planted foot anchors both feet, so they plant and swing together without sliding.
-- **IK:** each leg solves its own two-bone IK with the knee arched up away from the surface, so the knees rise well above the body.
-- **Tarsus:** it keeps its stance relative to the body.
-- **Strike:** it rears the front slot. The first leg follows the lift fully; the second follows only 30% of the height above swing height, so the front legs rear while the second pair stays near the ground. Claw blades splay open and snap shut, and the fangs open and bite with them.
+- **Gait:** the trot drives four leg slots (its diagonal pairs), one leg each.
+- **IK:** each leg solves two-bone IK with the knee arched up away from the surface.
+- **Strike:** it rears the front legs. The pincers splay open and snap shut, and the fangs open and bite with them.
 - **Abdomen:** it cocks up when crouching to pounce and droops in death.
-- **Death curl:** the legs fold in and up over the body, and the tarsi fold under.
+- **Death curl:** the legs fold in and up over the body.
 
-**Hit boxes** come from the model (`model.hit`). A hull box covers the cephalothorax and abdomen (half extents 0.9 × 0.66 × 1.66 m), and a head box sits on the head.
+**Hit boxes** come from the model (`model.hit`). A hull box covers the hull and abdomen (half extents 0.88 × 0.6 × 1.52 m), and a head box sits on the head.
 
 ## Tests
 
 `node QA/skitter-test.mjs` needs no asset. It covers:
-- rig and budget: four slots of two legs, the triangle and draw-call budget, feet on the ground, arched knees, slot order and rigid skin weights;
-- posing: the front slot rears leg I above leg II, blades splay, and the death curl folds the legs over the body;
+- rig and budget: four legs with twin blades, the triangle and draw-call budget, feet on the ground, arched knees, slot order and rigid skin weights;
+- posing: the front leg rears, blades splay, and the death curl folds the legs over the body;
 - the street strike;
 - rooftop climb, mantle and strike, then leaping after a hero who leaves, at 30/60/120 Hz;
 - climbing over a building;

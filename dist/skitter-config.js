@@ -1,4 +1,4 @@
-// Skitter: fast eight-legged robo-spider melee hunter (procedural model in skitter-model.js). It chases on foot,
+// Skitter: fast four-legged robo-crawler melee hunter (procedural model in skitter-model.js). It chases on foot,
 // climbs building walls to reach heroes on rooftops (or to go over a building in its way), leaps off roof
 // edges after them and attacks with its claws. Simulation seconds, metres and damage; tuning only.
 export const SKITTER=Object.freeze({

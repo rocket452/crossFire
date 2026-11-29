@@ -20,9 +20,9 @@ function make({hero=V(-4,0,6),boxes=[BUILDING],spawn={x:-14,y:0,z:-10},count=1}=
  return world;
 }
 const m=make().s.model;
-// Eight legs in four gait slots (two per slot), each a hip-knee-ankle chain with twin claw blades.
-assert.equal(m.legs.length,4);assert(m.legs.every(l=>l.members.length===2&&l.fingers.length===4&&l.members.every(g=>g.l1>1.2&&g.l2>1.2)),'four slots of two legs with twin blades');
-const stats=m.stats();assert(stats.legs===8&&stats.triangles<4000&&stats.meshes<=8&&stats.bones>=45,'low-poly rigid-skinned spider '+JSON.stringify(stats));
+// Four legs, one per gait slot, each a hip-knee-ankle chain with twin pincer blades; a simple blocky build.
+assert.equal(m.legs.length,4);assert(m.legs.every(l=>l.members.length===1&&l.fingers.length===2&&l.l1>1.5&&l.l2>1.5),'four legs with twin blades');
+const stats=m.stats();assert(stats.legs===4&&stats.triangles<2500&&stats.meshes<=5&&stats.bones>=25,'simple rigid-skinned crawler '+JSON.stringify(stats));
 // Rest pose: feet on the surface, knees arched above the body, the head ahead of the body; slots ordered front/back x side.
 {const r=m.root,w=n=>r.worldToLocal(n.getWorldPosition(new THREE.Vector3()));
  for(const g of m.members){const tip=w(g.ankle).add(g.tarsus);assert(Math.abs(tip.y)<1e-3,'foot on the ground');assert(w(g.knee).y>w(g.hip).y+.8,'knee arched');}
@@ -60,10 +60,10 @@ for(const dt of[1/30,1/60,1/120]){
 {const w=make({count:3,hero:V(0,0,0),spawn:{x:-12,y:0,z:-12}});w.tick(1/60,4);const p=w.skitters.map(s=>s.root.position);
  for(let i=0;i<3;i++)for(let j=i+1;j<3;j++)assert(Math.hypot(p[i].x-p[j].x,p[i].z-p[j].z)>C.separation*.7,'pack spacing');
  const s=w.s;assert.equal(s.modifyDamage(10,s.aimPoint(),'head'),10*C.headMultiplier);assert.equal(s.modifyDamage(10,s.aimPoint(),'hull'),10);s.sync();assert.deepEqual(s.combatUnit.shapes.map(x=>x.part),['hull','head']);}
-// Posing: a raised front slot rears leg I, while leg II follows only partly; claws open; the death curl folds the legs over the body.
-{const w=make();const s=w.s;s.tick?.(0);w.tick(1/60,.5);const M=s.model,slot=M.legs[0],[a,b]=slot.members,root=s.root;
+// Posing: a raised front slot rears its leg; claws open; the death curl folds the legs over the body.
+{const w=make();const s=w.s;w.tick(1/60,.5);const M=s.model,a=M.legs[0].members[0],b=M.legs[1].members[0],root=s.root;
  const feet=M.legs.map(l=>root.localToWorld(M.footLocal(l)));feet[0].y+=2.3;M.pose({feet,bodyOffset:[0,.55,0],claws:[.9,0,0,.9]});
- const y=n=>n.getWorldPosition(new THREE.Vector3()).y;assert(y(a.ankle)>y(b.ankle)+1,'leg I rears higher than leg II');assert(y(b.ankle)>root.position.y+.3,'leg II lifts a little');
+ const y=n=>n.getWorldPosition(new THREE.Vector3()).y;assert(y(a.ankle)>y(b.ankle)+1.5,'the front leg rears');
  assert(Math.abs(a.claws[0].quaternion.angleTo(a.claws[1].quaternion)-.99)<.02,'blades splay');
  M.pose({feet:M.legs.map(l=>root.localToWorld(M.footLocal(l))),bodyOffset:[0,.55-.95,0],curl:1});const top=y(M.body);assert(M.members.every(g=>y(g.ankle)>top-.2),'legs curl over the body');}
 console.log('PASS Skitter: rig/budget',JSON.stringify(stats),'| street strike, roof climb+mantle+strike, leap after the hero at 30/60/120Hz | climbs over buildings | telegraphed pounce | wall stun hold | falls when the roof goes | wall death drop, fade, reset | pack spacing, head shots');

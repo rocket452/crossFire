@@ -1,31 +1,28 @@
 import * as THREE from './vendor/three.module.js';
-import {neonRim,hazardMaterial} from './astra-ronin-cyber.js?v=472';
-// Skitter robo-spider: an original low-poly mech spider in a Star Fox / Mega Man style, built entirely in code (no
-// asset). It has chunky faceted primitives, flat shading and bold hazard-yellow armour on a black chassis. The parts:
-//  - a cephalothorax with a carapace and a glowing spine strip;
-//  - a Met-style helmeted head with big red hunter eyes and two fangs;
-//  - a segmented, armour-plated abdomen with neon seams, an hourglass and a spinneret;
-//  - eight legs with yellow femur plates, spiked knee caps, armoured shins and twin claw blades that glow on attack.
-// The rig is rigid: every vertex follows one bone, and there is one skinned mesh per material (7 draw calls).
-// skitter.js drives four leg slots, which are the trot's diagonal pairs. Each slot moves two legs: its planted foot
-// anchors both, and each leg has its own two-bone IK with the knee arched up. So the existing gait, strike, pounce,
-// climbing, wall stun and death curl animate all eight legs unchanged.
+// Skitter: a simple, blocky robo-crawler in the Bruiser's visual family, built entirely in code (no asset).
+// Shared with the Bruiser: matte chamfered blocks in slate violet, navy-black joints and recesses, and one bright sensor.
+// Its own: a low wide hull with a boxy abdomen behind it, four tall arched spider legs on dark joint blocks, twin
+// blade pincers for feet, a narrow magenta slit eye instead of the Bruiser's big square eye, swept feelers, and
+// magenta accents on its back and abdomen. The claw blades glow magenta on attack.
+// The rig is rigid: every vertex follows one bone, with one skinned mesh per material (4 draw calls plus the
+// underglow). skitter.js drives four leg slots (the trot's diagonal pairs), one leg per slot. Each leg has its own
+// two-bone IK with the knee arched up, so the existing gait, strike, pounce, climbing and death curl drive it unchanged.
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),UP=V(0,1,0),deg=THREE.MathUtils.degToRad;
 const q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),q3=new THREE.Quaternion(),v1=V(),v2=V(),v3=V();
 
 export const SPIDER=Object.freeze({
  reference:5.2,                 // leg span (m) these dimensions are authored for; other spans scale the rig
- bodyHeight:.95,                // body joint above the surface at rest (the gait adds its own lift)
- ceph:{z:.42,radius:.78,height:.42,stretch:1.12},
- head:{y:.18,z:1.55,radius:.56},
- abdomen:{pivot:[0,1.15,-.35],center:[0,1.32,-1.38],size:[.82,.64,1.02]},
- legs:{hipRadius:.62,footRadius:2.7,femur:2.05,tibia:1.85,lift:.42,tarsusOut:.14,angles:[34,68,112,146]},
- // Leg slots in skitter.js order (front +x, back +x, back -x, front -x); each moves two of the four legs on its side.
- slots:[{side:1,front:true,legs:[0,1]},{side:1,front:false,legs:[2,3]},{side:-1,front:false,legs:[2,3]},{side:-1,front:true,legs:[0,1]}],
- // Share of a raised slot foot's height (above swing height) each leg follows: the strike rears leg I, not leg II.
- follow:[1,.3,1,1],
- colors:{black:'#1b1e29',yellow:'#f4b414',gun:'#4a5266',dark:'#0e0f15',white:'#dfe5ef'},
- hit:{hull:{x:.9,y:.66,z:1.66,center:[0,.38,-.7]},head:{x:.5,y:.4,z:.5}}
+ bodyHeight:.9,                 // body joint above the surface at rest (the gait adds its own lift)
+ hull:{z:.15,size:[1.7,.6,1.7]},
+ head:{y:.06,z:1.24,size:[1.0,.56,.76]},
+ abdomen:{pivot:[0,1.0,-.6],center:[0,1.15,-1.38],size:[1.36,.9,1.45]},
+ legs:{centre:.1,hipRadius:.88,footRadius:2.8,femur:1.9,tibia:1.75,lift:.42,tarsusOut:.12,angles:[42,138]},
+ // Leg slots in skitter.js order (front +x, back +x, back -x, front -x), one leg each.
+ slots:[{side:1,front:true,legs:[0]},{side:1,front:false,legs:[1]},{side:-1,front:false,legs:[1]},{side:-1,front:true,legs:[0]}],
+ follow:[1,1],
+ // The Bruiser's slate violet and navy black, a lighter plate tone, and magenta accents.
+ colors:{light:'#42426a',plate:'#56568c',dark:'#0b0b1e'},
+ hit:{hull:{x:.88,y:.6,z:1.52,center:[0,.16,-.55]},head:{x:.5,y:.3,z:.38}}
 });
 
 function solveKnee(H,A,l1,l2,up){
@@ -40,134 +37,128 @@ function buildRig(){
  const bone=(name,parent,world)=>{const b=new THREE.Bone();b.name=name;parent.updateMatrixWorld(true);b.position.copy(parent.worldToLocal(world.clone()));parent.add(b);b.updateMatrixWorld(true);bones.push(b);return b;};
  const body=bone('body',rig,V(0,S.bodyHeight,0)),headAt=V(0,S.bodyHeight+S.head.y,S.head.z);
  const turret=bone('head',body,headAt);
- const fangs=[1,-1].map(s=>bone('fang'+(s>0?'L':'R'),turret,headAt.clone().add(V(s*.17,-.3,.28))));
+ const fangs=[1,-1].map(s=>bone('fang'+(s>0?'L':'R'),turret,headAt.clone().add(V(s*.22,-.24,.22))));
  const abdomen=bone('abdomen',body,V(...S.abdomen.pivot));
  const hull=new THREE.Object3D();hull.name='hull';hull.position.set(...S.hit.hull.center);body.add(hull);
  const members=[];
- for(const side of [1,-1])for(let k=0;k<4;k++){
-  const a=deg(L.angles[k]),out=V(side*Math.sin(a),0,Math.cos(a)),centre=V(0,0,S.ceph.z);
+ for(const side of [1,-1])for(let k=0;k<L.angles.length;k++){
+  const a=deg(L.angles[k]),out=V(side*Math.sin(a),0,Math.cos(a)),centre=V(0,0,L.centre);
   const H=centre.clone().setY(S.bodyHeight).addScaledVector(out,L.hipRadius),F=centre.clone().addScaledVector(out,L.footRadius);
   const T=out.clone().multiplyScalar(L.tarsusOut).add(V(0,-L.lift,0)),A=F.clone().sub(T),K=solveKnee(H,A,L.femur,L.tibia,UP);
   const tag=(side>0?'L':'R')+(k+1),hip=bone('hip'+tag,body,H),knee=bone('knee'+tag,hip,K),ankle=bone('ankle'+tag,knee,A);
-  // Twin claw blades pivot at the ankle and splay sideways (across the leg's plane) to open.
+  // Twin blades pivot at the ankle and splay sideways (across the leg's plane) to open.
   const td=T.clone().normalize(),tang=V().crossVectors(td,out).normalize(),axis=V().crossVectors(td,tang).normalize();
-  const claws=[1,-1].map(b=>bone('claw'+tag+(b>0?'a':'b'),ankle,A.clone().addScaledVector(tang,b*.055)));
+  const claws=[1,-1].map(b=>bone('claw'+tag+(b>0?'a':'b'),ankle,A.clone().addScaledVector(tang,b*.07)));
   members.push({side,k,out,H,K,A,F,T,tang,axis,hip,knee,ankle,claws,follow:S.follow[k]});
  }
  return{rig,bones,body,turret,fangs,abdomen,hull,members};
 }
 
-// ---- geometry: faceted primitives merged per material, each part rigidly skinned to one bone -----------------------
+// ---- geometry: chamfered blocks and tapered square struts merged per material, each rigidly skinned to one bone --------
 const GEOMETRY=new Map();
+// A box whose four edges along z are chamfered (the Bruiser's armour-plate profile), centred on the origin.
+function chamferBox(w,h,d,c=.2){
+ const s=new THREE.Shape(),x=w/2,y=h/2,k=Math.min(w,h)*c;
+ s.moveTo(-x+k,-y);s.lineTo(x-k,-y);s.lineTo(x,-y+k);s.lineTo(x,y-k);s.lineTo(x-k,y);s.lineTo(-x+k,y);s.lineTo(-x,y-k);s.lineTo(-x,-y+k);s.closePath();
+ return new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false}).translate(0,0,-d/2);
+}
 function buildGeometry(R){
  const S=SPIDER,C=Object.fromEntries(Object.entries(S.colors).map(([k,v])=>[k,new THREE.Color(v)])),white=new THREE.Color(1,1,1);
  const sets={},index=b=>R.bones.indexOf(b);
  function add(material,geo,matrix,bone,color,tip=null){
   color=color||white;
   const g=(geo.index?geo.toNonIndexed():geo.clone());const local=g.attributes.position.clone();g.applyMatrix4(matrix);g.computeVertexNormals();
-  const s=sets[material]??={position:[],normal:[],uv:[],color:[],skinIndex:[],skinWeight:[],tip:[]};
-  const p=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv,bi=index(bone);
+  const s=sets[material]??={position:[],normal:[],color:[],skinIndex:[],skinWeight:[],tip:[]};
+  const p=g.attributes.position,n=g.attributes.normal,bi=index(bone);
   for(let i=0;i<p.count;i++){
-   s.position.push(p.getX(i),p.getY(i),p.getZ(i));s.normal.push(n.getX(i),n.getY(i),n.getZ(i));s.uv.push(uv?uv.getX(i):0,uv?uv.getY(i):0);
+   s.position.push(p.getX(i),p.getY(i),p.getZ(i));s.normal.push(n.getX(i),n.getY(i),n.getZ(i));
    s.color.push(color.r,color.g,color.b);s.skinIndex.push(bi,0,0,0);s.skinWeight.push(1,0,0,0);s.tip.push(tip?tip(local.getY(i)):0);
   }
-  g.dispose();
+  g.dispose();geo.dispose();
  }
  const M=(p,q=new THREE.Quaternion(),s=V(1,1,1))=>new THREE.Matrix4().compose(p,q,s);
- const oct=(...a)=>new THREE.CylinderGeometry(...a).rotateY(Math.PI/8);
  const E=(x=0,y=0,z=0)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z));
- // A tapered prism from a to b (radius r0 at a, r1 at b), rolled so a flat face points up.
- function seg(material,a,b,r0,r1,sides,bone,color,{tip=false,roll=0}={}){
-  const d=b.clone().sub(a),len=d.length(),geo=new THREE.CylinderGeometry(r1,r0,len,sides,1);
-  const q=new THREE.Quaternion().setFromUnitVectors(UP,d.clone().normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(UP,Math.PI/sides+roll));
-  add(material,geo,M(a.clone().add(b).multiplyScalar(.5),q),bone,color,tip?y=>(y+len/2)/len:null);
+ // A tapered square strut from a to b (half-width r0 at a, r1 at b), with flat faces up.
+ function strut(material,a,b,r0,r1,bone,color,{tip=false}={}){
+  const d=b.clone().sub(a),len=d.length(),geo=new THREE.CylinderGeometry(r1*Math.SQRT2,r0*Math.SQRT2,len,4,1);
+  const dir=d.clone().normalize(),side=V().crossVectors(dir,UP);if(side.lengthSq()<1e-6)side.set(1,0,0);side.normalize();
+  const up=V().crossVectors(side,dir).normalize();
+  geo.rotateY(Math.PI/4);
+  add(material,geo,new THREE.Matrix4().makeBasis(side,dir,up).setPosition(a.clone().add(b).multiplyScalar(.5)),bone,color,tip?y=>(y+len/2)/len:null);
  }
- // A box laid along dir with its thickness facing `up` (armour plates).
- function plate(material,centre,dir,up,[w,len,t],bone,color){
+ // A block laid along dir (its length) with its thickness facing `up`.
+ function block(material,centre,dir,up,[w,len,t],bone,color){
   const y=dir.clone().normalize(),z=up.clone().addScaledVector(y,-up.dot(y)).normalize(),x=V().crossVectors(y,z);
   add(material,new THREE.BoxGeometry(w,len,t),new THREE.Matrix4().makeBasis(x,y,z).setPosition(centre),bone,color);
  }
- const B=R.body,bodyAt=V(0,S.bodyHeight,0),cz=S.ceph.z,cr=S.ceph.radius,st=S.ceph.stretch;
- // Cephalothorax: an octagonal hull with a lip, belly plate, yellow carapace and a neon spine strip.
- add('paint',oct(cr*.95,cr*.85,S.ceph.height,8),M(V(0,S.bodyHeight+.02,cz),E(),V(1,1,st)),B,C.black);
- add('paint',oct(cr*1.03,cr*1.03,.08,8),M(V(0,S.bodyHeight-.06,cz),E(),V(1,1,st)),B,C.dark);
- add('paint',oct(cr*.7,cr*.52,.16,8),M(V(0,S.bodyHeight-.27,cz),E(),V(1,1,st)),B,C.gun);
- add('paint',oct(cr*.48,cr*.92,.22,8),M(V(0,S.bodyHeight+.33,cz),E(),V(1,1,st)),B,C.yellow);
- add('core',new THREE.BoxGeometry(.11,.05,.62),M(V(0,S.bodyHeight+.455,cz)),B);
- for(const s of [-1,1])add('paint',new THREE.BoxGeometry(.08,.12,.55),M(V(s*.25,S.bodyHeight+.47,cz-.02)),B,C.dark);
- // Head (turret): Met-style helmet over a black dome; two big hexagonal red eyes, four small ones, a jaw and fangs.
- const T=R.turret,hc=V(0,S.bodyHeight+S.head.y,S.head.z),hr=S.head.radius;
- add('paint',new THREE.SphereGeometry(hr,8,6),M(hc,E(),V(1,.78,1)),T,C.black);
- add('paint',new THREE.SphereGeometry(hr*1.08,8,4,0,Math.PI*2,0,Math.PI*.42),M(hc.clone().add(V(0,.02,-.04)),E(),V(1,.92,1.06)),T,C.yellow);
- add('paint',new THREE.BoxGeometry(.07,.18,.6),M(hc.clone().add(V(0,.55,-.08)),E(-.2)),T,C.dark);
- for(const s of [-1,1]){
-  const eye=hc.clone().add(V(s*.19,-.03,.44)),face=E(Math.PI/2,0,0).premultiply(E(0,s*.38,0));
-  add('paint',new THREE.CylinderGeometry(.185,.185,.05,6),M(eye.clone().add(V(-s*.01,0,-.025)),face),T,C.dark);
-  add('lens',new THREE.CylinderGeometry(.14,.14,.07,6),M(eye,face),T);
-  add('lens',new THREE.CylinderGeometry(.055,.055,.06,6),M(hc.clone().add(V(s*.4,.02,.27)),E(Math.PI/2,0,0).premultiply(E(0,s*.95,0))),T);
-  add('lens',new THREE.CylinderGeometry(.045,.045,.06,6),M(hc.clone().add(V(s*.09,-.22,.45)),E(Math.PI/2+.4,0,0)),T);
- }
- add('paint',new THREE.BoxGeometry(.52,.13,.34),M(hc.clone().add(V(0,-.31,.2))),T,C.gun);
+ const B=R.body,bh=S.bodyHeight,[hw,hh,hd]=S.hull.size,hz=S.hull.z;
+ // Hull: a chamfered slate block with a lighter top plate, a magenta spine light, dark side recesses and a dark belly.
+ add('paint',chamferBox(hw,hh,hd),M(V(0,bh,hz)),B,C.light);
+ add('paint',chamferBox(hw*.74,.12,hd*.74,.3),M(V(0,bh+hh/2+.05,hz)),B,C.plate);
+ add('core',new THREE.BoxGeometry(.1,.05,hd*.5),M(V(0,bh+hh/2+.12,hz)),B);
+ for(const s of [-1,1]){add('paint',new THREE.BoxGeometry(.06,hh*.5,hd*.7),M(V(s*hw/2,bh,hz)),B,C.dark);
+  for(let i=0;i<3;i++)add('paint',new THREE.BoxGeometry(.3,.04,.06),M(V(s*.42,bh+hh/2+.13,hz-.25+i*.25)),B,C.dark);}
+ add('paint',new THREE.CylinderGeometry(.62,.5,.22,8),M(V(0,bh-hh/2-.08,hz)),B,C.dark);
+ // Head (turret): a chamfered block with a lighter brow, a dark face plate and a narrow magenta slit eye; swept feelers.
+ const T=R.turret,hc=V(0,bh+S.head.y,S.head.z),[ew,eh,ed]=S.head.size;
+ add('paint',chamferBox(ew,eh,ed),M(hc),T,C.light);
+ add('paint',chamferBox(ew*1.06,.12,ed*.85,.3),M(hc.clone().add(V(0,eh/2+.02,-.04))),T,C.plate);
+ add('paint',new THREE.BoxGeometry(ew*.8,eh*.5,.08),M(hc.clone().add(V(0,0,ed/2))),T,C.dark);
+ add('lens',new THREE.BoxGeometry(ew*.62,.08,.06),M(hc.clone().add(V(0,.02,ed/2+.04))),T);
+ for(const s of [-1,1])add('paint',new THREE.BoxGeometry(.06,.06,.62),M(hc.clone().add(V(s*.26,eh/2+.22,-.28)),E(.62,s*.18,0)),T,C.dark);
  for(const [i,s] of [1,-1].entries()){
-  const F=R.fangs[i],base=hc.clone().add(V(s*.17,-.3,.28)),mid=base.clone().add(V(s*.04,-.3,.16)),tipAt=mid.clone().add(V(-s*.06,-.2,-.09));
-  seg('paint',base,mid,.085,.06,6,F,C.yellow);seg('limbs',mid,tipAt,.05,.006,4,F,null,{tip:true});
+  const F=R.fangs[i],base=hc.clone().add(V(s*.22,-.24,.22)),mid=base.clone().add(V(s*.05,-.26,.2)),tipAt=mid.clone().add(V(-s*.06,-.18,-.06));
+  strut('paint',base,mid,.09,.065,F,C.dark);strut('limbs',mid,tipAt,.055,.008,F,null,{tip:true});
  }
- // Abdomen: black shell under three overlapping yellow armour segments, neon seams, hourglass, spinneret, hazard collar.
- const A=R.abdomen,ac=V(...S.abdomen.center),[ax,ay,az]=S.abdomen.size;
- add('paint',new THREE.SphereGeometry(1,8,6),M(ac,E(),V(ax,ay,az)),A,C.black);
- for(const [dz,k,sz] of [[.58,.93,.44],[0,1.07,.5],[-.58,.93,.44]]){const f=Math.sqrt(Math.max(.05,1-(dz/az)**2));
-  add('paint',new THREE.SphereGeometry(1,8,3,0,Math.PI*2,0,Math.PI/2),M(ac.clone().add(V(0,0,dz)),E(),V(ax*f*k,ay*f*k,sz)),A,C.yellow);}
- for(const dz of [.32,-.32]){const f=Math.sqrt(1-(dz/az)**2);add('core',new THREE.CylinderGeometry(1,1,.05,8),M(ac.clone().add(V(0,0,dz)),E(Math.PI/2,0,0),V(ax*f*1.04,1,ay*f*1.04)),A);}
- const top=ac.clone().add(V(0,ay*1.07+.035,0));
- for(const s of [1,-1])add('core',new THREE.CylinderGeometry(.2,.2,.05,3),M(top.clone().add(V(0,0,s*.19)),E(0,s>0?Math.PI:0,0)),A);
- const nozzle=ac.clone().add(V(0,-ay*.45,-az*.82));
- seg('paint',nozzle.clone().add(V(0,.12,.14)),nozzle.clone().add(V(0,-.06,-.12)),.22,.17,6,A,C.dark);
- add('sensor',new THREE.CylinderGeometry(.12,.12,.04,6),M(nozzle.clone().add(V(0,-.075,-.135)),E(Math.PI/2-.6,0,0)),A);
- const collar=V(...S.abdomen.pivot).add(V(0,-.02,-.12));
- add('cap',new THREE.CylinderGeometry(.36,.42,.24,8,1),M(collar,E(Math.PI/2,0,0)),A);
- seg('joints',V(0,S.bodyHeight+.05,cz-cr*st*.85),collar.clone().add(V(0,0,-.05)),.2,.24,6,B,null);
- // Legs.
+ // Abdomen: a chamfered block, tilted up at the back, with a lighter top plate, dark segment bands and a magenta vent.
+ const A=R.abdomen,ac=V(...S.abdomen.center),[aw,ah,ad]=S.abdomen.size,tilt=E(-.12,0,0);
+ const local=v=>v.clone().applyQuaternion(tilt).add(ac);
+ add('paint',chamferBox(aw,ah,ad),M(ac,tilt),A,C.light);
+ add('paint',chamferBox(aw*.74,.12,ad*.8,.3),M(local(V(0,ah/2+.05,0)),tilt),A,C.plate);
+ for(const dz of [.3,-.3])add('paint',chamferBox(aw*1.04,ah*1.04,.1),M(local(V(0,0,dz)),tilt),A,C.dark);
+ add('paint',new THREE.BoxGeometry(aw*.7,ah*.6,.08),M(local(V(0,0,-ad/2)),tilt),A,C.dark);
+ for(const s of [-1,1])add('paint',new THREE.BoxGeometry(.1,ah*.5,.08),M(local(V(s*aw*.18,0,-ad/2-.05)),tilt),A,C.light);
+ add('core',new THREE.BoxGeometry(.1,.05,ad*.5),M(local(V(0,ah/2+.12,0)),tilt),A);
+ add('paint',chamferBox(.55,.4,.5),M(V(...S.abdomen.pivot).add(V(0,-.02,0))),A,C.dark);
+ // Legs: a dark hip block, a slate femur with a dark top stripe, a dark knee block with a slate cap, a slate shin
+ // guard over a dark lower shin, a dark ankle block and twin pincer blades.
  for(const m of R.members){
-  const {H,K,A:ankle,F,out,tang}=m;
-  add('joints',new THREE.IcosahedronGeometry(.19,0),M(H),m.hip);
-  seg('paint',H,K,.15,.11,6,m.hip,C.gun);
+  const {H,K,A:ankle,F,tang}=m;
+  add('paint',chamferBox(.52,.52,.52),M(H),m.hip,C.dark);
+  strut('paint',H,K,.26,.2,m.hip,C.light);
   const fd=K.clone().sub(H),fn=V(0,1,0).addScaledVector(fd.clone().normalize(),-fd.clone().normalize().y).normalize();
-  plate('paint',H.clone().lerp(K,.5).addScaledVector(fn,.12),fd,UP,[.27,fd.length()*.7,.13],m.hip,C.yellow);
-  add('joints',new THREE.IcosahedronGeometry(.17,0),M(K),m.knee);
-  const spike=V(0,1,0).addScaledVector(out,.55).normalize();
-  add('paint',new THREE.ConeGeometry(.13,.46,4),M(K.clone().addScaledVector(spike,.24),new THREE.Quaternion().setFromUnitVectors(UP,spike)),m.knee,C.yellow);
-  const shin=K.clone().lerp(ankle,.44);
-  seg('paint',K,shin,.17,.12,6,m.knee,C.yellow);seg('paint',shin,ankle,.1,.065,6,m.knee,C.gun);
-  add('joints',new THREE.OctahedronGeometry(.1,0),M(ankle),m.ankle);
-  for(const [i,b] of [1,-1].entries())seg('limbs',ankle.clone().addScaledVector(tang,b*.055),F.clone().addScaledVector(tang,b*.02),.07,.008,4,m.claws[i],null,{tip:true});
+  block('paint',H.clone().lerp(K,.5).addScaledVector(fn,.22),fd,UP,[.12,fd.length()*.6,.05],m.hip,C.dark);
+  add('paint',chamferBox(.46,.46,.46),M(K),m.knee,C.dark);
+  add('paint',chamferBox(.38,.16,.38,.3),M(K.clone().add(V(0,.29,0))),m.knee,C.plate);
+  const shin=K.clone().lerp(ankle,.55);
+  strut('paint',K,shin,.23,.18,m.knee,C.light);strut('paint',shin,ankle,.13,.1,m.knee,C.dark);
+  add('paint',new THREE.BoxGeometry(.24,.24,.24),M(ankle),m.ankle,C.dark);
+  for(const [i,b] of [1,-1].entries())strut('limbs',ankle.clone().addScaledVector(tang,b*.07),F.clone().addScaledVector(tang,b*.03),.08,.01,m.claws[i],null,{tip:true});
  }
  const out={};
  for(const [material,s] of Object.entries(sets)){
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(s.position,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(s.normal,3));
-  g.setAttribute('uv',new THREE.Float32BufferAttribute(s.uv,2));g.setAttribute('color',new THREE.Float32BufferAttribute(s.color,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(s.color,3));
   g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(s.skinIndex,4));g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(s.skinWeight,4));
   g.setAttribute('tip',new THREE.Float32BufferAttribute(s.tip,1));g.computeBoundingSphere();out[material]=g;
  }
  return out;
 }
 
-// Materials (one set per Skitter so elite tints stay per actor). Paint is flat vertex colour with the city's neon rim;
-// glows are bright enough for the bloom; claw blades glow hot magenta towards their tips and flare when attacking.
+// Materials (one set per Skitter so elite tints stay per actor). Paint is matte flat vertex colour like the Bruiser's;
+// the slit eye and accents glow magenta for the bloom; the blades glow hot magenta towards their tips and flare when attacking.
 function materials(){
- const claw=new THREE.MeshStandardMaterial({color:'#2a2f3a',metalness:.85,roughness:.22,emissive:'#ff1fcf',emissiveIntensity:0});
+ const claw=new THREE.MeshStandardMaterial({color:'#1d1f2e',metalness:.6,roughness:.4,emissive:'#ff1fcf',emissiveIntensity:0});
  const flare={value:.25};claw.userData.flare=flare;
  claw.onBeforeCompile=shader=>{shader.uniforms.uFlare=flare;
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float tip;varying float vTip;').replace('#include <begin_vertex>','#include <begin_vertex>\nvTip=tip;');
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vTip;uniform float uFlare;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.,.12,.8)*smoothstep(.35,1.,vTip)*uFlare*2.6;');};
  claw.customProgramCacheKey=()=>'skitter-spider-claw';
  const all={
-  paint:neonRim(new THREE.MeshStandardMaterial({vertexColors:true,metalness:.35,roughness:.4}),{strength:.3,power:3}),
-  joints:new THREE.MeshStandardMaterial({color:'#b9c3d2',metalness:.75,roughness:.3}),
-  core:new THREE.MeshStandardMaterial({color:'#ff86e6',emissive:'#ff1fcf',emissiveIntensity:3,roughness:.35}),
-  lens:new THREE.MeshStandardMaterial({color:'#ff4060',emissive:'#ff0828',emissiveIntensity:2.8,roughness:.2}),
-  sensor:new THREE.MeshStandardMaterial({color:'#b8f8ff',emissive:'#19e3ff',emissiveIntensity:2.4,roughness:.3}),
-  cap:hazardMaterial(),
+  paint:new THREE.MeshStandardMaterial({vertexColors:true,metalness:.1,roughness:.72}),
+  core:new THREE.MeshStandardMaterial({color:'#ff86e6',emissive:'#ff1f9a',emissiveIntensity:2.6,roughness:.35}),
+  lens:new THREE.MeshStandardMaterial({color:'#ff6ab8',emissive:'#ff1f8a',emissiveIntensity:3.2,roughness:.2}),
   limbs:claw};
  for(const m of Object.values(all))m.flatShading=true;
  return all;
@@ -182,12 +173,12 @@ export class SkitterModel{
   const span=typeof a==='number'?a:b??SPIDER.reference,k=span/SPIDER.reference;
   this.span=span;this.root=new THREE.Group();this.root.name='Skitter model';
   const R=buildRig();this.rig=R.rig;this.root.add(this.rig);this.root.updateMatrixWorld(true);
-  if(!GEOMETRY.has('v1'))GEOMETRY.set('v1',buildGeometry(R));
+  if(!GEOMETRY.has('v2'))GEOMETRY.set('v2',buildGeometry(R));
   this.materials=materials();
   const skeleton=new THREE.Skeleton(R.bones);this.meshes=[];
-  for(const [name,geometry] of Object.entries(GEOMETRY.get('v1'))){
+  for(const [name,geometry] of Object.entries(GEOMETRY.get('v2'))){
    const mesh=new THREE.SkinnedMesh(geometry,this.materials[name]);mesh.name='Skitter '+name;mesh.frustumCulled=false;
-   mesh.castShadow=!['core','lens','sensor'].includes(name);mesh.receiveShadow=true;this.rig.add(mesh);mesh.bind(skeleton,new THREE.Matrix4());this.meshes.push(mesh);
+   mesh.castShadow=!['core','lens'].includes(name);mesh.receiveShadow=true;this.rig.add(mesh);mesh.bind(skeleton,new THREE.Matrix4());this.meshes.push(mesh);
   }
   this.rig.scale.setScalar(k);this.root.updateMatrixWorld(true);
   this.body=R.body;this.turret=R.turret;this.fangs=R.fangs;this.abdomen=R.abdomen;this.hull=R.hull;this.bones=R.bones;
@@ -199,7 +190,7 @@ export class SkitterModel{
   }
   this.members=R.members;
   this.legs=SPIDER.slots.map((s,index)=>{const members=s.legs.map(i=>R.members.find(m=>m.side===s.side&&m.k===i)),first=members[0];
-   const restFoot=members[0].restFoot.clone().add(members[1].restFoot).multiplyScalar(.5);
+   const restFoot=members.reduce((a,m)=>a.add(m.restFoot),V()).multiplyScalar(1/members.length);
    for(const m of members)m.offset=m.restFoot.clone().sub(restFoot);
    return{index,front:s.front,side:s.side,members,restFoot,hip:first.hip,knee:first.knee,ankle:first.ankle,l1:first.l1,l2:first.l2,fingers:members.flatMap(m=>m.claws)};});
   this.bodyHeight=local(this.body).y;this.headHeight=local(this.turret).y;
