@@ -35,6 +35,8 @@ export class RoninAnimation{
   this.ual=c.swordMotion!=='keyed'?new RoninUalSword(c):null;
   this.springs=Object.fromEntries(CHANNELS.map(id=>[id,new Spring()]));this.legSprings={left:new Spring(),right:new Spring()};this.legPitch={left:new Spring(),right:new Spring()};
   this.target={};this.reset();}
+ // Effect colours from the model's theme: the sword ribbon, the dash impact ring and the speed streaks.
+ setTheme(theme){this.ribbonColor=theme.ribbon;this.areaImpact.material.color.set(theme.impact);for(const s of this.streaks)s.material.color.set(theme.streak);}
  reset(){this.m.propulsion?.clear();this.feet=[];this.phase=.25;this.lastPosition=null;this.lastYaw=null;this.yawRate=0;this.moveBlend=0;this.history.length=0;this.ribbon.visible=false;this.attackWasActive=false;this.glide=false;
   for(const s of Object.values(this.springs||{}))s.ready=false;for(const group of[this.legSprings,this.legPitch])for(const s of Object.values(group||{}))s.ready=false;
   this.prev={flinch:0,blocked:0,stage:null,flying:false,swordAge:0,struck:false};this.ual?.reset();this.ualWeight=0;this.deathT=0;this.cancelDash();}
@@ -144,7 +146,7 @@ export class RoninAnimation{
  updateRibbon(dt,active,e){const m=this.m,root=m.root;
   if(active){const tip=root.worldToLocal(m.tip.getWorldPosition(V()));this.history.unshift({base:root.worldToLocal(m.bladeBase.getWorldPosition(V())).lerp(tip,.38),tip,age:0});}
   for(const h of this.history)h.age+=dt;this.history=this.history.filter(h=>h.age<TRAIL_LIFE).slice(0,RIBBON+1);
-  let index=0;const cyan=[1,.32,.88];
+  let index=0;const cyan=this.ribbonColor||[1,.32,.88];
   for(let i=1;i<this.history.length;i++){const a=this.history[i-1],b=this.history[i],fa=Math.max(0,1-a.age/TRAIL_LIFE)*(1-(i-1)/RIBBON),fb=Math.max(0,1-b.age/TRAIL_LIFE)*(1-i/RIBBON);
    // The band starts partway up the blade and its inner edge dims: a crescent along the cutting edge.
    for(const [v,f]of[[a.base,fa*.25],[a.tip,fa],[b.tip,fb],[a.base,fa*.25],[b.tip,fb],[b.base,fb*.25]]){this.vertices[index]=v.x;this.vertices[index+1]=v.y;this.vertices[index+2]=v.z;this.colors[index]=cyan[0]*f;this.colors[index+1]=cyan[1]*f;this.colors[index+2]=cyan[2]*f;index+=3;}}

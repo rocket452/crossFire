@@ -1,11 +1,18 @@
 import {RoninShogun} from './ronin-shogun.js?v=310';
-import {RoninVanguard} from './ronin-vanguard.js?v=500';
+import {RoninVanguard} from './ronin-vanguard.js?v=507';
 import {RoninPropulsion} from './astra-ronin-propulsion.js?v=468';
 import * as THREE from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
-import {RoninAnimation} from './astra-ronin-animation.js?v=502';
-import {neonRim,cloneCyber,hazardMaterial,underglowMaterial,holoShieldMaterial,plasmaSheathMaterial,scarfMaterial,scarfGeometry,outlineRing,CYBER_TIME} from './astra-ronin-cyber.js?v=472';
+import {RoninAnimation} from './astra-ronin-animation.js?v=507';
+import {neonRim,cloneCyber,hazardMaterial,underglowMaterial,holoShieldMaterial,plasmaSheathMaterial,scarfMaterial,scarfGeometry,outlineRing,CYBER_TIME} from './astra-ronin-cyber.js?v=507';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+// Colour theme for the blade, trim, ward and effects. RONIN_NEON is the original cyber-ronin's (cyan and magenta);
+// a look can bring its own (the VANGUARD-07 look carries the redesign's gold, crimson and white). [colour, emissive]
+// pairs for materials; arrays of numbers are linear RGB.
+export const RONIN_NEON=Object.freeze({plasma:['#fff0fb','#ff2bd6'],energy:['#c8fbff','#19e3ff'],neon:['#ff8ae8','#ff1fcf'],sheath:['#ffe8fb','#ff1fc8'],
+ holo:['#0aa9ff','#13e8ff',[.35,.55,1]],ribbon:[1,.32,.88],underglow:[[1,.12,.78],[.1,.85,1]],jets:['#2e9eff','#66eaff','#f0fcff'],impact:'#9cfaff',streak:'#83efff',
+ waves:{core:'#fff2fd',glow:'#ff2bd6',rim:'#38e8ff',trailCore:'#ffd9f6',trailGlow:'#c0109c',lane:'#ff3fcf'}});
+export const setColor=(color,value)=>Array.isArray(value)?color.fromArray(value):color.set(value);
 // Original hard-surface design with a cyber-ronin finish. Armor is batched per material per articulated joint.
 export class AstraRoninModel {
  constructor(root,config,shogunAsset=null,vanguardAsset=null){
@@ -127,9 +134,19 @@ export class AstraRoninModel {
   this.batch();const shieldClones=new Map();this.shieldMaterials=[];shield.traverse(o=>{if(!o.isMesh||o===this.holoFace)return;const source=o.material;if(!shieldClones.has(source)){const material=cloneCyber(source);shieldClones.set(source,material);this.shieldMaterials.push({material,emissive:material.emissive.clone(),intensity:material.emissiveIntensity});}o.material=shieldClones.get(source);});this.bind=new Map();for(const p of Object.values(this.parts))this.bind.set(p,{p:p.position.clone(),q:p.quaternion.clone()});root.scale.setScalar(config.height/9.6);
   // Underglow pool on the street beneath him; the animation fades it while he is airborne.
   this.underglow=new THREE.Mesh(new THREE.CircleGeometry(4.2,48),underglowMaterial());this.underglow.name='Ronin underglow';this.underglow.rotation.x=-Math.PI/2;this.underglow.position.y=.04;this.underglow.renderOrder=1;root.add(this.underglow);
-  this.propulsion=new RoninPropulsion(this);this.jets=this.propulsion.layers;this.animation=new RoninAnimation(this);if(shogunAsset)this.shogun=new RoninShogun(this,shogunAsset);if(vanguardAsset)this.vanguard=RoninVanguard.build(this,vanguardAsset);this.reset();
+  this.propulsion=new RoninPropulsion(this);this.jets=this.propulsion.layers;this.animation=new RoninAnimation(this);this.theme=RONIN_NEON;if(shogunAsset)this.shogun=new RoninShogun(this,shogunAsset);if(vanguardAsset)this.vanguard=RoninVanguard.build(this,vanguardAsset);this.reset();
  }
- updateShieldVisual(actor){const flash=Math.max(0,actor.guardFlash||0)/(this.config.guardFlashDuration||.18);if(this.holo)this.holo.uniforms.uFlash.value=flash;for(const s of this.shieldMaterials||[]){s.material.emissive.copy(s.emissive);s.material.emissiveIntensity=s.intensity;if(flash>0){s.material.emissive.set('#238cff');s.material.emissiveIntensity=3.5*flash;}}}
+ // Sets the colour theme (null restores RONIN_NEON). The waves belong to the actor, which reads this.theme.
+ setTheme(theme){theme||=RONIN_NEON;this.theme=theme;const pair=(m,[color,emissive])=>{m.color.set(color);m.emissive.set(emissive);};
+  pair(this.plasma,theme.plasma);pair(this.energy,theme.energy);pair(this.gold,theme.neon);
+  setColor(this.sheath.uniforms.uCore.value,theme.sheath[0]);setColor(this.sheath.uniforms.uGlow.value,theme.sheath[1]);
+  const h=this.holo.uniforms;setColor(h.uA.value,theme.holo[0]);setColor(h.uB.value,theme.holo[1]);setColor(h.uFlashColor.value,theme.holo[2]);
+  const u=this.underglow.material.uniforms;setColor(u.uPool.value,theme.underglow[0]);setColor(u.uRing.value,theme.underglow[1]);
+  this.propulsion.layers.forEach((layer,i)=>layer.material.color.set(theme.jets[i]));this.animation.setTheme(theme);}
+ // The hard-light face: always on the original shield; a look without one (VANGUARD-07) raises it as a ward only
+ // while guarding, faded by the guard weight.
+ updateShieldVisual(actor){const flash=Math.max(0,actor.guardFlash||0)/(this.config.guardFlashDuration||.18);if(this.holo)this.holo.uniforms.uFlash.value=flash;
+  const ward=this.vanguard?.enabled?THREE.MathUtils.clamp(actor.guardWeight||0,0,1):1;if(this.holo)this.holo.uniforms.uPower.value=ward;if(this.holoFace)this.holoFace.visible=ward>.01;for(const s of this.shieldMaterials||[]){s.material.emissive.copy(s.emissive);s.material.emissiveIntensity=s.intensity;if(flash>0){s.material.emissive.set('#238cff');s.material.emissiveIntensity=3.5*flash;}}}
  node(id,parent,position){const g=new THREE.Group();g.name=id;g.position.set(...position);parent.add(g);this.parts[id]=g;return g;}
  block(parent,position,size,material=this.armor,geometry=this.box){const m=new THREE.Mesh(geometry,material);m.position.set(...position);m.scale.set(...size);m.castShadow=m.receiveShadow=true;parent.add(m);return m;}
  plate(parent,position,size,outline,material=this.armor,pipe=null){const shape=new THREE.Shape();outline.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();const g=new THREE.ExtrudeGeometry(shape,{depth:.86,bevelEnabled:true,bevelThickness:.04,bevelSize:.035,bevelSegments:1,steps:1});g.translate(0,0,-.43);const mesh=this.block(parent,position,size,material,g);if(pipe)this.rings.push({mesh,outline,pipe});return mesh;}

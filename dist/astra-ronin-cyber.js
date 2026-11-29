@@ -4,11 +4,12 @@ import * as THREE from './vendor/three.module.js';
 export const CYBER_TIME={value:0};
 const RIM_A=new THREE.Color('#19e3ff'),RIM_B=new THREE.Color('#ff2ad4');
 
-// City neon reflected along the silhouette: cyan from one side, magenta from the other.
-export function neonRim(material,{strength=.8,power=2.6}={}){
- material.userData.rim={strength,power};
+// City neon reflected along the silhouette: cyan from one side, magenta from the other (or the given a and b).
+export function neonRim(material,{strength=.8,power=2.6,a=null,b=null}={}){
+ material.userData.rim={strength,power,a,b};
+ const rimA=a?new THREE.Color(a):RIM_A,rimB=b?new THREE.Color(b):RIM_B;
  material.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,{uRimA:{value:RIM_A},uRimB:{value:RIM_B},uRimStrength:{value:strength},uRimPower:{value:power}});
+  Object.assign(shader.uniforms,{uRimA:{value:rimA},uRimB:{value:rimB},uRimStrength:{value:strength},uRimPower:{value:power}});
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uRimA;uniform vec3 uRimB;uniform float uRimStrength;uniform float uRimPower;')
    .replace('#include <opaque_fragment>',`float rimFacing=1.-max(dot(normal,normalize(vViewPosition)),0.);
 vec3 rimWorld=inverseTransformDirection(normal,viewMatrix);
@@ -24,14 +25,15 @@ const additive=(vertexShader,fragmentShader,uniforms,extra={})=>new THREE.Shader
 const UV_VERTEX=`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
 
 // Hard-light shield face: hex lattice, scanlines rolling down, brighter rim, flicker; flashes on a block.
+// uPower fades the whole face (a look without a physical shield raises it as a ward only while guarding).
 export function holoShieldMaterial(){
- return additive(UV_VERTEX,`uniform float uTime;uniform float uFlash;uniform vec3 uA;uniform vec3 uB;varying vec2 vUv;
+ return additive(UV_VERTEX,`uniform float uTime;uniform float uFlash;uniform float uPower;uniform vec3 uA;uniform vec3 uB;uniform vec3 uFlashColor;varying vec2 vUv;
 float hex(vec2 p){p*=vec2(1.,1.1547);p.x+=mod(floor(p.y),2.)*.5;vec2 f=abs(fract(p)-.5);return max(f.x*1.5+f.y,f.y*2.);}
 void main(){vec2 p=vUv;float lattice=smoothstep(.86,.97,hex(p*vec2(9.,13.)));
  float scan=.65+.35*sin(p.y*140.-uTime*9.),roll=smoothstep(.0,.08,fract(p.y*1.3-uTime*.35))*smoothstep(.16,.08,fract(p.y*1.3-uTime*.35));
  float flicker=.86+.14*sin(uTime*37.)*sin(uTime*13.+1.);vec3 color=mix(uA,uB,p.y);
- float a=(.16+lattice*.55+roll*.5)*scan*flicker;gl_FragColor=vec4(color*a*(1.+uFlash*3.)+vec3(.35,.55,1.)*uFlash*.8,1.);}`,
- {uTime:CYBER_TIME,uFlash:{value:0},uA:{value:new THREE.Color('#0aa9ff')},uB:{value:new THREE.Color('#13e8ff')}});
+ float a=(.16+lattice*.55+roll*.5)*scan*flicker;gl_FragColor=vec4((color*a*(1.+uFlash*3.)+uFlashColor*uFlash*.8)*uPower,1.);}`,
+ {uTime:CYBER_TIME,uFlash:{value:0},uPower:{value:1},uA:{value:new THREE.Color('#0aa9ff')},uB:{value:new THREE.Color('#13e8ff')},uFlashColor:{value:new THREE.Color(.35,.55,1)}});
 }
 
 // Plasma sheath around the blade: hottest along the cutting edge, licking toward the tip.
@@ -91,9 +93,9 @@ export function hazardMaterial(){
  return neonRim(new THREE.MeshStandardMaterial({map,metalness:.25,roughness:.55}),{strength:.2,power:3.4});
 }
 
-// Street underglow: a soft magenta pool ringed in cyan on the ground beneath the feet.
+// Street underglow: a soft magenta pool ringed in cyan on the ground beneath the feet (uPool and uRing).
 export function underglowMaterial(){
- return additive(UV_VERTEX,`uniform float uTime;uniform float uPower;varying vec2 vUv;
+ return additive(UV_VERTEX,`uniform float uTime;uniform float uPower;uniform vec3 uPool;uniform vec3 uRing;varying vec2 vUv;
 void main(){float r=length(vUv*2.-1.);if(r>1.)discard;float pool=pow(1.-r,2.2)*.75,ring=exp(-pow((r-.82)*14.,2.))*(.7+.3*sin(uTime*2.4));
- gl_FragColor=vec4((vec3(1.,.12,.78)*pool+vec3(.1,.85,1.)*ring)*uPower*.55,1.);}`,{uTime:CYBER_TIME,uPower:{value:1}},{depthWrite:false});
+ gl_FragColor=vec4((uPool*pool+uRing*ring)*uPower*.55,1.);}`,{uTime:CYBER_TIME,uPower:{value:1},uPool:{value:new THREE.Color(1,.12,.78)},uRing:{value:new THREE.Color(.1,.85,1)}},{depthWrite:false});
 }

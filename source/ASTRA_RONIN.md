@@ -262,3 +262,40 @@ The Ronin's sword swings now come from the free Standard pack of Quaternius' **U
   - the same strike pose at 30, 60 and 120 Hz;
   - the keyed fallback.
 - The existing Ronin suites (animation, mecha motion, dash, wave, guard, buildings, flight, VANGUARD) all pass unchanged.
+
+## Redesign concept finish — revision 507
+
+The VANGUARD-07 look now follows the *Astra Ronin redesign concept* sheet ("a modern samurai of the stars": iconic helmet, fluid cape, energy katana, futuristic armour). The UAL2 animations, the rig, the hit shapes and all combat timing are unchanged. Everything lives in `dist/ronin-vanguard.js` (`VANGUARD_RONIN`).
+
+- **Paint by region:** the source model is mostly one grey, so `paint()` colours each triangle from its Ronin joint, its rest-frame height and its facing.
+  - white plates on the chest, pauldrons, forearms, thighs and shins, with silver sides;
+  - crimson on the high collar, the waist band, the belt, the knee and lower shin, the pauldron undersides, the forearm cuffs and the feet;
+  - a charcoal undersuit on the abdomen, upper arms, the backs of the legs, the hands and the back;
+  - a gunmetal helmet.
+- **Added pieces,** built into the same single skinned mesh and bound to their joints:
+  - a gold V-visor chevron and a tall gold V-crest with a crimson jewel, plus charcoal cheek guards;
+  - crimson high-collar plates standing up behind and beside the neck;
+  - gold trim: the chest V, the pauldron edges, the forearm and thigh lines, the shin lines and the knee chevrons, laid on the armour surface by ray casts;
+  - swept-up white fins with gold edges on the pauldrons.
+- **No shield:** the Vanguard's shield (off-forearm triangles more than 0.75 from the bone) is cut away. The off forearm takes a mirror of the sword forearm.
+- **Cape:** a tattered crimson cape hangs from the top of the back on the torso joint. The backpack is pressed flat (behind z = −0.8) so the cape drapes over it.
+  - It is shaped in the vertex shader from its UVs: it bulges over the back, ripples and folds, swings with turns, and streams behind during boosts, flight and fast lunges. It shares the scarf's `uStream`/`uSway` uniforms, which the animation already drives.
+  - Lower down it falls toward gravity (`uDown`, set per render), but never forward through the back.
+  - The hem is torn into teeth and splits, with pale tips. The outside carries a gold "Y" crest. A slight self-illumination keeps it crimson in shadow. It casts no shadow and adds no hit shapes.
+- **Gold theme:** while this look is selected, `model.setTheme(VANGUARD_RONIN.theme)` recolours the following, and other looks restore `RONIN_NEON` (`dist/astra-ronin-model.js`):
+  - the katana's plasma edge, sheath and hilt rings (gold);
+  - the sword ribbon;
+  - the wave slash (gold blades with a crimson inner rim, gold lanes);
+  - the jets (orange-gold);
+  - the dash impact ring and streaks;
+  - the underglow (crimson pool, gold ring);
+  - the rim light (cool and warm).
+- **Hard-light ward:** with no physical shield, the shield's hex-lattice face appears only while he guards, faded in by the guard weight and coloured gold. Blocking still uses the unchanged shield hit shape.
+- **Budget:** 2,137 triangles in one draw call, plus the 384-triangle cape.
+
+`node QA/ronin-vanguard-test.mjs` now also checks:
+- the concept paint, by area: white first, then crimson, with glowing gold trim;
+- the mirrored forearms;
+- the cape: it follows the look, is driven by the scarf uniforms and hangs toward gravity;
+- the gold theme on the blade, sheath and waves, and the neon theme back with the original armour;
+- the ward, shown only while guarding.

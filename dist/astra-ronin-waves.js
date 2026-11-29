@@ -43,6 +43,8 @@ export class RoninWaves{
   for(const key of['aFade','aSeed','aLen'])geometry.setAttribute(key,new THREE.InstancedBufferAttribute(new Float32Array(count),1).setUsage(THREE.DynamicDrawUsage));
   const mesh=new THREE.InstancedMesh(geometry,material,count);mesh.name=name;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.count=0;mesh.visible=false;mesh.renderOrder=3;this.group.add(mesh);return mesh;
  }
+ // Colours from the Ronin's theme (theme.waves: core, glow, rim, trailCore, trailGlow, lane).
+ setTheme(w){if(!w)return;const b=this.blades.material.uniforms,t=this.trails.material.uniforms;b.uCore.value.set(w.core);b.uGlow.value.set(w.glow);b.uRim.value.set(w.rim);t.uCore.value.set(w.trailCore);t.uGlow.value.set(w.trailGlow);this.laneMesh.material.uniforms.uColor.value.set(w.lane);}
  reset(){this.waves.length=0;this.lanes=[];for(const mesh of[this.blades,this.trails,this.laneMesh]){mesh.count=0;mesh.visible=false;}}
  get active(){return this.waves.filter(w=>w.dying<0).length;}
  // lane: {origin, dir, length, blocked, width, height}

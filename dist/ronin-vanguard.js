@@ -1,12 +1,12 @@
 import * as THREE from './vendor/three.module.js';
 import {RoninShogun} from './ronin-shogun.js?v=310';
-import {neonRim} from './astra-ronin-cyber.js?v=472';
+import {neonRim,CYBER_TIME} from './astra-ronin-cyber.js?v=507';
 // VANGUARD / 07 as the Astra Ronin's default look: Ramon Linares' CC0 FORGE real-robot (rig and armour sections),
-// rebuilt as an ultra-low-poly cyberpunk robot. The Star Fox build (source/forge-mecha/build_starfox.sh vanguard-07
+// rebuilt as an ultra-low-poly robot. The Star Fox build (source/forge-mecha/build_starfox.sh vanguard-07
 // 500 40 6 .1) reduces it to about 1,650 flat facets once the rifle is dropped.
 // How it rides the Ronin:
 //  - The model is mirrored, so its old rifle hand becomes the Ronin's sword hand and its shield arm the Ronin's
-//    shield arm, then scaled so its head joint sits at the Ronin's.
+//    off hand, then scaled so its head joint sits at the Ronin's.
 //  - While this look is selected, the Ronin's combat joints take the Vanguard's proportions: hip height, waist,
 //    shoulders, head, every limb length and the ankle height. The procedural animation reads limb lengths live, so
 //    its IK, gait, sword swings, dash and flight all drive the Vanguard frame.
@@ -14,14 +14,26 @@ import {neonRim} from './astra-ronin-cyber.js?v=472';
 //    pieces turned from the Vanguard's A-pose onto the Ronin's rest axes.
 //  - The Ronin's energy sword stays in the hand (the rifle is dropped); the Ronin's own armour and shield hide.
 //  - Wreck snapshots come from RoninShogun (the bones are Ronin joints), so defeat breaks up the Vanguard body.
+// The finish follows the Astra Ronin redesign concept ("a modern samurai of the stars"): white and silver armour
+// with crimson panels, gold trim and a charcoal undersuit; a dark helmet with a gold V-visor and a tall gold
+// V-crest; a crimson high collar; a tattered crimson cape with a gold crest; and a gold energy katana. The
+// Vanguard's shield is cut away (the off arm takes a mirror of the sword arm's forearm), its backpack folds flat
+// under the cape, and a guard raises a gold hard-light ward instead.
 export const VANGUARD_RONIN=Object.freeze({
- // Source palette colour (sRGB) -> cyberpunk colour and glow. Black chassis, gunmetal plates, an electric cyan chest,
- // magenta skirts and lower torso, an amber neon V-crest and trim, and cyan camera eyes.
- palette:[['b6b7b7','#1f2336',0],['918f8f','#3a4163',0],['535f7a','#14c8ff',.35],['3e434f','#141725',0],['8c2828','#ff1f7a',.2],
-  ['2b2023','#2a1232',0],['303538','#0b0c14',0],['dabc50','#ffcf1a',.9],['3fa061','#3ff0ff',2.2],['b36cbc','#ff2bd6',1.2]],
- sensor:['#3ff0ff',2.2],visor:['#3ff0ff',2.6],crest:['#ffcf1a',1.4],
+ // Paint (sRGB colour, glow). Regions are painted by joint, height and facing; see paint() below.
+ colors:{white:['#dde1e9',0],silver:['#9aa1b0',0],crimson:['#b3112d',.05],gold:['#f59a12',.95],charcoal:['#23252d',0],gunmetal:['#454a57',0]},
+ visor:['#ffb52a',2.4],crest:['#f7a516',1.15],
  drop:['rifleR'],
- rim:{strength:.32,power:3}
+ // Off-arm triangles farther than this from the forearm bone (rest frame) are the Vanguard's shield.
+ shieldReach:.75,mirror:{'left-lower-arm':'right-lower-arm'},
+ // The backpack (torso triangles behind backPlane) is pressed flat against the back so the cape drapes over it.
+ backPlane:-.8,backSquash:.3,
+ cape:{width:3.1,flare:.45,length:7.4,top:.3,clear:.95,slope:.6,color:'#a50f2b',inner:'#7a0c22',hem:'#f0b9c2',emblem:'#ffa91f'},
+ rim:{strength:.3,power:3,a:'#8aa2ff',b:'#ffb347'},
+ // Colour theme for the blade, trim, ward and effects while this look is selected (see RONIN_NEON for the original).
+ theme:{plasma:['#fff3d8','#ffa514'],energy:['#fff0c4','#ffb01f'],neon:['#ffe1a0','#ffae1a'],sheath:['#fff4d2','#ff9408'],
+  holo:['#ff9612','#ffd65a','#ffd88a'],ribbon:[1,.52,.06],underglow:['#d0102e','#ffb52a'],jets:['#ff5a14','#ffad38','#fff4d8'],impact:'#ffe08a',streak:'#ffd27a',
+  waves:{core:'#fff6e2',glow:'#ff9f16',rim:'#ff2a46',trailCore:'#ffe2a8',trailGlow:'#c2420a',lane:'#ffb43c'}}
 });
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 // Vanguard bone (after mirroring) -> Ronin joint.
@@ -42,6 +54,43 @@ function material(rim){
  return m;
 }
 
+// Tattered crimson cape hung from the shoulders. Shaped in the vertex shader from its UVs: it drapes down the back
+// over the folded pack, ripples, swings with turns and streams out behind as the body moves fast (it shares the
+// scarf uniforms the animation drives). The hem is torn into teeth and splits; the outside carries a gold crest.
+function capeMaterial(scarf,c){
+ const m=new THREE.MeshStandardMaterial({color:c.color,roughness:.75,metalness:.05,side:THREE.DoubleSide,flatShading:true});
+ const u={uTime:CYBER_TIME,uStream:scarf.uStream,uSway:scarf.uSway,uCape:{value:new THREE.Vector4(c.width,c.length,c.flare,c.slope)},uClear:{value:new THREE.Vector2(c.clear,c.top)},
+  uDown:{value:V(0,-1,0)},uInner:{value:new THREE.Color(c.inner)},uHem:{value:new THREE.Color(c.hem)},uEmblem:{value:new THREE.Color(c.emblem)},uGlow:{value:1}};
+ m.userData.cape=u;
+ m.onBeforeCompile=shader=>{Object.assign(shader.uniforms,u);
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float uTime;uniform float uStream;uniform vec2 uSway;uniform vec4 uCape;uniform vec2 uClear;uniform vec3 uDown;varying vec2 vCape;varying vec2 vMetric;')
+   .replace('#include <begin_vertex>',`float cu=uv.x,cv=1.-uv.y,side=cu*2.-1.,W=uCape.x*(1.+uCape.z*cv),L=uCape.y;vCape=vec2(cu,cv);vMetric=vec2(side*W*.5,cv*L);
+// Hanging: out over the pack, then down and slightly back; the top corners wrap forward over the shoulders. Lower
+// down it falls toward gravity (uDown, in this mesh's frame) but never forward through the back.
+float bulge=uClear.x*sin(min(cv/.22,1.)*1.5708),fold=.09*sin(cu*19.)*(.25+cv);
+vec3 fall=normalize(mix(vec3(0.,-1.,0.),normalize(vec3(uDown.xy,min(uDown.z,0.))),smoothstep(0.,.45,cv))),back=normalize(cross(vec3(1.,0.,0.),fall));
+vec3 hang=vec3(side*W*.5+uSway.x*cv*cv*1.4,0.,0.)+fall*L*cv+back*(bulge+uCape.w*cv*cv-fold-uSway.y*cv*cv-uClear.y*side*side*(1.-min(cv*5.,1.)));
+// Streaming: swept back behind the shoulders and lifted.
+vec3 stream=vec3(side*W*.5*(1.+.15*cv)+uSway.x*cv*cv*2.2,-L*cv*.22-cv*cv*.9,-bulge-L*cv*.95+fold*.5);
+float flap=sin(uTime*(2.6+uStream*3.)-cv*6.5+cu*3.1)*cv*(.12+.5*uStream),flap2=sin(uTime*1.7-cv*4.+cu*7.)*cv*(.06+.2*uStream);
+vec3 transformed=mix(hang,stream,uStream)+vec3(flap2*.5,flap*.35*uStream,flap+flap2);`);
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform vec4 uCape;uniform vec3 uInner;uniform vec3 uHem;uniform vec3 uEmblem;uniform float uGlow;varying vec2 vCape;varying vec2 vMetric;\nfloat capeSeg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;return length(pa-ba*clamp(dot(pa,ba)/dot(ba,ba),0.,1.));}')
+   .replace('#include <clipping_planes_fragment>',`float teeth=abs(fract(vCape.x*9.+.5)-.5)*2.,rag=.9-.09*teeth-.04*sin(vCape.x*31.+1.3);
+rag-=.2*smoothstep(.045,0.,abs(vCape.x-.31))+.26*smoothstep(.04,0.,abs(vCape.x-.68))+.12*smoothstep(.03,0.,abs(vCape.x-.5));
+if(vCape.y>rag)discard;
+if(vCape.y>.6&&fract(sin(dot(floor(vCape*vec2(7.,22.)),vec2(12.9,78.2)))*43758.5)>.93)discard;
+#include <clipping_planes_fragment>`)
+   .replace('#include <color_fragment>',`#include <color_fragment>
+bool capeOut=!gl_FrontFacing;float hem=smoothstep(.62,.9,vCape.y/max(rag,.01));
+diffuseColor.rgb=capeOut?mix(diffuseColor.rgb*(.72+.28*smoothstep(0.,.3,vCape.y)),uHem,pow(hem,3.)*.35):mix(uInner,uHem*.4,hem*.4);
+vec2 e=vMetric-vec2(0.,uCape.y*.2);float crest=min(min(capeSeg(e,vec2(-.62,-.48),vec2(0.,.18)),capeSeg(e,vec2(.62,-.48),vec2(0.,.18))),capeSeg(e,vec2(0.,.18),vec2(0.,.78)));
+crest=min(crest,min(capeSeg(e,vec2(-.3,.42),vec2(0.,.62)),capeSeg(e,vec2(.3,.42),vec2(0.,.62))));
+float emblem=capeOut?1.-smoothstep(.06,.09,crest):0.;diffuseColor.rgb=mix(diffuseColor.rgb,uEmblem,emblem);`)
+   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uEmblem*emblem*.9*uGlow+diffuseColor.rgb*.3*(1.-emblem);');};
+ m.customProgramCacheKey=()=>'ronin-astra-cape';
+ return m;
+}
+
 // Reads the Star Fox GLB: per-vertex bind positions, colours, materials and bones, plus the joint positions.
 function readVanguard(gltf){
  gltf.scene.updateMatrixWorld(true);const joints={},triangles=[];
@@ -54,7 +103,40 @@ function readVanguard(gltf){
  });
  return{joints,triangles};
 }
-const nearest=(hex,palette)=>{const c=new THREE.Color('#'+hex);let best=palette[0],d=Infinity;for(const e of palette){const q=new THREE.Color('#'+e[0]),dd=(q.r-c.r)**2+(q.g-c.g)**2+(q.b-c.b)**2;if(dd<d){d=dd;best=e;}}return best;};
+const segmentDistance=(p,a,b)=>{const ab=b.clone().sub(a),t=THREE.MathUtils.clamp(p.clone().sub(a).dot(ab)/ab.lengthSq(),0,1);return p.distanceTo(a.clone().addScaledVector(ab,t));};
+
+// Concept paint for one triangle: its Ronin joint, rest-frame centroid and facing, and the rest-frame joints R.
+function paint(joint,c,n,source,R,C){
+ const side=Math.sign(c.x)||1,out=n.x*side,along=(a,b)=>THREE.MathUtils.clamp((R[a].y-c.y)/(R[a].y-R[b].y),0,1),radial=id=>Math.hypot(c.x-R[id].x,c.z-R[id].z);
+ const S=joint.replace(/^(left|right)-/,''),L=joint.startsWith('left')?'left-':'right-';
+ if(joint==='head')return C.gunmetal;
+ if(joint==='torso'){
+  if(c.z<-.7)return n.y>.5?C.crimson:C.charcoal;                       // back, under the cape (crimson shoulder line)
+  if(c.y>R.head.y-.2)return C.crimson;                                 // high collar
+  if(c.y>R.torso.y+1.25)return Math.abs(n.x)>.8?C.silver:C.white;      // chest plates
+  if(c.y>R.torso.y+.7)return n.z>.2?C.crimson:C.charcoal;              // crimson waist band
+  return n.z>.75&&Math.abs(c.x)<.45?C.gunmetal:C.charcoal;             // abdomen
+ }
+ if(joint==='hips')return c.y>R.hips.y+.95?C.crimson:c.z>.55&&n.z>.3?C.white:C.charcoal;
+ if(S==='skirt')return source==='8c2828'?C.crimson:n.y<-.5?C.charcoal:out>.6||n.z>.4?C.white:C.silver;
+ if(S==='upper-arm'){const top=c.y>R[joint].y-.5||radial(joint)>.6;return top?(n.y<-.35?C.crimson:C.white):C.charcoal;}
+ if(S==='lower-arm'){const t=along(joint,L+'wrist');return radial(joint)>.3&&n.y>-.6?(t>.62?C.crimson:out<-.4?C.silver:C.white):C.charcoal;}
+ if(S==='hand')return source==='3e434f'&&n.z>.4?C.gunmetal:C.charcoal;
+ if(S==='upper-leg'){const t=along(joint,L+'lower-leg');return t<.12?C.charcoal:n.z>.15||out>.55?C.white:C.charcoal;}
+ if(S==='lower-leg'){const t=along(joint,L+'ankle');if(n.z<-.35)return C.charcoal;if(n.z>.1)return t<.24||t>.8?C.crimson:C.white;return out>.5?C.white:C.silver;}
+ if(S==='foot')return n.y<-.6?C.charcoal:source==='b6b7b7'&&n.y>.2?C.white:C.crimson;
+ return C.silver;
+}
+
+const nearestOf=(origin,dir,tris)=>{const ray=new THREE.Ray(origin,dir.clone().normalize()),hit=V();let best=null,d=Infinity;
+ for(const t of tris){if(ray.intersectTriangle(t.p[0],t.p[1],t.p[2],false,hit)){const k=hit.distanceTo(origin);if(k<d){d=k;best=hit.clone();}}}return best;};
+// A tapered blade (base width -> tip width) from a to b, flat across `normal`.
+function blade(a,b,w0,w1,thick,normal){
+ const dir=b.clone().sub(a),len=dir.length();dir.normalize();const across=V().crossVectors(dir,normal).normalize(),depth=V().crossVectors(across,dir).normalize().multiplyScalar(thick/2);
+ const q=[a.clone().addScaledVector(across,-w0/2),a.clone().addScaledVector(across,w0/2),b.clone().addScaledVector(across,w1/2),b.clone().addScaledVector(across,-w1/2)];
+ const p=[...q.map(v=>v.clone().add(depth)),...q.map(v=>v.clone().sub(depth))],F=[[0,1,2],[0,2,3],[4,6,5],[4,7,6],[0,4,5],[0,5,1],[1,5,6],[1,6,2],[2,6,7],[2,7,3],[3,7,4],[3,4,0]];
+ const pos=[];for(const f of F)for(const i of f)pos.push(p[i].x,p[i].y,p[i].z);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));return g;
+}
 
 export class RoninVanguard extends RoninShogun{
  static build(model,gltf,config=VANGUARD_RONIN){
@@ -75,26 +157,71 @@ export class RoninVanguard extends RoninShogun{
    if(parts[side+'-skirt'])place(parts[side+'-skirt'],J['skirt'+S]);
   }
   const vanguard=new Map([...model.bind].map(([p])=>[p,p.position.clone()]));root.updateWorldMatrix(true,true);
+  const R={};for(const id of Object.keys(parts))R[id]=local(parts[id]);
   // Map every kept triangle into the Ronin's rest frame, bound to its Ronin joint.
   const turn={};for(const [bone,[child,roninChild]] of Object.entries(LIMB))for(const [S,side] of [['L','left'],['R','right']]){
-   const from=J[child+S].clone().sub(J[bone+S]).normalize(),node=parts[JOINTS[bone+S]],to=local(parts[side+'-'+roninChild]).sub(local(node)).normalize();
+   const from=J[child+S].clone().sub(J[bone+S]).normalize(),node=parts[JOINTS[bone+S]],to=R[side+'-'+roninChild].clone().sub(R[node.name]).normalize();
    turn[bone+S]=new THREE.Quaternion().setFromUnitVectors(from,to);}
   for(const S of ['L','R'])turn['hand'+S]=turn['forearm'+S];
-  const bones=[...new Set(Object.values(JOINTS))],slot=new Map(bones.map((b,i)=>[b,i])),pos=[],col=[],glow=[],skinIndex=[],skinWeight=[];
+  let tris=[];
   for(const t of triangles){if(config.drop.includes(t.bone)||!JOINTS[t.bone])continue;
-   const node=parts[JOINTS[t.bone]],anchor=local(node),origin=J[t.bone],q=turn[t.bone]||null,[target,g]=t.sensor?config.sensor:nearest(t.color,config.palette).slice(1),c=new THREE.Color(target);
+   const joint=JOINTS[t.bone],anchor=R[joint],origin=J[t.bone],q=turn[t.bone]||null;
    // Mirroring flips the winding, so the triangle is written back to front.
-   for(const point of [t.points[0],t.points[2],t.points[1]]){const v=V(-point.x*s,point.y*s,point.z*s).sub(origin);if(q)v.applyQuaternion(q);v.add(anchor);
-    pos.push(v.x,v.y,v.z);col.push(c.r,c.g,c.b);glow.push(g);skinIndex.push(slot.get(JOINTS[t.bone]),0,0,0);skinWeight.push(1,0,0,0);}
+   const p=[t.points[0],t.points[2],t.points[1]].map(point=>{const v=V(-point.x*s,point.y*s,point.z*s).sub(origin);if(q)v.applyQuaternion(q);return v.add(anchor);});
+   tris.push({joint,p,source:t.color,sensor:t.sensor});
   }
-  // The low-poly hull swallows the head's camera eyes and golden V antenna, so they come back as a few glowing facets
-  // on the head joint: a cyan visor slit across the face and an amber V-crest on the brow.
-  const head=new THREE.Box3();for(let i=0;i<pos.length;i+=3)if(skinIndex[i/3*4]===slot.get('head'))head.expandByPoint(V(pos[i],pos[i+1],pos[i+2]));
-  const hs=head.getSize(V()),hc=head.getCenter(V()),add=(geometry,matrix,hex,g)=>{const c=new THREE.Color(hex),q=geometry.index?geometry.toNonIndexed():geometry;q.applyMatrix4(matrix);const a=q.attributes.position;
-   for(let i=0;i<a.count;i++){pos.push(a.getX(i),a.getY(i),a.getZ(i));col.push(c.r,c.g,c.b);glow.push(g);skinIndex.push(slot.get('head'),0,0,0);skinWeight.push(1,0,0,0);}q.dispose();geometry.dispose();};
-  const at=(x,y,z,rz=0,ry=0)=>new THREE.Matrix4().compose(V(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,ry,rz)),V(1,1,1));
-  add(new THREE.BoxGeometry(hs.x*.62,hs.y*.12,.08),at(hc.x,head.min.y+hs.y*.5,head.max.z+.03),config.visor[0],config.visor[1]);
-  for(const side of [-1,1])add(new THREE.BoxGeometry(hs.x*.07,hs.y*.55,.08),at(hc.x+side*hs.x*.16,head.min.y+hs.y*.86,head.max.z-.02,-side*.62),config.crest[0],config.crest[1]);
+  // The Vanguard's shield goes; the off forearm becomes a mirror of the sword forearm.
+  tris=tris.filter(t=>t.joint!=='left-lower-arm'||segmentDistance(t.p[0].clone().add(t.p[1]).add(t.p[2]).divideScalar(3),R['left-lower-arm'],R['left-wrist'])<config.shieldReach);
+  for(const [to,from] of Object.entries(config.mirror||{})){tris=tris.filter(t=>t.joint!==to);
+   for(const t of tris.filter(t=>t.joint===from))tris.push({...t,joint:to,p:[t.p[0],t.p[2],t.p[1]].map(v=>V(-v.x,v.y,v.z))});}
+  // The backpack folds flat against the back (and below the collar) so the cape hangs over it.
+  for(const t of tris)if(t.joint==='torso')for(const v of t.p)if(v.z<config.backPlane){v.z=config.backPlane+(v.z-config.backPlane)*config.backSquash;if(v.y>R.head.y)v.y=R.head.y+(v.y-R.head.y)*config.backSquash;}
+  const C=config.colors,e1=V(),e2=V(),normal=V(),centroid=V();
+  for(const t of tris){normal.crossVectors(e1.subVectors(t.p[1],t.p[0]),e2.subVectors(t.p[2],t.p[0])).normalize();centroid.copy(t.p[0]).add(t.p[1]).add(t.p[2]).divideScalar(3);
+   [t.hex,t.glow]=paint(t.joint,centroid,normal,t.source,R,C);}
+  // Additions, bound to their joints: helmet visor and V-crest, collar, chest trim, shoulder fins and gold lines.
+  const extra=[],surface=(joint,origin,dir)=>nearestOf(origin,dir,tris.filter(t=>t.joint===joint));
+  const add=(joint,geometry,[hex,glow])=>{extra.push({joint,geometry,hex,glow});};
+  const box=(joint,at,size,color,rot=[0,0,0])=>{const g=new THREE.BoxGeometry(...size);g.applyMatrix4(new THREE.Matrix4().compose(at,new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)),V(1,1,1)));add(joint,g,color);};
+  const line=(joint,points,width,color,facing)=>{for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i];if(a&&b)add(joint,blade(a,b,width,width,.08,facing),color);}};
+  const head=new THREE.Box3();for(const t of tris)if(t.joint==='head')for(const v of t.p)head.expandByPoint(v);
+  const hs=head.getSize(V()),hc=head.getCenter(V()),face=surface('head',V(0,hc.y,head.max.z+2),V(0,0,-1))?.z??head.max.z;
+  // Gold V-visor: a chevron of two slanted bars across the dark face.
+  for(const sx of [-1,1])add('head',blade(V(sx*.03,hc.y-.02,face+.04),V(sx*hs.x*.3,hc.y+hs.y*.13,face-.02),.16,.11,.08,V(0,0,1)),config.visor);
+  // Tall gold V-crest on the brow with a crimson jewel at its root.
+  const brow=V(0,hc.y+hs.y*.24,face-.05);
+  for(const sx of [-1,1])add('head',blade(brow.clone().add(V(sx*.05,0,0)),V(sx*hs.x*.92,head.max.y+hs.y*.62,face-.32),.3,.04,.1,V(0,.25,1).normalize()),config.crest);
+  box('head',brow.clone().add(V(0,0,.03)),[.2,.2,.14],C.crimson,[0,0,Math.PI/4]);
+  // Cheek guards in charcoal flare down from the helmet sides.
+  for(const sx of [-1,1])add('head',blade(V(sx*hs.x*.36,hc.y,face-.18),V(sx*hs.x*.44,head.min.y+.05,face-.32),.34,.16,.12,V(sx,0,.4).normalize()),C.charcoal);
+  // Crimson high collar: back and side plates standing up around the neck, a V-neck at the front.
+  const neck=R.head.clone();
+  box('torso',neck.clone().add(V(0,.05,-.62)),[1.5,.72,.14],C.crimson,[-.32,0,0]);
+  for(const sx of [-1,1]){box('torso',neck.clone().add(V(sx*.66,0,-.12)),[.14,.68,1.05],C.crimson,[0,sx*.2,-sx*.28]);
+}
+  // Gold chest V: trim lines from the upper chest to the sternum, following the chest surface.
+  const chestAt=(x,y)=>surface('torso',V(x,y,4),V(0,0,-1));
+  for(const sx of [-1,1]){const pts=[0,1,2,3].map(i=>{const k=i/3,x=sx*(1-k)*.95+sx*.04,y=R.torso.y+2.35-k*1.05,h=chestAt(x,y);return h&&h.z>0?h.add(V(0,0,.02)):null;});line('torso',pts,.09,C.gold,V(0,0,1));}
+  // Gold edge along each pauldron's outer face, and swept-up white fins on top.
+  for(const [side,sx] of [['left',-1],['right',1]]){const arm=R[side+'-upper-arm'];
+   const pts=[.35,0,-.35].map(dz=>{const h=surface(side+'-upper-arm',V(arm.x+sx*3,arm.y-.35,arm.z+dz),V(-sx,0,0));return h?h.add(V(sx*.02,0,0)):null;});line(side+'-upper-arm',pts,.08,C.gold,V(sx,0,0));
+   const top=surface(side+'-upper-arm',V(arm.x+sx*.1,arm.y+3,arm.z),V(0,-1,0))||arm.clone().add(V(0,.6,0));
+   add(side+'-upper-arm',blade(top.clone().add(V(-sx*.15,-.08,.1)),top.clone().add(V(sx*.55,.95,-.35)),.55,.05,.12,V(0,0,1)),C.white);
+   add(side+'-upper-arm',blade(top.clone().add(V(-sx*.05,-.04,.17)),top.clone().add(V(sx*.5,.85,-.27)),.12,.03,.14,V(0,0,1)),C.gold);
+   // Knee and shin: a gold line down the front of the shin and a gold chevron on the crimson knee.
+   const knee=R[side+'-lower-leg'],ankle=R[side+'-ankle'],shin=[.32,.55,.78].map(k=>{const y=knee.y+(ankle.y-knee.y)*k,h=surface(side+'-lower-leg',V(knee.x,y,4),V(0,0,-1));return h?h.add(V(0,0,.02)):null;});
+   line(side+'-lower-leg',shin,.07,C.gold,V(0,0,1));
+   const kn=surface(side+'-lower-leg',V(knee.x,knee.y-.3,4),V(0,0,-1));if(kn)for(const kx of [-1,1])add(side+'-lower-leg',blade(kn.clone().add(V(0,-.12,.04)),kn.clone().add(V(kx*.28,.12,-.02)),.08,.06,.06,V(0,0,1)),C.gold);
+   // Thigh: a gold line on the outer face; forearm: a gold line along the outer guard.
+   const hip=R[side+'-upper-leg'],thigh=[.3,.55,.8].map(k=>{const y=hip.y+(knee.y-hip.y)*k,h=surface(side+'-upper-leg',V(hip.x+sx*3,y,hip.z+.1),V(-sx,0,0));return h?h.add(V(sx*.02,0,0)):null;});
+   line(side+'-upper-leg',thigh,.07,C.gold,V(sx,0,0));
+   const elbow=R[side+'-lower-arm'],wrist=R[side+'-wrist'],fore=[.15,.5].map(k=>{const y=elbow.y+(wrist.y-elbow.y)*k,h=surface(side+'-lower-arm',V(elbow.x+sx*3,y,elbow.z),V(-sx,0,0));return h?h.add(V(sx*.02,0,0)):null;});
+   line(side+'-lower-arm',fore,.07,C.gold,V(sx,0,0));
+  }
+  const bones=[...new Set(Object.values(JOINTS))],slot=new Map(bones.map((b,i)=>[b,i])),pos=[],col=[],glow=[],skinIndex=[],skinWeight=[];
+  const write=(joint,points,hex,g)=>{const c=new THREE.Color(hex);for(const v of points){pos.push(v.x,v.y,v.z);col.push(c.r,c.g,c.b);glow.push(g);skinIndex.push(slot.get(joint),0,0,0);skinWeight.push(1,0,0,0);}};
+  for(const t of tris)write(t.joint,t.p,t.hex,t.glow);
+  for(const x of extra){const g=x.geometry.index?x.geometry.toNonIndexed():x.geometry,a=g.attributes.position,pts=[];for(let i=0;i<a.count;i++)pts.push(V(a.getX(i),a.getY(i),a.getZ(i)));write(x.joint,pts,x.hex,x.glow);g.dispose();x.geometry.dispose();}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
   geo.setAttribute('glow',new THREE.Float32BufferAttribute(glow,1));geo.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(skinIndex,4));geo.setAttribute('skinWeight',new THREE.Float32BufferAttribute(skinWeight,4));geo.computeVertexNormals();
   // RoninShogun binds a skinned mesh whose bones are named after Ronin joints (the joints must be at rest now).
@@ -102,24 +229,30 @@ export class RoninVanguard extends RoninShogun{
   source.bind(new THREE.Skeleton(named,named.map(()=>new THREE.Matrix4())),new THREE.Matrix4());
   const scene=new THREE.Group();scene.add(source);
   const look=new RoninVanguard(model,{scene},{original,vanguard,ankle:J.footR.y,scale:s,config});
+  // The cape hangs from the top of the back, just behind the collar (on the torso joint, so it turns with the chest).
+  const back=new THREE.Box3();for(const t of tris)if(t.joint==='torso')for(const v of t.p)back.expandByPoint(v);
+  const cape=new THREE.Mesh(new THREE.PlaneGeometry(1,1,12,16),capeMaterial(model.scarf.userData.scarf,config.cape));cape.name='Astra Ronin cape';cape.frustumCulled=false;cape.receiveShadow=true;
+  cape.position.copy(parts.torso.worldToLocal(root.localToWorld(V(0,R.head.y+.1,config.backPlane-.05))));parts.torso.add(cape);look.cape=cape;cape.visible=false;
+  const basis=new THREE.Matrix3(),down=cape.material.userData.cape.uDown.value;cape.onBeforeRender=()=>{down.set(0,-1,0).applyMatrix3(basis.setFromMatrix4(cape.matrixWorld).transpose()).normalize();};
   for(const [p,v] of original)model.bind.get(p).p.copy(v);rest();
   return look;
  }
  constructor(model,asset,{original,vanguard,ankle,scale,config}){
   super(model,asset);
-  Object.assign(this,{proportions:{original,vanguard},ankle,scale,mode:'original'});
+  Object.assign(this,{proportions:{original,vanguard},ankle,scale,mode:'original',config});
   this.material=material(config.rim);for(const m of this.meshes){m.material=this.material;m.name='VANGUARD-07 Ronin';}
-  // Hidden with this look: the Ronin's own armour and shield. Kept: the sword (it stays the weapon) and effects.
+  // Hidden with this look: the Ronin's own armour and shield. Kept: the sword (it stays the weapon), effects, and
+  // the shield's hard-light face, which becomes the guard ward (the model shows it only while guarding).
   const sword=new Set(),shield=new Set();model.sword.traverse(o=>sword.add(o));model.parts.shield?.traverse(o=>shield.add(o));
-  this.original=[];model.frame.traverse(o=>{if(!o.isMesh||sword.has(o))return;const m=[].concat(o.material)[0];if(!shield.has(o)&&(m?.blending===THREE.AdditiveBlending||m?.transparent))return;this.original.push({mesh:o,visible:o.visible});});
+  this.original=[];model.frame.traverse(o=>{if(!o.isMesh||sword.has(o)||o===model.holoFace)return;const m=[].concat(o.material)[0];if(!shield.has(o)&&(m?.blending===THREE.AdditiveBlending||m?.transparent))return;this.original.push({mesh:o,visible:o.visible});});
  }
  select(value){
   this.mode=value==='vanguard'?'vanguard':'original';this.enabled=this.mode==='vanguard';
   const set=this.enabled?this.proportions.vanguard:this.proportions.original;for(const [p,v] of set)this.model.bind.get(p).p.copy(v);
-  this.model.ankleHeight=this.enabled?this.ankle:.37;
+  this.model.ankleHeight=this.enabled?this.ankle:.37;this.model.setTheme?.(this.enabled?this.config.theme:null);
   for(const [p,b] of this.model.bind){p.position.copy(b.p);}if(this.model.syncLooks)this.model.syncLooks();else this.sync();
  }
- sync(){for(const o of this.original)o.mesh.visible=this.enabled?false:o.visible;for(const m of this.meshes)m.visible=this.enabled;}
- setGlow(k){this.material.userData.glow.value=k;}
- diagnostics(){return{...super.diagnostics(),selected:this.mode,model:'VANGUARD-07',scale:+this.scale.toFixed(3)};}
+ sync(){for(const o of this.original)o.mesh.visible=this.enabled?false:o.visible;for(const m of this.meshes)m.visible=this.enabled;if(this.cape)this.cape.visible=this.enabled;}
+ setGlow(k){this.material.userData.glow.value=k;if(this.cape)this.cape.material.userData.cape.uGlow.value=k;}
+ diagnostics(){return{...super.diagnostics(),selected:this.mode,model:'VANGUARD-07',scale:+this.scale.toFixed(3),cape:!!this.cape?.visible};}
 }
