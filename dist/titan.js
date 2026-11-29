@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {TITAN} from './titan-config.js?v=489';
+import {TITAN} from './titan-config.js?v=499';
 import {TitanFX,TITAN_HOT} from './titan-fx.js?v=489';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
 import {buildTitanMoves} from './titan-moves.js?v=489';
@@ -7,8 +7,10 @@ import {cyberpunkTitan} from './titan-cyber.js?v=497';
 
 // TITAN-06: the FORGE super robot (github.com/RamonLinares/atlas-09, CC0) as a Combat Testing boss. Every attack is
 // one of its baked clips, with the source viewer's own event windows:
-//  - Rocket Fist (RocketPunch): the real right gauntlet launches along a telegraphed lane, homes a little and returns.
-//    Shooting it down while it flies disarms the Titan (no Rocket Fist or Knuckle Blaster) until it is recalled.
+//  - Rocket Fist (RocketPunch): the real right gauntlet launches along a telegraphed lane, then hunts its target for
+//    9 s, smashing straight through buildings and re-hitting after a cooldown, before it flies home. The Titan keeps
+//    attacking meanwhile (beam, backflip, stomps; the Knuckle Blaster is in the fist). Shooting the fist down
+//    disarms the Titan (no Rocket Fist or Knuckle Blaster) until it is recalled.
 //  - Chest Beam (ChestBeam): the lens charges (a weak point: enough damage overloads it), then a beam sweeps
 //    across the target at their height. Cover, Violet's barrier, dashing under it or outrunning its ground line counter it.
 //  - Knuckle Blaster (KneelFire): kneels and fires leading rounds that track flyers. Kneeling lowers the head and
@@ -39,7 +41,7 @@ export class TitanBoss {
   const loops=new Set(['Run','Sentinel','Walk','TurnL','TurnR']);
   for(const clip of [...model.animations,...this.moves.clips]){const a=this.mixer.clipAction(clip);if(!loops.has(clip.name)){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;}this.actions[clip.name]=a;}
   for(const name of ['Sentinel','Run','RocketPunch','ChestBeam','KneelFire','Backflip'])if(!this.actions[name])throw Error('TITAN-06 is missing clip '+name);
-  this.parts=this.measureParts();this.armYaw=this.measureArmYaw();
+  this.parts=this.measureParts();this.armYaw=this.measureArmYaw();this.forearmRest=this.bones.forearmR.position.clone();
   this.glow=[];if(!this.cyber)model.scene.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))if(m.emissive&&m.emissive.getHex())this.glow.push({material:m,base:m.emissiveIntensity});});
   this.fx=new TitanFX(scene);this.fx.setEnabled(false);
   this.tmpQ=new THREE.Quaternion();this.tmpV=new THREE.Vector3();
@@ -79,7 +81,8 @@ export class TitanBoss {
   this.state={name:'inactive',t:0,duration:0};this.attack=null;this.lastAttack=null;this.time=0;this.target=null;this.retarget=0;
   this.speed=0;this.crowd=0;this.flipCooldown=0;this.stunRemaining=0;this.overdrive=false;this.deathTime=0;
   this.legLog=[];this.buckleCooldown=0;this.pending=null;this.forced=null;this.lensCharging=false;this.overload=0;
-  this.fist={state:'docked',pos:new THREE.Vector3(),vel:new THREE.Vector3(),dir:new THREE.Vector3(),q:new THREE.Quaternion(),damage:0,hit:new Set(),legs:0,timer:0,travel:0};
+  this.fist={state:'docked',pos:new THREE.Vector3(),vel:new THREE.Vector3(),dir:new THREE.Vector3(),q:new THREE.Quaternion(),damage:0,hit:new Set(),legs:0,timer:0,travel:0,
+   time:0,hits:0,hitAt:new Map(),target:null,smashAt:0,smashes:0};
   this.beam=null;this.punch=null;this.barrage=null;this.flip=null;this.ring=null;this.rounds=[];this.hitClock=new Map();this.warn=null;
   this.stats={attacks:0,rocketPunch:0,chestBeam:0,kneelFire:0,backflip:0,stomps:0,rounds:0,redirectedRounds:0,redirectHits:0,heroHits:{},lensOverloads:0,buckles:0,fistDowns:0,worldImpacts:0,damageByPart:{}};
   for(const g of this.glow)g.material.emissiveIntensity=g.base;this.cyber?.setGlow(1);this.cyber?.setHeat(0);this.cyber?.look?.(0);this.heat=0;this.eyeX=0;
@@ -345,7 +348,6 @@ export class TitanBoss {
  endAttack(){
   this.lensCharging=false;this.fx.setCharge(null);this.fx.setSight(null);this.fx.setBeam(null);this.fx.setLane(null);
   if(this.warn){if(this.fx.kit.decals.includes(this.warn))this.fx.kit.removeDecal(this.warn);this.warn=null;}
-  if(this.attack==='rocketPunch'&&['out','hover'].includes(this.fist.state))this.fist.state='return';
   if(this.attack==='backflip'&&this.flip?.airborne&&!this.flip.landed)this.root.position.copy(this.flip.to);
   this.attack=null;this.beam=null;this.punch=null;this.barrage=null;this.flip=null;
  }
@@ -392,12 +394,13 @@ export class TitanBoss {
    if(ct>=c.launchAt){
     P.launched=true;this.fx.setLane(null);const f=this.fist;
     f.state='out';f.pos.copy(from);f.dir.copy(P.aim).add(new THREE.Vector3(0,.6,0)).sub(from).normalize();f.travel=0;f.damage=0;f.hit.clear();f.legs=0;f.vel.set(0,0,0);
+    f.time=0;f.hits=0;f.hitAt.clear();f.target=this.target;f.smashAt=0;f.smashes=0;
+    this.options.onEvent?.('TITAN-06\'s rocket fist is hunting you!');
     this.fx.kit.explosion(this.bones.Muzzle_Rocket_R.getWorldPosition(new THREE.Vector3()),2.2,{ground:false});
    }
   }
-  // Hold the extended pose while the fist is away; resume the recovery from the docking frame.
-  if(P.launched&&this.fist.state!=='docked'&&ct>=c.holdAt)act.timeScale=0;
-  if(P.launched&&this.fist.state==='docked'&&act.timeScale===0){act.time=c.dockAt;act.timeScale=this.clipScale();}
+  // The fist flies on its own: skip the extended hold and play the recovery, so the Titan fights on while it hunts.
+  if(P.launched&&ct>=c.holdAt&&act.time<c.dockAt)act.time=c.dockAt;
  }
  socket(){return this.bones.upper_armR.localToWorld(new THREE.Vector3(.02,3.8,-.1));}
  dropFist(){const f=this.fist;f.state='down';f.vel.copy(f.dir).multiplyScalar(8).add(new THREE.Vector3(0,7,0));f.timer=this.config.rocketPunch.downSeconds;f.spin=new THREE.Vector3(this.random()*4-2,this.random()*4-2,this.random()*4-2);}
@@ -406,18 +409,28 @@ export class TitanBoss {
   if(f.state==='docked'){this.fx.setThruster(null);return;}
   const prev=f.pos.clone();let thrust=0;
   if(f.state==='out'){
-   // Light homing towards the live target keeps a late sidestep (not an early one) safe.
-   const t=this.target?.alive&&this.target.shapes?.length?this.heroPosition(this.target):null;
-   if(t&&f.travel>6){const want=t.clone().sub(f.pos).normalize(),angle=f.dir.angleTo(want);if(angle>1e-3&&angle<1.2)f.dir.lerp(want,Math.min(1,c.homing*dt/angle)).normalize();}
-   const step=c.speed*dt;f.pos.addScaledVector(f.dir,step);f.travel+=step;thrust=1;
-   const end=this.fistStrike(prev,f.pos);if(end||f.travel>=c.maxRange){f.state='hover';f.timer=c.hover;}
-  }else if(f.state==='hover'){f.timer-=dt;thrust=.4;if(f.timer<=0){f.state=this.overdrive&&f.legs<1&&this.ricochet()?'out':'return';}}
+   // Seeker: hunts its target for chaseSeconds, turning at turnRate (it flies straight on briefly after a hit).
+   f.time+=dt;thrust=1;
+   const target=f.target?.alive&&f.target.shapes?.length?f.target:null,last=f.hitAt.size?Math.max(...f.hitAt.values()):-Infinity;
+   if(!target||f.time>=c.chaseSeconds||f.hits>=c.maxHits)f.state='return';
+   else{
+    // Turn towards the target at turnRate (a true rotation: a target dead astern after a pass gets a level U-turn).
+    if(f.travel>6&&f.time-last>=c.overshoot){const want=this.heroPosition(target).clone().sub(f.pos).normalize(),angle=f.dir.angleTo(want);
+     if(angle>1e-4){const axis=new THREE.Vector3().crossVectors(f.dir,want);if(axis.lengthSq()<1e-6)axis.copy(Math.abs(f.dir.y)<.95?UP:new THREE.Vector3(1,0,0));
+      f.dir.applyAxisAngle(axis.normalize(),Math.min(angle,c.turnRate*dt)).normalize();}}
+    const step=THREE.MathUtils.lerp(c.speed,c.chaseSpeed,Math.min(1,f.time))*dt;f.pos.addScaledVector(f.dir,step);f.travel+=step;
+    const floor=this.impactGround(f.pos.x,f.pos.z)+c.minAltitude;if(f.pos.y<floor){f.pos.y=floor;if(f.dir.y<0){f.dir.y=0;f.dir.normalize();}}
+    this.fistStrike(prev,f.pos);
+   }
+  }else if(f.state==='hover'){f.timer-=dt;thrust=.4;if(f.timer<=0)f.state='return';}
   else if(f.state==='return'||f.state==='recall'){
    const home=this.socket(),to=home.clone().sub(f.pos),d=to.length(),speed=f.state==='return'?c.returnSpeed:c.recallSpeed;
    thrust=f.state==='return'?.7:.55;
-   if(d<=speed*dt+.3){f.state='docked';this.fx.setThruster(null);return;}
-   f.pos.addScaledVector(to.normalize(),speed*dt);
-   if(f.state==='return')this.fistStrike(prev,f.pos,false);
+   // Docked: the gauntlet snaps back onto its elbow (clips other than RocketPunch do not key the forearm's position).
+   if(d<=speed*dt+.3){f.state='docked';this.fx.setThruster(null);bone.position.copy(this.forearmRest);bone.updateMatrixWorld(true);return;}
+   f.pos.addScaledVector(to.normalize(),speed*dt);f.time+=dt;
+   // On the way home it still smashes through buildings and can catch a hero in its path.
+   if(f.state==='return'){f.dir.copy(to);this.fistStrike(prev,f.pos);}
   }else if(f.state==='down'){
    f.vel.y-=22*dt;f.pos.addScaledVector(f.vel,dt);const g=this.impactGround(f.pos.x,f.pos.z)+1.4;
    if(f.pos.y<=g){if(f.vel.y<-3){this.fx.kit.explosion(f.pos.clone().setY(g-1.4),3);this.impact(f.pos.clone(),2.5,null);}f.pos.y=g;f.vel.set(0,0,0);f.spin.set(0,0,0);f.resting=true;}
@@ -438,24 +451,30 @@ export class TitanBoss {
   if(thrust>0&&Math.random()<dt*20)this.fx.kit.puff(nozzle.clone().addScaledVector(axis,-2.5),1.4,.4,1);
   void animPos;
  }
- // Sweep the fist (gauntlet and hand, ~3 m ahead of the elbow pivot) from a to b: heroes take a heavy knockback hit
- // once per flight; buildings, the ground or Violet's barrier stop it. Returns true when it struck the world.
+ // Sweep the fist (gauntlet and hand, ~3 m ahead of the elbow pivot) from a to b. A hero takes a heavy knockback
+ // hit, then is safe from it for hitCooldown s. Buildings do not stop it: it smashes through them (an impact every
+ // smashInterval s). The ground lifts it; only Violet's barrier deflects it home. Returns true when it was deflected.
  fistStrike(a,b,world=true){
   const f=this.fist,c=this.config.rocketPunch,ahead=f.dir.clone().multiplyScalar(3),from=a.clone().add(ahead),to=b.clone().add(ahead);
   const seg=to.clone().sub(from),len2=Math.max(1e-6,seg.lengthSq());
   for(const u of this.targets()){
-   if(f.hit.has(u.id))continue;const p=this.heroPosition(u),t=THREE.MathUtils.clamp(p.clone().sub(from).dot(seg)/len2,0,1),q=from.clone().addScaledVector(seg,t);
-   if(q.distanceTo(p)<=c.radius+.7){f.hit.add(u.id);this.hurtHero(u,q,c.power,{knock:c.knock,lift:c.lift,from:q.clone().addScaledVector(f.dir,-4),attack:'rocketPunch'});this.fx.kit.explosion(q,2.4,{ground:false});}
+   if(f.time-(f.hitAt.get(u.id)??-Infinity)<c.hitCooldown)continue;const p=this.heroPosition(u),t=THREE.MathUtils.clamp(p.clone().sub(from).dot(seg)/len2,0,1),q=from.clone().addScaledVector(seg,t);
+   if(q.distanceTo(p)<=c.radius+.7){f.hit.add(u.id);f.hitAt.set(u.id,f.time);f.hits++;this.hurtHero(u,q,c.power,{knock:c.knock,lift:c.lift,from:q.clone().addScaledVector(f.dir,-4),attack:'rocketPunch'});this.fx.kit.explosion(q,2.4,{ground:false});
+    // Overdrive: after a hit it peels off after another hero nearby (once per flight).
+    if(this.overdrive&&f.state==='out'&&f.legs<1)this.ricochet();}
   }
   if(!world)return false;
   const hit=this.options.trace?.(from,to,this.id,1.2);
-  if(hit&&hit.kind!=='unit'){const p=new THREE.Vector3().copy(hit.point);this.fx.kit.explosion(p,4.2);this.impact(p,4,hit);if(hit.kind==='shield')this.options.onEvent?.('Violet\'s barrier deflects the rocket fist.');return true;}
+  if(!hit||hit.kind==='unit'||hit.kind==='ground')return false;
+  const p=new THREE.Vector3().copy(hit.point);
+  if(hit.kind==='shield'){this.fx.kit.explosion(p,4.2);this.impact(p,4,hit);this.options.onEvent?.('Violet\'s barrier deflects the rocket fist.');f.state='return';return true;}
+  if(f.time>=f.smashAt){f.smashAt=f.time+c.smashInterval;f.smashes++;this.fx.kit.explosion(p,3.4);this.impact(p,c.smashRadius,hit);}
   return false;
  }
- // Overdrive: after its first target the fist veers to one more hero nearby before it comes home.
+ // Overdrive: after a hit the seeker switches to one more hero nearby that it has not hit yet.
  ricochet(){
   const f=this.fist,c=this.config.rocketPunch,next=this.targets().filter(u=>!f.hit.has(u.id)&&this.heroPosition(u).distanceTo(f.pos)<c.ricochetRange)[0];
-  if(!next)return false;f.legs++;f.dir.copy(this.heroPosition(next)).sub(f.pos).normalize();f.travel=0;return true;
+  if(!next)return false;f.legs++;f.target=next;f.dir.copy(this.heroPosition(next)).sub(f.pos).normalize();return true;
  }
  // ---- Chest Beam ---------------------------------------------------------------------
  updateChestBeam(dt,tp,ct){
@@ -637,7 +656,7 @@ export class TitanBoss {
  diagnostics(){
   return{spawned:this.spawned,mode:this.mode,state:this.state.name,attack:this.attack,clip:this.clip,clipTime:+this.clipTime().toFixed(3),
    health:Math.round(this.combatUnit?.health??0),maxHealth:this.combatUnit?.maxHealth??this.config.health,overdrive:this.overdrive,kneeling:this.kneeling,crowd:+this.crowd.toFixed(2),
-   fist:{state:this.fist.state,damage:Math.round(this.fist.damage)},rounds:this.rounds.length,ring:this.ring?+this.ring.radius.toFixed(1):null,
+   fist:{state:this.fist.state,damage:Math.round(this.fist.damage),time:+this.fist.time.toFixed(1),hits:this.fist.hits,smashes:this.fist.smashes},rounds:this.rounds.length,ring:this.ring?+this.ring.radius.toFixed(1):null,
    position:this.root.position.toArray().map(v=>+v.toFixed(2)),yaw:+this.root.rotation.y.toFixed(3),stats:JSON.parse(JSON.stringify(this.stats))};
  }
 }

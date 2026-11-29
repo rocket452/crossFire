@@ -48,28 +48,53 @@ const report={};
  report.rig={parts:T.parts.length,armYaw:+T.armYaw.toFixed(3)};
 }
 
-// ---- Rocket Fist: telegraphed lane, launch at the clip's 1.125 s, real gauntlet flies, hits, returns, docks ----
+// ---- Rocket Fist: telegraphed lane, launch at the clip's 1.125 s, then the real gauntlet hunts its target ----------
+// It comes back round for more hits (hitCooldown apart, up to maxHits), the Titan fights on meanwhile without the
+// Knuckle Blaster, and it docks back in its socket once the hunt is over.
 {
- const target=hero('target',8,40,{active:true}),A=await arena({heroes:[target]});const T=A.titan;T.spawn({x:0,z:0},0);
+ const R=TITAN.rocketPunch,target=hero('target',8,40,{active:true}),A=await arena({heroes:[target]});const T=A.titan;T.spawn({x:0,z:0},0);
  A.step(.5);T.force('rocketPunch');
  until(A,()=>T.attack==='rocketPunch');
  until(A,()=>A.titan.fx.lane.visible);
  const launch=until(A,()=>T.fist.state==='out');
- assert(Math.abs(T.clipTime()-TITAN.rocketPunch.launchAt)<.05,'fist launches at the source clip time');
+ assert(Math.abs(T.clipTime()-R.launchAt)<.05,'fist launches at the source clip time');
+ assert(A.events.some(e=>/hunting you/.test(e)),'the hunt is announced');
  const fore=T.bones.forearmR.getWorldPosition(new THREE.Vector3());
- let farthest=0;until(A,()=>{farthest=Math.max(farthest,T.bones.forearmR.getWorldPosition(new THREE.Vector3()).distanceTo(fore));return T.fist.state==='hover'||T.fist.state==='return';});
- assert(target.hits.length===1&&target.knocks[0].length()>15,'fist strikes the target once with a heavy knockback');
+ let farthest=0,fightsOn=null,last=0;const hitTimes=[];
+ until(A,()=>{farthest=Math.max(farthest,T.bones.forearmR.getWorldPosition(new THREE.Vector3()).distanceTo(fore));
+  if(T.fist.hits>last){hitTimes.push(T.fist.time);last=T.fist.hits;}
+  if(T.fist.state==='out'&&T.attack&&T.attack!=='rocketPunch')fightsOn??=T.attack;
+  return T.fist.state==='return';},20);
+ assert(T.fist.hits>=2&&T.fist.hits<=R.maxHits&&T.fist.hits===T.stats.heroHits.rocketPunch,'the seeker comes back round for more: '+T.fist.hits+' fist hits');
+ for(let i=1;i<hitTimes.length;i++)assert(hitTimes[i]-hitTimes[i-1]>=R.hitCooldown-1e-6,'re-hits only after the cooldown');
+ assert(target.knocks[0].length()>15,'heavy knockback');
  assert(farthest>25,'the gauntlet bone itself flew out ('+farthest.toFixed(1)+' m)');
- until(A,()=>T.fist.state==='docked');until(A,()=>T.state.name==='idle');
+ assert(fightsOn&&!['rocketPunch','kneelFire'].includes(fightsOn),'the Titan fights on while its fist hunts: '+fightsOn);
+ until(A,()=>T.fist.state==='docked',20);A.step(1/60);
  assert(T.bones.forearmR.position.distanceTo(new THREE.Vector3(0,3.19,0))<.6,'gauntlet back in its socket');
- report.rocketFist={launchAt:+launch.toFixed(2),flew:+farthest.toFixed(1),hits:target.hits.length};
+ report.rocketFist={launchAt:+launch.toFixed(2),flew:+farthest.toFixed(1),hits:T.fist.hits,hitTimes:hitTimes.map(t=>+t.toFixed(1)),fightsOn};
 }
-// Sidestep after the aim locks: the lane is fixed and the homing is light, so a lateral dash avoids it.
+// A hero who keeps running rings round the Titan faster than the fist is hunted for the full chase, then it goes home.
 {
- const target=hero('dodger',0,42,{active:true}),A=await arena({heroes:[target]});const T=A.titan;T.spawn({x:0,z:0},0);
- A.step(.3);T.force('rocketPunch');until(A,()=>T.punch?.locked);
- until(A,()=>T.state.name==='idle',12,1/60,()=>{if(T.fist.state!=='docked'||T.punch?.locked)target.root.position.x=Math.min(target.root.position.x+30/60,14);});
- assert.equal(target.hits.length,0,'a sidestep after the lock dodges the fist');
+ const R=TITAN.rocketPunch,target=hero('runner',0,40,{active:true}),A=await arena({heroes:[target]});const T=A.titan;T.spawn({x:0,z:0},0);
+ let angle=0;const run=dt=>{angle+=22/40*dt;target.root.position.set(Math.sin(angle)*40,0,Math.cos(angle)*40);};
+ A.step(.3,1/60,()=>run(1/60));T.force('rocketPunch');until(A,()=>T.fist.state==='out',10,1/60,()=>run(1/60));
+ const launchDir=T.fist.dir.clone();let turned=0;
+ const out=until(A,()=>{turned=Math.max(turned,T.fist.dir.angleTo(launchDir));return T.fist.state!=='out';},20,1/60,()=>run(1/60));
+ if(T.fist.hits<R.maxHits)assert(out>=R.chaseSeconds-.1,'hunted for the full '+R.chaseSeconds+' s ('+out.toFixed(1)+' s)');
+ assert(turned>2,'it chased the runner round ('+turned.toFixed(2)+' rad off its launch line)');
+ assert(T.fist.travel>R.chaseSpeed*(R.chaseSeconds-1),'kept flying the whole time');
+ until(A,()=>T.fist.state==='docked',20,1/60,()=>run(1/60));
+ report.chase={seconds:+out.toFixed(1),turned:+turned.toFixed(2),hits:T.fist.hits};
+}
+// Buildings do not stop it: it smashes straight through a wall to reach the hero behind it.
+{
+ const target=hero('behind',0,40,{active:true}),A=await arena({heroes:[target],sections:[section(0,12,22,40,24,3)]});const T=A.titan;T.spawn({x:0,z:0},0);
+ A.step(.3);T.force('rocketPunch');until(A,()=>T.fist.state==='out');
+ until(A,()=>target.hits.length>0||T.fist.state!=='out',12);
+ assert(T.fist.smashes>=1&&T.stats.worldImpacts>=1,'smashed through the wall ('+T.fist.smashes+' impacts)');
+ assert(T.fist.hits>=1,'and still reached the hero behind it');
+ report.smash={impacts:T.fist.smashes};
 }
 // Shoot the flying fist down: disarmed (no Rocket Fist or Knuckle Blaster) until it is recalled and docks.
 {
@@ -203,8 +228,8 @@ const report={};
  const a=hero('a',0,36,{active:true}),b=hero('b',14,40),A=await arena({heroes:[a,b]});const T=A.titan;T.spawn({x:0,z:0},0);
  A.damage.hurt(T.combatUnit,TITAN.health*.55,T.aimPoint(),'chest');A.step(.1);
  assert(T.overdrive,'Overdrive below half health');assert(A.events.some(e=>/OVERDRIVE/.test(e)));
- T.force('rocketPunch');until(A,()=>T.state.name==='idle'&&T.lastAttack==='rocketPunch',15);
- assert(a.hits.length===1&&b.hits.length===1,'Overdrive fist ricochets into a second hero');
+ T.force('rocketPunch');until(A,()=>T.fist.state==='out',15);until(A,()=>T.fist.state==='docked',25);
+ assert(a.hits.length>=1&&b.hits.length>=1&&T.fist.legs===1,'Overdrive fist ricochets into a second hero');
  T.force('chestBeam');until(A,()=>T.beam?.phase==='beam',8);
  assert.equal(T.beam.duration,TITAN.chestBeam.overdriveSeconds,'Overdrive beam sweeps across and back');
  A.damage.hurt(T.combatUnit,1e6,T.aimPoint(),'chest');
@@ -306,7 +331,7 @@ for(const [z,gait] of [[72,'Walk'],[110,'Run']]){
 // Frame-rate independence of the fist flight and the beam timing.
 for(const hz of [30,120]){
  const target=hero('t',6,40,{active:true}),A=await arena({heroes:[target]});const T=A.titan;T.spawn({x:0,z:0},0);
- A.step(.3,1/hz);T.force('rocketPunch');until(A,()=>T.state.name==='idle'&&T.lastAttack==='rocketPunch',12,1/hz);
- assert.equal(target.hits.length,1,'fist hits at '+hz+' Hz');assert.equal(T.fist.state,'docked');
+ A.step(.3,1/hz);T.force('rocketPunch');until(A,()=>T.fist.state==='out',12,1/hz);until(A,()=>T.fist.state==='docked',25,1/hz);
+ assert(T.fist.hits>=1&&T.fist.hits<=TITAN.rocketPunch.maxHits,'fist hits at '+hz+' Hz: '+T.fist.hits);
 }
 console.log('PASS TITAN-06 boss:',JSON.stringify(report));

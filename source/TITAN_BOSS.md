@@ -19,7 +19,7 @@ TITAN-06 is the FORGE super robot from [RamonLinares/atlas-09](https://github.co
 
 | Attack (clip) | Source timing | What it does | Counterplay |
 | --- | --- | --- | --- |
-| **Rocket Fist** (`RocketPunch`, 3.5 s) | The gauntlet launches at 1.125 s and docks at 2.4 s | A chevron lane on the ground telegraphs the aim, which locks 0.35 s before launch. The real right gauntlet then flies at 56 m/s, up to 62 m. It homes only lightly, strikes once with a heavy knockback, bursts against buildings, the ground or Violet's barrier, and flies home. | Sidestep after the lock. **Shoot the fist down** (650 damage while it flies): it falls and lies there for 5 s, then is slowly recalled. Until it docks, the Titan is **disarmed**: no Rocket Fist and no Knuckle Blaster. |
+| **Rocket Fist** (`RocketPunch`, 3.5 s) | The gauntlet launches at 1.125 s | A chevron lane on the ground telegraphs the aim, which locks 0.35 s before launch. The real right gauntlet then **hunts its target for 9 s** (revision 499). It eases from 56 m/s to 30 m/s and steers at 2.3 rad/s, at least 1.6 m off the ground. It **smashes straight through buildings**, with an impact every 0.09 s that destroys the sections it passes. It strikes with a heavy knockback, flies straight on for 0.45 s, then U-turns. It hits again after 1.8 s, up to 3 hits, then flies home, still smashing through buildings. Only Violet's barrier deflects it home. **The Titan fights on meanwhile**: it recovers straight away and picks its next attack (beam, backflip, stomps), without the Knuckle Blaster, which is in the fist. | Out-turn it: a hard sidestep as it closes makes it overshoot, and a hero faster than 30 m/s outruns it. Hide behind Violet's barrier. **Shoot the fist down** (650 damage while it flies): it falls and lies there for 5 s, then is slowly recalled. Until it docks, the Titan is **disarmed**: no Rocket Fist and no Knuckle Blaster. |
 | **Chest Beam** (`ChestBeam`, 4 s) | Lens charges 0–1.28 s; beam 1.28–2.88 s | During the charge the lens glows and a red sight line marks where the sweep starts. The beam then sweeps 72° across the target, pitched to their range and height (it reaches flyers). It scorches the ground and damages buildings. Range and height lock when it fires and drift only slowly. | Get behind a building, behind Violet's barrier or behind the Titan. Dash in under it, get beyond its ground line, jump it, or change altitude. **Lens overload:** 1,100 damage to the charging lens (x3.5) cancels the beam and drops the Titan to one knee. |
 | **Knuckle Blaster** (`KneelFire`, 8 s) | Rounds 2.4–5.8 s, every 0.48 s | Kneels and fires 8 leading rounds (12 in Overdrive) from the knuckle muzzle. Each round explodes over 3.4 m and they track flyers. | It turns slowly while kneeling (0.6 rad/s) and only fires within ±34° of its facing, so flank it. Kneeling lowers the head to about 11 m and the lens to about 9 m. **Rift's portals** can send rounds back into it, and those rounds damage the Titan. |
 | **Backflip Crush** (`Backflip`, 3.6 s) | Takeoff 0.9 s; landing 2.85 s | Called when heroes crowd its feet (within 12 m for 2.2 s, 10 s cooldown). A warning circle fills. The takeoff blast throws everyone within 10 m. It flips 20 m away from the crowd, then the landing crushes anyone within 6.5 m. A glowing shockwave wall then expands to 26 m. | Leave the circle, or jump the 1.3 m ring. Flyers and rooftops are immune. |
@@ -40,7 +40,7 @@ TITAN-06 is the FORGE super robot from [RamonLinares/atlas-09](https://github.co
   - recovery is 40% shorter, it runs 15% faster and clips play 12% faster;
   - the beam sweeps across and back (3.2 s);
   - the Knuckle Blaster fires every 0.3 s;
-  - the Rocket Fist ricochets into one more hero within 34 m before returning;
+  - after a hit, the hunting Rocket Fist switches once to another hero within 34 m;
   - the eyes, lens and gauntlet rings pulse.
 - **Defeat.** It topples backwards in a shower of explosions and stays as a wreck until Spawn / Reset.
 - **Health:** 16,000. Hero stuns stagger it at 35% strength, and never mid-flip.
@@ -60,7 +60,7 @@ Combat Testing heroes have no hit points, so a hit plays the hurt reaction and k
 
 ## Rig control
 
-- **Rocket Fist.** After the mixer runs, `titan.js` overrides the `forearmR` bone's world transform while the fist is away. Out and hovering it points along its flight; coming back it points away from the socket, and it slerps into the clip's own pose over the last 6 m. The clip holds its extended frame (1.55 s) until the fist docks, then resumes from 2.4 s. The launch axis (about 41° off the facing) is measured from the clip, and the body turns so that axis meets the target.
+- **Rocket Fist.** After the mixer runs, `titan.js` overrides the `forearmR` bone's world transform while the fist is away. Out and hovering it points along its flight; coming back it points away from the socket, and it slerps into the clip's own pose over the last 6 m. Once the fist is away, the clip skips from its extended frame (1.55 s) to its recovery (2.4 s), so the Titan moves on while the fist hunts. When the fist docks, the forearm's rest position is restored, because other clips do not key it. The launch axis (about 41° off the facing) is measured from the clip, and the body turns so that axis meets the target.
 - **Chest Beam.** The clip is slowed during its beam window so the window spans the beam duration. The root yaw follows the sweep.
 - **Backflip.** The clip's in-place flip (the root rises 30 m) is carried 20 m backwards between takeoff and landing.
 - **Stagger.** Uses `KneelFire`: kneel 0.9–2.0 s, hold, then stand from 6.4 s.
@@ -135,8 +135,9 @@ How the brain uses them:
 ## Verification
 
 - `node QA/titan-boss-test.mjs` drives the real GLB and clips with stand-in heroes. It checks the authored gaits (planted-foot drift, soles on the ground), step-turns, walk versus run, the drop-in, the Overdrive taunt, flinch, retreat and the kneel-then-fall death, and the skin (palette roles and magenta blocks, neon lines riding the flying fist, the antenna on the head adding no hit parts, the mono-eye replacing the two eyes and tracking the target or scanning, hit flash and Overdrive heat). It also checks:
-  - **Rig and fist:** the rig measurements, then the Rocket Fist timing, flight, hit and docking.
-  - **Fist counters:** the lock-then-sidestep dodge, and the shoot-down, disarm and recall.
+  - **Rig and fist:** the rig measurements, then the Rocket Fist timing and flight.
+  - **Fist hunt:** repeated hits at least the cooldown apart, the Titan fighting on with another attack meanwhile, and docking. A hero running rings round it is hunted for the full 9 s, and it smashes through a wall to reach a hero behind it.
+  - **Fist counters:** the shoot-down, disarm and recall.
   - **Beam:** timing and hits; dodges by cover, under-run and altitude; the lens overload and kneel.
   - **Knuckle Blaster:** its round count in the source window, flyer tracking, the flank cone and Rift redirection.
   - **Backflip:** the crowd trigger, takeoff blast, flight, ring hit, jump dodge and flyer immunity.
@@ -150,5 +151,5 @@ How the brain uses them:
 
 ## Not done yet
 
-- The fist has no cable and no ricochet physics; it flies straight with light homing.
+- The fist has no cable. Its pursuit is plain steering with no prediction of the hero's movement.
 - Physical-device performance has not been measured.
