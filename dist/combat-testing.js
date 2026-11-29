@@ -11,7 +11,7 @@ import {RaiderEnergyEffects} from './raider-energy-effects.js?v=hazard-red-355';
 import {Pyroclast} from './pyroclast.js?v=476';
 import {AssaultSentinel,SentinelFX} from './assault-sentinel.js?v=466';
 import {Skitter} from './skitter.js?v=490';
-import {TitanBoss} from './titan.js?v=489';
+import {TitanBoss} from './titan.js?v=492';
 // Reuses the live drone, projectile, damage and wreck systems; no mission spawning.
 export class CombatTesting {
  constructor(scene,damage,{getHeroes,readConfig,bastionConfig,...options}){

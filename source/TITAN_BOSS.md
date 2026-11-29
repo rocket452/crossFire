@@ -11,7 +11,7 @@ TITAN-06 is the FORGE super robot from [RamonLinares/atlas-09](https://github.co
 | `dist/titan-config.js` | Tuning only |
 | `dist/titan.js` | `TitanBoss`: clips, rig control, hit boxes, brain, attacks, weak points |
 | `dist/titan-moves.js` | Walk, TurnL/TurnR and Taunt, authored in code on the rig |
-| `dist/titan-cyber.js` | Cyberpunk makeover: palette re-colour with glow, and the skinned neon kit |
+| `dist/titan-cyber.js` | Cyberpunk makeover: armour shader (traces, scan, rim, heat, hit glitch), kit-bashed hardware, decals and hologram, the skinned neon kit |
 | `dist/titan-fx.js` | Beam, lens charge, thruster, rounds, punch lane and shockwave ring. Explosions and decals come from the shared `PyroclastFX` kit. |
 | `dist/combat-testing.js`, `dist/battle.js` | Spawn, HUD (**TITAN-06**), impacts on the city and Violet's barrier |
 
@@ -94,17 +94,34 @@ How the brain uses them:
 
 ## Cyberpunk makeover
 
-`titan-cyber.js` restyles the Star Fox build at load; the GLB is unchanged.
+`titan-cyber.js` restyles the Star Fox build at load; the GLB is unchanged. Everything rides the rig, so it follows every clip and the flying rocket fist.
 
 - **Palette by role:**
-  - royal-blue armour becomes gunmetal (`#2e3a5e`);
+  - royal-blue armour becomes graphite (`#262d45`);
   - navy and graphite become black chrome;
-  - grey becomes steel;
-  - the crimson chest becomes magenta neon panels;
+  - grey becomes light gunmetal plates;
+  - the crimson chest becomes magenta lacquer;
   - gold trim and horns become cyan neon;
   - the knuckles, gauntlet rings and eyes glow hot pink-red, and the lens cyan-white.
-- **Glow:** a per-vertex `glow` attribute feeds a shader hook. One uniform pulses it (beam charge, Taunt, Overdrive) and fades it on death.
-- **Neon kit:** one skinned mesh on the same skeleton, in one draw call. It carries the visor, crest, chest strips and back exhausts, the belt, pauldron trim, two rings per gauntlet, thigh and shin strips, knee and toe lights.
+- **Armour shader:** one `MeshStandardMaterial` with shader hooks for the whole body and the hardware. A per-vertex `cyberAttr` holds glow, trace, visor and hazard weights. The patterns are projected from bind-space position and normal, so they stick to the armour without UVs:
+  - panel seams every 1.6 m;
+  - circuit-trace bus lines and pads, with data pulses running along them;
+  - a system-scan band sweeping up the body and lighting the traces it crosses;
+  - hazard stripes;
+  - a city-neon Fresnel rim, cyan to magenta;
+  - a red scanner sweep across the visor slit;
+  - a glitch flicker on every hit (`hit()`).
+- **Overdrive heat:** `setHeat` shifts the traces, rim, visor, neon kit and hologram to red over about a second.
+- **Glow:** `setGlow` pulses all of it (beam charge, Taunt, Overdrive) and fades it on death.
+- **Hardware:** `TITAN-06 cyber hardware`, one skinned mesh in the same shader. Hit boxes ignore it, like every `TITAN-06 …` mesh. It carries:
+  - a back reactor pack with a hex core, ring, side panels, heat-sink fins and a hazard band;
+  - twin exhaust stacks;
+  - the visor slit, brow bar and an antenna with a red beacon;
+  - pauldron vent modules, hazard knee guards and thigh pistons;
+  - power cables from the pack to the shoulders and hips. Their skin weights blend along their length, so they bend with the limbs.
+- **Decals and hologram** (browser only, drawn on a canvas): TITAN-06 stencils on the pauldrons, barcodes on the thighs, warning signs on the gauntlets, and a flickering additive 巨神 banner between the exhaust stacks.
+- **Exhaust:** the stacks vent cyan-magenta plasma, harder during the beam charge, the barrage and the Taunt, and red in Overdrive. The emitters are `Object3D` children of the chest at the stack tips.
+- **Neon kit:** one skinned mesh on the same skeleton, in one draw call. It carries the crest, chest strips, belt, pauldron trim, two rings per gauntlet, thigh and shin strips, and knee and toe lights.
   - Each strip is ray-projected onto its own bone's armour surface and built from short segments, so it hugs the facets.
   - It is rigid on its bone, so the gauntlet rings fly with the rocket fist.
 - **Effects:** recoloured to match. The beam is magenta, and the thrusters, rounds and shockwave are cyan; the fist's aim lane stays orange-red as a warning.
@@ -122,7 +139,7 @@ How the brain uses them:
 
 ## Verification
 
-- `node QA/titan-boss-test.mjs` drives the real GLB and clips with stand-in heroes. It checks the authored gaits (planted-foot drift, soles on the ground), step-turns, walk versus run, the drop-in, the Overdrive taunt, flinch, retreat and the kneel-then-fall death, and the makeover (palette roles and neon kit riding the flying fist). It also checks:
+- `node QA/titan-boss-test.mjs` drives the real GLB and clips with stand-in heroes. It checks the authored gaits (planted-foot drift, soles on the ground), step-turns, walk versus run, the drop-in, the Overdrive taunt, flinch, retreat and the kneel-then-fall death, and the makeover (palette roles, neon kit riding the flying fist, hardware cables blending two bones and adding no hit parts, exhaust placement, hit glitch and Overdrive heat). It also checks:
   - **Rig and fist:** the rig measurements, then the Rocket Fist timing, flight, hit and docking.
   - **Fist counters:** the lock-then-sidestep dodge, and the shoot-down, disarm and recall.
   - **Beam:** timing and hits; dodges by cover, under-run and altitude; the lens overload and kneel.

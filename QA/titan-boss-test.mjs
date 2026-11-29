@@ -281,7 +281,17 @@ for(const [z,gait] of [[72,'Walk'],[110,'Run']]){
  T.force('rocketPunch');until(A,()=>T.fist.state==='out'&&T.fist.travel>15);
  const v=new THREE.Vector3().fromBufferAttribute(neon.geometry.attributes.position,vi);neon.applyBoneTransform(vi,v);v.applyMatrix4(neon.matrixWorld);
  assert(v.distanceTo(T.bones.forearmR.getWorldPosition(new THREE.Vector3()))<6,'gauntlet neon flies with the fist');
- report.cyber={roles:c,neonSegments:neon.userData.segments};
+ // v2 hardware: one skinned mesh on the same skeleton and armour shader; cables blend two bones; no hit boxes from it.
+ const hw=T.cyber.hardware,w=hw.geometry.attributes.skinWeight;assert(hw.isSkinnedMesh&&hw.material===T.cyber.material,'hardware shares the armour shader');
+ let blended=0;for(let i=0;i<w.count;i++)if(w.getX(i)>.05&&w.getY(i)>.05)blended++;assert(blended>50,'cables blend between bones: '+blended);
+ assert.equal(T.parts.length,16,'hardware adds no hit parts');
+ assert.equal(T.cyber.emitters.length,2,'two exhaust stacks');
+ const stack=T.cyber.emitters[0].getWorldPosition(new THREE.Vector3()),chest=T.bones.chest.getWorldPosition(new THREE.Vector3());
+ assert(stack.y>chest.y&&stack.z<chest.z-2,'exhausts rise behind the shoulders');
+ // Hits glitch the shader; Overdrive heats it to red over a moment.
+ T.combatUnit.health-=300;A.step(1/60);assert(T.cyber.uniforms.hit.value>.5,'hit glitch');A.step(1);assert(T.cyber.uniforms.hit.value<.05,'glitch fades');
+ T.combatUnit.health=T.combatUnit.maxHealth*.4;A.step(2.5);assert(T.overdrive&&T.cyber.uniforms.heat.value>.9,'overdrive heat: '+T.cyber.uniforms.heat.value);
+ report.cyber={roles:c,neonSegments:neon.userData.segments,hardwareVerts:hw.geometry.attributes.position.count,blended};
 }
 // Frame-rate independence of the fist flight and the beam timing.
 for(const hz of [30,120]){

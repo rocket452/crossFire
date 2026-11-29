@@ -1,9 +1,9 @@
 import * as THREE from './vendor/three.module.js';
 import {TITAN} from './titan-config.js?v=489';
-import {TitanFX,TITAN_HOT} from './titan-fx.js?v=489';
+import {TitanFX,TITAN_HOT,TITAN_GOLD,TITAN_RED} from './titan-fx.js?v=489';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
 import {buildTitanMoves} from './titan-moves.js?v=489';
-import {cyberpunkTitan} from './titan-cyber.js?v=489';
+import {cyberpunkTitan} from './titan-cyber.js?v=492';
 
 // TITAN-06: the FORGE super robot (github.com/RamonLinares/atlas-09, CC0) as a Combat Testing boss. Every attack is
 // one of its baked clips, with the source viewer's own event windows:
@@ -49,7 +49,7 @@ export class TitanBoss {
  measureParts(){
   const boxes=new Map(),lens=new THREE.Box3();
   this.model.scene.traverse(o=>{
-   if(!o.isSkinnedMesh||o.name==='TITAN-06 neon kit')return;const g=o.geometry,pos=g.attributes.position,ji=g.attributes.skinIndex,w=g.attributes.skinWeight,sk=o.skeleton,isLens=/lens/i.test(o.material.name||'');
+   if(!o.isSkinnedMesh||o.name.startsWith('TITAN-06 '))return;const g=o.geometry,pos=g.attributes.position,ji=g.attributes.skinIndex,w=g.attributes.skinWeight,sk=o.skeleton,isLens=/lens/i.test(o.userData.materialName||o.material.name||'');
    for(let i=0;i<pos.count;i++){
     let b=0;for(let k=1;k<4;k++)if(w.getComponent(i,k)>w.getComponent(i,b))b=k;const bone=ji.getComponent(i,b);
     const v=new THREE.Vector3().fromBufferAttribute(pos,i).applyMatrix4(o.bindMatrix).applyMatrix4(sk.boneInverses[bone]),name=sk.bones[bone].name;
@@ -82,7 +82,7 @@ export class TitanBoss {
   this.fist={state:'docked',pos:new THREE.Vector3(),vel:new THREE.Vector3(),dir:new THREE.Vector3(),q:new THREE.Quaternion(),damage:0,hit:new Set(),legs:0,timer:0,travel:0};
   this.beam=null;this.punch=null;this.barrage=null;this.flip=null;this.ring=null;this.rounds=[];this.hitClock=new Map();this.warn=null;
   this.stats={attacks:0,rocketPunch:0,chestBeam:0,kneelFire:0,backflip:0,stomps:0,rounds:0,redirectedRounds:0,redirectHits:0,heroHits:{},lensOverloads:0,buckles:0,fistDowns:0,worldImpacts:0,damageByPart:{}};
-  for(const g of this.glow)g.material.emissiveIntensity=g.base;this.cyber?.setGlow(1);
+  for(const g of this.glow)g.material.emissiveIntensity=g.base;this.cyber?.setGlow(1);this.cyber?.setHeat(0);this.heat=0;this.vent=0;
   this.flinch={a:0,v:0};this.prevHealth=null;this.pendingTaunt=false;this.turning=0;
  }
  // intro 'drop': it falls in from the sky on boot thrusters, lands on the Backflip clip's landing frames (with a
@@ -277,7 +277,7 @@ export class TitanBoss {
  // A spring that throws the chest and head back when damage lands, added on top of whatever clip is playing.
  updateFlinch(dt){
   const F=this.config.flinch,f=this.flinch,hp=this.combatUnit?.health;
-  if(this.mode==='active'&&this.prevHealth!=null&&hp<this.prevHealth)f.v-=Math.min(F.max,(this.prevHealth-hp)/F.per);
+  if(this.mode==='active'&&this.prevHealth!=null&&hp<this.prevHealth){f.v-=Math.min(F.max,(this.prevHealth-hp)/F.per);this.cyber?.hit(Math.min(1,.25+(this.prevHealth-hp)/400));}
   this.prevHealth=hp??null;
   f.v+=(-F.stiffness*f.a-F.damping*f.v)*dt;f.a=THREE.MathUtils.clamp(f.a+f.v*dt,-.35,.2);
   if(Math.abs(f.a)<1e-4||this.mode!=='active')return;
@@ -588,11 +588,26 @@ export class TitanBoss {
   if(Math.random()<dt*30){const a=Math.random()*Math.PI*2;this.fx.kit.puff(R.center.clone().add(new THREE.Vector3(Math.cos(a)*R.radius,.3,Math.sin(a)*R.radius)),1.6,.35,1.5);}
  }
  // ---- glow, hit shapes, death -------------------------------------------------------------
- updateGlow(){
+ updateGlow(dt=0){
   const charge=this.attack==='chestBeam'&&this.beam?.phase==='charge'?Math.min(1,this.clipTime()/this.config.chestBeam.chargeEnd):0;
   const taunt=this.clip==='Taunt'?Math.sin(Math.PI*Math.min(1,this.clipTime()/this.actions.Taunt.getClip().duration))*1.4:0;
   const k=this.mode==='active'?(this.overdrive?1.6+.45*Math.sin(this.time*9):1)+charge*1.5+taunt:Math.max(0,1-this.deathTime/this.config.deathSeconds);
-  for(const g of this.glow)g.material.emissiveIntensity=g.base*k;this.cyber?.setGlow(k);
+  for(const g of this.glow)g.material.emissiveIntensity=g.base*k;
+  if(this.cyber)this.updateCyber(dt,k);
+ }
+ // Cyberpunk skin: shader clock, Overdrive heat, and plasma venting from the back-pack exhaust stacks (harder in
+ // Overdrive, during the beam charge and while firing the barrage; dark once it dies).
+ updateCyber(dt,k){
+  const C=this.cyber,heat=this.overdrive&&this.mode==='active'?1:0;
+  this.heat=(this.heat??0)+(heat-(this.heat??0))*Math.min(1,dt*2.5);
+  C.setGlow(k);C.setHeat(this.heat);C.update(this.time,dt);
+  if(this.mode!=='active'||!C.emitters.length)return;
+  const busy=this.attack==='chestBeam'||this.attack==='kneelFire'||this.clip==='Taunt';
+  this.vent=(this.vent??0)-dt*(1+this.heat*1.5+(busy?1.5:0));
+  if(this.vent>0)return;this.vent=.12;
+  for(const e of C.emitters){const p=e.getWorldPosition(this.tmpV);
+   this.fx.kit.kit.glow(p.clone(),{size:2.2+this.heat*1.6,life:.22,color:this.heat>.5?TITAN_RED:TITAN_GOLD,peak:.75});
+   if(this.random()<.35)this.fx.kit.puff(p.clone().add(new THREE.Vector3(0,.6,0)),1.2,.5,2.5);}
  }
  sync(){
   if(!this.combatUnit)return;
