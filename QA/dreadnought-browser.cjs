@@ -12,6 +12,9 @@ const hook=`window.shipQA={d:()=>testingArena.dreadnought.diagnostics(),force:n=
  frame:(dx=46,dy=-20,dz=40)=>{const c=testingArena.dreadnought.root.position;window.__qaCam={p:new THREE.Vector3(c.x+dx,Math.max(4,c.y+dy),c.z+dz),l:new THREE.Vector3(c.x,c.y-6,c.z)};},
  ready:()=>{testingArena.dreadnought.droneCooldown=0;},
  land:()=>{const s=testingArena.dreadnought;s.root.position.y=s.introTo+1;s.state.t=s.state.duration;},
+ volt:()=>{const m=runner.motion;return{mode:m.mode,y:+m.position.y.toFixed(2),onDeck:testingArena.dreadnought.decks.includes(m.support),pos:[m.position.x,m.position.z].map(v=>+v.toFixed(1))};},
+ dropVolt:()=>{runner.enter();const d=testingArena.dreadnought,p=d.ship.point([1,1.25,5]);Object.assign(runner.motion.position,{x:p.x,y:p.y+1.2,z:p.z});runner.motion.velocity={x:0,y:0,z:0};runner.motion.mode='air';runner.motion.support=null;},
+ deckGun:()=>testingArena.dreadnought.stats.gatlingShots,
  kill:()=>{const t=testingArena.dreadnought;unitDamage.hurt(t.combatUnit,1e7,t.aimPoint(),'bridge');}};`;
 const patch=src=>src.replace('effectLights?.sync(camera);','if(window.__qaCam){camera.position.copy(window.__qaCam.p);camera.lookAt(window.__qaCam.l);camera.updateMatrixWorld();}effectLights?.sync(camera);')+'\n'+hook;
 async function open(browser,query){
@@ -57,7 +60,18 @@ const d=p=>p.evaluate(()=>shipQA.d());
    await p.locator('#test-spawn').click();await p.waitForFunction(()=>shipQA.d().state==='intro');
    assert.equal((await d(p)).health,(await d(p)).maxHealth,'respawned at full health');
    assert.deepEqual(errors,[]);await p.close();}
-  // 3. Timed fights against CPU heroes: each trades hits with the battleship.
+  // 3. Volt (player-controlled) dropped onto the foredeck lands on it, rides it, and the deck guns knock him off.
+  {const {p,errors}=await open(browser,'&hero=volt');
+   await p.locator('#test-spawn').click();await p.waitForFunction(()=>shipQA.d().state==='intro');await p.evaluate(()=>shipQA.land());
+   await p.waitForFunction(()=>shipQA.d().state!=='intro');await p.evaluate(()=>shipQA.dropVolt());
+   await p.waitForFunction(()=>shipQA.volt().onDeck,null,{timeout:60000});const landed=await p.evaluate(()=>shipQA.volt());
+   assert(landed.mode==='ground'&&landed.y>40,'Volt stands on the deck at '+landed.y+' m');
+   await p.evaluate(()=>shipQA.frame(30,12,30));await p.waitForTimeout(300);await p.locator('#viewport').screenshot({path:`${shots}/dreadnought-deck.png`});
+   await p.waitForFunction(()=>shipQA.deckGun()>3,null,{timeout:60000});
+   await p.waitForFunction(()=>!shipQA.volt().onDeck,null,{timeout:60000});
+   summary.deck={landedAt:landed.y,gatlingRounds:await p.evaluate(()=>shipQA.deckGun()),after:await p.evaluate(()=>shipQA.volt())};
+   assert.deepEqual(errors,[]);await p.close();}
+  // 4. Timed fights against CPU heroes: each trades hits with the battleship.
   summary.fights={};
   for(const [id,query] of [['volt','&hero=volt'],['ninja','&hero=ninja'],['violet','']]){
    const {p,errors}=await open(browser,query);

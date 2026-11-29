@@ -109,3 +109,27 @@ The battleship now flies like something massive (`DREADNOUGHT.move`).
   - Buildings within 14 m of the hull that it could not clear at its present height push it away.
   - The old "pop up over the roof" floor is now only a safety net.
 - **Verification:** `QA/dreadnought-test.mjs` flies it at a hero behind a 120 m tower. It checks the turn-rate and thrust caps, that the hull footprint never meets the tower, that it goes round rather than over (peak 46 m), and that it still reaches its station.
+
+## Walkable deck, deck guns and photon torpedoes — revision 506
+
+- **Walkable deck:** heroes can land on the upper hull and walk around on it.
+  - The deck is three slabs: the foredeck, the bridge deck round the dome, and the afterdeck (`DREADNOUGHT.deck`).
+  - They are moving platforms: `walkableDecks()`, added to `heroPlatforms()` in `battle.js`. Player-controlled heroes ride along as the ship flies, banks and bobs.
+  - The deck goes away when the ship starts to fall.
+- **Gatling deck guns:** two dorsal mounts, on the foredeck and the afterdeck (`DREADNOUGHT.gatlings`).
+  - They only engage heroes on the deck, or up to 30 m over it, within 48 m. Heroes on the street are hidden by the hull.
+  - Each gun spins up (0.5 s), hoses its target for 2.2 s at 12 rounds a second, cools for 1.4 s, and repeats while someone is up there.
+  - Every hit knocks the hero outward from the hull's centre line, off the ship.
+  - Each gun has 500 health and its own hit box. From above, aim assist picks the deck guns or the bridge dome.
+- **Photon torpedoes:** the four ventral turrets no longer fire bursts of fast bolts.
+  - Each launches one slow glowing torpedo (26 m/s) every 5 s (3.4 s at battle stations), staggered 1.25 s apart.
+  - A torpedo is a pulsing core in a magenta glow and violet halo, shedding a trail.
+  - It detonates in a 7 m blast with a shock ring that damages heroes and buildings.
+- **City Liberation damage:** torpedo 9 (+6 in the blast), deck gun 1.2 a round.
+- **Verification:**
+  - `QA/dreadnought-test.mjs` checks:
+    - the torpedo cadence and that the blast catches a hero 5 m away;
+    - landing on the foredeck and riding it;
+    - that the deck guns ignore street heroes, and hose and knock off a hero on deck;
+    - destroying a deck gun, and aim points by side.
+  - `QA/dreadnought-browser.cjs` drops a player-controlled Volt onto the deck in the live page: he lands, the deck guns fire and he is knocked off.

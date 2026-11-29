@@ -6,7 +6,7 @@ import {AstraRonin} from './astra-ronin.js?v=502';
 import {Pyroclast} from './pyroclast.js?v=476';
 import {PYROCLAST} from './pyroclast-config.js?v=461';
 import {TitanBoss} from './titan.js?v=499';
-import {Dreadnought} from './dreadnought.js?v=505';
+import {Dreadnought} from './dreadnought.js?v=506';
 import {CombatDrone} from './combat-drone.js?v=477';
 import {Skitter} from './skitter.js?v=503';
 import {SKITTER} from './skitter-config.js?v=503';
@@ -58,7 +58,8 @@ export const LIBERATION_STAGES=Object.freeze({
  pyroclast:{health:2600,heroPowerScale:14,openingDelay:3},
  // TITAN-06: fist 20, beam 15 per tick, blaster 10 a round (+6 splash), crush 30, ring 15, stomp 8 after heroPowerScale.
  titan:{health:3200,heroPowerScale:10},
- // DREADNOUGHT: turret bolt 4 (+2 splash), missile 13, ion beam 15 per tick, downwash 5, crash 30 after heroPowerScale.
+ // DREADNOUGHT: photon torpedo 9 (+6 in its 7 m blast), deck gun 1.2 a round, missile 13, ion beam 15 per tick,
+ // downwash 5, crash 30 after heroPowerScale.
  // Its hangar launches up to `drones` combat drones of its own (outside the street packs and their cap).
  dreadnought:{health:3800,heroPowerScale:10,drones:3,distance:55},
  // Skitters: wall-climbing melee hunters with perfect awareness of the player. From `first` seconds into Stage 1 one

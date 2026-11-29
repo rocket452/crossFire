@@ -106,18 +106,52 @@ const height=S=>S.root.position.y;
  report.heavy={peak:+peak.toFixed(0),maxTurn:+maxRate.toFixed(3),maxAccel:+maxAccel.toFixed(2),closestToTower:+closest.toFixed(1),altitude:+p.y.toFixed(1)};
 }
 
-// ---- turrets: tracked bursts; a destroyed turret falls silent ----------------------------------------------------------------
+// ---- turrets: slow photon torpedoes with a wide blast; a destroyed turret falls silent ------------------------------------------
 {
- const a=hero('a',0,40),A=await arena({heroes:[a]}),S=A.ship;S.spawn({x:0,z:0},0,{intro:'none'});S.lastAttack='x';S.state.duration=1e9;
- A.step(8);
- assert(S.stats.turretShots>=6&&S.stats.heroHits.turret>0,'turrets fire on the hero: '+S.stats.turretShots+' shots, '+S.stats.heroHits.turret+' hits');
+ const C=DREADNOUGHT.turrets,a=hero('a',0,40),b=hero('b',4.5,43),A=await arena({heroes:[a,b]}),S=A.ship;S.spawn({x:0,z:0},0,{intro:'none'});S.lastAttack='x';S.state.duration=1e9;
+ let fastest=0,shots=0;A.step(12,1/60,()=>{for(const r of S.rounds)fastest=Math.max(fastest,C.speed);});
+ // One torpedo per turret every interval s (staggered), so 12 s holds at most ~2 a turret.
+ assert(S.stats.turretShots>=4&&S.stats.turretShots<=4*Math.ceil((12-C.firstDelay)/C.interval)+1,'slow torpedo cadence: '+S.stats.turretShots+' in 12 s');
+ assert(S.stats.heroHits.turret>0,'torpedoes hit the hero: '+S.stats.heroHits.turret);
+ assert(a.hits.length&&b.hits.length,'the wide blast also catches a hero standing 5 m away');
+ assert(C.blast>=6&&C.speed<=30,'big blast, slow flight');
  const fl=S.turrets.find(t=>t.id==='turret-fl'),c=S.combatUnit.shapes.find(s=>s.part==='turret-fl').center,before=S.combatUnit.health;
- A.damage.hurt(S.combatUnit,DREADNOUGHT.turrets.health+10,c,'turret-fl');
+ A.damage.hurt(S.combatUnit,C.health+10,c,'turret-fl');
  assert(fl.dead&&S.stats.turretsDestroyed===1&&!S.combatUnit.shapes.some(s=>s.part==='turret-fl'),'turret destroyed and its box removed');
- assert(before-S.combatUnit.health>=DREADNOUGHT.turrets.health,'turret damage also counts against the hull');
- const shots=fl.shots;A.step(6);assert.equal(fl.shots,shots,'a destroyed turret stays silent');
+ assert(before-S.combatUnit.health>=C.health,'turret damage also counts against the hull');
+ shots=fl.shots;A.step(8);assert.equal(fl.shots,shots,'a destroyed turret stays silent');
  assert(A.events.some(e=>/turret destroyed/.test(e)),'turret kill announced');
- report.turrets={shots:S.stats.turretShots,hits:S.stats.heroHits.turret};
+ report.turrets={torpedoes:S.stats.turretShots,hits:S.stats.heroHits.turret};
+}
+
+// ---- walkable deck and gatling deck guns ---------------------------------------------------------------------------------
+{
+ const {landOnPlatform,platformAttachment,carryPlatform}=await import('../dist/moving-platform.js');
+ const street=hero('street',0,60),A=await arena({heroes:[street]}),S=A.ship;S.spawn({x:0,z:0},0,{intro:'none'});S.lastAttack='x';S.state.duration=1e9;A.step(.2);
+ const decks=S.walkableDecks();assert.equal(decks.length,3,'three deck slabs');
+ // A hero dropping onto the foredeck lands on its top surface.
+ const fore=decks[0],top=S.ship.point([0,1.25,5.4]),drop=top.clone().add(new THREE.Vector3(0,4,0)),land=landOnPlatform(drop,top.clone().add(new THREE.Vector3(0,-1,0)),decks);
+ assert(land&&land.section===fore&&Math.abs(land.point.y-top.y)<.05,'lands on the foredeck');
+ // Standing on it, the hero rides along as the ship flies.
+ const attach=platformAttachment(fore,land.point),rider=new THREE.Vector3().copy(land.point);A.step(3);carryPlatform(attach,rider);
+ assert(rider.distanceTo(S.ship.point([0,1.25,5.4]))<1,'carried along with the deck');
+ // Heroes on the street are never engaged by the deck guns.
+ assert.equal(S.stats.gatlingShots,0,'deck guns ignore heroes on the street');
+ // A hero on the deck: the guns spin up, hose them and knock them outward off the ship.
+ const deckHero=hero('deck',rider.x,rider.z,{y:rider.y});const B=await arena({heroes:[deckHero]}),T=B.ship;T.spawn({x:0,z:0},0,{intro:'none'});T.lastAttack='x';T.state.duration=1e9;B.step(.1);
+ const spot=T.ship.point([1.5,1.25,3]);deckHero.root.position.copy(spot);
+ B.step(DREADNOUGHT.gatlings.spin+1.2,1/60,()=>{const p=T.ship.point([1.5,1.25,3]);if(!deckHero.knocks.length)deckHero.root.position.copy(p);});
+ assert(T.stats.gatlingShots>5&&T.stats.heroHits.gatling>0,'deck guns hose the hero on deck: '+T.stats.gatlingShots+' rounds, '+T.stats.heroHits.gatling+' hits');
+ const k=deckHero.knocks[0],out=new THREE.Vector3(spot.x-T.root.position.x,0,spot.z-T.root.position.z).normalize();
+ assert(k&&new THREE.Vector3(k.x,0,k.z).normalize().dot(out)>.5&&k.y>0,'knocked outward, off the deck');
+ assert(B.events.some(e=>/Deck guns firing/.test(e)),'deck guns announced');
+ // Deck guns are weak points that can be destroyed.
+ const g=T.gatlings[0],box=T.combatUnit.shapes.find(s=>s.part===g.id);assert(box,'deck gun hit box');
+ B.damage.hurt(T.combatUnit,DREADNOUGHT.gatlings.health+5,box.center,g.id);assert(g.dead&&!T.combatUnit.shapes.some(s=>s.part===g.id),'deck gun destroyed');
+ // Aim assist from above picks the deck hardware, from below the underside.
+ assert(T.aimPoint(spot.clone().add(new THREE.Vector3(0,3,0))).y>T.root.position.y&&T.aimPoint(new THREE.Vector3(0,0,60)).y<T.root.position.y,'aim points by side');
+ S.destroy();assert.equal(S.walkableDecks().length,0,'no deck once it is going down');
+ report.deck={gatlingRounds:T.stats.gatlingShots,hits:T.stats.heroHits.gatling};
 }
 
 // ---- missile ripple: hatches, marked impacts round the target, building hits --------------------------------------------------

@@ -20,11 +20,18 @@ export const DREADNOUGHT=Object.freeze({
  openingDelay:2.5,
  // Weak points: damage multiplier by hit part. The hangar only takes hits while open; hitting the keel cannon
  // while it charges builds an overload (a fraction of max health) that blows the shot and stuns the ship.
- parts:{hull:.55,prow:.55,bridge:1.4,engine:1.25,turret:1,cannon:1,cannonCharging:2.6,hangar:2.2},
- // Four ventral twin turrets run all the time, independently of the main attacks. Each has its own health;
- // a destroyed turret stays silent until reset.
- turrets:{health:900,range:95,burst:3,gap:.16,interval:3.2,overdriveInterval:2.2,speed:72,radius:.45,
-  power:.4,blast:2.6,knock:7,lift:4,lead:.7,spread:.018,turnRate:2.2,pitchMin:-.05,pitchMax:1.45,life:2.2,firstDelay:1.5},
+ parts:{hull:.55,prow:.55,bridge:1.4,engine:1.25,turret:1,gatling:1,cannon:1,cannonCharging:2.6,hangar:2.2},
+ // Four ventral turrets run all the time, independently of the main attacks, each launching a single photon
+ // torpedo (a slow glowing orb with a large blast) every `interval` s, staggered by `stagger` s; `lead` aims ahead
+ // of a moving target. Each turret has its own health; a destroyed turret stays silent until reset.
+ turrets:{health:900,range:110,burst:1,gap:.2,interval:5,overdriveInterval:3.4,stagger:1.25,speed:26,radius:.9,
+  power:.9,blastPower:.6,blast:7,worldRadius:5,knock:14,lift:7,lead:.75,spread:.008,turnRate:1.6,pitchMin:-.05,pitchMax:1.45,life:5,firstDelay:2},
+ // Heroes can land and walk on the upper hull: three deck slabs (source units: x, top y, z, width, length).
+ deck:{slabs:[[0,1.25,5.4,5.4,6.4],[0,1.83,-.6,4.4,3.4],[0,1.15,-4.8,7.4,3.6]],thickness:.6},
+ // Two dorsal gatling deck guns only engage heroes on the deck or up to `above` m over it (within `range`): they
+ // spin up, hose the deck for `fire` s at `rate` rounds a second, then cool down. Each round knocks the hero
+ // outward, off the ship. Each gun has its own health.
+ gatlings:{health:500,range:48,above:30,spin:.5,fire:2.2,cooldown:1.4,rate:12,speed:120,spread:.045,power:.12,knock:9,lift:4,radius:.18,life:.6,turnRate:3.2,pitchMin:-.4,pitchMax:1.35},
  // Main attacks, one at a time, chosen in turn after `rest` seconds.
  rest:[3.2,5],overdriveRest:[2,3.2],
  // Dorsal VLS: hatches open, a ripple of micro-missiles climbs, then dives on marked points around the target.

@@ -1,10 +1,11 @@
 import * as THREE from './vendor/three.module.js';
-import {DREADNOUGHT} from './dreadnought-config.js?v=505';
-import {DreadnoughtModel} from './dreadnought-model.js?v=505';
-import {DreadnoughtFX} from './dreadnought-fx.js?v=501';
+import {DREADNOUGHT} from './dreadnought-config.js?v=506';
+import {DreadnoughtModel} from './dreadnought-model.js?v=506';
+import {DreadnoughtFX} from './dreadnought-fx.js?v=506';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
-// battery at once: four ventral twin turrets fire on their own, while the main attacks take turns:
+// battery at once: four ventral turrets launch slow photon torpedoes with a wide blast, two dorsal gatling deck
+// guns hose any hero who lands on its walkable upper deck (knocking them off), and the main attacks take turns:
 // - VLS missile ripple: hatches open, micro-missiles climb and dive on marked points around the target;
 // - keel ion cannon: bow-on, it charges (sight line) and then sweeps a beam after the target, burning through
 //   buildings; hits on the cannon while it charges overload it, blowing the shot and stunning the ship;
@@ -34,6 +35,9 @@ export class Dreadnought {
   // Combat drones the hangar launches. Their owner (Combat Testing / City Liberation) updates them.
   this.drones=options.drones||[];
   this.keel=1.95*config.scale; // hull centre to the bottom of the turrets
+  // Walkable upper deck: slabs heroes can land, walk and ride on (moving platforms, see heroPlatforms in battle.js).
+  const D=config.deck;this.decks=D.slabs.map(([x,top,z,w,l],i)=>({isPlatform:true,type:'slab',state:'intact',id:'dreadnought-deck-'+i,local:new THREE.Vector3(x,top,z),
+   size:[w*config.scale,D.thickness,l*config.scale],body:{position:new THREE.Vector3(),quaternion:new THREE.Quaternion()},isActive:()=>this.mode==='active'&&this.state.name!=='intro'}));
   this.reset();
  }
  reset(){
@@ -44,10 +48,11 @@ export class Dreadnought {
   this.state={name:'inactive',t:0,duration:0};this.attack=null;this.lastAttack=null;this.forced=null;
   this.overdrive=false;this.stunRemaining=0;this.overload=0;this.charging=false;this.pending=null;this.deploying=false;
   // fx.clear() above hid every bolt, missile and decal.
-  this.rounds=[];this.missiles=[];this.hitClock=new Map();this.droneCooldown=0;this.warn=null;this.stationAt=null;this.stationClock=0;this.deathTime=0;this.crashed=false;this.sinkTime=0;
-  this.turrets=this.ship.turrets.map((art,i)=>{this.ship.reviveTurret(art);return {art,id:art.id,health:this.config.turrets.health,dead:false,clock:this.config.turrets.firstDelay+i*.55,shots:0,next:0};});
+  this.rounds=[];this.missiles=[];this.tracers=[];this.hitClock=new Map();this.droneCooldown=0;this.warn=null;this.stationAt=null;this.stationClock=0;this.deathTime=0;this.crashed=false;this.sinkTime=0;
+  this.turrets=this.ship.turrets.map((art,i)=>{this.ship.reviveTurret(art);return {art,id:art.id,health:this.config.turrets.health,dead:false,clock:this.config.turrets.firstDelay+i*this.config.turrets.stagger,shots:0,next:0};});
+  this.gatlings=this.ship.gatlings.map(art=>{this.ship.reviveGatling(art);return {art,id:art.id,health:this.config.gatlings.health,dead:false,state:'idle',clock:0,fireAt:0,spin:0,shots:0,target:null};});
   this.ship.setHatches(0);this.ship.setBay(0);this.ship.setThrust(.5,.25);this.ship.setGlow(1);this.ship.setHeat(0);this.ship.cannon.pitch=.25;this.ship.cannon.yaw=0;this.ship.cannon.pivot.rotation.set(.25,0,0);
-  this.stats={attacks:0,cannon:0,missileVolleys:0,missiles:0,launches:0,dronesLaunched:0,turretShots:0,turretsDestroyed:0,overloads:0,beamTicks:0,
+  this.stats={attacks:0,cannon:0,missileVolleys:0,missiles:0,launches:0,dronesLaunched:0,turretShots:0,turretsDestroyed:0,gatlingShots:0,gatlingsDestroyed:0,overloads:0,beamTicks:0,
    heroHits:{},worldImpacts:0,damageByPart:{},redirectedRounds:0,redirectHits:0};
   for(const d of this.drones)if(d.spawned)d.reset();
  }
@@ -122,10 +127,11 @@ export class Dreadnought {
  // builds the overload; the hangar is only soft while its doors are open.
  modifyDamage(power,point,part){
   if(this.mode!=='active')return 0;
-  const P=this.config.parts,turret=this.turrets.find(t=>t.id===part);
-  let scale=turret?P.turret:part==='cannon'?(this.charging?P.cannonCharging:P.cannon):part==='hangar'?(this.ship.bay>.5?P.hangar:P.hull):(P[part]??P.hull);
+  const P=this.config.parts,turret=this.turrets.find(t=>t.id===part),gatling=this.gatlings.find(g=>g.id===part);
+  let scale=turret?P.turret:gatling?P.gatling:part==='cannon'?(this.charging?P.cannonCharging:P.cannon):part==='hangar'?(this.ship.bay>.5?P.hangar:P.hull):(P[part]??P.hull);
   const dealt=power*scale,key=turret?'turret':part||'hull';this.stats.damageByPart[key]=(this.stats.damageByPart[key]||0)+dealt;
   if(turret&&!turret.dead){turret.health-=dealt;if(turret.health<=0)this.killTurret(turret);}
+  if(gatling&&!gatling.dead){gatling.health-=dealt;if(gatling.health<=0)this.killGatling(gatling);}
   if(part==='cannon'&&this.charging){this.overload+=dealt;if(this.overload>=this.config.cannon.overloadFraction*this.combatUnit.maxHealth)this.pending??='overload';}
   this.ship.hit(Math.min(1,dealt/160));
   return dealt;
@@ -136,12 +142,25 @@ export class Dreadnought {
   const left=this.turrets.filter(x=>!x.dead).length;
   this.options.onEvent?.(left?'Dreadnought turret destroyed: '+left+' left.':'All Dreadnought turrets destroyed!');
  }
+ killGatling(g){
+  g.dead=true;g.state='idle';this.stats.gatlingsDestroyed++;this.ship.killGatling(g.art);if(this.combatUnit)this.combatUnit.shapes=this.combatUnit.shapes.filter(s=>s.part!==g.id);
+  this.fx.explosion(g.art.yaw.getWorldPosition(new THREE.Vector3()),3,{ground:false});this.options.onEvent?.('Dreadnought deck gun destroyed.');
+ }
+ // Hull-local (source units) position of a world point, and whether it is on or over the walkable deck.
+ overDeck(point){const l=this.ship.hull.worldToLocal(point.clone()),above=this.config.gatlings.above/this.config.scale;return Math.abs(l.x)<4.2&&l.z>-7.2&&l.z<12.2&&l.y>.9&&l.y<2+above;}
+ walkableDecks(){return this.spawned&&this.mode==='active'&&this.state.name!=='intro'?this.decks:[];}
+ updateDecks(){const q=this.ship.hull.getWorldQuaternion(new THREE.Quaternion()),down=new THREE.Vector3(0,-1,0).applyQuaternion(q);
+  for(const d of this.decks){this.ship.point(d.local,d.body.position).addScaledVector(down,d.size[1]/2);d.body.quaternion.copy(q);}}
  aimPoint(from){
   const pts=[];
-  if(this.ship.bay>.5)pts.push(this.ship.hangarLaunch());
-  if(this.charging)pts.push(this.ship.cannonMuzzle());
-  for(const t of this.turrets)if(!t.dead)pts.push(t.art.yaw.getWorldPosition(new THREE.Vector3()));
-  pts.push(this.ship.point([0,-1.2,2.6]));
+  // From above (a hero on or over the deck) only the topside counts: the deck guns and the bridge dome.
+  if(from&&from.y>this.root.position.y+2){for(const g of this.gatlings)if(!g.dead)pts.push(g.art.yaw.getWorldPosition(new THREE.Vector3()));pts.push(this.ship.point([0,1.9,-1]));}
+  else{
+   if(this.ship.bay>.5)pts.push(this.ship.hangarLaunch());
+   if(this.charging)pts.push(this.ship.cannonMuzzle());
+   for(const t of this.turrets)if(!t.dead)pts.push(t.art.yaw.getWorldPosition(new THREE.Vector3()));
+   pts.push(this.ship.point([0,-1.2,2.6]));
+  }
   if(!from)return pts[0];
   return pts.reduce((a,b)=>a.distanceToSquared(from)<=b.distanceToSquared(from)?a:b);
  }
@@ -166,11 +185,11 @@ export class Dreadnought {
    this.updateBrain(dt,stunned);
    this.updateFlight(dt,stunned);
    this.root.updateMatrixWorld(true);
-   this.updateTurrets(dt,stunned);
+   this.updateTurrets(dt,stunned);this.updateGatlings(dt,stunned);
   }
   this.root.updateMatrixWorld(true);
-  this.updateRounds(dt);this.updateMissiles(dt);
-  this.ship.update(dt);this.sync();this.fx.update(dt);
+  this.updateRounds(dt);this.updateMissiles(dt);this.updateTracers(dt);
+  this.ship.update(dt);this.updateDecks();this.sync();this.fx.update(dt);
  }
  enterOverdrive(){
   this.overdrive=true;this.ship.setGlow(1.5);
@@ -335,10 +354,13 @@ export class Dreadnought {
    if(t.shots%C.burst===0){t.clock=(this.overdrive?C.overdriveInterval:C.interval)+this.random()*.5;t.next=0;}else t.next=C.gap;
   }
  }
+ // Photon torpedo detonation: a wide flash, fireball and shock ring; buildings in the blast take damage.
+ torpedoBlast(p,ground,hit){const C=this.config.turrets;this.fx.explosion(p,C.blast,{ground});this.fx.kit.kit.glow(p,{size:C.blast*2.6,life:.35,grow:1.4,color:new THREE.Color('#ff6ad0'),peak:.8});
+  if(ground)this.fx.kit.decal('shock',this.groundPoint(p),C.blast*.45,.6);if(hit||p.y-this.groundAt(p.x,p.z)>2)this.impact(p,C.worldRadius,hit);}
  fireRound(t,aim){
   const C=this.config.turrets,muzzle=this.ship.muzzle(t.art,t.shots),dir=aim.clone().sub(muzzle).normalize();
   dir.x+=(this.random()-.5)*C.spread*2;dir.y+=(this.random()-.5)*C.spread;dir.z+=(this.random()-.5)*C.spread*2;dir.normalize();
-  const art=this.fx.bolt();if(!art)return;this.stats.turretShots++;this.fx.muzzle(muzzle);
+  const art=this.fx.bolt();if(!art)return;this.stats.turretShots++;this.fx.muzzle(muzzle,4.5);
   this.rounds.push({art,position:muzzle.clone().addScaledVector(dir,1.2),direction:dir,age:0,owner:this.id,redirected:false});
  }
  updateRounds(dt){
@@ -357,12 +379,52 @@ export class Dreadnought {
    if(hit){
     const p=new THREE.Vector3().copy(hit.point),direct=hit.kind==='unit'&&hit.unit?.kind==='hero'?hit.unit:null;
     if(direct)this.hurtHero(direct,p,C.power,{knock:C.knock,lift:C.lift,from,attack:'turret'});
-    this.hurtArea(p,C.blast,C.power*.5,{knock:C.knock*.6,lift:C.lift*.6,attack:'turret',exclude:direct});
-    this.fx.explosion(p,C.blast,{ground:hit.kind==='ground'||hit.kind==='building'});if(hit.kind==='building')this.impact(p,C.blast*.6,hit);
+    this.hurtArea(p,C.blast,C.blastPower,{knock:C.knock*.7,lift:C.lift*.7,attack:'turret',exclude:direct,from:p});
+    this.torpedoBlast(p,hit.kind==='ground'||hit.kind==='building',hit.kind==='building'?hit:null);
     done=true;
    }else r.position.copy(to);
    if(done){this.removeRound(r);continue;}
    this.fx.placeBolt(r.art,r.position,r.direction);
+  }
+ }
+ // ---- gatling deck guns ------------------------------------------------------------------------
+ // Each gun picks the nearest hero on or over the deck within range, spins up, fires for a while, cools, and repeats
+ // while someone is up there. Off-deck heroes are never engaged (the hull hides them).
+ updateGatlings(dt,stunned){
+  const G=this.config.gatlings,on=this.targets().filter(u=>this.overDeck(this.heroPosition(u)));
+  for(const g of this.gatlings){
+   if(g.dead)continue;const muzzle=g.art.muzzle.getWorldPosition(new THREE.Vector3());
+   g.target=on.filter(u=>this.heroPosition(u).distanceTo(muzzle)<=G.range).sort((a,b)=>this.heroPosition(a).distanceTo(muzzle)-this.heroPosition(b).distanceTo(muzzle))[0]||null;
+   const spinning=g.state==='spin'||g.state==='fire';g.spin=THREE.MathUtils.damp(g.spin,spinning?30:0,spinning?4:1.5,dt);g.art.cluster.rotation.z+=g.spin*dt;
+   if(stunned||this.state.name==='intro'){if(g.state==='fire')g.state='cool',g.clock=G.cooldown;continue;}
+   if(g.target)this.ship.aimGatling(g.art,this.heroPosition(g.target),dt,G.turnRate,{pitchMin:G.pitchMin,pitchMax:G.pitchMax});
+   g.clock-=dt;
+   if(g.state==='idle'){if(g.target){g.state='spin';g.clock=G.spin;}}
+   else if(g.state==='spin'){if(!g.target)g.state='idle';else if(g.clock<=0){g.state='fire';g.clock=G.fire;g.fireAt=0;if(!this.stats.gatlingBursts)this.options.onEvent?.('Deck guns firing: get off the DREADNOUGHT!');this.stats.gatlingBursts=(this.stats.gatlingBursts||0)+1;}}
+   else if(g.state==='fire'){
+    g.fireAt-=dt;while(g.fireAt<=0&&g.target){this.fireTracer(g);g.fireAt+=1/G.rate;}
+    if(g.clock<=0||!g.target){g.state='cool';g.clock=G.cooldown;}
+   }else if(g.state==='cool'&&g.clock<=0)g.state=g.target?'spin':'idle',g.clock=G.spin;
+  }
+ }
+ fireTracer(g){
+  const G=this.config.gatlings,from=g.art.muzzle.getWorldPosition(new THREE.Vector3()),dir=this.heroPosition(g.target).clone().sub(from).normalize();
+  dir.x+=(this.random()-.5)*G.spread*2;dir.y+=(this.random()-.5)*G.spread*2;dir.z+=(this.random()-.5)*G.spread*2;dir.normalize();
+  const mesh=this.fx.tracer();g.shots++;this.stats.gatlingShots++;if(this.random()<.35)this.fx.muzzle(from,1.4);if(!mesh)return;
+  this.tracers.push({mesh,position:from.clone(),direction:dir,age:0});
+ }
+ updateTracers(dt){
+  const G=this.config.gatlings,center=this.root.position;
+  for(const r of [...this.tracers]){
+   r.age+=dt;const from=r.position.clone(),to=from.clone().addScaledVector(r.direction,G.speed*dt);
+   const hit=this.options.trace?.(from,to,this.id,G.radius);let done=r.age>=G.life;
+   if(hit){const p=new THREE.Vector3().copy(hit.point);
+    // Hits shove the hero outward from the hull's centre line: off the deck.
+    if(hit.kind==='unit'&&hit.unit?.kind==='hero')this.hurtHero(hit.unit,p,G.power,{knock:G.knock,lift:G.lift,from:new THREE.Vector3(center.x,p.y,center.z),attack:'gatling'});
+    else this.fx.kit.kit.spark(p,6,2,1,{life:.3,size:.08,gravity:10});done=true;}
+   else r.position.copy(to);
+   if(done){r.mesh.visible=false;this.tracers.splice(this.tracers.indexOf(r),1);continue;}
+   this.fx.placeTracer(r.mesh,r.position,r.direction);
   }
  }
  removeRound(r){r.art.group.visible=false;this.rounds.splice(this.rounds.indexOf(r),1);}
@@ -478,6 +540,7 @@ export class Dreadnought {
   for(const part of ['hull','prow','bridge','engine','cannon'])this.ship.boxes(part).forEach((b,i)=>add(part,b,i));
   if(this.ship.bay>.5)this.ship.boxes('hangar').forEach((b,i)=>add('hangar',b,i));
   for(const t of this.turrets)if(!t.dead)add(t.id,this.ship.turretBox(t.art));
+  for(const g of this.gatlings)if(!g.dead)add(g.id,this.ship.gatlingBox(g.art));
   this.combatUnit.shapes=shapes;
  }
  // ---- death ----------------------------------------------------------------------------
@@ -512,7 +575,7 @@ export class Dreadnought {
   return{spawned:this.spawned,mode:this.mode,state:this.state.name,attack:this.attack,phase:this.beam?.phase||this.volley?.phase||this.launch?.phase||null,
    health:Math.round(this.combatUnit?.health??0),maxHealth:this.combatUnit?.maxHealth??this.config.health,overdrive:this.overdrive,stunned:+this.stunRemaining.toFixed(2),
    altitude:+(this.root.position.y-this.groundAt(this.root.position.x,this.root.position.z)).toFixed(1),position:this.root.position.toArray().map(v=>+v.toFixed(2)),yaw:+this.root.rotation.y.toFixed(3),
-   turrets:this.turrets.map(t=>({id:t.id,dead:t.dead,health:Math.round(t.health)})),hatches:+this.ship.hatch.toFixed(2),bay:+this.ship.bay.toFixed(2),charging:this.charging,
+   turrets:this.turrets.map(t=>({id:t.id,dead:t.dead,health:Math.round(t.health)})),gatlings:this.gatlings.map(g=>({id:g.id,dead:g.dead,state:g.state,target:g.target?.id??null,shots:g.shots})),hatches:+this.ship.hatch.toFixed(2),bay:+this.ship.bay.toFixed(2),charging:this.charging,
    rounds:this.rounds.length,missiles:this.missiles.length,drones:this.aliveDrones(),stats:JSON.parse(JSON.stringify(this.stats))};
  }
 }

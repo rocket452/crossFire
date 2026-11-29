@@ -39,7 +39,7 @@ import {PrismwingHero,PRISMWING} from './prismwing-hero.js?v=rainbow-full-solara
 import {BuildingSmoke} from './building-smoke.js?v=building-smoke-155';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=argus-sustained-205';
 import {EnemySeparation} from './enemy-separation.js?v=465';
-import {CombatTesting} from './combat-testing.js?v=505';
+import {CombatTesting} from './combat-testing.js?v=506';
 import {ActorSilhouettes} from './actor-silhouettes.js?v=475';
 import {RAIDER_COMBAT} from './evac-raider.js?v=421';
 import {targetedCivilianGroups} from './civilian-targeting.js?v=415';
@@ -91,7 +91,7 @@ const evacuationMode=(new URLSearchParams(location.search).get('scene')||'city-l
 const convoyMode=(new URLSearchParams(location.search).get('scene')||'city-liberation')==='convoy';let convoy=null,convoyHUD=null,argus=null,convoyResults=null,resultsPause=false;
 const convoyConfig=convoyMode?await fetch('convoy-config.json?v=argus-sustained-205').then(r=>{if(!r.ok)throw Error('Convoy config unavailable');return r.json();}):null;
 const liberationMode=(new URLSearchParams(location.search).get('scene')||'city-liberation')==='city-liberation';
-const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=505'):{};
+const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=506'):{};
 const {LiberationUI}=liberationMode?await import('./liberation-ui.js?v=488'):{};
 const defenseMode=(new URLSearchParams(location.search).get('scene')||'city-liberation')==='wave-defense';
 const mission1Mode=liberationMode||defenseMode||(new URLSearchParams(location.search).get('scene')||'city-liberation')==='mission-1';
@@ -333,6 +333,8 @@ function heroPlatforms(){
  for(const drone of activeRaiders()?.flightDrones||[]){
   if(drone.deck.isActive())decks.push(drone.deck);
  }
+ // The DREADNOUGHT's upper hull is a walkable, moving deck (Combat Testing and City Liberation).
+ const ship=activeRaiders()?.dreadnought;if(ship?.walkableDecks)decks.push(...ship.walkableDecks());
  return decks;
 }
 function heroRobot(){return argus||(evacuationReinforcement?.adapter.enabled&&!evacuationReinforcement.adapter.boss.dead?evacuationReinforcement.adapter.boss:null)||activeRaiders()?.getTarget()||robot;}
