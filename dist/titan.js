@@ -1,9 +1,9 @@
 import * as THREE from './vendor/three.module.js';
 import {TITAN} from './titan-config.js?v=489';
-import {TitanFX,TITAN_HOT,TITAN_GOLD,TITAN_RED} from './titan-fx.js?v=489';
+import {TitanFX,TITAN_HOT} from './titan-fx.js?v=489';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
 import {buildTitanMoves} from './titan-moves.js?v=489';
-import {cyberpunkTitan} from './titan-cyber.js?v=492';
+import {cyberpunkTitan} from './titan-cyber.js?v=494';
 
 // TITAN-06: the FORGE super robot (github.com/RamonLinares/atlas-09, CC0) as a Combat Testing boss. Every attack is
 // one of its baked clips, with the source viewer's own event windows:
@@ -82,7 +82,7 @@ export class TitanBoss {
   this.fist={state:'docked',pos:new THREE.Vector3(),vel:new THREE.Vector3(),dir:new THREE.Vector3(),q:new THREE.Quaternion(),damage:0,hit:new Set(),legs:0,timer:0,travel:0};
   this.beam=null;this.punch=null;this.barrage=null;this.flip=null;this.ring=null;this.rounds=[];this.hitClock=new Map();this.warn=null;
   this.stats={attacks:0,rocketPunch:0,chestBeam:0,kneelFire:0,backflip:0,stomps:0,rounds:0,redirectedRounds:0,redirectHits:0,heroHits:{},lensOverloads:0,buckles:0,fistDowns:0,worldImpacts:0,damageByPart:{}};
-  for(const g of this.glow)g.material.emissiveIntensity=g.base;this.cyber?.setGlow(1);this.cyber?.setHeat(0);this.heat=0;this.vent=0;
+  for(const g of this.glow)g.material.emissiveIntensity=g.base;this.cyber?.setGlow(1);this.cyber?.setHeat(0);this.heat=0;
   this.flinch={a:0,v:0};this.prevHealth=null;this.pendingTaunt=false;this.turning=0;
  }
  // intro 'drop': it falls in from the sky on boot thrusters, lands on the Backflip clip's landing frames (with a
@@ -595,20 +595,13 @@ export class TitanBoss {
   for(const g of this.glow)g.material.emissiveIntensity=g.base*k;
   if(this.cyber)this.updateCyber(dt,k);
  }
- // Cyberpunk skin: shader clock, Overdrive heat, and plasma venting from the back-pack exhaust stacks (harder in
- // Overdrive, during the beam charge and while firing the barrage; dark once it dies).
+ // Cyberpunk skin: glow pulse, Overdrive heat (eased in over about a second) and the hit flash.
  updateCyber(dt,k){
   const C=this.cyber,heat=this.overdrive&&this.mode==='active'?1:0;
   this.heat=(this.heat??0)+(heat-(this.heat??0))*Math.min(1,dt*2.5);
   C.setGlow(k);C.setHeat(this.heat);C.update(this.time,dt);
-  if(this.mode!=='active'||!C.emitters.length)return;
-  const busy=this.attack==='chestBeam'||this.attack==='kneelFire'||this.clip==='Taunt';
-  this.vent=(this.vent??0)-dt*(1+this.heat*1.5+(busy?1.5:0));
-  if(this.vent>0)return;this.vent=.12;
-  for(const e of C.emitters){const p=e.getWorldPosition(this.tmpV);
-   this.fx.kit.kit.glow(p.clone(),{size:2.2+this.heat*1.6,life:.22,color:this.heat>.5?TITAN_RED:TITAN_GOLD,peak:.75});
-   if(this.random()<.35)this.fx.kit.puff(p.clone().add(new THREE.Vector3(0,.6,0)),1.2,.5,2.5);}
  }
+
  sync(){
   if(!this.combatUnit)return;
   if(!this.combatUnit.alive){this.combatUnit.shapes=[];return;}

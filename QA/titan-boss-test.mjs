@@ -270,28 +270,25 @@ for(const [z,gait] of [[72,'Walk'],[110,'Run']]){
  A.step(TITAN.deathKneel*.9);assert(T.root.rotation.x<.05,'kneels before falling');
  A.step(TITAN.deathSeconds);assert.equal(T.mode,'dead');assert(T.root.rotation.x>1.25,'falls forward');
 }
-// Cyberpunk makeover: re-coloured palette with glow, and the neon kit rides its bones (here the flying fist).
+// Cyberpunk skin v3 (iconic): concept palette with magenta colour blocks; a few neon lines that ride their bones (here the
+// flying fist); an antenna on the head; hit flash and Overdrive heat.
 {
  const a=hero('a',0,50,{active:true}),A=await arena({heroes:[a]});const T=A.titan;T.spawn({x:0,z:0},0);
- const c=T.cyber.counts;for(const k of ['armor','magenta','cyan','black'])assert(c[k]>0,'palette role '+k);
- const neon=T.cyber.neon;assert(neon.isSkinnedMesh&&neon.skeleton===T.bones.root.parent&&false||neon.skeleton.bones.includes(T.bones.forearmR),'neon kit shares the skeleton');
- assert(neon.userData.segments>80,'neon strips: '+neon.userData.segments);
- const fore=T.cyber.neon.skeleton.bones.indexOf(T.bones.forearmR),si=neon.geometry.attributes.skinIndex;let vi=-1;for(let i=0;i<si.count;i++)if(si.getX(i)===fore){vi=i;break;}
- assert(vi>=0,'gauntlet rings exist');
+ const c=T.cyber.counts;for(const k of ['armor','magenta','ice','black','eye','lens'])assert(c[k]>0,'palette role '+k);
+ assert(c.magenta>c.armor*.08,'magenta blocks beyond the chest: '+JSON.stringify(c));assert(!('cyan' in c),'no busy trace roles');
+ const neon=T.cyber.neon;assert(neon.isSkinnedMesh&&neon.skeleton.bones.includes(T.bones.forearmR),'neon kit shares the skeleton');
+ assert(neon.userData.segments>=40&&neon.userData.segments<=90,'a few long neon lines: '+neon.userData.segments);
+ const fore=neon.skeleton.bones.indexOf(T.bones.forearmR),si=neon.geometry.attributes.skinIndex;let vi=-1;for(let i=0;i<si.count;i++)if(si.getX(i)===fore){vi=i;break;}
+ assert(vi>=0,'forearm line exists');
+ const hw=T.cyber.hardware,hs=hw.geometry.attributes.skinIndex,head=hw.skeleton.bones.indexOf(T.bones.head);
+ assert(hw.isSkinnedMesh&&hw.material===T.cyber.material,'antenna shares the armour shader');for(let i=0;i<hs.count;i++)assert.equal(hs.getX(i),head,'antenna rides the head');
+ assert.equal(T.parts.length,16,'hardware adds no hit parts');assert.equal(T.cyber.emitters.length+T.cyber.decals.length,0,'no exhausts or decals');
  T.force('rocketPunch');until(A,()=>T.fist.state==='out'&&T.fist.travel>15);
  const v=new THREE.Vector3().fromBufferAttribute(neon.geometry.attributes.position,vi);neon.applyBoneTransform(vi,v);v.applyMatrix4(neon.matrixWorld);
- assert(v.distanceTo(T.bones.forearmR.getWorldPosition(new THREE.Vector3()))<6,'gauntlet neon flies with the fist');
- // v2 hardware: one skinned mesh on the same skeleton and armour shader; cables blend two bones; no hit boxes from it.
- const hw=T.cyber.hardware,w=hw.geometry.attributes.skinWeight;assert(hw.isSkinnedMesh&&hw.material===T.cyber.material,'hardware shares the armour shader');
- let blended=0;for(let i=0;i<w.count;i++)if(w.getX(i)>.05&&w.getY(i)>.05)blended++;assert(blended>50,'cables blend between bones: '+blended);
- assert.equal(T.parts.length,16,'hardware adds no hit parts');
- assert.equal(T.cyber.emitters.length,2,'two exhaust stacks');
- const stack=T.cyber.emitters[0].getWorldPosition(new THREE.Vector3()),chest=T.bones.chest.getWorldPosition(new THREE.Vector3());
- assert(stack.y>chest.y&&stack.z<chest.z-2,'exhausts rise behind the shoulders');
- // Hits glitch the shader; Overdrive heats it to red over a moment.
- T.combatUnit.health-=300;A.step(1/60);assert(T.cyber.uniforms.hit.value>.5,'hit glitch');A.step(1);assert(T.cyber.uniforms.hit.value<.05,'glitch fades');
+ assert(v.distanceTo(T.bones.forearmR.getWorldPosition(new THREE.Vector3()))<6,'forearm neon flies with the fist');
+ T.combatUnit.health-=300;A.step(1/60);assert(T.cyber.uniforms.hit.value>.5,'hit flash');A.step(1);assert(T.cyber.uniforms.hit.value<.05,'flash fades');
  T.combatUnit.health=T.combatUnit.maxHealth*.4;A.step(2.5);assert(T.overdrive&&T.cyber.uniforms.heat.value>.9,'overdrive heat: '+T.cyber.uniforms.heat.value);
- report.cyber={roles:c,neonSegments:neon.userData.segments,hardwareVerts:hw.geometry.attributes.position.count,blended};
+ report.cyber={roles:c,neonSegments:neon.userData.segments,antennaVerts:hs.count};
 }
 // Frame-rate independence of the fist flight and the beam timing.
 for(const hz of [30,120]){

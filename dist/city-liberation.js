@@ -5,7 +5,7 @@ import {LiberationBuild} from './liberation-build.js?v=488';
 import {AstraRonin} from './astra-ronin.js?v=474';
 import {Pyroclast} from './pyroclast.js?v=476';
 import {PYROCLAST} from './pyroclast-config.js?v=461';
-import {TitanBoss} from './titan.js?v=492';
+import {TitanBoss} from './titan.js?v=494';
 import {EvacuationNavigation} from './evacuation-navigation.js?v=evacuation-57';
 import {escortMovementBounds} from './evac-approach.js?v=315';
 
