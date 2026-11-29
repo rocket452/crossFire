@@ -1,6 +1,6 @@
 # Skitter: wall-climbing melee hunter
 
-A fast four-legged enemy built on the user-supplied quadruped robot model ("low poly robot 3D model by niko"). It is available in Combat Testing as **1 Skitter** and **3 Skitters** (`?scene=city-test&enemy=skitter-1|skitter-3`). The model is private; see `source/PRIVATE_ASSETS.md`. Without the runtime asset, the preset spawns nothing and the game logs a warning.
+A fast eight-legged robo-spider. It is available in Combat Testing as **1 Skitter** and **3 Skitters** (`?scene=city-test&enemy=skitter-1|skitter-3`). The model is original and built in code (`dist/skitter-model.js`), so it needs no asset. The earlier private quadruped model is retired; see `source/PRIVATE_ASSETS.md`.
 
 ## Behaviour (`dist/skitter.js`, tuning in `dist/skitter-config.js`)
 
@@ -19,33 +19,32 @@ It always stands on a surface: the street, a building wall or a roof. Its root f
 
 Building data comes from `climbableBuildingBoxes()` in `battle.js`. It uses the axis-aligned bounds of each building's intact destructible sections and the top of the highest intact roof slab, cached for one second, so climbing follows damaged and destroyed buildings. Buildings are treated as rectangular footprints, so irregular or rotated shapes are approximated by their bounding boxes.
 
-## Rig and look (`dist/skitter-model.js`)
+## Rig and look (`dist/skitter-model.js`) — revision 493
 
-The runtime GLB keeps the source's 54-bone rig and skin weights:
-- **Legs:** four three-segment legs, each ending in a four-finger claw.
-- **Linkage:** a strut bar above each knee and an upright post at each ankle.
-- **Turret:** a top bone carries the sensor turret.
-
-There are no source animation clips; everything is procedural on the real bones:
-- **Gait:** feet are planted in world space on the current surface and re-step in diagonal pairs.
-- **Legs:** two-bone IK bends each knee away from the surface, and the struts and posts follow as a linkage.
-- **Turret:** it tracks the target.
-- **Claws:** fingers open and snap shut for strikes.
-- **Death:** the legs curl in.
-
-Cyberpunk finish, assigned per converted part:
-- **Body:** matte black shell and gunmetal leg plates with the neon rim light from `astra-ronin-cyber.js`, a black frame and chrome joints.
-- **Glow:** a neon magenta core, a red hunter eye and a cyan sensor ring. Their emissive values are high enough for the city bloom.
-- **Turret cap:** yellow/black hazard stripes.
-- **Claws:** dark steel with fingertips that glow hot magenta and flare during strikes and pounces.
+An original low-poly mech spider in a Star Fox / Mega Man style, built from faceted primitives with flat shading:
+- **Cephalothorax:** an octagonal black hull with a lip and belly plate, a hazard-yellow carapace and a magenta spine strip.
+- **Head:** a Met-style yellow helmet over a black dome, with two big hexagonal red eyes, four small eyes, a jaw and two fangs. It is the turret and tracks the target; head hits take 1.5×.
+- **Abdomen:** a black shell under three overlapping yellow armour segments, with magenta neon seams, a magenta hourglass on top, a cyan-lit spinneret and a hazard-striped collar.
+- **Legs:** eight legs. Each has a chrome hip, a femur with a yellow armour plate, a chrome knee with a yellow spike, an armoured shin, and twin claw blades whose tips glow hot magenta and flare on strikes and pounces.
 - **Underglow:** a magenta pool that follows the surface it stands on, including walls.
 
-Runtime model: 3,710 triangles (decimated from 48,866 at ratio 0.06; revision 478, previously 7,515), 11 skinned meshes and 55 bones, with flat-shaded armour for a faceted low-poly look. Each Skitter is its own skinned clone.
+**Rig.** There are 45 bones: body, head, two fangs, abdomen, and per leg a hip, knee, ankle and two claw blades. Every vertex follows one bone, and there is one skinned mesh per material. That makes 2,364 triangles in 7 draw calls plus the underglow. The geometry is built once and shared; materials are per Skitter, so elite tints stay per actor.
+
+**Animation** is unchanged and procedural, driven by `skitter.js`:
+- **Leg slots:** the trot drives four leg slots, its diagonal pairs (front and back on each side). Each slot moves two legs: the slot's planted foot anchors both feet, so they plant and swing together without sliding.
+- **IK:** each leg solves its own two-bone IK with the knee arched up away from the surface, so the knees rise well above the body.
+- **Tarsus:** it keeps its stance relative to the body.
+- **Strike:** it rears the front slot. The first leg follows the lift fully; the second follows only 30% of the height above swing height, so the front legs rear while the second pair stays near the ground. Claw blades splay open and snap shut, and the fangs open and bite with them.
+- **Abdomen:** it cocks up when crouching to pounce and droops in death.
+- **Death curl:** the legs fold in and up over the body, and the tarsi fold under.
+
+**Hit boxes** come from the model (`model.hit`). A hull box covers the cephalothorax and abdomen (half extents 0.9 × 0.66 × 1.66 m), and a head box sits on the head.
 
 ## Tests
 
-`node QA/skitter-test.mjs` needs the private GLB. It covers:
-- rig and budget;
+`node QA/skitter-test.mjs` needs no asset. It covers:
+- rig and budget: four slots of two legs, the triangle and draw-call budget, feet on the ground, arched knees, slot order and rigid skin weights;
+- posing: the front slot rears leg I above leg II, blades splay, and the death curl folds the legs over the body;
 - the street strike;
 - rooftop climb, mantle and strike, then leaping after a hero who leaves, at 30/60/120 Hz;
 - climbing over a building;
@@ -67,16 +66,6 @@ The feet used to re-step whenever they trailed 0.73 m behind, with 0.09–0.2 s 
 
 Strikes, pounces, leaps, mantles, wall stuns and the death curl keep their own foot handling. Measured: 11 steps/s at 9.5 m/s (was 20) and 6 at 3 m/s (was 10), never more than two feet in the air, maximum foot lag 0.98 m.
 
-## Spider legs — revision 490
+## Spider legs — revision 490 (superseded)
 
-Requested change: legs "more spider-like" while keeping the animation. `spiderLegs()` in `dist/skitter-model.js` reshapes the legs once, on the loaded model, before it is cloned. The private GLB is unchanged.
-
-- **Shape** (`SPIDER_LEGS`):
-  - femurs are 1.7× longer and tibias 1.5× longer, both slimmed to 58% thickness;
-  - each claw's four fingers are 1.3× longer and slimmed to 42%;
-  - the fingers fold 95% of the way onto the tibia's line, into one slim tarsal spike.
-- **Rest pose:** re-solved so every ankle stays exactly on its original spot while the knee rises (pole straight up) into a high spider arch. The knee strut follows the knee.
-- **Skin rebuild:** vertices are rebuilt with three.js's own skinning formula, with each bone's stretch inserted: `bindMatrix⁻¹ · Σ w · (newWorld · S · oldInverse) · bindMatrix · v`. The meshes use attached bind mode, so this uses `bindMatrix⁻¹`, not `bindMatrixInverse`. Inverse bind matrices are recomputed and the bind matrices are untouched.
-- **Unchanged:** feet, footprint, the trot, IK, claw flare, climbing and leaps all use the same code and foot positions; only the legs' shape and knee height differ.
-- **Hit boxes:** unaffected; they are the body and head only.
-- **Tests:** `QA/skitter-test.mjs` passes unchanged: chase, strike, climb, mantle, leap, pounce, stun, death and pack spacing at 30/60/120 Hz. The model's triangle budget is unchanged (3,667).
+Revision 490 reshaped the private quadruped's legs; revision 493 replaced that model with the procedural robo-spider above.

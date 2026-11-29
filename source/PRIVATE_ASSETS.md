@@ -176,6 +176,8 @@ Generate the solar armor with `blender -b --python-exit-code 1 --python source/b
 
 ## Uploaded quadruped robot: Skitter
 
+**Retired (revision 493).** The Skitter now uses an original procedural robo-spider (`dist/skitter-model.js`), so the game no longer loads `niko-quadbot.glb` and `QA/skitter-test.mjs` needs no private file. The notes below remain for the archived private conversion; the ignore rule is unchanged.
+
 - **Source:** the user supplied `low_poly_robot_3d_model_by_niko.blend` and `.fbx`. They were kept in private storage outside the repository (in this environment, `/home/user/private-assets/niko-quadbot/`). The originals also remain in the user's upload store.
 - **Contents:** ten meshes skinned to a 54-bone armature, 48,866 triangles, no materials, and two empty actions.
 - **Converter:** `source/convert_niko_quadbot.py` decimates each part with weight-preserving collapse (3,710 triangles at the default ratio 0.06), names the parts, normalises the leg span to 1 and exports a skinned GLB without animation, plus a manifest. Run it with auto-execution disabled:
@@ -185,4 +187,4 @@ blender --factory-startup --disable-autoexec -b /private/low_poly_robot_by_niko.
 ```
 
 - **Runtime files:** copy `niko-quadbot.glb` and `niko-quadbot.json` into the ignored `dist/city-assets/licensed-robots/` for local QA, and force-add them only on `site-licensed-assets`. This adds two files to the private/public runtime difference. Never push the source files or the generated GLB to public GitHub.
-- **Tests:** `node QA/skitter-test.mjs` needs this runtime file. See `source/SKITTER.md`.
+- **Tests:** none need this file any more. See `source/SKITTER.md`.

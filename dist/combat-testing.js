@@ -10,7 +10,7 @@ import {SpiderBruiser} from './spider-bruiser.js?v=478';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=hazard-red-355';
 import {Pyroclast} from './pyroclast.js?v=476';
 import {AssaultSentinel,SentinelFX} from './assault-sentinel.js?v=466';
-import {Skitter} from './skitter.js?v=490';
+import {Skitter} from './skitter.js?v=493';
 import {TitanBoss} from './titan.js?v=492';
 // Reuses the live drone, projectile, damage and wreck systems; no mission spawning.
 export class CombatTesting {
@@ -20,7 +20,7 @@ export class CombatTesting {
   })):[];this.getHeroes=getHeroes;this.readConfig=readConfig;this.targets=new Map();this.energyEffects=new RaiderEnergyEffects(scene);
   this.basic=Array.from({length:7},(_,i)=>new SpiderBruiser(scene,damage,{...options,id:'evac-raider-test-'+i,spawnPosition:{x:COMBAT_ARENA.enemyCorner.x+(i-3)*7*COMBAT_ARENA.formationScale,y:.1,z:COMBAT_ARENA.enemyCorner.z+14*COMBAT_ARENA.formationScale},getTargets:()=>this.heroUnits(),initialCooldown:3+i*.2,energyEffects:this.energyEffects,onEvent:()=>{}}));
   this.experimental=['aegis','scythe'].flatMap((type,row)=>Array.from({length:3},(_,i)=>new ExperimentalRobot(scene,damage,{...options,type,id:'evac-raider-'+type+'-'+i,spawnPosition:{x:COMBAT_ARENA.enemyCorner.x+(i-1)*7*COMBAT_ARENA.formationScale,y:.1,z:COMBAT_ARENA.enemyCorner.z+(14+row*8)*COMBAT_ARENA.formationScale},getTargets:()=>this.heroUnits(),initialCooldown:1+i*.7,energyEffects:this.energyEffects,onEvent:()=>{}})));this.mireguards=Array.from({length:COMBAT_ARENA.mireguardSquads.length*COMBAT_ARENA.mireguardSquadSize},(_,i)=>new Mireguard(scene,damage,{...options,id:'evac-raider-mireguard-'+i,getTargets:()=>this.heroUnits(),energyEffects:this.energyEffects}));this.ronin=new AstraRonin(scene,damage,{...options,id:"evac-raider-ronin",onBuildingStrike:options.onRoninBuildingStrike,getTargets:()=>this.heroUnits(),energyEffects:this.energyEffects});this.sentinelFX=new SentinelFX(scene);this.sentinels=Array.from({length:3},(_,i)=>new AssaultSentinel(scene,damage,{...options,id:'evac-raider-sentinel-test-'+i,spawnPosition:{x:(i-1)*9,y:.1,z:-4},getTargets:()=>this.heroUnits(),initialCooldown:1.2+i*.5,energyEffects:this.energyEffects,fx:this.sentinelFX,sound:options.sound,onSlam:options.onSentinelSlam,blockers:()=>this.members,onEvent:()=>{}}));// Skitters need the private quadruped asset; without it the preset spawns nothing.
-  this.skitters=options.skitterModel?Array.from({length:3},(_,i)=>new Skitter(scene,damage,{...options,id:'evac-raider-skitter-'+i,getTargets:()=>this.heroUnits(),energyEffects:this.energyEffects,peers:()=>this.skitters,onEvent:()=>{}})):[];
+  this.skitters=Array.from({length:3},(_,i)=>new Skitter(scene,damage,{...options,id:'evac-raider-skitter-'+i,getTargets:()=>this.heroUnits(),energyEffects:this.energyEffects,peers:()=>this.skitters,onEvent:()=>{}}));
   this.members=[this.ronin,...this.basic,...this.experimental,...this.mireguards,...this.sentinels,...this.skitters];
   // TITAN-06 (FORGE super robot) boss: its model is loaded by battle.js in Combat Testing only.
   this.titan=options.titanModel?new TitanBoss(scene,damage,options.titanModel,{getTargets:()=>this.heroUnits(),trace:(a,b,owner,r)=>options.trace?.(a,b,owner,r),redirect:options.redirect,

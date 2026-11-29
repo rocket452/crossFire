@@ -1,9 +1,9 @@
 import * as THREE from './vendor/three.module.js';
 import {EvacRaider} from './evac-raider.js?v=421';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=mireguard-pairs-260';
-import {SKITTER} from './skitter-config.js?v=479';
-import {SkitterModel} from './skitter-model.js?v=490';
-// Skitter: a four-legged melee hunter on the user-supplied quadruped robot. It always moves on a surface,
+import {SKITTER} from './skitter-config.js?v=493';
+import {SkitterModel} from './skitter-model.js?v=493';
+// Skitter: an eight-legged robo-spider melee hunter (procedural model, skitter-model.js). It always moves on a surface,
 // either the street, a building wall or a roof. Heroes standing on a roof are reached by climbing the nearest
 // wall face and mantling over the edge; a building in the way is climbed over; from a roof it leaps after a
 // hero who has left it. Close up it strikes with its front claws; at mid range it pounces.
@@ -18,12 +18,11 @@ const additive=color=>new THREE.MeshBasicMaterial({color,transparent:true,opacit
 export class Skitter extends EvacRaider{
  constructor(scene,damage,options={}){
   const c=options.config||SKITTER;
-  if(!options.skitterModel)throw Error('Skitter asset missing');
   super(scene,damage,{heroRange:c.heroRange,weaponRange:c.heroRange,maxHealth:c.health,moveSpeed:c.speed,initialCooldown:c.firstStrike,...options,enhancedModel:false});
   Object.assign(this,{config:c,type:'skitter',getBuildingBoxes:options.getBuildingBoxes||(()=>[]),groundHeight:options.groundHeight||(()=>.1),
    bounds:options.bounds||COMBAT_ARENA.movementBounds,peers:options.peers||(()=>[])});
   this.root.clear();this.root.scale.setScalar(1);this.root.name='Skitter';
-  this.model=new SkitterModel(options.skitterModel,c.span);this.root.add(this.model.root);
+  this.model=new SkitterModel(c.span);this.root.add(this.model.root);
   // EvacRaider plumbing expects these handles; the Skitter animates its own rig.
   const stub=()=>new THREE.Group();this.parts={body:stub(),arm_r:stub(),arm_l:stub(),head:stub(),reactor:stub()};
   this.tracks={root:this.model.root,reset(){},update(){},diagnostics:()=>({type:'skitter-legs',count:4})};
@@ -185,9 +184,8 @@ export class Skitter extends EvacRaider{
  stun(seconds){if(this.dead)return;this.stunRemaining=Math.max(this.stunRemaining,seconds*this.config.stunScale);if(this.mode==='strike'||this.mode==='pounce')this.setMode('chase');this.ring.visible=this.ringFill.visible=false;}
  cancelBurst(){}
  sync(){this.root.updateMatrixWorld(true);if(!this.combatUnit)return;if(!this.combatUnit.alive){this.combatUnit.shapes=[];return;}
-  const s=this.config.span,rot=this.root.getWorldQuaternion(new THREE.Quaternion()),up=this.up;
-  this.combatUnit.shapes=[{part:'hull',center:this.model.point('body'),half:{x:s*.21,y:s*.09,z:s*.21},rotation:rot},
-   {part:'head',center:this.model.point('head').addScaledVector(up,s*.05),half:{x:s*.08,y:s*.07,z:s*.1},rotation:rot}];}
+  const rot=this.root.getWorldQuaternion(new THREE.Quaternion()),hit=this.model.hit;
+  this.combatUnit.shapes=[{part:'hull',center:this.model.point('hull'),half:{...hit.hull},rotation:rot},{part:'head',center:this.model.point('head'),half:{...hit.head},rotation:rot}];}
  destroy(){if(this.dead)return;this.dead=true;this.deathAge=0;this.target=null;if(this.combatUnit){this.combatUnit.alive=false;this.combatUnit.shapes=[];}this.ring.visible=this.ringFill.visible=false;
   this.onDeath(this.model.point('body'),{large:false});this.onEvent('Skitter destroyed.');if(this.surface.kind==='wall'||this.surface.kind==='air')this.dropping={vy:0};}
  updateDeath(dt,time){const c=this.config;this.deathAge+=dt;const p=this.root.position,ground=this.groundHeight(p.x,p.z);

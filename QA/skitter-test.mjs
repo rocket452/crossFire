@@ -1,21 +1,18 @@
 // Skitter: chase, claw strike, pounce, climbing to a rooftop hero, mantling, leaping down after them, climbing
 // over a building in the way, stun on a wall, falling when a roof disappears, death and reset, at 30/60/120Hz.
-// Needs the private runtime model dist/city-assets/licensed-robots/niko-quadbot.glb (skipped when absent).
+// The robo-spider model is procedural (dist/skitter-model.js), so no asset is needed.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {registerHooks} from 'node:module';
 registerHooks({resolve(name,ctx,next){return name==='three'?{url:new URL('../dist/vendor/three.module.js',import.meta.url).href,shortCircuit:true}:next(name,ctx);}});
-const asset=new URL('../dist/city-assets/licensed-robots/niko-quadbot.glb',import.meta.url);
-if(!fs.existsSync(asset)){console.log('SKIP Skitter (private quadruped runtime asset missing)');process.exit(0);}
-const THREE=await import('../dist/vendor/three.module.js');const {GLTFLoader}=await import('../dist/vendor/GLTFLoader.js');
+const THREE=await import('../dist/vendor/three.module.js');
 const {Skitter}=await import('../dist/skitter.js');const {SKITTER:C}=await import('../dist/skitter-config.js');const {UnitDamage}=await import('../dist/combat-collision.js');
-const bytes=fs.readFileSync(asset),gltf=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const BUILDING={id:'B1',minX:10,maxX:22,minZ:-6,maxZ:6,top:20,bottom:0};
 function make({hero=V(-4,0,6),boxes=[BUILDING],spawn={x:-14,y:0,z:-10},count=1}={}){
  const damage=new UnitDamage(),hits=[],heroes=[],units=[];const scene=new THREE.Scene();let list=[...boxes];
  const h={root:new THREE.Group(),motion:{velocity:V()}};h.root.position.copy(hero);const unit={id:'hero',kind:'hero',alive:true,entity:h,shapes:[{center:hero.clone().add(V(0,1.4,0)),half:{x:.5,y:1,z:.5}}]};
- const skitters=[];for(let i=0;i<count;i++)skitters.push(new Skitter(scene,damage,{skitterModel:gltf,id:'skitter-'+i,getTargets:()=>[unit].filter(u=>u.alive),visible:()=>true,isPathClear:()=>true,getBuildingBoxes:()=>list,groundHeight:()=>0,
+ const skitters=[];for(let i=0;i<count;i++)skitters.push(new Skitter(scene,damage,{id:'skitter-'+i,getTargets:()=>[unit].filter(u=>u.alive),visible:()=>true,isPathClear:()=>true,getBuildingBoxes:()=>list,groundHeight:()=>0,
   bounds:{minX:-100,maxX:100,minZ:-100,maxZ:100},onHeroHit:(u,p,d)=>hits.push(d),peers:()=>skitters,spawnPosition:{x:spawn.x+i*6,y:0,z:spawn.z}}));
  for(const s of skitters){s.reset();s.spawn();}
  const world={skitters,s:skitters[0],hits,unit,hero:h,damage,setBoxes:b=>{list=b;for(const s of skitters)s.boxCache=null;},moveHero(p){h.root.position.copy(p);unit.shapes[0].center.copy(p).add(V(0,1.4,0));},
@@ -23,8 +20,15 @@ function make({hero=V(-4,0,6),boxes=[BUILDING],spawn={x:-14,y:0,z:-10},count=1}=
  return world;
 }
 const m=make().s.model;
-assert.equal(m.legs.length,4);assert(m.legs.every(l=>l.fingers.length===4&&l.l1>.5&&l.l2>.5),'four three-segment legs with four-finger claws');
-const stats=m.stats();assert(stats.triangles<9000&&stats.bones>=54,'decimated skinned model '+JSON.stringify(stats));
+// Eight legs in four gait slots (two per slot), each a hip-knee-ankle chain with twin claw blades.
+assert.equal(m.legs.length,4);assert(m.legs.every(l=>l.members.length===2&&l.fingers.length===4&&l.members.every(g=>g.l1>1.2&&g.l2>1.2)),'four slots of two legs with twin blades');
+const stats=m.stats();assert(stats.legs===8&&stats.triangles<4000&&stats.meshes<=8&&stats.bones>=45,'low-poly rigid-skinned spider '+JSON.stringify(stats));
+// Rest pose: feet on the surface, knees arched above the body, the head ahead of the body; slots ordered front/back x side.
+{const r=m.root,w=n=>r.worldToLocal(n.getWorldPosition(new THREE.Vector3()));
+ for(const g of m.members){const tip=w(g.ankle).add(g.tarsus);assert(Math.abs(tip.y)<1e-3,'foot on the ground');assert(w(g.knee).y>w(g.hip).y+.8,'knee arched');}
+ assert.deepEqual(m.legs.map(l=>[l.front,l.side]),[[true,1],[false,1],[false,-1],[true,-1]]);assert(w(m.turret).z>w(m.body).z+1,'head in front');}
+// Every part is rigidly skinned to one bone; claws and fangs have their own bones so they open and snap.
+for(const mesh of m.meshes){const sw=mesh.geometry.attributes.skinWeight;for(let i=0;i<sw.count;i+=7)assert.equal(sw.getX(i),1);}
 assert(m.materials.lens.emissiveIntensity>1.6&&m.materials.core.emissiveIntensity>1.6,'neon eye and core reach the city bloom');assert(m.materials.limbs.userData.flare,'claw edges glow');
 
 for(const dt of[1/30,1/60,1/120]){
@@ -56,4 +60,10 @@ for(const dt of[1/30,1/60,1/120]){
 {const w=make({count:3,hero:V(0,0,0),spawn:{x:-12,y:0,z:-12}});w.tick(1/60,4);const p=w.skitters.map(s=>s.root.position);
  for(let i=0;i<3;i++)for(let j=i+1;j<3;j++)assert(Math.hypot(p[i].x-p[j].x,p[i].z-p[j].z)>C.separation*.7,'pack spacing');
  const s=w.s;assert.equal(s.modifyDamage(10,s.aimPoint(),'head'),10*C.headMultiplier);assert.equal(s.modifyDamage(10,s.aimPoint(),'hull'),10);s.sync();assert.deepEqual(s.combatUnit.shapes.map(x=>x.part),['hull','head']);}
+// Posing: a raised front slot rears leg I, while leg II follows only partly; claws open; the death curl folds the legs over the body.
+{const w=make();const s=w.s;s.tick?.(0);w.tick(1/60,.5);const M=s.model,slot=M.legs[0],[a,b]=slot.members,root=s.root;
+ const feet=M.legs.map(l=>root.localToWorld(M.footLocal(l)));feet[0].y+=2.3;M.pose({feet,bodyOffset:[0,.55,0],claws:[.9,0,0,.9]});
+ const y=n=>n.getWorldPosition(new THREE.Vector3()).y;assert(y(a.ankle)>y(b.ankle)+1,'leg I rears higher than leg II');assert(y(b.ankle)>root.position.y+.3,'leg II lifts a little');
+ assert(Math.abs(a.claws[0].quaternion.angleTo(a.claws[1].quaternion)-.99)<.02,'blades splay');
+ M.pose({feet:M.legs.map(l=>root.localToWorld(M.footLocal(l))),bodyOffset:[0,.55-.95,0],curl:1});const top=y(M.body);assert(M.members.every(g=>y(g.ankle)>top-.2),'legs curl over the body');}
 console.log('PASS Skitter: rig/budget',JSON.stringify(stats),'| street strike, roof climb+mantle+strike, leap after the hero at 30/60/120Hz | climbs over buildings | telegraphed pounce | wall stun hold | falls when the roof goes | wall death drop, fade, reset | pack spacing, head shots');
