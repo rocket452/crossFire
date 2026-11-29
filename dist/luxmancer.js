@@ -1,6 +1,7 @@
 import {LUX_SOLAR_DISC_ENABLED} from './hero-ability-config.js?v=434';
 import * as T from './vendor/three.module.js';
 import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-238';
+import {HeroRagdoll} from './hero-ragdoll.js?v=508';
 import {LuxEffects} from './luxmancer-effects.js?v=455';
 import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=451';
 import {RiftPlayer} from './rift-player.js?v=483';
@@ -46,7 +47,7 @@ export class Luxmancer {
  constructor(scene,model,options){
   Object.assign(this,options);
   this.scene=scene;this.root=new T.Group();this.root.name='Luxmancer';
-  this.character=new HumanoidCharacter(model,{height:2.5});
+  this.character=new HumanoidCharacter(model,{height:2.5});this.ragdoll=new HeroRagdoll(this.character,this.root);
   this.root.add(this.character.root);scene.add(this.root);
   this.shots=[];this.free={};this.effects=new LuxEffects(scene);
   this.solarEffects=new LuxSolarEffects(scene);this.solarEffects.light=this.effects.light;
@@ -68,6 +69,7 @@ export class Luxmancer {
   return this.hasUpgrade?.(LUX_UPGRADES.communion.id)?LUX_UPGRADES.communion.recharge:SOLAR_CONFIG.recharge;
  }
  reset(refill=true){
+  this.ragdoll.cancel();
   if(refill)this.energy=SOLAR_CONFIG.capacity;
   this.solarMode=null;this.windup=0;this.lowEnergyTime=0;this.solarEffects.reset();
   if(this.player){this.player.anchor=null;this.player.blinkCooldown=0;if(this.player.roofMarker)this.player.roofMarker.visible=false;}
@@ -77,6 +79,11 @@ export class Luxmancer {
   this.cool={lance:0,spray:0,comet:0};this.castRemaining=0;this.castKind=null;this.poseKind=null;this.poseWeight=0;this.character.reset();
  }
  setEnabled(value){this.enabled=value;this.root.visible=value;if(!value){this.player?.exit();this.reset(false);}}
+ // A powerful hit knocks her down: casts and the Solar Disc stop, input is ignored and the ragdoll owns the body.
+ knockdown(velocity){if(!this.enabled||!this.active)return false;if(this.ragdoll.active||this.ragdoll.grace>0)return true;
+  this.solarMode=null;this.windup=0;this.clearLocks();this.clearLance();this.castRemaining=0;this.castKind=null;this.poseKind=null;this.poseWeight=0;
+  Object.assign(this.player,{vertical:0,platform:null,grounded:false,anchor:null});return this.ragdoll.start(velocity);}
+ ragdollStep(dt){const s=this.ragdoll.update(dt);if(s?.done)Object.assign(this.player,{vertical:0,platform:null,grounded:true});}
  receiveEyeHit(point,power){if(this.liberation&&this.liberation.run.hitHero(power)===false)return;if(this.active)this.player.hurt.hit();}
  recycle(shot){shot.mesh.visible=false;this.free[shot.kind].push(shot.mesh);}
  spend(cost){
@@ -204,6 +211,7 @@ export class Luxmancer {
  }
  update(dt){
   if(!this.enabled||!this.active||!this.player.available())return;
+  if(this.ragdoll.active){this.player.hurt.step(dt);this.ragdollStep(dt);this.player.frame();this.stepShots(dt);return;}this.ragdoll.update(dt);
   this.player.update(dt);this.player.hurt.applyPose();this.stepShots(dt);
  }
 }

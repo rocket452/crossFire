@@ -299,3 +299,17 @@ The VANGUARD-07 look now follows the *Astra Ronin redesign concept* sheet ("a mo
 - the cape: it follows the look, is driven by the scarf uniforms and hangs toward gravity;
 - the gold theme on the blade, sheath and waves, and the neon theme back with the original armour;
 - the ward, shown only while guarding.
+
+## Sword knockdown — revision 508
+
+The Ronin's sword hits now fling heroes as ragdolls. A sweep, an overhead or a dash slash calls `knockHero`. That calls the hero's `knockdown` with a launch away from him and upward, from `RONIN.knockdown`; set `enabled: false` to turn it off.
+
+| Attack | Speed | Lift |
+| --- | --- | --- |
+| Sweep | 20 m/s | 10 m/s |
+| Overhead | 13 m/s | 15 m/s |
+| Dash slash | 24 m/s | 9 m/s |
+
+- Heroes without a ragdoll take a shove instead.
+- `diagnostics().knockdowns` counts the knockdowns.
+- See `source/HERO_RAGDOLL.md` for the ragdoll itself.
