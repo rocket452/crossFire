@@ -50,3 +50,12 @@ Measured on the real rig:
 | 7 m/s | 14, 4 | 8.3, 2, 0.96 m |
 
 No leg over-stretches at any of these speeds.
+
+## Committed bursts — revision 504
+
+Once a Bruiser starts a four-shot burst, it now fires all four shots.
+
+- **Losing the target:** if the target is lost midway (dash-phased, out of sight, out of range or switched), the rest of the burst still fires. Before, the burst was cancelled.
+- **Aim:** while the burst's target stays in view, the shots keep tracking it. Otherwise they go to the last point aimed at, and the head holds on that point.
+- **Exceptions:** only a stun, death or reset cuts a burst short.
+- **Verification:** `QA/spider-bruiser-test.mjs` drops the target after the first shot in three ways: dash phasing, line of sight and death. Each time it checks that the remaining three shots fire at the last aimed point, and that a stun still cancels the burst.

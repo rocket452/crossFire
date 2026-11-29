@@ -165,3 +165,19 @@ for(const side of [-1,1]){
  assert.equal(r.target,null);
  console.log('PASS directional sight, rear hit alert and expiry at three chassis headings');
 }
+
+// A started burst is fired in full: losing the target after the first shot (it dash-phases, ducks out of sight or
+// dies) no longer cancels the rest; they go to the last point aimed at, a burst-gap apart. A stun still cuts it.
+for(const lose of ['phased','hidden','gone']){
+ const {r,hero}=fixture(),center=hero.shapes[0].center;r.moveSpeed=0;r.cooldown=0;let sight=true;r.visible=()=>sight;
+ const start=r.shots;for(let i=0;i<60*6&&r.shots===start;i++)r.update(1/60,i/60);
+ assert.equal(r.shots,start+1,'burst started');assert.equal(r.burstRemaining,3);const aimed=r.burstAim.clone();
+ if(lose==='phased')hero.dashPhased=true;else if(lose==='hidden')sight=false;else hero.alive=false;
+ const bolts=[];for(let i=0;i<60*1.5;i++){const before=r.shots;r.update(1/60,i/60);if(r.shots>before){const bolt=r.bolts.at(-1);bolts.push({from:bolt.mesh.position.clone(),dir:bolt.dir.clone()});}}
+ assert.equal(r.shots,start+4,lose+': all four shots fired after losing the target');assert.equal(r.burstRemaining,0);
+ assert.equal(bolts.length,3);for(const b of bolts){const toward=aimed.clone().sub(b.from).normalize();assert(b.dir.dot(toward)>.99,lose+': held shots go to the last aimed point');}
+ assert.equal(r.target,null,lose+': the target was dropped');
+}
+{const {r,hero}=fixture();r.moveSpeed=0;r.cooldown=0;const start=r.shots;for(let i=0;i<60*6&&r.shots===start;i++)r.update(1/60,i/60);
+ assert.equal(r.burstRemaining,3);r.stun(1);assert.equal(r.burstRemaining,0,'a stun cuts the burst');const after=r.shots;for(let i=0;i<60*.8;i++)r.update(1/60,i/60);assert.equal(r.shots,after,'no shots while stunned');
+ console.log('PASS a started burst fires all four shots after losing the target (phased, hidden, gone); a stun still cuts it');}
