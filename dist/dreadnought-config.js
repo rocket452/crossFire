@@ -9,7 +9,11 @@ export const DREADNOUGHT=Object.freeze({
  // (hull centre height above the street). It drops to `deploy` to launch drones (the hangar comes within reach).
  cruise:46,clearance:5,deploy:31,bob:.7,
  // Station keeping: it holds `standoff` metres (horizontal) from its target, bow on, inside the arena bounds.
- move:{standoff:30,speed:7,accel:2.2,climb:6,turn:.32,bank:.16,pitch:.05,boundsMargin:22},
+ // Heavy flight (revision 505): thrust and braking capped at `accel` m/s2, turn rate building up at `turnAccel`
+ // rad/s2 to at most `turn` rad/s, climbs at up to `climb` m/s with `climbAccel` m/s2. It looks `lookAhead` seconds
+ // along its path for roofs to clear (climbing early), but steers round towers more than `climbOver` m above its cruise
+ // height, and away from any building within `avoidRange` m of the hull that it could not clear at its present height.
+ move:{standoff:30,speed:6,accel:1,climb:3.5,climbAccel:.9,turn:.16,turnAccel:.07,bank:.16,pitch:.05,boundsMargin:22,lookAhead:7,avoidRange:14,climbOver:10},
  // Arrival: it descends from `height` metres above its cruise altitude over `seconds` (eased), lift thrusters
  // blazing, with a downwash shock when it settles.
  intro:{height:190,seconds:8.5,downwashPower:.5,downwashRadius:22},
@@ -32,7 +36,7 @@ export const DREADNOUGHT=Object.freeze({
   knock:9,lift:4,beamRadius:2.4,worldTick:.15,worldRadius:3.4,overloadFraction:.06,stun:3.2,pitchMax:1.2,range:150},
  // Hangar: the ship drops to `deploy`, opens the bay and launches up to `perLaunch` drones (never more than
  // `cap` alive), which fly down to the target. The bay then closes and the ship climbs back.
- drones:{cap:3,overdriveCap:4,perLaunch:2,descend:3.2,open:1,gap:1.1,close:1,ingressAltitude:16,launchSpeed:7,cooldown:14,firstDelay:9},
+ drones:{cap:3,overdriveCap:4,perLaunch:2,descend:7,open:1,gap:1.1,close:1,ingressAltitude:16,launchSpeed:7,cooldown:14,firstDelay:9},
  overdrive:{at:.4},
  // Death: chain explosions while it noses over and falls, a crash blast where it lands, then it settles and sinks.
  death:{seconds:3.6,fallAccel:9,crashRadius:16,crashPower:3,sinkAfter:7,sinkSeconds:5}

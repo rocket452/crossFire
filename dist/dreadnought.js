@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
-import {DREADNOUGHT} from './dreadnought-config.js?v=501';
-import {DreadnoughtModel} from './dreadnought-model.js?v=501';
+import {DREADNOUGHT} from './dreadnought-config.js?v=505';
+import {DreadnoughtModel} from './dreadnought-model.js?v=505';
 import {DreadnoughtFX} from './dreadnought-fx.js?v=501';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
@@ -16,6 +16,14 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const ease=t=>t*t*(3-2*t);
 const UP=new THREE.Vector3(0,1,0);
 const ATTACKS=['cannon','missiles','drones'];
+// 2D footprint geometry (x, z): the hull as an oriented rectangle, buildings as axis-aligned boxes.
+function hullCorners(x,z,yaw,hl,hw){const c=Math.cos(yaw),s=Math.sin(yaw);return [[hw,hl],[-hw,hl],[-hw,-hl],[hw,-hl]].map(([a,b])=>[x+a*c+b*s,z-a*s+b*c]);}
+const boxCorners=b=>[[b.minX,b.minZ],[b.maxX,b.minZ],[b.maxX,b.maxZ],[b.minX,b.maxZ]];
+function segDist(p,a,b){const dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz,t=l?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/l)):0;return Math.hypot(p[0]-a[0]-dx*t,p[1]-a[1]-dz*t);}
+function separated(P,Q){for(const poly of [P,Q])for(let i=0;i<4;i++){const a=poly[i],b=poly[(i+1)%4],nx=b[1]-a[1],nz=a[0]-b[0];let pmin=Infinity,pmax=-Infinity,qmin=Infinity,qmax=-Infinity;
+ for(const v of P){const d=v[0]*nx+v[1]*nz;pmin=Math.min(pmin,d);pmax=Math.max(pmax,d);}for(const v of Q){const d=v[0]*nx+v[1]*nz;qmin=Math.min(qmin,d);qmax=Math.max(qmax,d);}if(pmax<qmin||qmax<pmin)return true;}return false;}
+// Gap between the hull footprint and a building footprint (0 when they overlap).
+function footprintGap(P,b){const Q=boxCorners(b);if(!separated(P,Q))return 0;let d=Infinity;for(let i=0;i<4;i++){for(const v of P)d=Math.min(d,segDist(v,Q[i],Q[(i+1)%4]));for(const v of Q)d=Math.min(d,segDist(v,P[i],P[(i+1)%4]));}return d;}
 
 export class Dreadnought {
  constructor(scene,damage,model,options={},config=DREADNOUGHT){
@@ -32,13 +40,13 @@ export class Dreadnought {
   this.damage.units=this.damage.units.filter(u=>u.entity!==this);this.combatUnit=null;
   this.spawned=false;this.mode='inactive';this.root.visible=false;this.fx.clear();this.fx.setEnabled(false);
   this.root.position.set(0,0,0);this.root.rotation.set(0,0,0);this.ship.body.position.set(0,0,0);this.ship.body.rotation.set(0,0,0);
-  this.vel=new THREE.Vector3();this.yawRate=0;this.time=0;this.target=null;this.retarget=0;
+  this.vel=new THREE.Vector3();this.blockAt=Infinity;this.yawRate=0;this.lean=0;this.dip=0;this.prevAlong=undefined;this.time=0;this.target=null;this.retarget=0;
   this.state={name:'inactive',t:0,duration:0};this.attack=null;this.lastAttack=null;this.forced=null;
   this.overdrive=false;this.stunRemaining=0;this.overload=0;this.charging=false;this.pending=null;this.deploying=false;
   // fx.clear() above hid every bolt, missile and decal.
   this.rounds=[];this.missiles=[];this.hitClock=new Map();this.droneCooldown=0;this.warn=null;this.stationAt=null;this.stationClock=0;this.deathTime=0;this.crashed=false;this.sinkTime=0;
   this.turrets=this.ship.turrets.map((art,i)=>{this.ship.reviveTurret(art);return {art,id:art.id,health:this.config.turrets.health,dead:false,clock:this.config.turrets.firstDelay+i*.55,shots:0,next:0};});
-  this.ship.setHatches(0);this.ship.setBay(0);this.ship.setThrust(.5,.25);this.ship.setGlow(1);this.ship.setHeat(0);this.ship.cannon.pitch=.25;this.ship.cannon.pivot.rotation.x=.25;
+  this.ship.setHatches(0);this.ship.setBay(0);this.ship.setThrust(.5,.25);this.ship.setGlow(1);this.ship.setHeat(0);this.ship.cannon.pitch=.25;this.ship.cannon.yaw=0;this.ship.cannon.pivot.rotation.set(.25,0,0);
   this.stats={attacks:0,cannon:0,missileVolleys:0,missiles:0,launches:0,dronesLaunched:0,turretShots:0,turretsDestroyed:0,overloads:0,beamTicks:0,
    heroHits:{},worldImpacts:0,damageByPart:{},redirectedRounds:0,redirectHits:0};
   for(const d of this.drones)if(d.spawned)d.reset();
@@ -79,10 +87,15 @@ export class Dreadnought {
  }
  // Hull centre height on station over (x,z): the keel clears every roof within half a hull length by
  // `clearance`, and never drops under `cruise` (or `deploy` while launching drones).
- stationHeight(x,z,deploy=false){
-  const R=9.4*this.config.scale;let roof=this.groundAt(x,z);
+ // The roofs that count are those under the hull's footprint (an oriented 59 x 25 m rectangle at `yaw`, the current
+ // heading by default, plus a metre). With `cap`, roofs that would need the hull above it are left out (the flight
+ // steers round those instead).
+ hull(x,z,yaw=this.root.rotation.y,margin=1){const S=this.config.scale;return hullCorners(x,z,yaw,9.3*S+margin,3.9*S+margin);}
+ needs(b){return (b.top??36)+this.config.clearance+this.keel;}
+ stationHeight(x,z,deploy=false,cap=Infinity,yaw=this.root.rotation.y){
+  const P=this.hull(x,z,yaw);let roof=this.groundAt(x,z);
   for(const b of this.options.getBuildingBoxes?.()||[]){
-   const dx=Math.max(b.minX-x,0,x-b.maxX),dz=Math.max(b.minZ-z,0,z-b.maxZ);if(dx*dx+dz*dz>R*R)continue;roof=Math.max(roof,b.top??36);
+   if(this.needs(b)>cap||footprintGap(P,b)>0)continue;roof=Math.max(roof,b.top??36);
   }
   return Math.max(this.groundAt(x,z)+(deploy?this.config.deploy:this.config.cruise),roof+this.config.clearance+this.keel);
  }
@@ -225,35 +238,74 @@ export class Dreadnought {
  // ---- flight ---------------------------------------------------------------------------
  // Holds `standoff` from the target bow-on (closer while launching drones), banks into turns, bobs, and keeps
  // its keel above the roofs. Stunned, it drifts and lists.
+ // Heavy flight. It holds `standoff` from the target bow-on (closer while launching drones), but every motion has
+ // mass: thrust is capped (move.accel), braking is planned (it eases into station instead of overshooting), turns
+ // build up and die away slowly (move.turn, move.turnAccel) and so do climbs (move.climbAccel). It watches the roofs
+ // along its path (move.lookAhead seconds out) and starts climbing early, and steers away from any building it could
+ // not clear at its present height, so the hull never ploughs into the skyline. Stunned, it drifts and lists.
  updateFlight(dt,stunned){
   if(this.state.name==='intro')return;
   const M=this.config.move,p=this.root.position,b=this.options.bounds,tp=this.target?this.heroPosition(this.target):null;
   let want=p.clone(),wantYaw=this.root.rotation.y;
   if(tp&&!stunned){
    const standoff=this.attack==='drones'?M.standoff*.55:this.attack==='cannon'?M.standoff*1.25:M.standoff;
-   this.stationClock-=dt;if(this.stationClock<=0||!this.stationAt){this.stationClock=.6;this.stationAt=this.bestStation(tp,new THREE.Vector3(p.x-tp.x,0,p.z-tp.z),standoff);}
+   this.stationClock-=dt;if(this.stationClock<=0||!this.stationAt){this.stationClock=1.2;this.stationAt=this.bestStation(tp,new THREE.Vector3(p.x-tp.x,0,p.z-tp.z),standoff);}
    want.copy(this.stationAt).setY(p.y);
    wantYaw=this.attack==='cannon'&&this.beam?this.bearing(this.beam.aim):this.bearing(tp);
   }
   if(b){const m=M.boundsMargin;want.x=THREE.MathUtils.clamp(want.x,b.minX+m,b.maxX-m);want.z=THREE.MathUtils.clamp(want.z,b.minZ+m,b.maxZ-m);}
-  const to=want.sub(p).setY(0),dist=to.length(),speed=stunned?0:M.speed*Math.min(1,dist/18)*(this.attack==='cannon'&&this.beam?.phase!=='aim'?.35:1);
-  const desired=dist>.01?to.multiplyScalar(speed/dist):new THREE.Vector3();
+  // Horizontal: speed limited by what it can still brake from (v^2 = 2 a d), plus a push away from obstacles.
+  const to=want.sub(p).setY(0),dist=to.length(),slow=this.attack==='cannon'&&this.beam?.phase!=='aim'?.35:1;
+  const speed=stunned?0:Math.min(M.speed*slow,Math.sqrt(2*M.accel*.8*Math.max(0,dist-1)));
+  const desired=dist>.01?to.multiplyScalar(speed/dist):new THREE.Vector3(),push=this.avoidance(M,desired);
+  // A tower ahead that it will not climb over: brake so it could stop short of it while the push slides it round.
+  if(this.blockAt<Infinity){const free=Math.max(0,this.blockAt-4);desired.clampLength(0,Math.max(.6,Math.sqrt(2*M.accel*.7*free)));}
+  desired.add(push).clampLength(0,M.speed);
   const dv=desired.sub(new THREE.Vector3(this.vel.x,0,this.vel.z)),step=M.accel*dt*(stunned?.4:1);if(dv.length()>step)dv.setLength(step);
   this.vel.x+=dv.x;this.vel.z+=dv.z;
-  const alt=this.stationHeight(p.x,p.z,this.deploying),climb=THREE.MathUtils.clamp(alt-p.y,-M.climb,M.climb);
-  this.vel.y+=(climb-this.vel.y)*Math.min(1,dt*1.5);
+  // Vertical: the highest station along the path ahead, reached with limited climb rate and acceleration.
+  // Roofs along the path are climbed for early; towers well above cruise are left to the avoidance (the floor below
+  // is only a safety net).
+  let alt=this.stationHeight(p.x,p.z,this.deploying);const cap=this.groundAt(p.x,p.z)+this.config.cruise+M.climbOver;
+  for(let k=1;k<=4;k++){const t=M.lookAhead*k/4;alt=Math.max(alt,this.stationHeight(p.x+this.vel.x*t,p.z+this.vel.z*t,this.deploying,cap));}
+  if(this.stationAt&&dist<M.standoff*2)alt=Math.max(alt,this.stationHeight(this.stationAt.x,this.stationAt.z,this.deploying));
+  const wantClimb=THREE.MathUtils.clamp((alt-p.y)*.6,-M.climb,M.climb);
+  this.vel.y+=THREE.MathUtils.clamp(wantClimb-this.vel.y,-M.climbAccel*dt,M.climbAccel*dt);
   p.addScaledVector(this.vel,dt);
-  // Never sink into a roof that slid under the hull (e.g. while the drone deploy height is lower).
-  p.y=Math.max(p.y,this.stationHeight(p.x,p.z,true));
-  const turn=THREE.MathUtils.clamp(wrap(wantYaw-this.root.rotation.y),-M.turn*dt,M.turn*dt)*(stunned?0:1);this.root.rotation.y+=turn;
-  this.yawRate+=(turn/Math.max(dt,1e-4)-this.yawRate)*Math.min(1,dt*2);
-  const fwd=this.forward(),along=this.vel.x*fwd.x+this.vel.z*fwd.z,body=this.ship.body;
-  body.rotation.z=-this.yawRate*M.bank*8+Math.sin(this.time*.45)*.012+(stunned?.07*Math.sin(this.time*2.1):0);
-  body.rotation.x=-along/M.speed*M.pitch+(stunned?.04:0)+Math.sin(this.time*.37)*.008;
-  body.position.y=Math.sin(this.time*.6)*this.config.bob;
+  // Safety net only (the look-ahead normally keeps it clear): never sink into a roof under the hull.
+  const floor=this.stationHeight(p.x,p.z,true);if(p.y<floor){p.y=floor;this.vel.y=Math.max(this.vel.y,0);}
+  // Yaw with angular inertia: the turn rate eases toward what the heading error asks for.
+  const err=wrap(wantYaw-this.root.rotation.y),wantRate=stunned?0:THREE.MathUtils.clamp(err*.6,-M.turn,M.turn);
+  this.yawRate+=THREE.MathUtils.clamp(wantRate-this.yawRate,-M.turnAccel*dt,M.turnAccel*dt);this.root.rotation.y+=this.yawRate*dt;
+  // A heavy hull leans into turns and dips its bow as it accelerates, all slowly.
+  const fwd=this.forward(),along=this.vel.x*fwd.x+this.vel.z*fwd.z,body=this.ship.body,accel=this.prevAlong===undefined?0:(along-this.prevAlong)/Math.max(dt,1e-4);this.prevAlong=along;
+  this.lean=THREE.MathUtils.damp(this.lean||0,-this.yawRate*M.bank*14,1.2,dt);this.dip=THREE.MathUtils.damp(this.dip||0,-accel*M.pitch*.8,1.5,dt);
+  body.rotation.z=this.lean+Math.sin(this.time*.31)*.014+(stunned?.07*Math.sin(this.time*1.6):0);
+  body.rotation.x=this.dip-this.vel.y*.006+(stunned?.04:0)+Math.sin(this.time*.23)*.01;
+  body.position.y=Math.sin(this.time*.42)*this.config.bob;
   const moving=Math.hypot(this.vel.x,this.vel.z)/M.speed;
-  this.ship.setThrust(stunned?.15+.15*Math.random():.35+.55*moving+(this.overdrive?.15:0),.25+Math.max(0,this.vel.y)/M.climb*.6+(this.deploying?.25:0));
+  this.ship.setThrust(stunned?.15+.15*Math.random():.35+.55*moving+Math.min(.3,Math.abs(accel)*.25)+(this.overdrive?.15:0),.25+Math.max(0,this.vel.y)/M.climb*.6+(this.deploying?.25:0));
   if(stunned&&this.random()<dt*6)this.fx.kit.kit.spark(this.ship.point([(this.random()-.5)*7,1,(this.random()-.5)*16]),14,3,2,{life:.6,size:.12,gravity:10});
+ }
+ // Steering (horizontal velocity) round buildings the hull could not clear at its present height:
+ // - close by, each pushes the hull away, harder as the gap between the footprints closes inside move.avoidRange;
+ // - ahead, the path is sampled up to move.lookAhead seconds out: a tower it will not climb over (more than
+ //   move.climbOver above cruise) that the hull would meet there pushes it sideways, away from the tower's centre,
+ //   early enough for the heavy hull to drift clear instead of stalling in front of it.
+ avoidance(M,desired){
+  const p=this.root.position,push=new THREE.Vector3(),dir=desired.lengthSq()>1e-4?desired.clone().normalize():null,boxes=this.options.getBuildingBoxes?.()||[];
+  const cap=this.groundAt(p.x,p.z)+this.config.cruise+M.climbOver,P=this.hull(p.x,p.z);this.blockAt=Infinity;
+  const side=(b,k)=>{if(!dir)return;const ox=(b.minX+b.maxX)/2-p.x,oz=(b.minZ+b.maxZ)/2-p.z,s=Math.sign(dir.x*oz-dir.z*ox)||1;push.x+=dir.z*s*k;push.z+=-dir.x*s*k;};
+  for(const b of boxes){
+   const need=this.needs(b);if(need<p.y-1)continue;
+   const gap=footprintGap(P,b);
+   if(gap<M.avoidRange){const k=(1-gap/M.avoidRange)**2*M.speed*2,nx=THREE.MathUtils.clamp(p.x,b.minX,b.maxX),nz=THREE.MathUtils.clamp(p.z,b.minZ,b.maxZ);
+    let dx=p.x-nx,dz=p.z-nz;if(Math.hypot(dx,dz)<.01){dx=p.x-(b.minX+b.maxX)/2;dz=p.z-(b.minZ+b.maxZ)/2;}const l=Math.hypot(dx,dz)||1;push.x+=dx/l*k;push.z+=dz/l*k;side(b,k);}
+   if(need<=cap||!dir)continue;
+   const speed=Math.max(2,Math.hypot(this.vel.x,this.vel.z));
+   for(let i=1;i<=7;i++){const t=M.lookAhead*i/7,x=p.x+dir.x*speed*t,z=p.z+dir.z*speed*t;if(footprintGap(this.hull(x,z),b)<2){side(b,M.speed*1.8*(1-t/(M.lookAhead*1.3)));this.blockAt=Math.min(this.blockAt,speed*t);break;}}
+  }
+  return push;
  }
  // Where to hold station round a target: `standoff` metres out, at the bearing (near the current one) with the
  // lowest roofs under the hull, so it does not park over the arcology or a tower block when a street is free.
@@ -326,7 +378,7 @@ export class Dreadnought {
   if(tp){const d=tp.clone().sub(B.aim).setY(0),step=(B.phase==='fire'?sweep:sweep*.5)*dt;if(d.length()>step)d.setLength(step);B.aim.add(d);B.aim.y=this.impactGround(B.aim.x,B.aim.z);}
   this.ship.aimCannon(B.aim,dt,1.1,C.pitchMax);
   if(B.phase==='aim'){
-   if(B.t>1.4||Math.abs(wrap(this.bearing(B.aim)-this.root.rotation.y))<C.maxYaw*.5){B.phase='charge';B.t=0;this.charging=true;this.options.onEvent?.('Ion cannon charging: hit the keel cannon to overload it!');}
+   if(B.t>2.6||Math.abs(wrap(this.bearing(B.aim)-this.root.rotation.y))<C.maxYaw*.5){B.phase='charge';B.t=0;this.charging=true;this.options.onEvent?.('Ion cannon charging: hit the keel cannon to overload it!');}
    return;
   }
   if(B.phase==='charge'){

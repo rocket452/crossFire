@@ -180,7 +180,8 @@ assert.equal(ship.combatUnit.maxHealth,S.dreadnought.health);assert.equal(ship.s
 assert(Math.hypot(ship.root.position.x-hero.root.position.x,ship.root.position.z-hero.root.position.z)<S.dreadnought.distance+25,'comes down within sight of the player');
 assert(run.nearby(ship.aimPoint(hero.root.position),12).some(h=>h.unit===ship.combatUnit),'targetable by hero abilities');
 pyroHits.length=0;let shipInside=true,shipClear=true,shipAttacks=0;
-const reach=9.4*ship.config.scale,roofUnder=p=>Math.max(0,...buildings.filter(b=>Math.hypot(Math.max(Math.abs(p.x-b.x)-5,0),Math.max(Math.abs(p.z-b.z)-5,0))<=reach).map(b=>b.floors*3)); // any roof under the hull's half length
+const overlaps=(P,b)=>{const Q=[[b.minX,b.minZ],[b.maxX,b.minZ],[b.maxX,b.maxZ],[b.minX,b.maxZ]];for(const poly of [P,Q])for(let i=0;i<4;i++){const a=poly[i],c=poly[(i+1)%4],nx=c[1]-a[1],nz=a[0]-c[0];const pr=v=>v[0]*nx+v[1]*nz,ps=P.map(pr),qs=Q.map(pr);if(Math.max(...ps)<Math.min(...qs)||Math.max(...qs)<Math.min(...ps))return false;}return true;}; // hull footprint vs building footprint (x, z)
+const roofUnder=p=>Math.max(0,...buildings.filter(b=>overlaps(ship.hull(p.x,p.z,ship.root.rotation.y,0),{minX:b.x-5,maxX:b.x+5,minZ:b.z-5,maxZ:b.z+5})).map(b=>b.floors*3)); // roofs under the hull's footprint
 ship.droneCooldown=0;
 tick(70,()=>{const p=ship.root.position;shipInside&&=p.x>=-158&&p.x<=62&&p.z>=-62&&p.z<=158;if(ship.state.name!=='intro')shipClear&&=p.y-ship.keel>=roofUnder(p)-1;shipAttacks=ship.stats.attacks;pick();});
 assert(shipInside,'stays over the district');assert(shipClear,'keel clear of the roofs');assert(shipAttacks>=3,'keeps attacking: '+shipAttacks);

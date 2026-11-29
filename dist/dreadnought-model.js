@@ -185,7 +185,7 @@ export class DreadnoughtModel {
   for(const z of [.9,1.7,2.5]){const ring=new THREE.Mesh(octagon(.27,.12),this.mat.dark);ring.rotation.x=Math.PI/2;ring.position.z=z;pivot.add(ring);}
   const coil=new THREE.Mesh(new THREE.TorusGeometry(.26,.05,6,12),this.mat.lens);coil.position.z=C.length-.05;pivot.add(coil);
   const muzzle=new THREE.Object3D();muzzle.position.z=C.length+.15;pivot.add(muzzle);
-  this.cannon={pivot,barrel,coil,muzzle,pitch:.25};pivot.rotation.x=.25;
+  pivot.rotation.order='YXZ';this.cannon={pivot,barrel,coil,muzzle,pitch:.25,yaw:0,yawMax:.6};pivot.rotation.x=.25;
  }
  // Thruster mouths on the stern (with plumes) and lift pads under the hull.
  buildEngines(){
@@ -220,9 +220,12 @@ export class DreadnoughtModel {
  // Pitches the keel cannon onto a world point (the ship yaws for direction); returns the remaining error.
  aimCannon(world,dt,rate=.9,max=1.2){
   const p=this.cannon.pivot,local=p.parent.worldToLocal(world.clone()).sub(p.position);
-  const want=THREE.MathUtils.clamp(Math.atan2(-local.y,Math.max(.01,local.z)),0,max);
-  this.cannon.pitch+=THREE.MathUtils.clamp(want-this.cannon.pitch,-rate*dt,rate*dt);p.rotation.x=this.cannon.pitch;
-  return Math.abs(want-this.cannon.pitch);
+  // The barrel traverses up to yawMax either side (the slow hull does the rest) and pitches down onto the street.
+  const yaw=THREE.MathUtils.clamp(Math.atan2(local.x,Math.max(.01,local.z)),-this.cannon.yawMax,this.cannon.yawMax);
+  const want=THREE.MathUtils.clamp(Math.atan2(-local.y,Math.max(.01,Math.hypot(local.x,local.z))),0,max);
+  this.cannon.pitch+=THREE.MathUtils.clamp(want-this.cannon.pitch,-rate*dt,rate*dt);this.cannon.yaw+=THREE.MathUtils.clamp(yaw-this.cannon.yaw,-rate*dt,rate*dt);
+  p.rotation.set(this.cannon.pitch,this.cannon.yaw,0);
+  return Math.abs(want-this.cannon.pitch)+Math.abs(yaw-this.cannon.yaw);
  }
  muzzle(t,i,target=new THREE.Vector3()){return t.muzzles[i%t.muzzles.length].getWorldPosition(target);}
  forward(t,target=new THREE.Vector3()){return target.set(0,0,1).applyQuaternion(t.pitch.getWorldQuaternion(new THREE.Quaternion()));}

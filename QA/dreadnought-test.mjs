@@ -44,6 +44,7 @@ async function arena({heroes,sections=[],drones=0,seed=7}={}){
  return{ship,damage,events,impacts,deaths,pool,physics,step:(seconds,dt=1/60,each=null)=>{for(let t=0;t<seconds;t+=dt){each?.(t);tick(dt);}},
   until:(cond,max=30,dt=1/60)=>{for(let t=0;t<max;t+=dt){tick(dt);if(cond())return t;}throw Error('timed out: '+cond.toString().slice(0,120));}};
 }
+const overlaps=(P,b)=>{const Q=[[b.minX,b.minZ],[b.maxX,b.minZ],[b.maxX,b.maxZ],[b.minX,b.maxZ]];for(const poly of [P,Q])for(let i=0;i<4;i++){const a=poly[i],c=poly[(i+1)%4],nx=c[1]-a[1],nz=a[0]-c[0];const pr=v=>v[0]*nx+v[1]*nz,ps=P.map(pr),qs=Q.map(pr);if(Math.max(...ps)<Math.min(...qs)||Math.max(...qs)<Math.min(...ps))return false;}return true;}; // hull footprint vs building footprint (x, z)
 const report={};
 const height=S=>S.root.position.y;
 
@@ -79,12 +80,30 @@ const height=S=>S.root.position.y;
 // ---- station keeping: bow on, at standoff, above the roofs --------------------------------------------------------------
 {
  const tower=section(30,40,30,16,80,16),A=await arena({heroes:[hero('a',30,60)],sections:[tower]}),S=A.ship;S.spawn({x:-40,z:-40},0,{intro:'none'});
- A.step(30);
+ A.step(55);
  const p=S.root.position,d=Math.hypot(p.x-30,p.z-60),yaw=Math.atan2(30-p.x,60-p.z),off=Math.abs(Math.atan2(Math.sin(yaw-S.root.rotation.y),Math.cos(yaw-S.root.rotation.y)));
  assert(d>DREADNOUGHT.move.standoff*.55&&d<DREADNOUGHT.move.standoff*1.6,'keeps its standoff ('+d.toFixed(1)+' m)');
  assert(off<.5,'bow on to the target ('+off.toFixed(2)+' rad)');
  const keel=S.stationHeight(30,30);assert(keel>=80+DREADNOUGHT.clearance+S.keel-.01,'station height clears an 80 m tower under the hull ('+keel.toFixed(1)+')');
  report.station={distance:+d.toFixed(1),yawError:+off.toFixed(2)};
+}
+
+// ---- heavy flight: capped thrust, slowly building turns and climbs; it steers round (or climbs early over) a tower in
+// its path instead of ploughing into it ----------------------------------------------------------------------------------
+{
+ const M=DREADNOUGHT.move,a=hero('a',0,90),tower=section(0,60,20,18,120,18),A=await arena({heroes:[a],sections:[tower]}),S=A.ship;
+ S.spawn({x:6,z:-60},0,{intro:'none'});
+ let maxRate=0,maxAccel=0,prev=null,prevV=null,clash=0,closest=Infinity,peak=0;const dt=1/60,top=120;
+ A.step(70,dt,()=>{const p=S.root.position.clone(),v=prev?p.clone().sub(prev).setY(0).divideScalar(dt):null;
+  if(v&&prevV)maxAccel=Math.max(maxAccel,v.clone().sub(prevV).length()/dt);prevV=v;prev=p;maxRate=Math.max(maxRate,Math.abs(S.yawRate));peak=Math.max(peak,p.y);
+  const nx=Math.max(-9,Math.min(9,p.x)),nz=Math.max(11,Math.min(29,p.z)),d=Math.hypot(p.x-nx,p.z-nz);closest=Math.min(closest,d);
+  if(overlaps(S.hull(p.x,p.z,S.root.rotation.y,0),{minX:-9,maxX:9,minZ:11,maxZ:29})&&p.y-S.keel<top-.5)clash++;});
+ assert(maxRate<=M.turn+1e-6,'turn rate capped at '+M.turn+' rad/s ('+maxRate.toFixed(3)+')');
+ assert(maxAccel<=M.accel*1.15+.05,'thrust capped near '+M.accel+' m/s2 ('+maxAccel.toFixed(2)+')');
+ assert.equal(clash,0,'the hull never ploughs into the 120 m tower');
+ assert(peak<top,'it goes round the tower rather than climbing over it (peak '+peak.toFixed(0)+' m)');
+ const p=S.root.position;assert(Math.hypot(p.x-0,p.z-90)<DREADNOUGHT.move.standoff*1.7,'still reaches its station past the tower ('+Math.hypot(p.x,p.z-90).toFixed(0)+' m from the hero)');
+ report.heavy={peak:+peak.toFixed(0),maxTurn:+maxRate.toFixed(3),maxAccel:+maxAccel.toFixed(2),closestToTower:+closest.toFixed(1),altitude:+p.y.toFixed(1)};
 }
 
 // ---- turrets: tracked bursts; a destroyed turret falls silent ----------------------------------------------------------------
@@ -150,7 +169,7 @@ const height=S=>S.root.position.y;
  const a=hero('a',10,50),A=await arena({heroes:[a],drones:4}),S=A.ship;S.spawn({x:0,z:0},0,{intro:'none'});
  A.step(.2);S.force('drones');A.until(()=>S.attack==='drones');
  assert(A.events.some(e=>/hangar is exposed/.test(e)),'the launch is announced');
- A.until(()=>S.launch?.phase==='open',6);
+ A.until(()=>S.launch?.phase==='open',DREADNOUGHT.drones.descend+2);
  assert(height(S)<DREADNOUGHT.cruise-8,'dropped towards deploy height ('+height(S).toFixed(1)+' m)');
  A.until(()=>S.ship.bay>.6,2);A.step(.05);
  const hangar=S.combatUnit.shapes.find(s=>s.part==='hangar');assert(hangar,'the open hangar is a target');

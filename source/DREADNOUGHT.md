@@ -93,3 +93,19 @@ A 59 m battleship that descends from the sky, fights with several weapon systems
   - the turrets, the drone launch, and the crash and respawn;
   - timed fights against CPU Volt, Kage and Violet;
   - no browser errors.
+
+## Heavy flight — revision 505
+
+The battleship now flies like something massive (`DREADNOUGHT.move`).
+
+- **Thrust and braking:** capped at 1 m/s². It plans its braking (v² = 2ad), so it eases onto station instead of overshooting. Top speed is 6 m/s.
+- **Turning:** the turn rate builds up and dies away at 0.07 rad/s², to at most 0.16 rad/s. Climbs accelerate at 0.9 m/s², to at most 3.5 m/s.
+- **Feel:** it leans into turns and dips its bow under acceleration, slowly, and bobs on a slower swell.
+- **Keel cannon:** the barrel now traverses ±0.6 rad, since the hull turns slowly; the aim phase can last 2.6 s.
+- **Building avoidance:**
+  - The hull's footprint is its real oriented 59 × 25 m rectangle, not a circle.
+  - It samples its path 7 s ahead and starts climbing early for roofs it will pass over.
+  - Towers more than 10 m above its cruise height (`climbOver`), such as the arcology, are steered round instead. If its path meets one, it brakes so it could stop short, and a sideways push slides it round.
+  - Buildings within 14 m of the hull that it could not clear at its present height push it away.
+  - The old "pop up over the roof" floor is now only a safety net.
+- **Verification:** `QA/dreadnought-test.mjs` flies it at a hero behind a 120 m tower. It checks the turn-rate and thrust caps, that the hull footprint never meets the tower, that it goes round rather than over (peak 46 m), and that it still reaches its station.
