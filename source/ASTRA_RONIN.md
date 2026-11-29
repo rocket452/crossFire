@@ -236,3 +236,29 @@ The Astra Ronin now wears **VANGUARD / 07**, Ramon Linares' CC0 FORGE real-robot
 - the sword in the Vanguard hand;
 - wreck pieces;
 - finite joints through an attack.
+
+## UAL2 sword motion — revision 502
+
+The Ronin's sword swings now come from the free Standard pack of Quaternius' **Universal Animation Library 2** (CC0), retargeted onto the Ronin rig. Sources and bake are in `source/ual2/README.md`.
+
+| Attack | Windup | Strike | Follow-through |
+| --- | --- | --- | --- |
+| Diagonal sweep | `Sword_Regular_A`: gather, rise into the high guard | `Sword_Regular_B`: diagonal cut | B's follow-through |
+| Overhead | `Sword_Regular_Combo`: blade raised straight up | Combo's top-down cut | held low in front |
+| Wave slash | Combo raise | Combo forehand, then the turn and spinning backhand (one per volley) | Combo finish |
+| Boost dash | `Sword_Dash`: draw into a low trailing crouch, held (ping-pong) on the run | B's cut | B's follow-through |
+
+- **How it plays** (`dist/astra-ronin-ual.js`):
+  - Each attack maps the clip windows onto its own clock (windup, swing and recovery seconds are unchanged), so hits land on the same gameplay frames as before.
+  - The sampled rotations (pelvis, chest, neck, head, both arm chains) and the pelvis height are slerped over the sprung keyed pose.
+  - The weight fades in at the start and out through the recovery; it eases out over 0.12 s if a stun cuts the attack short.
+  - The keyed timelines still drive the springs, the stance and foot planting, the wings, thrusters and shield underneath.
+  - The head is turned back toward the target after the clip sets it.
+- **Switch:** `RONIN.swordMotion: 'keyed'` restores the hand-keyed swings alone.
+- **Verification:** `node QA/ronin-ual2-test.mjs` checks:
+  - the baked data: unit, sign-continuous quaternions, no joint turning more than 1.25 rad between frames;
+  - the fades;
+  - through the real animation layer: a high guard, a fast cut on the strike frame and a low finish for the sweep and overhead, two fast wave cuts and a fast dash slash;
+  - the same strike pose at 30, 60 and 120 Hz;
+  - the keyed fallback.
+- The existing Ronin suites (animation, mecha motion, dash, wave, guard, buildings, flight, VANGUARD) all pass unchanged.

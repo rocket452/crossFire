@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {CHANNELS,READY,POSES,EASE,blend,track,sweepKeys,overheadKeys,waveKeys,DEATH_KEYS} from './astra-ronin-poses.js?v=472';
+import {RoninUalSword} from './astra-ronin-ual.js?v=502';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=THREE.MathUtils.clamp,smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 const RIBBON=22,TRAIL_LIFE=.17;
 // Mecha weight comes from damped springs on every channel: [angular frequency, damping ratio].
@@ -30,11 +31,13 @@ export class RoninAnimation{
   for(const mesh of[this.areaFill,this.areaRim,this.areaImpact]){mesh.rotation.x=-Math.PI/2;mesh.name='Ronin predicted sword strike area';mesh.frustumCulled=false;model.root.add(mesh);}
   this.streaks=Array.from({length:3},(_,i)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(.045,.045,1),new THREE.MeshBasicMaterial({color:'#83efff',transparent:true,opacity:.45,depthWrite:false}));mesh.position.set((i-1)*.9,2+i*.65,-2.5);model.root.add(mesh);return mesh;});
   const c=model.config;this.sweepKeys=sweepKeys(c.swordWindup,c.swordSwing,c.swordRecovery);this.overheadKeys=overheadKeys(c.swordWindup,c.swordSwing,c.swordRecovery);this.waveKeys=c.waveWindup?waveKeys(c):null;
+  // Sword motion: Quaternius UAL2 clips laid over the sprung keyed pose during attacks (default), or 'keyed' alone.
+  this.ual=c.swordMotion!=='keyed'?new RoninUalSword(c):null;
   this.springs=Object.fromEntries(CHANNELS.map(id=>[id,new Spring()]));this.legSprings={left:new Spring(),right:new Spring()};this.legPitch={left:new Spring(),right:new Spring()};
   this.target={};this.reset();}
  reset(){this.m.propulsion?.clear();this.feet=[];this.phase=.25;this.lastPosition=null;this.lastYaw=null;this.yawRate=0;this.moveBlend=0;this.history.length=0;this.ribbon.visible=false;this.attackWasActive=false;this.glide=false;
   for(const s of Object.values(this.springs||{}))s.ready=false;for(const group of[this.legSprings,this.legPitch])for(const s of Object.values(group||{}))s.ready=false;
-  this.prev={flinch:0,blocked:0,stage:null,flying:false,swordAge:0,struck:false};this.deathT=0;this.cancelDash();}
+  this.prev={flinch:0,blocked:0,stage:null,flying:false,swordAge:0,struck:false};this.ual?.reset();this.ualWeight=0;this.deathT=0;this.cancelDash();}
  cancelDash(){this.comboPose=null;this.warning.visible=false;this.areaFill.visible=this.areaRim.visible=this.areaImpact.visible=false;for(const s of this.streaks)s.visible=false;this.history.length=0;this.ribbon.visible=false;}
  // Successive combo dashes coil straight out of the previous slash; the springs carry the momentum.
  beginComboWindup(){this.cancelDash();this.comboPose=true;}
@@ -95,7 +98,11 @@ export class RoninAnimation{
   // ---- springs
   const x={};for(const id of CHANNELS){const [w,z]=TUNE[id],k=SNAP.has(id)?1+snap*1.5:1;x[id]=this.springs[id].step(T[id],dt,w*k,z);}
   if(tremble>0||stunned){const a=stunned?.02:.012*tremble,f=stunned?23:41;x.frameP=[x.frameP[0]+Math.sin(time*f)*a,x.frameP[1]+Math.sin(time*f*1.3)*a,x.frameP[2]];x.torso=[x.torso[0]+Math.sin(time*f*1.1+1)*a*1.5,x.torso[1]+Math.sin(time*f*.9)*a,x.torso[2]];x.sword=[x.sword[0]+Math.sin(time*f*1.2+2)*a*2,x.sword[1],x.sword[2]];}
-  this.applyChannels(x,time);root.updateWorldMatrix(true,true);
+  this.applyChannels(x,time);
+  // ---- UAL2 sword motion over the sprung pose (body, both arms, pelvis height); the head keeps its lock on.
+  this.ualWeight=this.ual?this.ual.apply(m,e,dt,time,attack&&!stunned&&!e.dead):0;
+  if(this.ualWeight>0&&lock>0&&e.lastSeen)this.aimHead(e.lastSeen,lock*this.ualWeight);
+  root.updateWorldMatrix(true,true);
   // ---- legs: planted stance with steps on the ground, sprung leg targets while boosting or flying.
   const glide=!!flight||dash&&(stage==='dash'||stage==='slash');
   if(glide&&T.legs){if(!this.glide){this.glide=true;this.feet=[];for(const side of['left','right']){const foot=root.worldToLocal(p[side+'-foot'].getWorldPosition(V()));this.legSprings[side].set([foot.x,foot.y,foot.z]);this.legPitch[side].set([0,0,0]);}}
@@ -128,6 +135,12 @@ export class RoninAnimation{
   this.updateRibbon(dt,active,e);this.attackWasActive=attack;
   Object.assign(this.prev,{flinch:e.flinch||0,blocked:e.blockedHits||0,stage:dash?stage:null,flying:!!flight,swordAge:attack&&!dash&&!e.waveAttack?age:0});
  }
+ // Turns the head (after the clip has set it) toward a world point, limited and weighted.
+ aimHead(point,weight){const head=this.m.parts.head;if(!head)return;this.m.root.updateWorldMatrix(true,true);
+  const q=head.getWorldQuaternion(new THREE.Quaternion()),from=V(0,0,1).applyQuaternion(q),to=point.clone().sub(head.getWorldPosition(V())).normalize();
+  const d=Math.atan2(to.x,to.z)-Math.atan2(from.x,from.z),wrapYaw=clamp(Math.atan2(Math.sin(d),Math.cos(d)),-1.1,1.1),pitch=clamp(Math.asin(clamp(to.y,-1,1))-Math.asin(clamp(from.y,-1,1)),-.5,.5);
+  const side=V(1,0,0).applyQuaternion(q).setY(0),turn=new THREE.Quaternion().setFromAxisAngle(V(0,1,0),wrapYaw*weight);if(side.lengthSq()>1e-6)turn.multiply(new THREE.Quaternion().setFromAxisAngle(side.normalize(),-pitch*weight*.6));
+  const parent=head.parent.getWorldQuaternion(new THREE.Quaternion());head.quaternion.copy(parent.invert().multiply(turn.multiply(q)));}
  updateRibbon(dt,active,e){const m=this.m,root=m.root;
   if(active){const tip=root.worldToLocal(m.tip.getWorldPosition(V()));this.history.unshift({base:root.worldToLocal(m.bladeBase.getWorldPosition(V())).lerp(tip,.38),tip,age:0});}
   for(const h of this.history)h.age+=dt;this.history=this.history.filter(h=>h.age<TRAIL_LIFE).slice(0,RIBBON+1);
