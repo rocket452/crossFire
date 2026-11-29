@@ -3,7 +3,7 @@ import {TITAN} from './titan-config.js?v=489';
 import {TitanFX,TITAN_HOT} from './titan-fx.js?v=489';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
 import {buildTitanMoves} from './titan-moves.js?v=489';
-import {cyberpunkTitan} from './titan-cyber.js?v=495';
+import {cyberpunkTitan} from './titan-cyber.js?v=497';
 
 // TITAN-06: the FORGE super robot (github.com/RamonLinares/atlas-09, CC0) as a Combat Testing boss. Every attack is
 // one of its baked clips, with the source viewer's own event windows:

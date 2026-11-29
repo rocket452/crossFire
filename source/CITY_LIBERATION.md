@@ -77,11 +77,34 @@ The mini-boss pool is now the Astra Ronin, Pyroclast and **TITAN-06**, the cyber
 - **Tuning:** 3,200 health and `heroPowerScale` 10.
 - **Rest of the fight:** see `source/TITAN_BOSS.md`.
 
+## Skitters — revision 497
+
+Skitters, the wall-climbing melee hunters, now hunt the player in City Liberation (`LIBERATION_STAGES.skitters`).
+
+- **Early start:** the first enters 20 s into Stage 1. Another follows every 26 s, shrinking by 1.5 s per minute down to 15 s, while fewer than the cap are alive.
+- **Caps:** 2 alive in Stage 1, 3 in Stage 2 and 4 in the second district. The caps are their own: Skitters never take Bruiser pack slots, and the surge's end check ignores them.
+- **Entry:** at a district-edge street 45–120 m from the player, out of the player's line of sight where possible. If no edge qualifies, they enter at the nearest far-side edge.
+- **Perfect awareness:**
+  - each Skitter faces the player and locks onto them the moment it spawns;
+  - the lock has unlimited range and holds through walls and dash phasing, and it never switches target;
+  - it runs straight at the player, climbs over any building in the way (the arcology excluded), leaps off roofs after them, claws (16) and pounces (22).
+- **Health and kills:** health is scaled to 70% in Stage 1 like the Bruisers, and Kage's dash takes half. Kills pay the street-enemy reward. A dead Skitter re-enters later from the pool of four.
+- **Targeting:** hero abilities and evolutions target Skitters like other street enemies, because they are run actors.
+
+The model and behaviour are in `source/SKITTER.md`.
+
 ## Verification
 
 - `node QA/liberation-synergy-test.mjs` exercises the three combined builds, resource feedback, relic triggers, recursion limits and boss damage routes for two loadouts per hero.
 - `node QA/city-liberation-test.mjs` uses the actual enemy pools, drone physics, district director and Walker components to cover spawns, pacing, menus, boss transitions and reset.
 - `node QA/city-liberation-stages-test.mjs` plays District 1's stages: introduction cap and held level-up, the first mini-boss (reduced health, spawn pause, no repeat in Stage 2), first power-up, surge size, Stage 2, the Ronin flying in from 165 m, scaled Ronin damage, trickle cap, the Walker waiting for the Ronin, the mini-boss reward and reset.
+- `node QA/city-liberation-skitters-test.mjs` covers the Skitters:
+  - the early first spawn and the spawn distance and line of sight;
+  - the immediate lock on the player, facing them on spawn, closing in, and keeping the player through dash phasing;
+  - following a relocated player across the district and clawing them;
+  - the Stage 1 and Stage 2 caps and the separation from the pack cap;
+  - kills routed through the run, never the Siege Walker, with the reward and re-entry;
+  - reset.
 - `node QA/luxmancer-test.mjs` covers native casts, Solar Blink, sustained inputs, repeated locks and Communion reserves.
 - `node QA/liberation-browser.cjs` selects each hero in Chromium, opens the run inventory and depot, buys, refreshes and chooses an evolution. Serve the game locally and set `GAME_URL` if the server is elsewhere than port 8234.
 - Wave Defense, kunai, Laser Star, Ball Lightning and boss suites remain independent regression checks.

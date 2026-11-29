@@ -1,6 +1,6 @@
 # Skitter: wall-climbing melee hunter
 
-A fast four-legged robo-crawler. It is available in Combat Testing as **1 Skitter** and **3 Skitters** (`?scene=city-test&enemy=skitter-1|skitter-3`). The model is original and built in code (`dist/skitter-model.js`), so it needs no asset. The earlier private quadruped model is retired; see `source/PRIVATE_ASSETS.md`.
+A fast four-legged robo-crawler. It is available in Combat Testing as **1 Skitter** and **3 Skitters** (`?scene=city-test&enemy=skitter-1|skitter-3`). It also hunts the player in City Liberation from 20 s into Stage 1, with perfect awareness of them; see `source/CITY_LIBERATION.md`. The model is original and built in code (`dist/skitter-model.js`), so it needs no asset. The earlier private quadruped model is retired; see `source/PRIVATE_ASSETS.md`.
 
 ## Behaviour (`dist/skitter.js`, tuning in `dist/skitter-config.js`)
 

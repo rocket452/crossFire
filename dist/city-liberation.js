@@ -5,7 +5,9 @@ import {LiberationBuild} from './liberation-build.js?v=488';
 import {AstraRonin} from './astra-ronin.js?v=474';
 import {Pyroclast} from './pyroclast.js?v=476';
 import {PYROCLAST} from './pyroclast-config.js?v=461';
-import {TitanBoss} from './titan.js?v=495';
+import {TitanBoss} from './titan.js?v=497';
+import {Skitter} from './skitter.js?v=496';
+import {SKITTER} from './skitter-config.js?v=496';
 import {EvacuationNavigation} from './evacuation-navigation.js?v=evacuation-57';
 import {escortMovementBounds} from './evac-approach.js?v=315';
 
@@ -53,7 +55,13 @@ export const LIBERATION_STAGES=Object.freeze({
  // Pyroclast: fireball 14, tornado 14 per tick, meteor 14 (finale 28) after heroPowerScale.
  pyroclast:{health:2600,heroPowerScale:14,openingDelay:3},
  // TITAN-06: fist 20, beam 15 per tick, blaster 10 a round (+6 splash), crush 30, ring 15, stomp 8 after heroPowerScale.
- titan:{health:3200,heroPowerScale:10}
+ titan:{health:3200,heroPowerScale:10},
+ // Skitters: wall-climbing melee hunters with perfect awareness of the player. From `first` seconds into Stage 1 one
+ // enters every `gap` seconds (shrinking by gapPerMinute down to minGap) while fewer than the stage's cap are alive:
+ // caps are Stage 1, Stage 2, then the second district. Each enters at a district edge street spawnMin-spawnMax
+ // metres from the player, out of their sight where possible (else the far side), locks onto the player and climbs
+ // straight over buildings to reach them.
+ skitters:{first:20,gap:26,gapPerMinute:1.5,minGap:15,caps:[2,3,4],pool:4,spawnMin:45,spawnMax:120}
 });
 const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 
@@ -86,6 +94,13 @@ export class CityLiberation extends MissionEnemyWaves {
   this.titan=options.titanModel?new TitanBoss(scene,damage,options.titanModel,{getTargets:options.getTargets,trace:options.bruiser.trace,redirect:options.drone?.redirect,
    groundHeight:options.groundHeight,rainLanding:options.pyroclastGround,getBuildingBoxes:options.titanBuildingBoxes,bounds:entryBounds,onImpact:options.onTitanImpact,
    onDeath:options.bruiser.onDeath,onEvent:()=>{},heroPowerScale:T.heroPowerScale}):null;
+  // Skitters lock onto the player on spawn (unlimited range, through walls and dash phasing) and keep them as target.
+  const K=LIBERATION_STAGES.skitters;
+  this.skitters=Array.from({length:K.pool},(_,i)=>new Skitter(scene,damage,{...options.bruiser,id:'liberation-skitter-'+i,config:{...SKITTER,heroRange:Infinity},
+   getTargets:options.getTargets,getBuildingBoxes:options.skitterBuildingBoxes||(()=>[]),groundHeight:options.groundHeight||(()=>.1),bounds:entryBounds,
+   peers:()=>this.skitters,energyEffects:this.bruisers.energyEffects,onEvent:()=>{}}));
+  for(const skitter of this.skitters)skitter.selectTarget=()=>{skitter.target=this.playerUnit();skitter.targetGrace=1;return skitter.target;};
+  this.packActors=this.actors;this.actors=[...this.packActors,...this.skitters];
   this.miniBosses={ronin:{actor:this.ronin,name:'Astra Ronin'},pyroclast:{actor:this.pyroclast,name:'Pyroclast'},...(this.titan?{titan:{actor:this.titan,name:'TITAN-06'}}:{})};
   this.reset();
  }
@@ -99,6 +114,7 @@ export class CityLiberation extends MissionEnemyWaves {
   walker.dead=true;walker.root.visible=false;walker.combatUnit.alive=false;walker.combatUnit.shapes=[];
   this.nextScan=0;this.stragglers=new Map();this.options.ui.reset();
   this.beat='intro';this.beatTime=0;this.elite=null;this.surgeLeft=0;this.surgeStart=0;this.miniBossKind=null;this.firstMiniBossKind=null;this.miniBossDown=false;this.ronin?.reset();this.pyroclast?.reset();this.titan?.reset();
+  for(const skitter of this.skitters||[])skitter.reset();this.nextSkitter=0;this.skittersAnnounced=false;
   for(const actor of this.bruiserPoolActors())this.setElite(actor,false);
  }
  start(id,hero){
@@ -269,7 +285,7 @@ export class CityLiberation extends MissionEnemyWaves {
   const gold=new THREE.Color(E.tint);for(const s of actor.restMaterials||[]){s.m.color.lerp(gold,.22);if(s.m.emissive){s.m.emissive.set(gold);s.m.emissiveIntensity=Math.max(1.2,(s.intensity||1)*1.8);}}}
  spawnPack(config=this.district){
   const pattern=config.packs[this.pack%config.packs.length];let entered=0;
-  let slots=config.cap-this.actors.filter(a=>a.spawned&&!a.dead).length;
+  let slots=config.cap-this.packActors.filter(a=>a.spawned&&!a.dead).length;
   if(slots<=0)return 0;
   const streets=this.streetSpawns();
   if(!streets.length)return 0;
@@ -310,6 +326,40 @@ export class CityLiberation extends MissionEnemyWaves {
   }
   this.pack++;return entered;
  }
+ // ---- Skitters ----------------------------------------------------------------------------------------
+ // The player's combat unit, whatever it is doing (Skitters ignore range, walls and dash phasing).
+ playerUnit(){const units=this.options.getTargets?.()||[],hero=this.hero;
+  return units.find(u=>u.alive&&u.shapes?.length&&hero&&(u.entity===hero||u.entity?.root===hero.root))||units.find(u=>u.alive&&u.kind==='hero'&&u.shapes?.length)||null;}
+ // A district edge street in the spawn band, out of the player's sight if possible; else the nearest far-side edge.
+ skitterSpot(){
+  const K=LIBERATION_STAGES.skitters,hero=this.hero.root.position,eye=hero.clone().add(new THREE.Vector3(0,1.6,0)),flat=p=>Math.hypot(p.x-hero.x,p.z-hero.z);
+  const {minX,maxX,minZ,maxZ}=entryBounds;
+  const band=[...streetX.flatMap(x=>[[x,minZ],[x,maxZ]]),...streetZ.flatMap(z=>[[minX,z],[maxX,z]])].map(([x,z])=>new THREE.Vector3(x,.12,z))
+   .filter(p=>flat(p)>=K.spawnMin&&flat(p)<=K.spawnMax&&this.options.openStreet(p)&&!this.actors.some(a=>a.spawned&&!a.dead&&Math.hypot(p.x-a.root.position.x,p.z-a.root.position.z)<7));
+  const hidden=band.filter(p=>!this.options.visible(eye,p.clone().setY(1.6))),list=hidden.length?hidden:band;
+  if(list.length)return list[Math.floor(Math.random()*list.length)%list.length];
+  const far=this.streetSpawns();return far.filter(p=>flat(p)>=K.spawnMin).sort((a,b)=>flat(a)-flat(b))[0]||far[0]||null;
+ }
+ skitterCap(){const caps=LIBERATION_STAGES.skitters.caps;return this.stage>0?caps[2]:this.stageTime>=LIBERATION_STAGES.stage2?caps[1]:caps[0];}
+ spawnSkitter(){
+  const K=LIBERATION_STAGES.skitters,hero=this.hero.root.position;
+  const skitter=this.skitters.find(s=>!s.spawned)||this.skitters.find(s=>s.dead&&!s.root.visible&&this.elapsed-(this.retired.get(s)??Infinity)>1);
+  if(!skitter)return false;
+  const spot=this.skitterSpot();if(!spot)return false;
+  this.retired.delete(skitter);if(skitter.combatUnit)this.combat?.status.delete(skitter.combatUnit);
+  skitter.spawnPosition={x:spot.x,y:0,z:spot.z};skitter.reset();skitter.spawn();
+  skitter.heading.set(hero.x-spot.x,0,hero.z-spot.z).normalize();skitter.target=this.playerUnit();skitter.pounceCooldown=1.5;
+  const u=skitter.combatUnit;u.maxHealth=u.health=Math.ceil(u.maxHealth*(this.stage===0?.7:1));u.kageDashFraction=LIBERATION_KAGE_DASH_FRACTION;
+  if(!this.skittersAnnounced){this.skittersAnnounced=true;this.onEvent('Skitters are hunting you — they climb straight over buildings.');}
+  return true;
+ }
+ updateSkitters(dt,time){
+  for(const skitter of this.skitters)skitter.update(dt,time);
+  const K=LIBERATION_STAGES.skitters;
+  if(!this.hero||(this.phase!=='streets'&&this.phase!=='boss')||this.stage===0&&this.stageTime<K.first||this.elapsed<this.nextSkitter)return;
+  if(this.skitters.filter(s=>s.spawned&&!s.dead).length>=this.skitterCap()){this.nextSkitter=this.elapsed+2;return;}
+  this.nextSkitter=this.elapsed+(this.spawnSkitter()?Math.max(K.minGap,K.gap-K.gapPerMinute*this.stageTime/60):2);
+ }
  // ---- stage director ------------------------------------------------------------------------------
  setBeat(beat){this.beat=beat;this.beatTime=0;}
  announce(title,subtitle){this.options.ui.announce?.(title,subtitle);this.onEvent(subtitle?title+' — '+subtitle:title);}
@@ -347,7 +397,7 @@ export class CityLiberation extends MissionEnemyWaves {
   else if(this.beat==='first-miniboss'&&this.miniBossDown)this.firstPowerUp();
   else if(this.beat==='elite'&&this.elite&&!this.elite.spawned)this.firstPowerUp();
   else if(this.beat==='power-up'&&!this.upgradePending)this.startSurge();
-  else if(this.beat==='surge'&&(this.surgeLeft<=0&&this.actors.filter(a=>a.combatUnit?.alive).length<=3||t-this.surgeStart>=S.surge.until))this.setBeat('hold');
+  else if(this.beat==='surge'&&(this.surgeLeft<=0&&this.packActors.filter(a=>a.combatUnit?.alive).length<=3||t-this.surgeStart>=S.surge.until))this.setBeat('hold');
   else if(this.beat==='hold'&&t>=S.stage2){this.setBeat('stage2');this.announce('STAGE 2','Build your identity');}
   else if(this.beat==='stage2'&&t>=S.miniboss.at)this.spawnMiniBoss();
   else if(this.beat==='miniboss'&&this.miniBossDown){this.build.miniBossReward(this.miniBossName);this.setBeat('identity');this.announce('MINI-BOSS DEFEATED','Choose another upgrade');}
@@ -366,7 +416,8 @@ export class CityLiberation extends MissionEnemyWaves {
    case 'miniboss':return 'Stage 2 · Defeat '+(this.miniBossKind==='ronin'?'the ':'')+this.miniBossName;
    default:return 'Stage 2 · '+this.district.boss+' in '+left(this.district.seconds);
   }}
- disable(unit){const boss=this.miniBoss;if(boss&&unit===boss.combatUnit){boss.destroy();this.miniBossDown=true;return true;}return super.disable(unit);}
+ disable(unit){const boss=this.miniBoss;if(boss&&unit===boss.combatUnit){boss.destroy();this.miniBossDown=true;return true;}
+  const skitter=this.skitters.find(s=>s.combatUnit===unit);if(skitter){skitter.destroy();return true;}return super.disable(unit);}
  syncWrecks(){super.syncWrecks();this.ronin?.syncWrecks();}
  boss(){
   this.phase='boss';
@@ -390,6 +441,7 @@ export class CityLiberation extends MissionEnemyWaves {
   this.paceApproach();this.bruisers.update(dt,time);const boss=this.miniBoss;if(boss?.spawned){boss.update(dt,time);if(boss.combatUnit&&!boss.combatUnit.alive)this.miniBossDown=true;}
   const targets=this.getTargets();
   for(const actor of this.flightDrones)if(actor.spawned)actor.update(dt,targets);
+  this.updateSkitters(dt,time);
   if(this.ended)return;
   this.collect();
   if(this.stage===0&&this.phase==='boss'&&!this.options.walker.dead){

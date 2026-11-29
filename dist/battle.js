@@ -39,7 +39,7 @@ import {PrismwingHero,PRISMWING} from './prismwing-hero.js?v=rainbow-full-solara
 import {BuildingSmoke} from './building-smoke.js?v=building-smoke-155';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=argus-sustained-205';
 import {EnemySeparation} from './enemy-separation.js?v=465';
-import {CombatTesting} from './combat-testing.js?v=496';
+import {CombatTesting} from './combat-testing.js?v=497';
 import {ActorSilhouettes} from './actor-silhouettes.js?v=475';
 import {RAIDER_COMBAT} from './evac-raider.js?v=421';
 import {targetedCivilianGroups} from './civilian-targeting.js?v=415';
@@ -91,7 +91,7 @@ const evacuationMode=(new URLSearchParams(location.search).get('scene')||'city-l
 const convoyMode=(new URLSearchParams(location.search).get('scene')||'city-liberation')==='convoy';let convoy=null,convoyHUD=null,argus=null,convoyResults=null,resultsPause=false;
 const convoyConfig=convoyMode?await fetch('convoy-config.json?v=argus-sustained-205').then(r=>{if(!r.ok)throw Error('Convoy config unavailable');return r.json();}):null;
 const liberationMode=(new URLSearchParams(location.search).get('scene')||'city-liberation')==='city-liberation';
-const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=495'):{};
+const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=497'):{};
 const {LiberationUI}=liberationMode?await import('./liberation-ui.js?v=488'):{};
 const defenseMode=(new URLSearchParams(location.search).get('scene')||'city-liberation')==='wave-defense';
 const mission1Mode=liberationMode||defenseMode||(new URLSearchParams(location.search).get('scene')||'city-liberation')==='mission-1';
@@ -1014,7 +1014,7 @@ if(districtMode){
    ring:(p,r,color)=>ui.ring(p,r,color),
    arc:(from,to,color)=>ui.arc(from,to,color),
    visible:districtVisible,walker:robot,startArsenal:()=>arsenal.reset(),pyroclastGround,onPyroclastImpact:pyroclastImpact,
-   titanModel,onTitanImpact:titanImpact,groundHeight:(x,z)=>terrainHeight(x,z),
+   titanModel,onTitanImpact:titanImpact,groundHeight:(x,z)=>terrainHeight(x,z),skitterBuildingBoxes:climbableBuildingBoxes,
    // The TITAN-06 mini-boss steers round the buildings and treats the arcology as solid (its decks start at 18 m).
    titanBuildingBoxes:()=>{const A=ARCOLOGY.footprint,h=A.footprint/2;return[...climbableBuildingBoxes(),{id:A.id,minX:A.x-h,maxX:A.x+h,minZ:A.z-h,maxZ:A.z+h}];},onRoninBuildingStrike:spec=>damageRoninBuildings(physics,spec),roninPathClear:(a,b)=>[.12,.45,.8].every(f=>!traceImpact(new THREE.Vector3(a.x,a.y+MIREGUARD.height*f,a.z),new THREE.Vector3(b.x,b.y+MIREGUARD.height*f,b.z),{sections:physics.chunks,ground:false,radius:MIREGUARD.bodyRadius})),
    finalBossDefeated:()=>!!evacuationReinforcement?.adapter.enabled&&evacuationReinforcement.adapter.boss.dead,

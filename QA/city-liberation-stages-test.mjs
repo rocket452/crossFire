@@ -52,7 +52,8 @@ run.chooseMiniBoss=exclude=>exclude===null?'pyroclast':'ronin';
 const pyroHits=[];hero.receiveEyeHit=(point,power)=>{pyroHits.push(power);};
 let t=0,maxAlive=0,entered=0;
 const spawn=run.spawnPack.bind(run);run.spawnPack=plan=>{const n=spawn(plan);entered+=n;return n;};
-const alive=()=>run.actors.filter(a=>a.combatUnit?.alive&&!a.dead);
+// Pack caps count Bruisers and drones; Skitters have their own cap (city-liberation-skitters-test.mjs).
+const alive=()=>run.packActors.filter(a=>a.combatUnit?.alive&&!a.dead),everyone=()=>run.actors.filter(a=>a.combatUnit?.alive&&!a.dead);
 function tick(seconds,each){for(let i=0;i<Math.round(seconds*30);i++){run.update(1/30,t+=1/30);physics.step(1/30);run.syncWrecks();each?.();}}
 const kill=a=>damage.hurt(a.combatUnit,1e6,a.root.position,'hull');
 const pick=()=>{let n=0;while(run.upgradePending){run.build.draft();assert(run.build.cards.length>=1&&run.build.cards.length<=3);run.build.choose(run.build.cards[0].id);n++;}return n;};
@@ -64,7 +65,7 @@ while(run.stageTime<S.elite.at-1){tick(1,()=>maxAlive=Math.max(maxAlive,alive().
 assert(maxAlive<=S.intro.cap,'introduction packs stay small: '+maxAlive);assert(killed>=3&&run.build.kills>=3);
 assert(run.build.credits>0&&run.build.xp>0,'XP and credits accrue');assert.equal(run.build.level,1);assert(!run.upgradePending,'first level-up held for the elite');
 for(let i=0;i<20;i++)run.build.reward(false);assert(!run.upgradePending&&run.build.xp<run.build.threshold,'XP bar fills and waits');
-for(const a of alive())kill(a);tick(.2);
+for(const a of everyone())kill(a);tick(.2);
 
 // ---- First mini-boss (where the elite used to come): a random mini-boss at reduced health; basic spawns pause.
 tick(1.5);assert.equal(run.beat,'first-miniboss');assert.equal(banners.at(-1),'MINI-BOSS INBOUND');
@@ -97,7 +98,7 @@ while(run.stageTime<S.stage2-.5){tick(1);pick();if(Math.round(run.stageTime)%6==
 tick(1);assert.equal(run.beat,'stage2');assert.equal(banners.at(-1),'STAGE 2');assert(!run.ronin.spawned);
 assert(run.objective().startsWith('Stage 2'));
 while(run.stageTime<S.miniboss.at-.5){tick(1);pick();}
-for(const a of alive())kill(a);tick(1);pick();
+for(const a of everyone())kill(a);tick(1);pick();
 assert.equal(run.beat,'miniboss');assert(run.miniBossActive);assert.equal(banners.at(-1),'MINI-BOSS');assert.equal(run.miniBossName,'Astra Ronin');assert.equal(run.miniBoss,run.ronin);
 const ronin=run.ronin,r=ronin.combatUnit;
 assert.equal(r.maxHealth,S.ronin.health);assert.equal(ronin.config.swordDamage,S.ronin.swordDamage);assert.equal(ronin.config.waveDamage,S.ronin.waveDamage);

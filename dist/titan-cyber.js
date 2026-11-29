@@ -173,7 +173,7 @@ function buildNeonKit(ref,K,palette){
 // ---- hardware: visor band and antenna ---------------------------------------------------------------------------------
 function buildHardware(ref,K,palette,material,eyes){
  const pos=[],col=[],glow=[],skinIndex=[],skinWeight=[],head=K.index.get('head');
- function add(geo,matrix,hex,g=0){const p=geo.toNonIndexed();p.applyMatrix4(matrix);const a=p.attributes.position,c=C(hex);
+ function add(geo,matrix,hex,g=0){const p=geo.index?geo.toNonIndexed():geo.clone();p.applyMatrix4(matrix);const a=p.attributes.position,c=C(hex);
   for(let i=0;i<a.count;i++){pos.push(a.getX(i),a.getY(i),a.getZ(i));col.push(c.r,c.g,c.b);glow.push(g);skinIndex.push(head,0,0,0);skinWeight.push(1,0,0,0);}p.dispose();geo.dispose();}
  const ray=new THREE.Raycaster();ray.set(V(0,40,-.7),V(0,-1,0));ray.far=60;
  const top=ray.intersectObject(K.surfaces.get('head'),false)[0]?.point||V(0,17.4,-.7),P=palette.colors;
@@ -198,7 +198,7 @@ function buildHardware(ref,K,palette,material,eyes){
 function buildEye(ref,K,palette,u,eyes){
  const e=eyes.getCenter(V()),es=eyes.getSize(V()),r=Math.min(.32,(es.y+.34)/2-.04),z=eyes.max.z+.05,head=K.index.get('head');
  const pos=[],col=[];
- function add(geo,hex,boost){geo.rotateX(Math.PI/2).rotateZ(Math.PI/8);const p=geo.toNonIndexed(),a=p.attributes.position,c=C(hex).multiplyScalar(boost);
+ function add(geo,hex,boost){geo.rotateX(Math.PI/2).rotateZ(Math.PI/8);const p=geo.index?geo.toNonIndexed():geo.clone(),a=p.attributes.position,c=C(hex).multiplyScalar(boost);
   for(let i=0;i<a.count;i++){pos.push(a.getX(i),a.getY(i),a.getZ(i));col.push(c.r,c.g,c.b);}p.dispose();geo.dispose();}
  add(new THREE.CylinderGeometry(r,r,.06,8).translate(0,0,0),palette.colors.eye,2.2);
  const core=new THREE.CylinderGeometry(r*.42,r*.42,.05,8);add(core,'#ffd6ef',1.6);
