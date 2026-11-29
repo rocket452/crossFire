@@ -1,0 +1,466 @@
+import * as THREE from './vendor/three.module.js';
+import {DREADNOUGHT} from './dreadnought-config.js?v=501';
+import {DreadnoughtModel} from './dreadnought-model.js?v=501';
+import {DreadnoughtFX} from './dreadnought-fx.js?v=501';
+import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
+// DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
+// battery at once: four ventral twin turrets fire on their own, while the main attacks take turns:
+// - VLS missile ripple: hatches open, micro-missiles climb and dive on marked points around the target;
+// - keel ion cannon: bow-on, it charges (sight line) and then sweeps a beam after the target, burning through
+//   buildings; hits on the cannon while it charges overload it, blowing the shot and stunning the ship;
+// - drone launch: it drops to `deploy` height, opens the hangar (a weak point while open) and launches combat
+//   drones that fly down to the target.
+// Turrets can be destroyed one by one. At `overdrive.at` health it goes to battle stations (faster batteries,
+// bigger ripples, longer sweeps, more drones). Destroyed, it noses over, burns and crashes into the city.
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const ease=t=>t*t*(3-2*t);
+const UP=new THREE.Vector3(0,1,0);
+const ATTACKS=['cannon','missiles','drones'];
+
+export class Dreadnought {
+ constructor(scene,damage,model,options={},config=DREADNOUGHT){
+  Object.assign(this,{scene,damage,options,config,id:'evac-raider-dreadnought',type:'dreadnought',evac:true});
+  this.random=options.random||Math.random;
+  this.ship=new DreadnoughtModel(model,config);this.root=this.ship.root;this.root.visible=false;scene.add(this.root);
+  this.fx=new DreadnoughtFX(scene);this.fx.setEnabled(false);
+  // Combat drones the hangar launches. Their owner (Combat Testing / City Liberation) updates them.
+  this.drones=options.drones||[];
+  this.keel=1.95*config.scale; // hull centre to the bottom of the turrets
+  this.reset();
+ }
+ reset(){
+  this.damage.units=this.damage.units.filter(u=>u.entity!==this);this.combatUnit=null;
+  this.spawned=false;this.mode='inactive';this.root.visible=false;this.fx.clear();this.fx.setEnabled(false);
+  this.root.position.set(0,0,0);this.root.rotation.set(0,0,0);this.ship.body.position.set(0,0,0);this.ship.body.rotation.set(0,0,0);
+  this.vel=new THREE.Vector3();this.yawRate=0;this.time=0;this.target=null;this.retarget=0;
+  this.state={name:'inactive',t:0,duration:0};this.attack=null;this.lastAttack=null;this.forced=null;
+  this.overdrive=false;this.stunRemaining=0;this.overload=0;this.charging=false;this.pending=null;this.deploying=false;
+  // fx.clear() above hid every bolt, missile and decal.
+  this.rounds=[];this.missiles=[];this.hitClock=new Map();this.droneCooldown=0;this.warn=null;this.stationAt=null;this.stationClock=0;this.deathTime=0;this.crashed=false;this.sinkTime=0;
+  this.turrets=this.ship.turrets.map((art,i)=>{this.ship.reviveTurret(art);return {art,id:art.id,health:this.config.turrets.health,dead:false,clock:this.config.turrets.firstDelay+i*.55,shots:0,next:0};});
+  this.ship.setHatches(0);this.ship.setBay(0);this.ship.setThrust(.5,.25);this.ship.setGlow(1);this.ship.setHeat(0);this.ship.cannon.pitch=.25;this.ship.cannon.pivot.rotation.x=.25;
+  this.stats={attacks:0,cannon:0,missileVolleys:0,missiles:0,launches:0,dronesLaunched:0,turretShots:0,turretsDestroyed:0,overloads:0,beamTicks:0,
+   heroHits:{},worldImpacts:0,damageByPart:{},redirectedRounds:0,redirectHits:0};
+  for(const d of this.drones)if(d.spawned)d.reset();
+ }
+ // intro 'descend': from intro.height above station down onto it (eased), lift thrusters blazing, a target ring
+ // on the street below; 'none': it is simply on station.
+ spawn(position={x:0,z:0},yaw=0,{intro='descend',health=this.config.health}={}){
+  this.reset();
+  const x=position.x,z=position.z;this.root.position.set(x,this.stationHeight(x,z),z);this.root.rotation.y=yaw;
+  this.combatUnit=this.damage.add(this.id,'robot',this,health);
+  this.spawned=true;this.mode='active';this.root.visible=true;this.fx.setEnabled(true);
+  this.droneCooldown=this.config.drones.firstDelay; // it opens with its guns; the hangar follows
+  if(intro==='descend'){
+   const I=this.config.intro;this.introTo=this.root.position.y;this.root.position.y+=I.height;this.setState('intro',I.seconds);
+   this.warn=this.fx.kit.decal('warn',new THREE.Vector3(x,this.groundAt(x,z),z),I.downwashRadius,1e9);
+  }else this.setState('opening',this.config.openingDelay);
+  this.root.updateMatrixWorld(true);this.sync();
+  this.options.onEvent?.(intro==='descend'?'A DREADNOUGHT battleship is descending on the city!':'The DREADNOUGHT is on station.');
+ }
+ get dead(){return this.mode!=='active';}
+ recordHit(){}
+ noticeDamageFrom(){}
+ stun(seconds){if(this.mode==='active'&&this.state.name!=='intro')this.stunRemaining=Math.max(this.stunRemaining,seconds*.3);}
+ // ---- helpers ------------------------------------------------------------------
+ groundAt(x,z){return this.options.groundHeight?.(x,z)??0;}
+ impactGround(x,z){const p=this.options.rainLanding?.(x,z);return p?p.y:this.groundAt(x,z);}
+ targets(){return (this.options.getTargets?.()||[]).filter(u=>u.alive&&u.shapes?.length);}
+ heroPosition(u){return u.shapes[0].center;}
+ heroFeet(u){return u.entity?.root?.position.y??this.heroPosition(u).y-1.4;}
+ grounded(u,height=1.4){const p=this.heroPosition(u);return this.heroFeet(u)-this.impactGround(p.x,p.z)<height;}
+ flatDistance(p){return Math.hypot(p.x-this.root.position.x,p.z-this.root.position.z);}
+ bearing(p){return Math.atan2(p.x-this.root.position.x,p.z-this.root.position.z);}
+ forward(){const y=this.root.rotation.y;return new THREE.Vector3(Math.sin(y),0,Math.cos(y));}
+ pickTarget(){
+  const list=this.targets();if(!list.length)return null;
+  const active=list.find(u=>u.entity?.active);if(active)return active;
+  return list.reduce((a,b)=>this.flatDistance(this.heroPosition(a))<=this.flatDistance(this.heroPosition(b))?a:b);
+ }
+ // Hull centre height on station over (x,z): the keel clears every roof within half a hull length by
+ // `clearance`, and never drops under `cruise` (or `deploy` while launching drones).
+ stationHeight(x,z,deploy=false){
+  const R=9.4*this.config.scale;let roof=this.groundAt(x,z);
+  for(const b of this.options.getBuildingBoxes?.()||[]){
+   const dx=Math.max(b.minX-x,0,x-b.maxX),dz=Math.max(b.minZ-z,0,z-b.maxZ);if(dx*dx+dz*dz>R*R)continue;roof=Math.max(roof,b.top??36);
+  }
+  return Math.max(this.groundAt(x,z)+(deploy?this.config.deploy:this.config.cruise),roof+this.config.clearance+this.keel);
+ }
+ hurtHero(u,point,power,{knock=10,lift=6,from=null,attack='other'}={}){
+  const h=u.entity;if(!h||h.isDamageProtected?.())return false;
+  if(h.receiveEyeHit?.(point,power*(this.options.heroPowerScale??1))===false)return false;
+  this.stats.heroHits[attack]=(this.stats.heroHits[attack]||0)+1;
+  const c=this.heroPosition(u),away=c.clone().sub(from||point).setY(0);if(away.lengthSq()<1e-4)away.set(this.random()-.5,0,this.random()-.5);
+  away.normalize().multiplyScalar(knock);away.y=lift;(h.motion?.body||h.motion)?.applyKnockback?.(away,{duration:.5,drag:1.6});
+  return true;
+ }
+ hurtArea(point,radius,power,{groundOnly=false,key=null,interval=0,exclude=null,...o}={}){
+  let hits=0;
+  for(const u of this.targets()){
+   if(u===exclude)continue;const c=this.heroPosition(u);if(c.distanceTo(point)>radius+.6)continue;if(groundOnly&&!this.grounded(u))continue;
+   if(key){const id=key+':'+u.id;if(this.time<(this.hitClock.get(id)||0))continue;this.hitClock.set(id,this.time+(interval||1e9));}
+   if(this.hurtHero(u,point,power,o))hits++;
+  }
+  return hits;
+ }
+ impact(point,radius,hit=null){this.stats.worldImpacts++;this.options.onImpact?.(point,radius,hit);}
+ setState(name,duration=0,extra={}){this.state={name,t:0,duration,...extra};}
+ // Weak points: hit part -> damage multiplier. A turret also loses its own health; cannon damage while it charges
+ // builds the overload; the hangar is only soft while its doors are open.
+ modifyDamage(power,point,part){
+  if(this.mode!=='active')return 0;
+  const P=this.config.parts,turret=this.turrets.find(t=>t.id===part);
+  let scale=turret?P.turret:part==='cannon'?(this.charging?P.cannonCharging:P.cannon):part==='hangar'?(this.ship.bay>.5?P.hangar:P.hull):(P[part]??P.hull);
+  const dealt=power*scale,key=turret?'turret':part||'hull';this.stats.damageByPart[key]=(this.stats.damageByPart[key]||0)+dealt;
+  if(turret&&!turret.dead){turret.health-=dealt;if(turret.health<=0)this.killTurret(turret);}
+  if(part==='cannon'&&this.charging){this.overload+=dealt;if(this.overload>=this.config.cannon.overloadFraction*this.combatUnit.maxHealth)this.pending??='overload';}
+  this.ship.hit(Math.min(1,dealt/160));
+  return dealt;
+ }
+ killTurret(t){
+  t.dead=true;this.stats.turretsDestroyed++;this.ship.killTurret(t.art);if(this.combatUnit)this.combatUnit.shapes=this.combatUnit.shapes.filter(s=>s.part!==t.id);
+  const p=t.art.yaw.getWorldPosition(new THREE.Vector3());this.fx.explosion(p,4,{ground:false});
+  const left=this.turrets.filter(x=>!x.dead).length;
+  this.options.onEvent?.(left?'Dreadnought turret destroyed: '+left+' left.':'All Dreadnought turrets destroyed!');
+ }
+ aimPoint(from){
+  const pts=[];
+  if(this.ship.bay>.5)pts.push(this.ship.hangarLaunch());
+  if(this.charging)pts.push(this.ship.cannonMuzzle());
+  for(const t of this.turrets)if(!t.dead)pts.push(t.art.yaw.getWorldPosition(new THREE.Vector3()));
+  pts.push(this.ship.point([0,-1.2,2.6]));
+  if(!from)return pts[0];
+  return pts.reduce((a,b)=>a.distanceToSquared(from)<=b.distanceToSquared(from)?a:b);
+ }
+ destroy(){
+  if(this.mode!=='active')return;
+  this.endAttack();this.mode='dying';this.deathTime=0;this.setState('dying',this.config.death.seconds);
+  if(this.combatUnit){this.combatUnit.alive=false;this.combatUnit.shapes=[];}
+  if(this.warn){this.fx.kit.removeDecal(this.warn);this.warn=null;}
+  this.options.onEvent?.('The DREADNOUGHT is going down!');
+ }
+ // ---- main loop --------------------------------------------------------------------
+ update(dt,time=0){
+  if(!this.spawned)return;
+  this.time+=dt;
+  if(this.mode==='dying'||this.mode==='dead')this.updateDeath(dt);
+  else{
+   if(!this.overdrive&&this.combatUnit.health<=this.combatUnit.maxHealth*this.config.overdrive.at)this.enterOverdrive();
+   if(this.pending)this.resolvePending();
+   const stunned=this.stunRemaining>0;this.stunRemaining=Math.max(0,this.stunRemaining-dt);
+   this.retarget-=dt;if(this.retarget<=0||!this.target?.alive||!this.target.shapes?.length){this.target=this.pickTarget();this.retarget=3;}
+   this.droneCooldown-=dt;
+   this.updateBrain(dt,stunned);
+   this.updateFlight(dt,stunned);
+   this.root.updateMatrixWorld(true);
+   this.updateTurrets(dt,stunned);
+  }
+  this.root.updateMatrixWorld(true);
+  this.updateRounds(dt);this.updateMissiles(dt);
+  this.ship.update(dt);this.sync();this.fx.update(dt);
+ }
+ enterOverdrive(){
+  this.overdrive=true;this.ship.setGlow(1.5);
+  this.options.onEvent?.('DREADNOUGHT BATTLE STATIONS: faster batteries, bigger missile ripples, more drones.');
+  this.fx.explosion(this.ship.point([0,1.6,-1]),4,{ground:false});
+ }
+ resolvePending(){
+  const p=this.pending;this.pending=null;
+  if(p==='overload'&&this.attack==='cannon'){
+   this.stats.overloads++;this.fx.explosion(this.ship.cannonMuzzle(),6,{ground:false});
+   this.options.onEvent?.('Ion cannon overloaded: the DREADNOUGHT is reeling!');
+   this.endAttack();this.stunRemaining=Math.max(this.stunRemaining,this.config.cannon.stun);this.setState('idle',this.config.cannon.stun+1);
+  }
+ }
+ updateBrain(dt,stunned){
+  const s=this.state;s.t+=dt;
+  if(s.name==='intro'){this.updateIntro(dt);return;}
+  if(stunned)return;
+  if(s.name==='opening'||s.name==='idle'){if(s.t>=s.duration&&this.target){const next=this.chooseAttack();if(next)this.beginAttack(next);}}
+  else if(s.name==='attack')this.updateAttack(dt);
+ }
+ freeDrone(){return this.drones.find(d=>!d.spawned||!d.body)||null;}
+ aliveDrones(){return this.drones.filter(d=>d.spawned&&d.combatUnit?.alive).length;}
+ droneCap(){return this.overdrive?this.config.drones.overdriveCap:this.config.drones.cap;}
+ // Next main attack: drones when the hangar is ready and short of the cap, otherwise the cannon and the missile
+ // ripple in turn (never the same attack twice running).
+ chooseAttack(){
+  if(this.forced){const f=this.forced;this.forced=null;return f;}
+  const options=ATTACKS.filter(a=>a!==this.lastAttack&&(a!=='drones'||(this.drones.length&&this.droneCooldown<=0&&this.aliveDrones()<this.droneCap()&&this.freeDrone())));
+  if(options.includes('drones'))return 'drones';
+  return options[Math.floor(this.random()*options.length)]||'missiles';
+ }
+ beginAttack(name){
+  this.attack=name;this.lastAttack=name;this.stats.attacks++;this.setState('attack',Infinity,{phase:'start'});
+  if(name==='cannon'){this.stats.cannon++;const tp=this.target?this.groundPoint(this.heroPosition(this.target)):this.root.position.clone();
+   const back=this.root.position.clone().sub(tp).setY(0);if(back.lengthSq()<1)back.copy(this.forward()).negate();back.normalize();
+   // The sweep starts short of the target (between it and the ship) and chases it.
+   const start=this.groundPoint(tp.clone().addScaledVector(back,9));this.beam={aim:start,phase:'aim',t:0,worldAt:0,scorchAt:0,end:null};this.overload=0;}
+  if(name==='missiles'){this.stats.missileVolleys++;this.volley={phase:'open',t:0,launched:0,next:0,count:this.overdrive?this.config.missiles.overdriveCount:this.config.missiles.count};
+   this.options.onEvent?.('Missile ripple incoming: watch the red rings!');}
+  if(name==='drones'){this.stats.launches++;this.launch={phase:'descend',t:0,launched:0,next:0};this.deploying=true;this.options.onEvent?.('The DREADNOUGHT is dropping to launch drones: its hangar is exposed!');}
+ }
+ endAttack(){
+  if(this.attack==='cannon'){this.fx.setBeam(null);this.fx.setCharge(null);this.fx.setSight(null);this.charging=false;}
+  if(this.attack==='missiles')this.ship.setHatches(0);
+  if(this.attack==='drones'){this.ship.setBay(0);this.deploying=false;this.droneCooldown=this.config.drones.cooldown;}
+  this.attack=null;this.beam=null;this.volley=null;this.launch=null;
+ }
+ toIdle(){const r=this.overdrive?this.config.overdriveRest:this.config.rest;this.endAttack();this.setState('idle',r[0]+this.random()*(r[1]-r[0]));}
+ groundPoint(p){return new THREE.Vector3(p.x,this.impactGround(p.x,p.z),p.z);}
+ updateIntro(dt){
+  const s=this.state,I=this.config.intro,u=Math.min(1,s.t/s.duration),k=1-Math.pow(1-u,3);
+  this.root.position.y=this.introTo+I.height*(1-k);
+  this.ship.setThrust(.25,.7+.6*u);
+  if(this.warn)this.warn.mesh.material.uniforms.progress.value=u;
+  // Thruster wash kicks up smoke under the hull on the way down.
+  if(u>.55&&this.random()<dt*14){const g=this.groundPoint(this.root.position.clone().add(new THREE.Vector3((this.random()-.5)*40,0,(this.random()-.5)*50)));this.fx.kit.puff(g,4+this.random()*3,.9,3);}
+  if(u>=1){
+   const p=this.groundPoint(this.root.position);if(this.warn){this.fx.kit.removeDecal(this.warn);this.warn=null;}
+   this.fx.kit.decal('shock',p,I.downwashRadius*.4,.8);for(let i=0;i<10;i++){const a=i/10*Math.PI*2;this.fx.kit.puff(p.clone().add(new THREE.Vector3(Math.cos(a)*14,0,Math.sin(a)*14)),6,1.1,2);}
+   this.hurtArea(p,I.downwashRadius,I.downwashPower,{groundOnly:true,knock:16,lift:5,attack:'downwash'});
+   this.options.onEvent?.('The DREADNOUGHT is on station!');this.setState('opening',this.config.openingDelay);
+  }
+ }
+ // ---- flight ---------------------------------------------------------------------------
+ // Holds `standoff` from the target bow-on (closer while launching drones), banks into turns, bobs, and keeps
+ // its keel above the roofs. Stunned, it drifts and lists.
+ updateFlight(dt,stunned){
+  if(this.state.name==='intro')return;
+  const M=this.config.move,p=this.root.position,b=this.options.bounds,tp=this.target?this.heroPosition(this.target):null;
+  let want=p.clone(),wantYaw=this.root.rotation.y;
+  if(tp&&!stunned){
+   const standoff=this.attack==='drones'?M.standoff*.55:this.attack==='cannon'?M.standoff*1.25:M.standoff;
+   this.stationClock-=dt;if(this.stationClock<=0||!this.stationAt){this.stationClock=.6;this.stationAt=this.bestStation(tp,new THREE.Vector3(p.x-tp.x,0,p.z-tp.z),standoff);}
+   want.copy(this.stationAt).setY(p.y);
+   wantYaw=this.attack==='cannon'&&this.beam?this.bearing(this.beam.aim):this.bearing(tp);
+  }
+  if(b){const m=M.boundsMargin;want.x=THREE.MathUtils.clamp(want.x,b.minX+m,b.maxX-m);want.z=THREE.MathUtils.clamp(want.z,b.minZ+m,b.maxZ-m);}
+  const to=want.sub(p).setY(0),dist=to.length(),speed=stunned?0:M.speed*Math.min(1,dist/18)*(this.attack==='cannon'&&this.beam?.phase!=='aim'?.35:1);
+  const desired=dist>.01?to.multiplyScalar(speed/dist):new THREE.Vector3();
+  const dv=desired.sub(new THREE.Vector3(this.vel.x,0,this.vel.z)),step=M.accel*dt*(stunned?.4:1);if(dv.length()>step)dv.setLength(step);
+  this.vel.x+=dv.x;this.vel.z+=dv.z;
+  const alt=this.stationHeight(p.x,p.z,this.deploying),climb=THREE.MathUtils.clamp(alt-p.y,-M.climb,M.climb);
+  this.vel.y+=(climb-this.vel.y)*Math.min(1,dt*1.5);
+  p.addScaledVector(this.vel,dt);
+  // Never sink into a roof that slid under the hull (e.g. while the drone deploy height is lower).
+  p.y=Math.max(p.y,this.stationHeight(p.x,p.z,true));
+  const turn=THREE.MathUtils.clamp(wrap(wantYaw-this.root.rotation.y),-M.turn*dt,M.turn*dt)*(stunned?0:1);this.root.rotation.y+=turn;
+  this.yawRate+=(turn/Math.max(dt,1e-4)-this.yawRate)*Math.min(1,dt*2);
+  const fwd=this.forward(),along=this.vel.x*fwd.x+this.vel.z*fwd.z,body=this.ship.body;
+  body.rotation.z=-this.yawRate*M.bank*8+Math.sin(this.time*.45)*.012+(stunned?.07*Math.sin(this.time*2.1):0);
+  body.rotation.x=-along/M.speed*M.pitch+(stunned?.04:0)+Math.sin(this.time*.37)*.008;
+  body.position.y=Math.sin(this.time*.6)*this.config.bob;
+  const moving=Math.hypot(this.vel.x,this.vel.z)/M.speed;
+  this.ship.setThrust(stunned?.15+.15*Math.random():.35+.55*moving+(this.overdrive?.15:0),.25+Math.max(0,this.vel.y)/M.climb*.6+(this.deploying?.25:0));
+  if(stunned&&this.random()<dt*6)this.fx.kit.kit.spark(this.ship.point([(this.random()-.5)*7,1,(this.random()-.5)*16]),14,3,2,{life:.6,size:.12,gravity:10});
+ }
+ // Where to hold station round a target: `standoff` metres out, at the bearing (near the current one) with the
+ // lowest roofs under the hull, so it does not park over the arcology or a tower block when a street is free.
+ bestStation(tp,away,standoff){
+  const b=this.options.bounds,m=this.config.move.boundsMargin,base=away.lengthSq()<1?Math.atan2(-this.forward().x,-this.forward().z):Math.atan2(away.x,away.z);
+  let best=null;
+  for(const turn of [0,.45,-.45,.9,-.9,1.5,-1.5,2.3,-2.3]){
+   const a=base+turn,q=new THREE.Vector3(tp.x+Math.sin(a)*standoff,0,tp.z+Math.cos(a)*standoff);
+   if(b){q.x=THREE.MathUtils.clamp(q.x,b.minX+m,b.maxX-m);q.z=THREE.MathUtils.clamp(q.z,b.minZ+m,b.maxZ-m);}
+   const cost=this.stationHeight(q.x,q.z)+Math.abs(turn)*3;if(!best||cost<best.cost)best={cost,q};
+  }
+  return best.q;
+ }
+ // ---- turrets ---------------------------------------------------------------------------
+ updateTurrets(dt,stunned){
+  const C=this.config.turrets,u=this.target,tp=u?this.heroPosition(u):null;
+  for(const t of this.turrets){
+   if(t.dead)continue;t.clock-=dt;
+   if(!tp||stunned||this.state.name==='intro'){continue;}
+   const muzzle=this.ship.muzzle(t.art,0);if(muzzle.distanceTo(tp)>C.range)continue;
+   const v=u.entity?.motion?.velocity||u.entity?.velocity,aim=tp.clone();if(v)aim.add(new THREE.Vector3(v.x||0,v.y||0,v.z||0).multiplyScalar(muzzle.distanceTo(tp)/C.speed*C.lead));
+   const on=this.ship.aimTurret(t.art,aim,dt,C.turnRate,{pitchMin:C.pitchMin,pitchMax:C.pitchMax});
+   if(t.clock>0||!on)continue;
+   if(this.options.visible&&!this.options.visible(muzzle,tp))continue;
+   if(t.next>0){t.next-=dt;continue;}
+   this.fireRound(t,aim);t.shots++;
+   if(t.shots%C.burst===0){t.clock=(this.overdrive?C.overdriveInterval:C.interval)+this.random()*.5;t.next=0;}else t.next=C.gap;
+  }
+ }
+ fireRound(t,aim){
+  const C=this.config.turrets,muzzle=this.ship.muzzle(t.art,t.shots),dir=aim.clone().sub(muzzle).normalize();
+  dir.x+=(this.random()-.5)*C.spread*2;dir.y+=(this.random()-.5)*C.spread;dir.z+=(this.random()-.5)*C.spread*2;dir.normalize();
+  const art=this.fx.bolt();if(!art)return;this.stats.turretShots++;this.fx.muzzle(muzzle);
+  this.rounds.push({art,position:muzzle.clone().addScaledVector(dir,1.2),direction:dir,age:0,owner:this.id,redirected:false});
+ }
+ updateRounds(dt){
+  const C=this.config.turrets;
+  for(const r of [...this.rounds]){
+   r.age+=dt;const from=r.position.clone(),to=from.clone().addScaledVector(r.direction,C.speed*dt);
+   const transit=this.options.redirect?.(r,from,to);
+   if(transit){r.position.copy(transit.position);r.direction.copy(transit.direction);if(!r.redirected){r.redirected=true;this.stats.redirectedRounds++;}this.fx.placeBolt(r.art,r.position,r.direction);continue;}
+   let done=r.age>=C.life;
+   if(r.redirected&&this.combatUnit?.alive){
+    // A bolt sent back through Rift's portals hits the battleship itself.
+    let best=null;for(const s of this.combatUnit.shapes){const f=segmentBoxFraction(from,to,s.center,s.half,s.rotation,C.radius);if(f!==null&&(!best||f<best.t))best={t:f,part:s.part};}
+    if(best){const p=from.clone().lerp(to,best.t);this.stats.redirectHits++;this.damage.hurt(this.combatUnit,180,p,best.part);this.fx.explosion(p,C.blast,{ground:false});this.removeRound(r);continue;}
+   }
+   const hit=this.options.trace?.(from,to,r.redirected?'dreadnought-redirected':this.id,C.radius);
+   if(hit){
+    const p=new THREE.Vector3().copy(hit.point),direct=hit.kind==='unit'&&hit.unit?.kind==='hero'?hit.unit:null;
+    if(direct)this.hurtHero(direct,p,C.power,{knock:C.knock,lift:C.lift,from,attack:'turret'});
+    this.hurtArea(p,C.blast,C.power*.5,{knock:C.knock*.6,lift:C.lift*.6,attack:'turret',exclude:direct});
+    this.fx.explosion(p,C.blast,{ground:hit.kind==='ground'||hit.kind==='building'});if(hit.kind==='building')this.impact(p,C.blast*.6,hit);
+    done=true;
+   }else r.position.copy(to);
+   if(done){this.removeRound(r);continue;}
+   this.fx.placeBolt(r.art,r.position,r.direction);
+  }
+ }
+ removeRound(r){r.art.group.visible=false;this.rounds.splice(this.rounds.indexOf(r),1);}
+ // ---- main attacks ---------------------------------------------------------------------------
+ updateAttack(dt){
+  if(this.attack==='cannon')this.updateCannon(dt);
+  else if(this.attack==='missiles')this.updateVolley(dt);
+  else if(this.attack==='drones')this.updateLaunch(dt);
+ }
+ updateCannon(dt){
+  const C=this.config.cannon,B=this.beam,tp=this.target?this.groundPoint(this.heroPosition(this.target)):null;B.t+=dt;
+  const muzzle=this.ship.cannonMuzzle(),sweep=this.overdrive?C.overdriveSweep:C.sweepSpeed;
+  if(tp){const d=tp.clone().sub(B.aim).setY(0),step=(B.phase==='fire'?sweep:sweep*.5)*dt;if(d.length()>step)d.setLength(step);B.aim.add(d);B.aim.y=this.impactGround(B.aim.x,B.aim.z);}
+  this.ship.aimCannon(B.aim,dt,1.1,C.pitchMax);
+  if(B.phase==='aim'){
+   if(B.t>1.4||Math.abs(wrap(this.bearing(B.aim)-this.root.rotation.y))<C.maxYaw*.5){B.phase='charge';B.t=0;this.charging=true;this.options.onEvent?.('Ion cannon charging: hit the keel cannon to overload it!');}
+   return;
+  }
+  if(B.phase==='charge'){
+   const k=Math.min(1,B.t/C.charge);this.fx.setCharge(muzzle,k);this.fx.setSight(muzzle,B.aim);
+   if(B.t>=C.charge){B.phase='fire';B.t=0;this.charging=false;this.fx.setCharge(null);this.fx.setSight(null);this.fx.explosion(muzzle,3,{ground:false});}
+   return;
+  }
+  // Firing: the beam runs from the muzzle through the aim point to whatever it hits first.
+  const span=this.overdrive?C.overdriveFire:C.fire,fade=Math.min(1,B.t/.15,(span-B.t)/.25);
+  const dir=B.aim.clone().sub(muzzle).normalize(),far=muzzle.clone().addScaledVector(dir,C.range);
+  const hit=this.options.trace?.(muzzle,far,this.id,.6),end=hit?new THREE.Vector3().copy(hit.point):B.aim.clone();B.end=end;
+  this.fx.setBeam(muzzle,end,Math.max(0,fade),C.beamRadius);
+  // Heroes under the beam: near its burn point, or crossing the beam line itself.
+  const ticked=this.hurtArea(end,C.radius,C.power,{key:'beam',interval:C.tick,knock:C.knock,lift:C.lift,attack:'cannon'});
+  for(const u of this.targets()){const c=this.heroPosition(u),line=new THREE.Line3(muzzle,end).closestPointToPoint(c,true,new THREE.Vector3());
+   if(c.distanceTo(line)<=C.beamRadius+.6){const id='beam:'+u.id;if(this.time>=(this.hitClock.get(id)||0)){this.hitClock.set(id,this.time+C.tick);if(this.hurtHero(u,c,C.power,{knock:C.knock,lift:C.lift,from:line,attack:'cannon'}))this.stats.beamTicks++;}}}
+  if(ticked)this.stats.beamTicks+=ticked;
+  if(B.t>=B.worldAt&&hit&&(hit.kind==='building'||hit.kind==='ground')){B.worldAt=B.t+C.worldTick;if(hit.kind==='building')this.impact(end,C.worldRadius,hit);this.fx.kit.kit.spark(end,16,6,3,{life:.5,size:.14,gravity:10});}
+  if(B.t>=B.scorchAt){B.scorchAt=B.t+.2;this.fx.kit.decal('scorch',end.clone(),2.6,5);this.fx.kit.puff(end,2.4,.5,4);}
+  if(B.t>=span)this.toIdle();
+ }
+ updateVolley(dt){
+  const M=this.config.missiles,V=this.volley;V.t+=dt;
+  if(V.phase==='open'){this.ship.setHatches(Math.min(1,V.t/M.openSeconds));if(V.t>=M.openSeconds){V.phase='fire';V.t=0;}return;}
+  if(V.phase==='fire'){
+   V.next-=dt;
+   while(V.next<=0&&V.launched<V.count){this.launchMissile(V.launched);V.launched++;V.next+=M.gap;}
+   if(V.launched>=V.count&&V.t>V.count*M.gap+.35){V.phase='close';V.t=0;}
+   return;
+  }
+  this.ship.setHatches(Math.max(0,1-V.t/M.closeSeconds));if(V.t>=M.closeSeconds)this.toIdle();
+ }
+ launchMissile(i){
+  const M=this.config.missiles,art=this.fx.missile();if(!art)return;this.stats.missiles++;
+  const vls=this.ship.vls[i%this.ship.vls.length],from=this.ship.vlsCell(vls,Math.floor(i/2)),u=this.target;
+  let goal=u?this.heroPosition(u).clone():this.root.position.clone().addScaledVector(this.forward(),30);
+  if(u&&i===0){const v=u.entity?.motion?.velocity||u.entity?.velocity;if(v)goal.add(new THREE.Vector3(v.x||0,0,v.z||0).multiplyScalar(M.lead*(M.climbSeconds+M.flight)));}
+  else if(u){const a=this.random()*Math.PI*2,r=M.spread*(.35+.65*Math.sqrt(this.random()));goal.x+=Math.cos(a)*r;goal.z+=Math.sin(a)*r;}
+  goal=this.groundPoint(goal);
+  const out=from.clone().sub(this.root.position).setY(0).normalize();
+  const m={art,pos:from.clone(),vel:new THREE.Vector3(out.x*4,M.speed*.5,out.z*4),phase:'climb',t:0,goal,apex:null,
+   decal:this.fx.kit.decal('warn',goal,M.radius*.8,1e9),life:M.climbSeconds+M.flight+.6};
+  this.missiles.push(m);this.fx.placeMissile(art,m.pos,UP);this.fx.muzzle(from,3);
+ }
+ updateMissiles(dt){
+  const M=this.config.missiles;
+  for(const m of [...this.missiles]){
+   m.t+=dt;const from=m.pos.clone();
+   if(m.phase==='climb'){
+    m.vel.y+=M.speed*1.2*dt;m.pos.addScaledVector(m.vel,dt);
+    if(m.t>=M.climbSeconds){m.phase='dive';m.t=0;m.apex=m.pos.clone();m.control=m.apex.clone().add(new THREE.Vector3(0,M.climb*.6,0)).lerp(m.goal,.25);m.control.y=Math.max(m.control.y,m.apex.y+4);}
+   }else{
+    const k=Math.min(1,m.t/M.flight),q=1-k;m.pos.copy(m.apex).multiplyScalar(q*q).addScaledVector(m.control,2*q*k).addScaledVector(m.goal,k*k);
+   }
+   if(m.decal)m.decal.mesh.material.uniforms.progress.value=m.phase==='dive'?Math.min(1,m.t/M.flight):0;
+   const step=m.pos.clone().sub(from),dir=step.lengthSq()>1e-8?step.clone().normalize():UP;
+   const hit=step.lengthSq()>1e-8?this.options.trace?.(from,m.pos,this.id,.35):null;
+   if(hit||(m.phase==='dive'&&m.t>=M.flight)||m.t>m.life){this.explodeMissile(m,hit);continue;}
+   this.fx.placeMissile(m.art,m.pos,dir);
+  }
+ }
+ explodeMissile(m,hit){
+  const M=this.config.missiles,p=hit?new THREE.Vector3().copy(hit.point):m.pos.clone(),direct=hit?.kind==='unit'&&hit.unit?.kind==='hero'?hit.unit:null;
+  if(direct)this.hurtHero(direct,p,M.power,{knock:M.knock,lift:M.lift,attack:'missiles'});
+  this.hurtArea(p,M.radius,M.power,{knock:M.knock,lift:M.lift,attack:'missiles',exclude:direct});
+  this.fx.explosion(p,M.radius,{ground:true,groundY:this.impactGround(p.x,p.z)});
+  if(hit?.kind==='building'||p.y-this.groundAt(p.x,p.z)>2)this.impact(p,M.worldRadius,hit);
+  this.removeMissile(m);
+ }
+ removeMissile(m){m.art.group.visible=false;if(m.decal){this.fx.kit.removeDecal(m.decal);m.decal=null;}const i=this.missiles.indexOf(m);if(i>=0)this.missiles.splice(i,1);}
+ updateLaunch(dt){
+  const D=this.config.drones,L=this.launch;L.t+=dt;
+  if(L.phase==='descend'){if(L.t>=D.descend||Math.abs(this.root.position.y-this.stationHeight(this.root.position.x,this.root.position.z,true))<1.5){L.phase='open';L.t=0;}return;}
+  if(L.phase==='open'){this.ship.setBay(Math.min(1,L.t/D.open));if(L.t>=D.open){L.phase='launch';L.t=0;L.next=0;}return;}
+  if(L.phase==='launch'){
+   L.next-=dt;
+   if(L.next<=0){if(L.launched<D.perLaunch&&this.aliveDrones()<this.droneCap()&&this.launchDrone()){L.launched++;L.next=D.gap;}else{L.phase='close';L.t=0;}}
+   return;
+  }
+  this.ship.setBay(Math.max(0,1-L.t/D.close));if(L.t>=D.close)this.toIdle();
+ }
+ launchDrone(){
+  const d=this.freeDrone();if(!d)return false;
+  const from=this.ship.hangarLaunch(),u=this.target,tp=u?this.heroPosition(u):this.root.position;
+  const a=this.random()*Math.PI*2,ring=10+this.random()*8;
+  d.spawn(from);d.ingress=new THREE.Vector3(tp.x+Math.cos(a)*ring,this.groundAt(tp.x,tp.z)+this.config.drones.ingressAltitude,tp.z+Math.sin(a)*ring);
+  d.body?.velocity.set(this.vel.x,this.vel.y-this.config.drones.launchSpeed,this.vel.z);
+  this.stats.dronesLaunched++;this.fx.kit.kit.glow(from,{size:6,life:.3,color:new THREE.Color('#3ff0ff'),peak:.8});
+  this.options.onEvent?.('Combat drone launched from the DREADNOUGHT hangar.');
+  return true;
+ }
+ // ---- hit boxes ------------------------------------------------------------------------
+ sync(){
+  if(!this.combatUnit)return;
+  if(!this.combatUnit.alive){this.combatUnit.shapes=[];return;}
+  const old=this.combatUnit.shapes,shapes=[],add=(part,box,i=0)=>{const key=part+':'+i,prev=old.find(s=>s.key===key)?.center||box.center;shapes.push({part,key,...box,previousCenter:prev});};
+  for(const part of ['hull','prow','bridge','engine','cannon'])this.ship.boxes(part).forEach((b,i)=>add(part,b,i));
+  if(this.ship.bay>.5)this.ship.boxes('hangar').forEach((b,i)=>add('hangar',b,i));
+  for(const t of this.turrets)if(!t.dead)add(t.id,this.ship.turretBox(t.art));
+  this.combatUnit.shapes=shapes;
+ }
+ // ---- death ----------------------------------------------------------------------------
+ // Burning, it noses over and falls (still drifting forward), smashing through whatever is under it, then
+ // crashes in a long blast, settles and sinks out of sight.
+ updateDeath(dt){
+  const D=this.config.death,p=this.root.position,body=this.ship.body;
+  if(this.mode==='dead'){
+   this.sinkTime+=dt;if(this.sinkTime>D.sinkAfter){const k=Math.min(1,(this.sinkTime-D.sinkAfter)/D.sinkSeconds);p.y=this.restY-k*(this.keel+6);if(k>=1)this.root.visible=false;}
+   if(this.sinkTime<D.sinkAfter+D.sinkSeconds&&this.random()<dt*5)this.fx.kit.puff(this.ship.point([(this.random()-.5)*6,1.5,(this.random()-.5)*16]),5,1.6,5);
+   return;
+  }
+  this.deathTime+=dt;this.ship.setHeat(Math.min(1,this.deathTime/1.2));this.ship.setThrust(this.random()<.5?.05:.4,this.random()<.4?0:.3);
+  body.rotation.x=Math.min(.32,body.rotation.x+dt*.12);body.rotation.z+=(.22-body.rotation.z)*dt*.6;
+  const fwd=this.forward();this.vel.x+=(fwd.x*4-this.vel.x)*dt*.5;this.vel.z+=(fwd.z*4-this.vel.z)*dt*.5;
+  if(this.deathTime>.8)this.vel.y-=D.fallAccel*dt;else this.vel.y*=.9;
+  p.addScaledVector(this.vel,dt);
+  if(this.random()<dt*9){const q=this.ship.point([(this.random()-.5)*7,(this.random()-.3)*2.5,(this.random()-.5)*17]);this.fx.explosion(q,2.5+this.random()*3,{ground:false});}
+  // Falling through the skyline: every building the hull reaches takes a hit.
+  if(this.random()<dt*6){const q=this.ship.point([(this.random()-.5)*6,-1.2,(this.random()-.5)*16]),top=this.options.rainLanding?.(q.x,q.z);if(top&&q.y-top.y<4)this.impact(q,6,null);}
+  const nose=this.ship.point([0,-1.2,9]),tail=this.ship.point([0,-1.2,-6.5]),low=Math.min(nose.y-this.groundAt(nose.x,nose.z),tail.y-this.groundAt(tail.x,tail.z));
+  if(low<=0||this.deathTime>D.seconds*3){
+   this.mode='dead';this.crashed=true;this.vel.set(0,0,0);this.restY=p.y;this.sinkTime=0;
+   for(const z of [8,1.5,-5]){const q=this.ship.point([0,-1.2,z]);q.y=this.groundAt(q.x,q.z);this.fx.explosion(q,D.crashRadius*.7,{scorch:true});this.impact(q,D.crashRadius*.6,null);}
+   const c=this.groundPoint(p);this.hurtArea(c,D.crashRadius,D.crashPower,{groundOnly:true,knock:22,lift:9,attack:'crash'});
+   this.options.onDeath?.(c.clone().setY(c.y+3),{large:true});this.options.onEvent?.('DREADNOUGHT destroyed.');
+  }
+ }
+ // Combat Testing / QA hook: the next main attack.
+ force(name){this.forced=name;if(this.state.name==='idle'||this.state.name==='opening')this.state.t=this.state.duration;}
+ diagnostics(){
+  return{spawned:this.spawned,mode:this.mode,state:this.state.name,attack:this.attack,phase:this.beam?.phase||this.volley?.phase||this.launch?.phase||null,
+   health:Math.round(this.combatUnit?.health??0),maxHealth:this.combatUnit?.maxHealth??this.config.health,overdrive:this.overdrive,stunned:+this.stunRemaining.toFixed(2),
+   altitude:+(this.root.position.y-this.groundAt(this.root.position.x,this.root.position.z)).toFixed(1),position:this.root.position.toArray().map(v=>+v.toFixed(2)),yaw:+this.root.rotation.y.toFixed(3),
+   turrets:this.turrets.map(t=>({id:t.id,dead:t.dead,health:Math.round(t.health)})),hatches:+this.ship.hatch.toFixed(2),bay:+this.ship.bay.toFixed(2),charging:this.charging,
+   rounds:this.rounds.length,missiles:this.missiles.length,drones:this.aliveDrones(),stats:JSON.parse(JSON.stringify(this.stats))};
+ }
+}

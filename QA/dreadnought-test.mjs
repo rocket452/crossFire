@@ -1,0 +1,199 @@
+// DREADNOUGHT battleship boss on the real hull GLB with stand-in heroes and real combat drones (physics world):
+// the descent from the sky, station keeping over the roofs, the turrets, the missile ripple, the keel ion cannon
+// (and its overload), the drone launch through the hangar, weak points, battle stations and the crash.
+// Run: node QA/dreadnought-test.mjs
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {registerHooks} from 'node:module';
+registerHooks({resolve(name,ctx,next){return name==='three'?{url:new URL('../dist/vendor/three.module.js',import.meta.url).href,shortCircuit:true}:next(name,ctx);}});
+globalThis.self??=globalThis; // GLTFLoader reaches for self.URL when it tries the (browser-only) JPEG texture
+const THREE=await import('../dist/vendor/three.module.js');
+const {GLTFLoader}=await import('../dist/vendor/GLTFLoader.js');
+const {UnitDamage,traceImpact}=await import('../dist/combat-collision.js?v=evac-performance-233');
+const {Dreadnought}=await import('../dist/dreadnought.js');
+const {DREADNOUGHT}=await import('../dist/dreadnought-config.js');
+const {HARDPOINTS}=await import('../dist/dreadnought-model.js');
+const {CombatDrone}=await import('../dist/combat-drone.js');
+const {DestructionWorld}=await import('../dist/destruction.js');
+
+const file=fs.readFileSync(new URL('../dist/city-assets/quaternius/imperial-dreadnought.glb',import.meta.url));
+const quiet=console.error;console.error=(...a)=>{if(!/Couldn't load texture/.test(String(a[0])))quiet(...a);};
+const loadModel=async()=>new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.length),'');
+
+function hero(name,x,z,{y=0,active=false}={}){
+ const root=new THREE.Object3D();root.position.set(x,y,z);
+ return{name,root,active,enabled:true,hits:[],knocks:[],motion:{velocity:new THREE.Vector3(),applyKnockback(v){this.owner.knocks.push(v.clone());}},
+  receiveEyeHit(point,power){this.hits.push({point:new THREE.Vector3().copy(point),power});}};
+}
+const section=(x,y,z,sx,sy,sz)=>({body:{position:{x,y,z},quaternion:{x:0,y:0,z:0,w:1}},size:[sx,sy,sz],state:'intact'});
+const bounds={minX:-116,maxX:116,minZ:-116,maxZ:116};
+async function arena({heroes,sections=[],drones=0,seed=7}={}){
+ for(const h of heroes)h.motion.owner=h;
+ let s=seed;const random=()=>{s=(s*16807)%2147483647;return (s-1)/2147483646;};
+ const damage=new UnitDamage(unit=>unit.entity.destroy?.()),physics=new DestructionWorld(),scene=new THREE.Scene();
+ const units=new Map();
+ const getTargets=()=>heroes.filter(h=>h.enabled).map((h,i)=>{let u=units.get(h);if(!u){u={id:'hero-'+i,kind:'hero',entity:h};units.set(h,u);}u.alive=true;u.shapes=[{center:h.root.position.clone().add(new THREE.Vector3(0,1.4,0)),half:{x:.5,y:1,z:.5},rotation:h.root.quaternion.clone()}];return u;});
+ const pool=Array.from({length:drones},(_,i)=>new CombatDrone(scene,damage,{physics,id:'evac-raider-carrier-drone-'+i,bounds,visible:()=>true,trace:()=>null,roof:()=>null,redirect:()=>null,audio:()=>null,
+  particle(){},burst(){},onWreck(){},onRemoveSmoke(){},cameraImpact(){},onRoundHit(){},onEvent(){},groundHeight:()=>0}));
+ const events=[],impacts=[],deaths=[];
+ const boxes=()=>sections.map(c=>({minX:c.body.position.x-c.size[0]/2,maxX:c.body.position.x+c.size[0]/2,minZ:c.body.position.z-c.size[2]/2,maxZ:c.body.position.z+c.size[2]/2,top:c.body.position.y+c.size[1]/2}));
+ const ship=new Dreadnought(scene,damage,await loadModel(),{random,getTargets,groundHeight:()=>0,bounds,getBuildingBoxes:boxes,drones:pool,visible:()=>true,
+  rainLanding:(x,z)=>{let y=0;for(const b of boxes())if(x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ)y=Math.max(y,b.top);return new THREE.Vector3(x,y,z);},
+  trace:(a,b,owner,r)=>traceImpact(a,b,{sections,targets:getTargets(),radius:r}),onImpact:(p,r,hit)=>impacts.push({p:p.clone(),r,hit}),onDeath:p=>deaths.push(p),onEvent:e=>events.push(e)});
+ const tick=dt=>{ship.update(dt);for(const d of pool)if(d.spawned)d.update(dt,getTargets());physics.step(dt);for(const d of pool)d.syncWrecks();};
+ return{ship,damage,events,impacts,deaths,pool,physics,step:(seconds,dt=1/60,each=null)=>{for(let t=0;t<seconds;t+=dt){each?.(t);tick(dt);}},
+  until:(cond,max=30,dt=1/60)=>{for(let t=0;t<max;t+=dt){tick(dt);if(cond())return t;}throw Error('timed out: '+cond.toString().slice(0,120));}};
+}
+const report={};
+const height=S=>S.root.position.y;
+
+// ---- model: the CC0 hull plus hardware, and the hit boxes on it --------------------------------------------------------
+{
+ const A=await arena({heroes:[hero('a',0,60)]}),S=A.ship;S.spawn({x:0,z:0},0,{intro:'none'});A.step(.1);
+ let tris=0;S.root.traverse(o=>{if(o.isMesh)tris+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;});
+ assert(tris>3000&&tris<6000,'hull plus hardware: '+tris+' triangles');
+ const size=new THREE.Box3().setFromObject(S.ship.meshes[0]).getSize(new THREE.Vector3());
+ assert(size.z>55&&size.z<62&&size.x>22&&size.x<27,'a ~59 m battleship ('+size.toArray().map(v=>v.toFixed(1))+')');
+ const parts=new Set(S.combatUnit.shapes.map(s=>s.part));
+ for(const p of ['hull','prow','bridge','engine','cannon','turret-fl','turret-fr','turret-al','turret-ar'])assert(parts.has(p),'hit part '+p);
+ assert(!parts.has('hangar'),'the closed hangar is not a target');
+ // The bridge box sits on the dome, the cannon box under the bow, the turrets under the keel.
+ const box=p=>S.combatUnit.shapes.find(s=>s.part===p).center,c=S.root.position;
+ assert(box('bridge').y>c.y+3&&box('cannon').y<c.y-3&&box('cannon').z>c.z+8&&box('turret-ar').y<c.y-3,'weak points where the hardware is');
+ report.model={triangles:tris,length:+size.z.toFixed(1),beam:+size.x.toFixed(1),shapes:S.combatUnit.shapes.length};
+}
+
+// ---- arrival: it descends from the sky onto station with a downwash at the end ----------------------------------------
+{
+ const near=hero('near',4,6),A=await arena({heroes:[near]}),S=A.ship;S.spawn({x:0,z:0},0);
+ const top=height(S);assert(top>DREADNOUGHT.cruise+DREADNOUGHT.intro.height-1,'starts high in the sky ('+top.toFixed(0)+' m)');
+ assert(S.warn&&A.events.some(e=>/descending/.test(e)),'a target ring marks the street below and the descent is announced');
+ A.step(DREADNOUGHT.intro.seconds*.5);const mid=height(S);assert(mid<top-100&&mid>DREADNOUGHT.cruise+2,'eases down ('+mid.toFixed(0)+' m half way)');
+ assert.equal(S.rounds.length,0,'holds fire on the way down');
+ A.until(()=>S.state.name==='opening',DREADNOUGHT.intro.seconds);
+ assert(Math.abs(height(S)-DREADNOUGHT.cruise)<.5,'on station at '+height(S).toFixed(1)+' m');
+ assert(near.hits.some(h=>h)&&S.stats.heroHits.downwash===1&&!S.warn,'the downwash knocks back a hero under it');
+ report.arrival={from:+top.toFixed(0),to:+height(S).toFixed(1)};
+}
+
+// ---- station keeping: bow on, at standoff, above the roofs --------------------------------------------------------------
+{
+ const tower=section(30,40,30,16,80,16),A=await arena({heroes:[hero('a',30,60)],sections:[tower]}),S=A.ship;S.spawn({x:-40,z:-40},0,{intro:'none'});
+ A.step(30);
+ const p=S.root.position,d=Math.hypot(p.x-30,p.z-60),yaw=Math.atan2(30-p.x,60-p.z),off=Math.abs(Math.atan2(Math.sin(yaw-S.root.rotation.y),Math.cos(yaw-S.root.rotation.y)));
+ assert(d>DREADNOUGHT.move.standoff*.55&&d<DREADNOUGHT.move.standoff*1.6,'keeps its standoff ('+d.toFixed(1)+' m)');
+ assert(off<.5,'bow on to the target ('+off.toFixed(2)+' rad)');
+ const keel=S.stationHeight(30,30);assert(keel>=80+DREADNOUGHT.clearance+S.keel-.01,'station height clears an 80 m tower under the hull ('+keel.toFixed(1)+')');
+ report.station={distance:+d.toFixed(1),yawError:+off.toFixed(2)};
+}
+
+// ---- turrets: tracked bursts; a destroyed turret falls silent ----------------------------------------------------------------
+{
+ const a=hero('a',0,40),A=await arena({heroes:[a]}),S=A.ship;S.spawn({x:0,z:0},0,{intro:'none'});S.lastAttack='x';S.state.duration=1e9;
+ A.step(8);
+ assert(S.stats.turretShots>=6&&S.stats.heroHits.turret>0,'turrets fire on the hero: '+S.stats.turretShots+' shots, '+S.stats.heroHits.turret+' hits');
+ const fl=S.turrets.find(t=>t.id==='turret-fl'),c=S.combatUnit.shapes.find(s=>s.part==='turret-fl').center,before=S.combatUnit.health;
+ A.damage.hurt(S.combatUnit,DREADNOUGHT.turrets.health+10,c,'turret-fl');
+ assert(fl.dead&&S.stats.turretsDestroyed===1&&!S.combatUnit.shapes.some(s=>s.part==='turret-fl'),'turret destroyed and its box removed');
+ assert(before-S.combatUnit.health>=DREADNOUGHT.turrets.health,'turret damage also counts against the hull');
+ const shots=fl.shots;A.step(6);assert.equal(fl.shots,shots,'a destroyed turret stays silent');
+ assert(A.events.some(e=>/turret destroyed/.test(e)),'turret kill announced');
+ report.turrets={shots:S.stats.turretShots,hits:S.stats.heroHits.turret};
+}
+
+// ---- missile ripple: hatches, marked impacts round the target, building hits --------------------------------------------------
+{
+ const a=hero('a',0,45),roof=section(9,10,45,8,20,8),A=await arena({heroes:[a],sections:[roof]}),S=A.ship;S.spawn({x:0,z:0},0,{intro:'none'});
+ A.step(.2);S.force('missiles');A.until(()=>S.attack==='missiles');
+ A.until(()=>S.ship.hatch>=1,3);
+ A.until(()=>S.missiles.length>=3,3);
+ assert(S.missiles.every(m=>m.decal),'every missile marks its impact point');
+ for(const m of S.missiles)assert(Math.hypot(m.goal.x-0,m.goal.z-45)<DREADNOUGHT.missiles.spread+2,'impact marked near the target');
+ A.until(()=>S.attack===null,10);
+ assert.equal(S.stats.missiles,DREADNOUGHT.missiles.count,'a full ripple');
+ assert.equal(S.ship.hatch,0,'hatches closed again (the ripple is still in the air)');
+ A.step(3);assert(S.missiles.length===0&&S.fx.kit.decals.every(d=>d.kind!=='warn'),'all missiles resolved and their rings cleared');
+ assert(S.stats.heroHits.missiles>0,'missiles hit the hero');
+ assert(A.impacts.some(i=>i.hit?.kind==='building'),'a missile that lands on the roof next to the hero hits the building');
+ report.missiles={launched:S.stats.missiles,hits:S.stats.heroHits.missiles,impacts:A.impacts.length};
+}
+
+// ---- keel ion cannon: charge, sweep after the target, burn through a building in the way ---------------------------------------------
+{
+ const a=hero('a',0,50,{active:true}),wall=section(0,6,40,14,12,2),A=await arena({heroes:[a],sections:[wall]}),S=A.ship;S.spawn({x:0,z:0},0,{intro:'none'});
+ A.step(.2);S.force('cannon');A.until(()=>S.attack==='cannon');
+ A.until(()=>S.charging,4);A.step(.05);assert(S.fx.base.sight.visible&&S.fx.base.lensGlow.visible,'charge glow and sight line');
+ A.until(()=>S.beam?.phase==='fire',DREADNOUGHT.cannon.charge+1);
+ assert(S.ship.cannon.pitch>.3,'the barrel has pitched down onto the street ('+S.ship.cannon.pitch.toFixed(2)+')');
+ const impacts=A.impacts.length;A.step(1.2);
+ assert(A.impacts.length>impacts&&A.impacts.some(i=>i.hit?.kind==='building'),'the beam burns into the building in its path');
+ wall.body.position.y=-100; // the building is gone: the beam reaches the hero
+ A.until(()=>S.attack===null,8);
+ assert(S.stats.heroHits.cannon>0&&S.stats.beamTicks>0,'the sweep catches the hero: '+S.stats.heroHits.cannon);
+ assert(!S.fx.base.beam.visible,'beam off afterwards');
+ report.cannon={ticks:S.stats.beamTicks,hits:S.stats.heroHits.cannon};
+}
+// Overload: enough damage to the keel cannon while it charges blows the shot and stuns the ship.
+{
+ const a=hero('a',0,50),A=await arena({heroes:[a]}),S=A.ship;S.spawn({x:0,z:0},0,{intro:'none'});
+ A.step(.2);S.force('cannon');A.until(()=>S.charging,6);
+ const c=S.combatUnit.shapes.find(s=>s.part==='cannon').center,dealt=A.damage.hurt(S.combatUnit,DREADNOUGHT.cannon.overloadFraction*DREADNOUGHT.health/DREADNOUGHT.parts.cannonCharging+5,c,'cannon');
+ assert(dealt>DREADNOUGHT.cannon.overloadFraction*DREADNOUGHT.health*.99,'charging cannon takes '+DREADNOUGHT.parts.cannonCharging+'x');
+ A.step(.05);assert(S.stats.overloads===1&&S.attack===null&&S.stunRemaining>0,'overloaded: shot blown, ship stunned');
+ assert(A.events.some(e=>/overloaded/.test(e)),'overload announced');
+ const shots=S.stats.turretShots;A.step(1);assert.equal(S.stats.turretShots,shots,'stunned batteries hold fire');
+ report.overload={stun:+S.stunRemaining.toFixed(1)};
+}
+
+// ---- drone launch: drop to deploy height, open the hangar (a weak point), launch drones at the hero ------------------------------------
+{
+ const a=hero('a',10,50),A=await arena({heroes:[a],drones:4}),S=A.ship;S.spawn({x:0,z:0},0,{intro:'none'});
+ A.step(.2);S.force('drones');A.until(()=>S.attack==='drones');
+ assert(A.events.some(e=>/hangar is exposed/.test(e)),'the launch is announced');
+ A.until(()=>S.launch?.phase==='open',6);
+ assert(height(S)<DREADNOUGHT.cruise-8,'dropped towards deploy height ('+height(S).toFixed(1)+' m)');
+ A.until(()=>S.ship.bay>.6,2);A.step(.05);
+ const hangar=S.combatUnit.shapes.find(s=>s.part==='hangar');assert(hangar,'the open hangar is a target');
+ assert(Math.abs(A.damage.hurt(S.combatUnit,100,hangar.center,'hangar')-100*DREADNOUGHT.parts.hangar)<1e-6,'hangar takes '+DREADNOUGHT.parts.hangar+'x while open');
+ A.until(()=>S.attack===null,10);
+ const live=A.pool.filter(d=>d.spawned&&d.combatUnit?.alive);
+ assert.equal(live.length,DREADNOUGHT.drones.perLaunch,'launched '+live.length+' drones');
+ assert(S.stats.dronesLaunched===DREADNOUGHT.drones.perLaunch&&S.ship.bay===0&&!S.combatUnit.shapes.some(s=>s.part==='hangar'),'hangar closed and no longer a target');
+ A.step(10);
+ for(const d of live){const p=d.root.position;assert(Math.hypot(p.x-10,p.z-50)<40&&p.y<DREADNOUGHT.cruise-10,'drone flew down to the hero ('+p.toArray().map(v=>v.toFixed(0))+')');}
+ assert(height(S)>DREADNOUGHT.cruise-2,'climbed back to station ('+height(S).toFixed(1)+')');
+ // Cap and cooldown: no relaunch right away, and never more than the cap alive.
+ assert.notEqual(S.chooseAttack(),'drones','hangar cooling down');
+ S.droneCooldown=0;assert.equal(S.chooseAttack(),'drones','cap not reached: it launches again');
+ for(const d of A.pool)if(!d.spawned)d.spawn({x:0,y:16,z:0});S.lastAttack='missiles';S.droneCooldown=0;assert.notEqual(S.chooseAttack(),'drones','no launch at the cap');
+ report.drones={launched:S.stats.dronesLaunched};
+}
+
+// ---- weak points and battle stations --------------------------------------------------------------------------------------------
+{
+ const A=await arena({heroes:[hero('a',0,50)]}),S=A.ship;S.spawn({x:0,z:0},0,{intro:'none'});A.step(.1);
+ const at=p=>S.combatUnit.shapes.find(s=>s.part===p).center;
+ assert(Math.abs(A.damage.hurt(S.combatUnit,100,at('hull'),'hull')-100*DREADNOUGHT.parts.hull)<1e-6,'armoured hull');
+ assert(Math.abs(A.damage.hurt(S.combatUnit,100,at('bridge'),'bridge')-100*DREADNOUGHT.parts.bridge)<1e-6,'the bridge dome is soft');
+ assert(Math.abs(A.damage.hurt(S.combatUnit,100,at('engine'),'engine')-100*DREADNOUGHT.parts.engine)<1e-6,'engines are soft');
+ const aim=S.aimPoint(new THREE.Vector3(0,0,50));assert(aim.y<S.root.position.y,'heroes below are pointed at its underside');
+ S.combatUnit.health=S.combatUnit.maxHealth*DREADNOUGHT.overdrive.at-1;A.step(.1);
+ assert(S.overdrive&&A.events.some(e=>/BATTLE STATIONS/.test(e)),'battle stations below '+DREADNOUGHT.overdrive.at*100+'%');
+ assert.equal(S.droneCap(),DREADNOUGHT.drones.overdriveCap,'more drones at battle stations');
+}
+
+// ---- death: it falls, crashes into the city and sinks away ----------------------------------------------------------------------------------
+{
+ const a=hero('a',0,20),A=await arena({heroes:[a]}),S=A.ship;S.spawn({x:0,z:0},0,{intro:'none'});A.step(.2);
+ A.damage.hurt(S.combatUnit,1e7,S.root.position.clone(),'bridge');
+ assert(S.mode==='dying'&&!S.combatUnit.alive&&S.combatUnit.shapes.length===0,'destroyed: no longer a target');
+ assert(A.events.some(e=>/going down/.test(e)),'the fall is announced');
+ const y0=height(S);A.until(()=>S.mode==='dead',20);
+ assert(S.crashed&&A.deaths.length===1&&height(S)<y0-25,'crashed into the street ('+height(S).toFixed(1)+' m)');
+ assert(S.ship.body.rotation.x>.1,'nosed over as it fell');
+ assert(A.impacts.length>=3&&A.events.some(e=>/DREADNOUGHT destroyed/.test(e)),'crash blasts the city');
+ A.step(DREADNOUGHT.death.sinkAfter+DREADNOUGHT.death.sinkSeconds+.5);assert(!S.root.visible,'the wreck sinks away');
+ S.reset();assert(!S.spawned&&!S.root.visible&&!A.damage.units.some(u=>u.entity===S),'reset clears it');
+ report.death={impacts:A.impacts.length};
+}
+console.log('PASS DREADNOUGHT battleship:',JSON.stringify(report));

@@ -77,6 +77,17 @@ The mini-boss pool is now the Astra Ronin, Pyroclast and **TITAN-06**, the cyber
 - **Tuning:** 3,200 health and `heroPowerScale` 10.
 - **Rest of the fight:** see `source/TITAN_BOSS.md`.
 
+## DREADNOUGHT mini-boss — revision 501
+
+The mini-boss pool is now the Astra Ronin, Pyroclast, TITAN-06 and the **DREADNOUGHT** battleship (`LIBERATION_STAGES.dreadnought`). It is picked at random like the others.
+
+- **Entrance:** it descends from the sky 55 m from the player, towards the far-side street, at the bearing with the lowest roofs under its hull.
+- **Altitude:** its keel stays 5 m above every roof, the arcology's 88 m cap included.
+- **Weapons:** turrets, missile ripples and the keel ion cannon.
+- **Drones:** it drops lower to launch up to three combat drones of its own. They sit outside the pack cap and pay the drone reward.
+- **Tuning:** 3,800 health and `heroPowerScale` 10, giving turret bolt 4, missile 13, beam 15 per tick and crash 30.
+- **Rest of the fight:** see `source/DREADNOUGHT.md`.
+
 ## Skitters — revision 497
 
 Skitters, the wall-climbing melee hunters, now hunt the player in City Liberation (`LIBERATION_STAGES.skitters`).
@@ -97,7 +108,7 @@ The model and behaviour are in `source/SKITTER.md`.
 
 - `node QA/liberation-synergy-test.mjs` exercises the three combined builds, resource feedback, relic triggers, recursion limits and boss damage routes for two loadouts per hero.
 - `node QA/city-liberation-test.mjs` uses the actual enemy pools, drone physics, district director and Walker components to cover spawns, pacing, menus, boss transitions and reset.
-- `node QA/city-liberation-stages-test.mjs` plays District 1's stages: introduction cap and held level-up, the first mini-boss (reduced health, spawn pause, no repeat in Stage 2), first power-up, surge size, Stage 2, the Ronin flying in from 165 m, scaled Ronin damage, trickle cap, the Walker waiting for the Ronin, the mini-boss reward and reset.
+- `node QA/city-liberation-stages-test.mjs` plays District 1's stages: introduction cap and held level-up, the first mini-boss (reduced health, spawn pause, no repeat in Stage 2), first power-up, surge size, Stage 2, the DREADNOUGHT descending over the district (roof clearance, carrier drones, crash), the Ronin flying in from 165 m, scaled Ronin damage, trickle cap, the Walker waiting for the Ronin, the mini-boss reward and reset.
 - `node QA/city-liberation-skitters-test.mjs` covers the Skitters:
   - the early first spawn and the spawn distance and line of sight;
   - the immediate lock on the player, facing them on spawn, closing in, and keeping the player through dash phasing;

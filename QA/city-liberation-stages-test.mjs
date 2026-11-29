@@ -26,6 +26,10 @@ const spiderModel=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byt
 const titanBytes=fs.readFileSync(new URL('../dist/city-assets/forge-mecha/titan-06-starfox.glb',import.meta.url));
 const titanGltf=await new GLTFLoader().parseAsync(titanBytes.buffer.slice(titanBytes.byteOffset,titanBytes.byteOffset+titanBytes.byteLength),'');
 const titanModel={scene:titanGltf.scene,animations:titanGltf.animations};
+globalThis.self??=globalThis; // the DREADNOUGHT GLB's JPEG texture is browser-only; GLTFLoader skips it here
+const shipBytes=fs.readFileSync(new URL('../dist/city-assets/quaternius/imperial-dreadnought.glb',import.meta.url));
+const quietErrors=console.error;console.error=(...a)=>{if(!/Couldn't load texture/.test(String(a[0])))quietErrors(...a);};
+const dreadnoughtModel=await new GLTFLoader().parseAsync(shipBytes.buffer.slice(shipBytes.byteOffset,shipBytes.byteOffset+shipBytes.byteLength),'');
 const scene=new THREE.Scene(),physics=new DestructionWorld(),hero={root:new THREE.Group(),motion:new NinjaMotion()};
 hero.root.position.set(0,.08,96);
 const heroUnit={id:'kage',kind:'hero',alive:true,entity:hero,shapes:[{center:hero.root.position.clone().add(new THREE.Vector3(0,1,0)),half:{x:.6,y:1,z:.6}}]};
@@ -39,7 +43,8 @@ const damage=new UnitDamage((u,p)=>{if(u===walker.combatUnit)walker.destroy();el
 damage.add('siege-walker','robot',walker,walker.weapons.maxHealth);
 const ui={reset(){},sync(r){if(r.upgradePending)r.build.draft();},announce(title,subtitle){banners.push(title);}};
 run=new CityLiberation(scene,damage,{
- walker,ui,buildings,visible:clear,titanModel,groundHeight:()=>0,onTitanImpact(){},
+ walker,ui,buildings,visible:clear,titanModel,groundHeight:()=>0,onTitanImpact(){},dreadnoughtModel,onDreadnoughtImpact(){},
+ dreadnoughtBuildingBoxes:()=>buildings.map(b=>({minX:b.x-5,maxX:b.x+5,minZ:b.z-5,maxZ:b.z+5,top:b.floors*3})),
  titanBuildingBoxes:()=>buildings.map(b=>({minX:b.x-5,maxX:b.x+5,minZ:b.z-5,maxZ:b.z+5})),openStreet:p=>clear({...p,y:.3},{...p,y:24},3),getTargets:()=>[heroUnit],
  onEvent(){},ring(){},arc(){},startArsenal(){},finalBossDefeated:()=>false,onRoninBuildingStrike:spec=>strikes.push(spec),
  bruiser:{spiderModel,visible:clear,isPathClear:(a,b)=>clear({...a,y:a.y+1.3},{...b,y:b.y+1.3},1.9),trace:()=>null,onHeroHit:(u,p,power)=>heroHits.push({power,from:run.ronin.spawned&&!run.roninDown?'ronin':'basic'})},
@@ -132,9 +137,9 @@ assert(run.members.every(a=>!a.elite&&a.root.scale.x===1));
 run.start('volt',{...hero,dash:{dashes:0,cooldown:0},energy:{}});assert.equal(run.beat,'intro');assert(run.build.levelHold);assert(!run.ronin.spawned);
 
 // ---- The other mini-boss: Pyroclast, picked at random in play (forced here).
-assert.deepEqual(S.miniboss.kinds,['ronin','pyroclast','titan']);
+assert.deepEqual(S.miniboss.kinds,['ronin','pyroclast','titan','dreadnought']);
 {const seen=new Set();for(let i=0;i<40;i++)seen.add(CityLiberation.prototype.chooseMiniBoss.call(run,null));
- for(let i=0;i<40;i++)assert.notEqual(CityLiberation.prototype.chooseMiniBoss.call(run,'pyroclast'),'pyroclast','Stage 2 never repeats the first mini-boss');assert.deepEqual([...seen].sort(),['pyroclast','ronin','titan'],'all three mini-bosses can be chosen');}
+ for(let i=0;i<40;i++)assert.notEqual(CityLiberation.prototype.chooseMiniBoss.call(run,'pyroclast'),'pyroclast','Stage 2 never repeats the first mini-boss');assert.deepEqual([...seen].sort(),['dreadnought','pyroclast','ronin','titan'],'all four mini-bosses can be chosen');}
 run.reset();run.start('ninja',hero);run.chooseMiniBoss=()=>'pyroclast';run.build.levelHold=false;
 run.setBeat('stage2');run.stageTime=S.miniboss.at-.2;tick(.5);
 assert.equal(run.beat,'miniboss');assert(run.miniBossActive);assert.equal(run.miniBossName,'Pyroclast');assert.equal(run.miniBoss,run.pyroclast);assert(!run.ronin.spawned);
@@ -166,6 +171,28 @@ const credits3=run.build.credits;damage.hurt(titan.combatUnit,1e6,titan.aimPoint
 assert(run.miniBossDown&&!run.miniBossActive);assert.equal(run.beat,'identity');assert(run.build.headline.detail.startsWith('TITAN-06'));assert(run.build.credits>=credits3+40);
 const titanHits=[...pyroHits];run.reset();assert(!titan.spawned&&!titan.root.visible&&run.miniBoss===null);
 
+// ---- DREADNOUGHT mini-boss: descends over the district, keeps its keel above the roofs, hits the hero with scaled
+// damage from its batteries, launches its own drones (rewarded like street drones) and crashes when destroyed.
+run.start('ninja',hero);run.chooseMiniBoss=()=>'dreadnought';run.build.levelHold=false;
+run.setBeat('stage2');run.stageTime=S.miniboss.at-.2;tick(.5);
+const ship=run.dreadnought;assert.equal(run.beat,'miniboss');assert(run.miniBossActive);assert.equal(run.miniBossName,'DREADNOUGHT');assert.equal(run.miniBoss,ship);
+assert.equal(ship.combatUnit.maxHealth,S.dreadnought.health);assert.equal(ship.state.name,'intro','descends from the sky');assert(run.objective().includes('DREADNOUGHT'));
+assert(Math.hypot(ship.root.position.x-hero.root.position.x,ship.root.position.z-hero.root.position.z)<S.dreadnought.distance+25,'comes down within sight of the player');
+assert(run.nearby(ship.aimPoint(hero.root.position),12).some(h=>h.unit===ship.combatUnit),'targetable by hero abilities');
+pyroHits.length=0;let shipInside=true,shipClear=true,shipAttacks=0;
+const reach=9.4*ship.config.scale,roofUnder=p=>Math.max(0,...buildings.filter(b=>Math.hypot(Math.max(Math.abs(p.x-b.x)-5,0),Math.max(Math.abs(p.z-b.z)-5,0))<=reach).map(b=>b.floors*3)); // any roof under the hull's half length
+ship.droneCooldown=0;
+tick(70,()=>{const p=ship.root.position;shipInside&&=p.x>=-158&&p.x<=62&&p.z>=-62&&p.z<=158;if(ship.state.name!=='intro')shipClear&&=p.y-ship.keel>=roofUnder(p)-1;shipAttacks=ship.stats.attacks;pick();});
+assert(shipInside,'stays over the district');assert(shipClear,'keel clear of the roofs');assert(shipAttacks>=3,'keeps attacking: '+shipAttacks);
+assert(ship.stats.dronesLaunched>=1&&run.carrierDrones.some(d=>d.spawned),'launches its own drones: '+ship.stats.dronesLaunched);
+assert(pyroHits.length>=1,'the DREADNOUGHT hits the hero: '+pyroHits.length);
+assert(pyroHits.every(p=>p>=S.dreadnought.heroPowerScale*.19&&p<=S.dreadnought.heroPowerScale*3+1e-9),'scaled hero damage '+pyroHits);
+{const d=run.carrierDrones.find(x=>x.combatUnit?.alive);if(d){const xp=run.build.xp,credits=run.build.credits;damage.hurt(d.combatUnit,1e6,d.root.position,'hull');tick(3,pick);assert(d.dead,'carrier drone downed');assert(run.build.xp>xp||run.build.credits>credits||run.build.level>1,'carrier drone kill rewarded');}}
+const credits4=run.build.credits;damage.hurt(ship.combatUnit,1e6,ship.aimPoint(),'bridge');tick(.1);
+assert(run.miniBossDown&&!run.miniBossActive&&ship.mode==='dying');assert.equal(run.beat,'identity');assert(run.build.headline.detail.startsWith('DREADNOUGHT'));assert(run.build.credits>=credits4+40);
+const shipHits=[...pyroHits];tick(8,pick);assert(ship.crashed,'crashes into the city');
+run.reset();assert(!ship.spawned&&!ship.root.visible&&run.miniBoss===null&&run.carrierDrones.every(d=>!d.spawned));
+
 // ---- Awareness: ground enemies follow the hero across the district and sense them from behind.
 {const {LIBERATION_AWARENESS:A}=await import('../dist/city-liberation.js');
  const moveHero=p=>{hero.root.position.copy(p);heroUnit.shapes[0].center.copy(p).add(new THREE.Vector3(0,1,0));};
@@ -184,4 +211,4 @@ const titanHits=[...pyroHits];run.reset();assert(!titan.spawned&&!titan.root.vis
  assert(b.sensesHero(heroUnit),'senses a hero 20 m behind it');
  console.log('Awareness:',JSON.stringify({before:+before.toFixed(1),after:+after.toFixed(1),replans}));
  run.reset();moveHero(new THREE.Vector3(0,.08,96));}
-console.log('PASS City Liberation stages:',JSON.stringify({titanHits,pyroclastHits:pyroclastHits.slice(0,6),introPeak:maxAlive,surge:surgeCount,surgePeak,roninStart:+start.toFixed(1),roninNear:+near.toFixed(1),roninHits:roninHits.map(h=>h.power),trickle,banners}));
+console.log('PASS City Liberation stages:',JSON.stringify({titanHits,shipHits:shipHits.slice(0,12),pyroclastHits:pyroclastHits.slice(0,6),introPeak:maxAlive,surge:surgeCount,surgePeak,roninStart:+start.toFixed(1),roninNear:+near.toFixed(1),roninHits:roninHits.map(h=>h.power),trickle,banners}));

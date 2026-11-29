@@ -1,0 +1,39 @@
+// DREADNOUGHT battleship boss: tuning only, no scene state. The hull is Quaternius' "Imperial" capital ship
+// (Ultimate Spaceships pack, CC0), 18.5 m long in the source; `scale` makes it a 59 m battleship.
+// Lengths are metres in the world unless noted; hull hardpoints (dreadnought-model.js) are in source units.
+// Hero damage is a power multiplier like TITAN-06's (City Liberation scales it with heroPowerScale).
+export const DREADNOUGHT=Object.freeze({
+ health:14000,
+ scale:3.2,
+ // Hover: the keel stays `clearance` metres above the tallest roof under the hull and never below `cruise`
+ // (hull centre height above the street). It drops to `deploy` to launch drones (the hangar comes within reach).
+ cruise:46,clearance:5,deploy:31,bob:.7,
+ // Station keeping: it holds `standoff` metres (horizontal) from its target, bow on, inside the arena bounds.
+ move:{standoff:30,speed:7,accel:2.2,climb:6,turn:.32,bank:.16,pitch:.05,boundsMargin:22},
+ // Arrival: it descends from `height` metres above its cruise altitude over `seconds` (eased), lift thrusters
+ // blazing, with a downwash shock when it settles.
+ intro:{height:190,seconds:8.5,downwashPower:.5,downwashRadius:22},
+ openingDelay:2.5,
+ // Weak points: damage multiplier by hit part. The hangar only takes hits while open; hitting the keel cannon
+ // while it charges builds an overload (a fraction of max health) that blows the shot and stuns the ship.
+ parts:{hull:.55,prow:.55,bridge:1.4,engine:1.25,turret:1,cannon:1,cannonCharging:2.6,hangar:2.2},
+ // Four ventral twin turrets run all the time, independently of the main attacks. Each has its own health;
+ // a destroyed turret stays silent until reset.
+ turrets:{health:900,range:95,burst:3,gap:.16,interval:3.2,overdriveInterval:2.2,speed:72,radius:.45,
+  power:.4,blast:2.6,knock:7,lift:4,lead:.7,spread:.018,turnRate:2.2,pitchMin:-.05,pitchMax:1.45,life:2.2,firstDelay:1.5},
+ // Main attacks, one at a time, chosen in turn after `rest` seconds.
+ rest:[3.2,5],overdriveRest:[2,3.2],
+ // Dorsal VLS: hatches open, a ripple of micro-missiles climbs, then dives on marked points around the target.
+ missiles:{count:6,overdriveCount:10,openSeconds:.7,gap:.14,climb:14,climbSeconds:.7,flight:1.9,spread:9,lead:.6,
+  radius:4.6,power:1.3,knock:12,lift:7,worldRadius:3.6,closeSeconds:.9,speed:40},
+ // Keel ion cannon: the ship turns bow-on, the barrel tracks down onto the target and charges with a sight
+ // line; the beam then sweeps after the target at `sweepSpeed` m/s, burning a path through buildings.
+ cannon:{maxYaw:.5,charge:2.3,fire:2.8,overdriveFire:4,sweepSpeed:7.5,overdriveSweep:10,radius:2.8,power:1.5,tick:.3,
+  knock:9,lift:4,beamRadius:2.4,worldTick:.15,worldRadius:3.4,overloadFraction:.06,stun:3.2,pitchMax:1.2,range:150},
+ // Hangar: the ship drops to `deploy`, opens the bay and launches up to `perLaunch` drones (never more than
+ // `cap` alive), which fly down to the target. The bay then closes and the ship climbs back.
+ drones:{cap:3,overdriveCap:4,perLaunch:2,descend:3.2,open:1,gap:1.1,close:1,ingressAltitude:16,launchSpeed:7,cooldown:14,firstDelay:9},
+ overdrive:{at:.4},
+ // Death: chain explosions while it noses over and falls, a crash blast where it lands, then it settles and sinks.
+ death:{seconds:3.6,fallAccel:9,crashRadius:16,crashPower:3,sinkAfter:7,sinkSeconds:5}
+});

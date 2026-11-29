@@ -6,6 +6,8 @@ import {AstraRonin} from './astra-ronin.js?v=500';
 import {Pyroclast} from './pyroclast.js?v=476';
 import {PYROCLAST} from './pyroclast-config.js?v=461';
 import {TitanBoss} from './titan.js?v=499';
+import {Dreadnought} from './dreadnought.js?v=501';
+import {CombatDrone} from './combat-drone.js?v=477';
 import {Skitter} from './skitter.js?v=496';
 import {SKITTER} from './skitter-config.js?v=496';
 import {EvacuationNavigation} from './evacuation-navigation.js?v=evacuation-57';
@@ -49,13 +51,16 @@ export const LIBERATION_STAGES=Object.freeze({
  // Stage 1's first mini-boss replaces the elite Bruiser at elite.at, at a fraction of its Stage 2 health.
  firstMiniBoss:{healthScale:.55,bounty:30},
  surge:{count:12,gap:1.6,cap:14,packs:['BBB','BDB','BBD','BBB'],until:75},
- miniboss:{at:315,kinds:['ronin','pyroclast','titan'],trickle:{gap:24,cap:3,packs:['B','D']}},
+ miniboss:{at:315,kinds:['ronin','pyroclast','titan','dreadnought'],trickle:{gap:24,cap:3,packs:['B','D']}},
  // Mini-boss tuning for City Liberation's 120 HP heroes (Combat Testing keeps the full RONIN values).
  ronin:{health:2600,swordDamage:16,overheadDamage:24,dashDamage:22,waveDamage:12,initialDelay:2.5,guardInitialDelay:6,flightStartRange:90},
  // Pyroclast: fireball 14, tornado 14 per tick, meteor 14 (finale 28) after heroPowerScale.
  pyroclast:{health:2600,heroPowerScale:14,openingDelay:3},
  // TITAN-06: fist 20, beam 15 per tick, blaster 10 a round (+6 splash), crush 30, ring 15, stomp 8 after heroPowerScale.
  titan:{health:3200,heroPowerScale:10},
+ // DREADNOUGHT: turret bolt 4 (+2 splash), missile 13, ion beam 15 per tick, downwash 5, crash 30 after heroPowerScale.
+ // Its hangar launches up to `drones` combat drones of its own (outside the street packs and their cap).
+ dreadnought:{health:3800,heroPowerScale:10,drones:3,distance:55},
  // Skitters: wall-climbing melee hunters with perfect awareness of the player. From `first` seconds into Stage 1 one
  // enters every `gap` seconds (shrinking by gapPerMinute down to minGap) while fewer than the stage's cap are alive:
  // caps are Stage 1, Stage 2, then the second district. Each enters at a district edge street spawnMin-spawnMax
@@ -94,14 +99,21 @@ export class CityLiberation extends MissionEnemyWaves {
   this.titan=options.titanModel?new TitanBoss(scene,damage,options.titanModel,{getTargets:options.getTargets,trace:options.bruiser.trace,redirect:options.drone?.redirect,
    groundHeight:options.groundHeight,rainLanding:options.pyroclastGround,getBuildingBoxes:options.titanBuildingBoxes,bounds:entryBounds,onImpact:options.onTitanImpact,
    onDeath:options.bruiser.onDeath,onEvent:()=>{},heroPowerScale:T.heroPowerScale}):null;
+  // The DREADNOUGHT descends over the district (needs its model, loaded by battle.js); its keel clears the roofs and
+  // the arcology. Its carrier drones are its own pool: updated, rewarded and disabled here like street drones.
+  const DN=LIBERATION_STAGES.dreadnought;
+  this.carrierDrones=options.dreadnoughtModel&&options.drone?Array.from({length:DN.drones},(_,i)=>new CombatDrone(scene,damage,{...options.drone,id:'evac-raider-carrier-drone-'+i,bounds:entryBounds,onEvent:()=>{}})):[];
+  this.dreadnought=options.dreadnoughtModel?new Dreadnought(scene,damage,options.dreadnoughtModel,{getTargets:options.getTargets,trace:options.bruiser.trace,redirect:options.drone?.redirect,visible:options.visible,
+   groundHeight:options.groundHeight,rainLanding:options.pyroclastGround,getBuildingBoxes:options.dreadnoughtBuildingBoxes||options.titanBuildingBoxes,bounds:entryBounds,drones:this.carrierDrones,
+   onImpact:options.onDreadnoughtImpact,onDeath:options.bruiser.onDeath,onEvent:()=>{},heroPowerScale:DN.heroPowerScale}):null;
   // Skitters lock onto the player on spawn (unlimited range, through walls and dash phasing) and keep them as target.
   const K=LIBERATION_STAGES.skitters;
   this.skitters=Array.from({length:K.pool},(_,i)=>new Skitter(scene,damage,{...options.bruiser,id:'liberation-skitter-'+i,config:{...SKITTER,heroRange:Infinity},
    getTargets:options.getTargets,getBuildingBoxes:options.skitterBuildingBoxes||(()=>[]),groundHeight:options.groundHeight||(()=>.1),bounds:entryBounds,
    peers:()=>this.skitters,energyEffects:this.bruisers.energyEffects,onEvent:()=>{}}));
   for(const skitter of this.skitters)skitter.selectTarget=()=>{skitter.target=this.playerUnit();skitter.targetGrace=1;return skitter.target;};
-  this.packActors=this.actors;this.actors=[...this.packActors,...this.skitters];
-  this.miniBosses={ronin:{actor:this.ronin,name:'Astra Ronin'},pyroclast:{actor:this.pyroclast,name:'Pyroclast'},...(this.titan?{titan:{actor:this.titan,name:'TITAN-06'}}:{})};
+  this.packActors=this.actors;this.actors=[...this.packActors,...this.skitters,...this.carrierDrones];
+  this.miniBosses={ronin:{actor:this.ronin,name:'Astra Ronin'},pyroclast:{actor:this.pyroclast,name:'Pyroclast'},...(this.titan?{titan:{actor:this.titan,name:'TITAN-06'}}:{}),...(this.dreadnought?{dreadnought:{actor:this.dreadnought,name:'DREADNOUGHT'}}:{})};
   this.reset();
  }
  reset(){
@@ -113,7 +125,7 @@ export class CityLiberation extends MissionEnemyWaves {
   const walker=this.options.walker;
   walker.dead=true;walker.root.visible=false;walker.combatUnit.alive=false;walker.combatUnit.shapes=[];
   this.nextScan=0;this.stragglers=new Map();this.options.ui.reset();
-  this.beat='intro';this.beatTime=0;this.elite=null;this.surgeLeft=0;this.surgeStart=0;this.miniBossKind=null;this.firstMiniBossKind=null;this.miniBossDown=false;this.ronin?.reset();this.pyroclast?.reset();this.titan?.reset();
+  this.beat='intro';this.beatTime=0;this.elite=null;this.surgeLeft=0;this.surgeStart=0;this.miniBossKind=null;this.firstMiniBossKind=null;this.miniBossDown=false;this.ronin?.reset();this.pyroclast?.reset();this.titan?.reset();this.dreadnought?.reset();for(const drone of this.carrierDrones||[])drone.reset();
   for(const skitter of this.skitters||[])skitter.reset();this.nextSkitter=0;this.skittersAnnounced=false;
   for(const actor of this.bruiserPoolActors())this.setElite(actor,false);
  }
@@ -178,7 +190,7 @@ export class CityLiberation extends MissionEnemyWaves {
   for(const actor of this.actors){
    const u=actor.combatUnit;
    if(!u||!actor.spawned||this.retired.has(actor)||(!actor.dead&&u.alive))continue;
-   this.retired.set(actor,this.elapsed);const hp=this.build.hp,shield=this.build.shield;this.build.reward(this.flightDrones.includes(actor),!!actor.elite);
+   this.retired.set(actor,this.elapsed);const hp=this.build.hp,shield=this.build.shield;this.build.reward(this.flightDrones.includes(actor)||this.carrierDrones.includes(actor),!!actor.elite);
    if(actor===this.elite&&this.beat==='elite')this.firstPowerUp();
    if(this.build.hp>hp)this.combat.events.emit('heal',{amount:this.build.hp-hp});
    if(this.build.shield>shield)this.combat.events.emit('shieldGained',{amount:this.build.shield-shield});
@@ -378,6 +390,10 @@ export class CityLiberation extends MissionEnemyWaves {
   const spot=this.streetSpawns()[0]||new THREE.Vector3(entryBounds.minX+12,.1,entryBounds.minZ+12);
   if(kind==='ronin'){const r=this.ronin;r.spawnPosition={x:spot.x,y:.1,z:spot.z};r.reset();r.spawn();}
   else if(kind==='titan'){const h=this.hero?.root.position||new THREE.Vector3();this.titan.spawn(spot,Math.atan2(h.x-spot.x,h.z-spot.z),{intro:'drop',health:LIBERATION_STAGES.titan.health});}
+  else if(kind==='dreadnought'){
+   // It comes down between the player and the far-side street, within sight, bow towards them.
+   const h=this.hero?.root.position||new THREE.Vector3(),D=LIBERATION_STAGES.dreadnought,{x,z}=this.dreadnought.bestStation(h,new THREE.Vector3(spot.x-h.x,0,spot.z-h.z),D.distance);
+   this.dreadnought.spawn({x,z},Math.atan2(h.x-x,h.z-z),{intro:'descend',health:D.health});}
   else this.pyroclast.spawn({x:spot.x,y:(this.options.pyroclastGround?.(spot.x,spot.z)?.y??0)+18,z:spot.z});
   const unit=this.miniBoss.combatUnit;if(first&&unit){unit.maxHealth=unit.health=Math.ceil(unit.maxHealth*LIBERATION_STAGES.firstMiniBoss.healthScale);}
   this.setBeat(first?'first-miniboss':'miniboss');this.announce(first?'MINI-BOSS INBOUND':'MINI-BOSS',this.miniBossName);}
@@ -417,8 +433,9 @@ export class CityLiberation extends MissionEnemyWaves {
    default:return 'Stage 2 · '+this.district.boss+' in '+left(this.district.seconds);
   }}
  disable(unit){const boss=this.miniBoss;if(boss&&unit===boss.combatUnit){boss.destroy();this.miniBossDown=true;return true;}
-  const skitter=this.skitters.find(s=>s.combatUnit===unit);if(skitter){skitter.destroy();return true;}return super.disable(unit);}
- syncWrecks(){super.syncWrecks();this.ronin?.syncWrecks();}
+  const skitter=this.skitters.find(s=>s.combatUnit===unit);if(skitter){skitter.destroy();return true;}
+  const carrier=this.carrierDrones.find(d=>d.combatUnit===unit);if(carrier){carrier.destroy();return true;}return super.disable(unit);}
+ syncWrecks(){super.syncWrecks();this.ronin?.syncWrecks();for(const drone of this.carrierDrones)drone.syncWrecks();}
  boss(){
   this.phase='boss';
   if(this.stage===0){
@@ -441,6 +458,7 @@ export class CityLiberation extends MissionEnemyWaves {
   this.paceApproach();this.bruisers.update(dt,time);const boss=this.miniBoss;if(boss?.spawned){boss.update(dt,time);if(boss.combatUnit&&!boss.combatUnit.alive)this.miniBossDown=true;}
   const targets=this.getTargets();
   for(const actor of this.flightDrones)if(actor.spawned)actor.update(dt,targets);
+  for(const actor of this.carrierDrones)if(actor.spawned)actor.update(dt,targets);
   this.updateSkitters(dt,time);
   if(this.ended)return;
   this.collect();

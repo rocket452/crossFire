@@ -1,0 +1,261 @@
+import * as THREE from './vendor/three.module.js';
+import {glowBillboard} from './lightning-kit.js?v=451';
+// DREADNOUGHT battleship: Quaternius' "Imperial" capital ship (CC0) in the game's cyberpunk palette, with
+// working hardware added on: four ventral twin turrets, two dorsal VLS missile blocks with hatches, a keel ion
+// cannon that pitches onto its target, ventral hangar doors, main and lift thrusters and running lights.
+// The source atlas is the pack's purple variant: a shader maps its greys onto the navy/steel ramp the TITAN-06
+// skin uses and turns its purple trim into magenta neon.
+export const DREADNOUGHT_LOOK=Object.freeze({
+ shadow:'#181a33',armor:'#2a2e58',steel:'#4a518e',pale:'#a8b0e4',neonBase:'#3a0f32',
+ neon:'#ff2a9a',hot:'#ffd6ef',cyan:'#3ff0ff',rim:'#5fd8ff',hardware:'#20244a',hardwareSteel:'#3d4478',
+ // Neon: trim lines (lineGlow) and panel interiors (panelGlow); edgeTexels is how far (in 1024 px texels) a
+ // texel looks for the edge of its purple patch. selfLit keeps the dark hull readable against a night sky.
+ lineGlow:1.6,panelGlow:.12,edgeTexels:3.5,selfLit:.14,rimGlow:.22,warn:'#ff3a2a'
+});
+// Hull hardpoints in source units (bow +z, keel y about -1.2, deck y 1.25). `centre` is the source z the hull is
+// centred on. Hit boxes are [centre, half extents] in the same units.
+export const HARDPOINTS=Object.freeze({
+ centre:2.6,
+ turrets:[{id:'turret-fl',at:[-1.75,-1.15,6.2]},{id:'turret-fr',at:[1.75,-1.15,6.2]},{id:'turret-al',at:[-2.6,-1.2,-4.85]},{id:'turret-ar',at:[2.6,-1.2,-4.85]}],
+ vls:[{x:-1.2,z:4.7},{x:1.2,z:4.7}],
+ vlsSize:[.9,.22,2.6],
+ hangar:{z:[-4.3,-1.5],x:1.3,y:-1.21,launch:[0,-1.9,-2.9]},
+ cannon:{hinge:[0,-1.5,7.4],length:3.1},
+ engines:[{at:[0,-.25,-6.7],size:[2.6,1.3],main:true},{at:[-3.3,-.15,-6.7],size:[.95,1.6]},{at:[3.3,-.15,-6.7],size:[.95,1.6]}],
+ lifts:[[-2.35,-1.16,7.4],[2.35,-1.16,7.4],[-3.3,-1.16,-5.6],[3.3,-1.16,-5.6]],
+ lights:[{at:[-3.9,.45,-1.2],color:'#ff2a3c'},{at:[3.9,.45,-1.2],color:'#3ff0ff'},{at:[0,-.12,11.9],color:'#ffffff'},{at:[0,2.05,-1],color:'#ff2a9a'}],
+ boxes:{
+  hull:[[0,.05,4.6,2.85,1.2,3.6],[0,.1,-1,3.86,1.3,1.7],[0,.05,-4.9,3.86,1.25,1.8]],
+  prow:[[0,.45,10.1,2.19,.45,1.8]],
+  bridge:[[0,1.6,-1,.95,.45,.95]],
+  engine:[[0,-.2,-6.45,3.86,1.1,.32]],
+  cannon:[[0,-1.6,6.6,.55,.42,2.8]],
+  hangar:[[0,-1.4,-2.9,1.3,.3,1.45]]
+ }
+});
+const additive={transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false};
+const UP=new THREE.Vector3(0,1,0);
+// Rounded-rectangle glow for thruster mouths and lift pads (uv space), brightness from `level`.
+function mouthMaterial(color,core){
+ return new THREE.ShaderMaterial({uniforms:{color:{value:new THREE.Color(color)},core:{value:new THREE.Color(core)},level:{value:1},time:{value:0}},side:THREE.DoubleSide,...additive,
+  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec2 vUv;uniform vec3 color;uniform vec3 core;uniform float level;uniform float time;void main(){
+   vec2 q=abs(vUv-.5)*2.;float d=max(q.x,q.y);float edge=1.-smoothstep(.55,1.,d);float hot=1.-smoothstep(.0,.6,length(q));
+   float flick=.92+.08*sin(time*61.+vUv.x*9.);vec3 c=(color*edge*.9+core*hot*.8)*level*flick;gl_FragColor=vec4(c,max(edge,hot)*min(1.,level));}`});
+}
+// Exhaust plume: open cone fading along its length (uv.y 0 at the mouth).
+function plumeMaterial(color){
+ return new THREE.ShaderMaterial({uniforms:{color:{value:new THREE.Color(color)},level:{value:1},time:{value:0}},side:THREE.DoubleSide,...additive,
+  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec2 vUv;uniform vec3 color;uniform float level;uniform float time;void main(){
+   float a=pow(vUv.y,1.6)*(.75+.25*sin(vUv.x*31.4+time*40.))*level;gl_FragColor=vec4(color*a,a);}`});
+}
+// VLS cell grid seen when the hatches are open.
+function cellsMaterial(){
+ return new THREE.ShaderMaterial({uniforms:{level:{value:0},time:{value:0}},...additive,
+  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec2 vUv;uniform float level;uniform float time;void main(){
+   vec2 g=fract(vUv*vec2(2.,5.));float cell=smoothstep(.08,.16,g.x)*smoothstep(.92,.84,g.x)*smoothstep(.08,.16,g.y)*smoothstep(.92,.84,g.y);
+   float ring=cell*(1.-smoothstep(.15,.5,length(g-.5)));vec3 c=mix(vec3(1.,.16,.6),vec3(1.,.85,.95),ring)*(cell*.6+ring)*level*(.85+.15*sin(time*20.));
+   gl_FragColor=vec4(c,cell*level);}`});
+}
+// Hangar interior: cyan guide strips and a red launch light.
+function bayMaterial(){
+ return new THREE.ShaderMaterial({uniforms:{level:{value:0},time:{value:0}},side:THREE.DoubleSide,...additive,
+  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec2 vUv;uniform float level;uniform float time;void main(){
+   float strips=smoothstep(.08,0.,abs(fract(vUv.x*3.)-.5)-.4);float chase=step(.6,fract(vUv.y*6.-time*1.5));
+   float lamp=1.-smoothstep(.0,.22,length(vUv-vec2(.5,.5)));vec3 c=vec3(.25,.95,1.)*strips*(.35+.65*chase)+vec3(1.,.15,.1)*lamp*(.6+.4*sin(time*9.));
+   gl_FragColor=vec4(c*level,level*max(strips,lamp));}`});
+}
+// The hull: the source texture recoloured. Greys follow the shadow-armor-steel-pale ramp by brightness; purple
+// trim becomes magenta neon (emissive, scaled by uGlow). uHeat reddens and flickers the neon as the hull fails;
+// uHit flashes the hull white-pink when damage lands.
+function hullMaterial(source){
+ const L=DREADNOUGHT_LOOK,m=new THREE.MeshStandardMaterial({map:source.map,roughness:.56,metalness:.34,side:THREE.DoubleSide});
+ const u={uShadow:{value:new THREE.Color(L.shadow)},uArmor:{value:new THREE.Color(L.armor)},uSteel:{value:new THREE.Color(L.steel)},uPale:{value:new THREE.Color(L.pale)},
+  uNeonBase:{value:new THREE.Color(L.neonBase)},uNeon:{value:new THREE.Color(L.neon)},uRim:{value:new THREE.Color(L.rim)},uGlow:{value:1},uHeat:{value:0},uHit:{value:0},uTime:{value:0}};
+ m.userData.uniforms=u;
+ m.onBeforeCompile=s=>{
+  Object.assign(s.uniforms,u);
+  s.fragmentShader=s.fragmentShader.replace('void main() {',`uniform vec3 uShadow,uArmor,uSteel,uPale,uNeonBase,uNeon,uRim;uniform float uGlow,uHeat,uHit,uTime;
+float dnPurple(vec3 t){float mx=max(t.r,max(t.g,t.b)),mn=min(t.r,min(t.g,t.b));float sat=(mx-mn)/max(mx,1e-3);
+ return smoothstep(.34,.62,sat)*smoothstep(.0,.04,t.b-t.g)*smoothstep(.01,.04,mx);}
+void main() {`).replace('#include <map_fragment>',`#include <map_fragment>
+  float dnAccent=0.,dnLine=0.;
+  #ifdef USE_MAP
+  {
+   vec3 t=diffuseColor.rgb;dnAccent=dnPurple(t);
+   // Trim lines and panel outlines glow; the inside of a large purple panel stays a deep plum.
+   float o=${(L.edgeTexels/1024).toFixed(5)},inside=1.;
+   inside*=dnPurple(texture2D(map,vMapUv+vec2(o,0.)).rgb);inside*=dnPurple(texture2D(map,vMapUv-vec2(o,0.)).rgb);
+   inside*=dnPurple(texture2D(map,vMapUv+vec2(0.,o)).rgb);inside*=dnPurple(texture2D(map,vMapUv-vec2(0.,o)).rgb);
+   dnLine=dnAccent*(1.-smoothstep(.2,.8,inside));
+   float l=pow(clamp(dot(t,vec3(.2126,.7152,.0722)),0.,1.),1./2.2);
+   vec3 ramp=l<.3?mix(uShadow,uArmor,l/.3):l<.62?mix(uArmor,uSteel,(l-.3)/.32):mix(uSteel,uPale,(l-.62)/.38);
+   diffuseColor.rgb=mix(ramp,uNeonBase,dnAccent);
+  }
+  #else
+  diffuseColor.rgb=uArmor;
+  #endif`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+  {float flick=1.-uHeat*(.5+.5*step(.55,fract(sin(floor(uTime*13.))*43758.5)));
+   vec3 neon=mix(uNeon,vec3(1.,.12,.06),uHeat*.8);
+   float rim=pow(1.-clamp(abs(dot(normalize(vViewPosition),normal)),0.,1.),3.);
+   totalEmissiveRadiance+=neon*(dnLine*${L.lineGlow.toFixed(2)}+(dnAccent-dnLine)*${L.panelGlow.toFixed(2)})*uGlow*flick
+    +diffuseColor.rgb*${L.selfLit.toFixed(2)}+uRim*rim*${L.rimGlow.toFixed(2)}+vec3(1.,.55,.8)*uHit*.35;}`);
+ };
+ m.customProgramCacheKey=()=>'dreadnought-hull-v2';
+ return m;
+}
+function solid(color,{metal=.45,rough=.5,emissive=null,intensity=0}={}){
+ return new THREE.MeshStandardMaterial({color,metalness:metal,roughness:rough,flatShading:true,...(emissive?{emissive,emissiveIntensity:intensity}:{})});
+}
+function octagon(radius,height,segments=8){const g=new THREE.CylinderGeometry(radius,radius*1.08,height,segments);g.rotateY(Math.PI/segments);return g;}
+
+export class DreadnoughtModel {
+ constructor(gltf,config){
+  const L=DREADNOUGHT_LOOK,H=HARDPOINTS,S=config.scale;
+  this.config=config;this.scale=S;this.time=0;
+  this.root=new THREE.Group();this.root.name='DREADNOUGHT battleship';this.root.rotation.order='YXZ';
+  this.body=new THREE.Group();this.body.rotation.order='YXZ';this.root.add(this.body);
+  this.hull=new THREE.Group();this.hull.scale.setScalar(S);this.hull.position.z=-H.centre*S;this.body.add(this.hull);
+  const scene=gltf.scene;this.hull.add(scene);this.meshes=[];
+  scene.traverse(o=>{if(!o.isMesh)return;const old=o.material;o.material=hullMaterial(old);o.castShadow=o.receiveShadow=false;o.frustumCulled=false;this.meshes.push(o);});
+  if(!this.meshes.length)throw Error('DREADNOUGHT model has no mesh');
+  this.hullMaterial=this.meshes[0].material;
+  this.mat={dark:solid(L.hardware),steel:solid(L.hardwareSteel,{metal:.5,rough:.42}),
+   lens:new THREE.MeshBasicMaterial({color:L.neon,toneMapped:false}),cyan:new THREE.MeshBasicMaterial({color:L.cyan,toneMapped:false}),
+   hot:new THREE.MeshBasicMaterial({color:L.hot,toneMapped:false})};
+  this.turrets=H.turrets.map(t=>this.buildTurret(t));
+  this.vls=H.vls.map(v=>this.buildVLS(v));
+  this.buildHangar();this.buildCannon();this.buildEngines();this.buildLights();
+  this.hatch=0;this.bay=0;
+ }
+ // ---- hardware -----------------------------------------------------------------
+ // Ventral twin turret hanging from the keel: a mount, a yawing octagonal housing and pitching twin barrels.
+ buildTurret({id,at}){
+  const mount=new THREE.Group();mount.position.set(...at);this.hull.add(mount);
+  const collar=new THREE.Mesh(octagon(.5,.16),this.mat.steel);collar.position.y=-.06;mount.add(collar);
+  const yaw=new THREE.Group();yaw.position.y=-.2;mount.add(yaw);
+  const housing=new THREE.Mesh(octagon(.42,.34),this.mat.dark);housing.position.y=-.1;yaw.add(housing);
+  const lens=new THREE.Mesh(new THREE.BoxGeometry(.5,.07,.05),this.mat.lens);lens.position.set(0,-.12,.4);yaw.add(lens);
+  const pitch=new THREE.Group();pitch.position.set(0,-.2,.12);yaw.add(pitch);
+  const muzzles=[];
+  for(const x of [-.13,.13]){
+   const barrel=new THREE.Mesh(new THREE.BoxGeometry(.09,.09,1.05),this.mat.steel);barrel.position.set(x,0,.52);pitch.add(barrel);
+   const brake=new THREE.Mesh(new THREE.BoxGeometry(.14,.14,.16),this.mat.dark);brake.position.set(x,0,1.02);pitch.add(brake);
+   const tip=new THREE.Mesh(new THREE.BoxGeometry(.06,.06,.02),this.mat.hot);tip.position.set(x,0,1.11);pitch.add(tip);
+   const m=new THREE.Object3D();m.position.set(x,0,1.15);pitch.add(m);muzzles.push(m);
+  }
+  const block=new THREE.Mesh(new THREE.BoxGeometry(.42,.22,.3),this.mat.dark);pitch.add(block);
+  return {id,mount,yaw,pitch,muzzles,lens,collar,at:new THREE.Vector3(...at),yawAngle:0,pitchAngle:.5};
+ }
+ // Dorsal VLS block: armoured box, a glowing cell grid and a hatch hinged on its outer edge.
+ buildVLS({x,z}){
+  const [w,h,l]=HARDPOINTS.vlsSize,group=new THREE.Group();group.position.set(x,1.25,z);this.hull.add(group);
+  const box=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),this.mat.dark);box.position.y=h/2;group.add(box);
+  const rim=new THREE.Mesh(new THREE.BoxGeometry(w+.06,.04,l+.06),this.mat.steel);rim.position.y=h-.01;group.add(rim);
+  const cells=new THREE.Mesh(new THREE.PlaneGeometry(w*.86,l*.92),cellsMaterial());cells.rotation.x=-Math.PI/2;cells.position.y=h+.012;cells.renderOrder=4;group.add(cells);
+  const side=Math.sign(x),hinge=new THREE.Group();hinge.position.set(side*w/2,h+.02,0);group.add(hinge);
+  const lid=new THREE.Mesh(new THREE.BoxGeometry(w,.05,l),this.mat.steel);lid.position.set(-side*w/2,.025,0);hinge.add(lid);
+  const stripe=new THREE.Mesh(new THREE.BoxGeometry(.06,.012,l*.8),this.mat.lens);stripe.position.set(-side*w*.82,.056,0);hinge.add(stripe);
+  // Launch points: one per cell (2 x 5 grid).
+  const cellsAt=[];for(let i=0;i<10;i++)cellsAt.push(new THREE.Vector3((i%2-.5)*w*.43,h+.05,((Math.floor(i/2)+.5)/5-.5)*l*.92));
+  return {group,hinge,lid,cells,side,cellsAt};
+ }
+ // Ventral hangar: an inner bay (lit only when open) behind two bomb-bay doors hinged on their outer edges.
+ buildHangar(){
+  const A=HARDPOINTS.hangar,len=A.z[1]-A.z[0],cz=(A.z[0]+A.z[1])/2,group=new THREE.Group();group.position.set(0,A.y,cz);this.hull.add(group);
+  const bay=new THREE.Mesh(new THREE.PlaneGeometry(A.x*2-.1,len-.1),bayMaterial());bay.rotation.x=Math.PI/2;bay.position.y=.02;bay.renderOrder=4;group.add(bay);
+  const frame=new THREE.Mesh(new THREE.BoxGeometry(A.x*2+.16,.06,len+.16),this.mat.steel);frame.position.y=.0;group.add(frame);
+  const doors=[-1,1].map(side=>{const hinge=new THREE.Group();hinge.position.set(side*A.x,-.05,0);group.add(hinge);
+   const door=new THREE.Mesh(new THREE.BoxGeometry(A.x,.07,len),this.mat.dark);door.position.set(-side*A.x/2,-.035,0);hinge.add(door);
+   const chevron=new THREE.Mesh(new THREE.BoxGeometry(.08,.012,len*.86),this.mat.lens);chevron.position.set(-side*A.x*.85,-.075,0);hinge.add(chevron);
+   return {hinge,door,side};});
+  const light=glowBillboard(DREADNOUGHT_LOOK.warn,7);light.visible=false;light.position.set(0,-.3,0);group.add(light);
+  this.hangar={group,bay,doors,light,launch:new THREE.Vector3(...A.launch)};
+ }
+ // Keel ion cannon: a long housing under the bow and a barrel that pitches down onto its target.
+ buildCannon(){
+  const C=HARDPOINTS.cannon,housing=new THREE.Mesh(new THREE.BoxGeometry(.95,.42,3.4),this.mat.dark);housing.position.set(0,-1.36,5.9);this.hull.add(housing);
+  const keel=new THREE.Mesh(new THREE.BoxGeometry(.5,.08,3.1),this.mat.lens);keel.position.set(0,-1.58,5.9);this.hull.add(keel);
+  const pivot=new THREE.Group();pivot.position.set(...C.hinge);this.hull.add(pivot);
+  const breech=new THREE.Mesh(octagon(.34,.7),this.mat.steel);breech.rotation.z=Math.PI/2;pivot.add(breech);
+  const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.17,.22,C.length,8).rotateX(Math.PI/2),this.mat.steel);barrel.position.z=C.length/2;pivot.add(barrel);
+  for(const z of [.9,1.7,2.5]){const ring=new THREE.Mesh(octagon(.27,.12),this.mat.dark);ring.rotation.x=Math.PI/2;ring.position.z=z;pivot.add(ring);}
+  const coil=new THREE.Mesh(new THREE.TorusGeometry(.26,.05,6,12),this.mat.lens);coil.position.z=C.length-.05;pivot.add(coil);
+  const muzzle=new THREE.Object3D();muzzle.position.z=C.length+.15;pivot.add(muzzle);
+  this.cannon={pivot,barrel,coil,muzzle,pitch:.25};pivot.rotation.x=.25;
+ }
+ // Thruster mouths on the stern (with plumes) and lift pads under the hull.
+ buildEngines(){
+  const L=DREADNOUGHT_LOOK;
+  this.engines=HARDPOINTS.engines.map(e=>{
+   const mouth=new THREE.Mesh(new THREE.PlaneGeometry(...e.size),mouthMaterial(L.neon,L.hot));mouth.position.set(...e.at);mouth.position.z-=.02;mouth.rotation.y=Math.PI;mouth.renderOrder=6;this.hull.add(mouth);
+   const r=Math.min(...e.size)*.5,plume=new THREE.Mesh(new THREE.CylinderGeometry(r*.25,r,1,12,1,true),plumeMaterial(L.neon));
+   plume.geometry.translate(0,-.5,0);plume.geometry.rotateX(-Math.PI/2);plume.scale.set(e.size[0]/(2*r),e.size[1]/(2*r),1);plume.position.set(...e.at);plume.renderOrder=6;plume.frustumCulled=false;this.hull.add(plume);
+   return {mouth,plume,main:!!e.main,length:e.main?5:3.5};
+  });
+  this.lifts=HARDPOINTS.lifts.map(at=>{
+   const pad=new THREE.Mesh(new THREE.CircleGeometry(.42,16),mouthMaterial(L.cyan,'#e8ffff'));pad.rotation.x=Math.PI/2;pad.position.set(...at);pad.position.y-=.03;pad.renderOrder=6;this.hull.add(pad);
+   const jet=new THREE.Mesh(new THREE.CylinderGeometry(.12,.42,1,12,1,true),plumeMaterial(L.cyan));jet.geometry.translate(0,-.5,0);jet.position.copy(pad.position);jet.renderOrder=6;jet.frustumCulled=false;this.hull.add(jet);
+   return {pad,jet};
+  });
+  this.setThrust(.6,.2);
+ }
+ buildLights(){
+  this.lights=HARDPOINTS.lights.map((l,i)=>{const g=glowBillboard(l.color,7);g.position.set(...l.at);g.scale.setScalar(.9);this.hull.add(g);return {glow:g,phase:i*.37};});
+ }
+ // ---- control ------------------------------------------------------------------
+ point(local,target=new THREE.Vector3()){return this.hull.localToWorld(target.set(local[0]??local.x,local[1]??local.y,local[2]??local.z));}
+ // Turns a turret toward a world point at `rate` rad/s; returns true once the barrels are on it.
+ aimTurret(t,world,dt,rate,{pitchMin=-.05,pitchMax=1.45}={}){
+  const local=t.mount.worldToLocal(world.clone()).sub(t.yaw.position);
+  const wantYaw=Math.atan2(local.x,local.z),wantPitch=THREE.MathUtils.clamp(Math.atan2(-local.y,Math.hypot(local.x,local.z)),pitchMin,pitchMax);
+  const dy=Math.atan2(Math.sin(wantYaw-t.yawAngle),Math.cos(wantYaw-t.yawAngle));
+  t.yawAngle+=THREE.MathUtils.clamp(dy,-rate*dt,rate*dt);t.pitchAngle+=THREE.MathUtils.clamp(wantPitch-t.pitchAngle,-rate*dt,rate*dt);
+  t.yaw.rotation.y=t.yawAngle;t.pitch.rotation.x=t.pitchAngle;
+  return Math.abs(dy)<.08&&Math.abs(wantPitch-t.pitchAngle)<.08;
+ }
+ // Pitches the keel cannon onto a world point (the ship yaws for direction); returns the remaining error.
+ aimCannon(world,dt,rate=.9,max=1.2){
+  const p=this.cannon.pivot,local=p.parent.worldToLocal(world.clone()).sub(p.position);
+  const want=THREE.MathUtils.clamp(Math.atan2(-local.y,Math.max(.01,local.z)),0,max);
+  this.cannon.pitch+=THREE.MathUtils.clamp(want-this.cannon.pitch,-rate*dt,rate*dt);p.rotation.x=this.cannon.pitch;
+  return Math.abs(want-this.cannon.pitch);
+ }
+ muzzle(t,i,target=new THREE.Vector3()){return t.muzzles[i%t.muzzles.length].getWorldPosition(target);}
+ forward(t,target=new THREE.Vector3()){return target.set(0,0,1).applyQuaternion(t.pitch.getWorldQuaternion(new THREE.Quaternion()));}
+ cannonMuzzle(target=new THREE.Vector3()){return this.cannon.muzzle.getWorldPosition(target);}
+ cannonDirection(target=new THREE.Vector3()){return target.set(0,0,1).applyQuaternion(this.cannon.pivot.getWorldQuaternion(new THREE.Quaternion()));}
+ vlsCell(v,i,target=new THREE.Vector3()){return v.group.localToWorld(target.copy(v.cellsAt[i%v.cellsAt.length]));}
+ hangarLaunch(target=new THREE.Vector3()){return this.hull.localToWorld(target.copy(this.hangar.launch));}
+ // 0 closed .. 1 open.
+ setHatches(k){this.hatch=k;for(const v of this.vls){v.hinge.rotation.z=v.side*k*1.95;v.cells.material.uniforms.level.value=k;}}
+ setBay(k){this.bay=k;for(const d of this.hangar.doors)d.hinge.rotation.z=-d.side*k*1.5;this.hangar.bay.material.uniforms.level.value=k;this.hangar.light.visible=k>.05;}
+ setThrust(main,lift){
+  this.thrust={main,lift};
+  for(const e of this.engines){e.mouth.material.uniforms.level.value=.35+main*.9;e.plume.material.uniforms.level.value=main;e.plume.scale.z=e.length*(.25+main);e.plume.visible=main>.02;}
+  for(const l of this.lifts){l.pad.material.uniforms.level.value=.2+lift;l.jet.material.uniforms.level.value=lift*.8;l.jet.scale.y=1+lift*6;l.jet.visible=lift>.02;}
+ }
+ setGlow(k){this.hullMaterial.userData.uniforms.uGlow.value=k;}
+ setHeat(k){this.hullMaterial.userData.uniforms.uHeat.value=k;}
+ hit(k){this.hullMaterial.userData.uniforms.uHit.value=Math.max(this.hullMaterial.userData.uniforms.uHit.value,k);}
+ killTurret(t){t.dead=true;t.lens.material=this.mat.dark;t.pitch.rotation.x=t.pitchAngle=1.2;t.yaw.rotation.z=.35;}
+ reviveTurret(t){t.dead=false;t.lens.material=this.mat.lens;t.yaw.rotation.z=0;t.yawAngle=0;t.pitchAngle=.5;t.yaw.rotation.y=0;t.pitch.rotation.x=.5;}
+ update(dt){
+  this.time+=dt;const u=this.hullMaterial.userData.uniforms;u.uTime.value=this.time;u.uHit.value=Math.max(0,u.uHit.value-dt*5);
+  for(const e of this.engines){e.mouth.material.uniforms.time.value=this.time;e.plume.material.uniforms.time.value=this.time;}
+  for(const l of this.lifts){l.pad.material.uniforms.time.value=this.time;l.jet.material.uniforms.time.value=this.time;}
+  for(const v of this.vls)v.cells.material.uniforms.time.value=this.time;
+  this.hangar.bay.material.uniforms.time.value=this.time;
+  if(this.hangar.light.visible){this.hangar.light.scale.setScalar(1.4+.6*Math.sin(this.time*9));this.hangar.light.material.uniforms.opacity.value=this.bay;}
+  for(const l of this.lights){const on=(this.time*.8+l.phase)%1<.18;l.glow.material.uniforms.opacity.value=on?1:.15;l.glow.scale.setScalar(on?1.3:.7);}
+ }
+ // Hit boxes for one part as world boxes {center, half, rotation}.
+ boxes(part){
+  const q=this.hull.getWorldQuaternion(new THREE.Quaternion()),S=this.scale;
+  return (HARDPOINTS.boxes[part]||[]).map(([x,y,z,hx,hy,hz])=>({center:this.hull.localToWorld(new THREE.Vector3(x,y,z)),half:{x:hx*S,y:hy*S,z:hz*S},rotation:q.clone()}));
+ }
+ turretBox(t){const q=t.yaw.getWorldQuaternion(new THREE.Quaternion()),S=this.scale;return {center:t.yaw.localToWorld(new THREE.Vector3(0,-.15,.25)),half:{x:.5*S,y:.3*S,z:.62*S},rotation:q};}
+}
