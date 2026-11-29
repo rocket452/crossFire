@@ -91,20 +91,26 @@ export class LaserShuriken {
    this.mesh.position.copy(this.host.entity.root.localToWorld(this.local.clone()));
   }
  }
+ // City Liberation Loadout variants: 'ricochet-star' bounces from enemy to enemy and cannot be stopped;
+ // 'phantom-anchor' keeps a stopped star as a teleport anchor that the recall input jumps Kage to.
+ variant(){return this.hero.liberation?.loadout?.variant('laser-star')||null;}
+ param(key,fallback){return this.hero.liberation?.loadout?.param('laser-star',key,fallback)??fallback;}
+ anchorJump(){const h=this.hero;if((this.anchorCooldown||0)>0)return false;const from=h.motion.position,to=this.mesh.position.clone();to.y=Math.max(to.y,terrainHeight(to.x,to.z)+.1);
+  h.arrive(to,{preserveVelocity:false,refreshDash:false},false);this.anchorCooldown=this.param('cooldown',8);h.shurikenEffects.event({type:'teleport',from:{...from},to});h.liberation?.teleport(from,to,{anchor:true});this.recall();return true;}
  recall(){this.state='returning';this.groundRange.visible=false;this.seen.clear();this.hero.shurikenEffects.tone(1080,true);}
  update(dt,held){
-  const c=this.c,h=this.hero,p=this.mesh.position,world=h.shurikenWorld;
+  const c=this.c,h=this.hero,p=this.mesh.position,world=h.shurikenWorld;this.anchorCooldown=Math.max(0,(this.anchorCooldown||0)-dt);
   const pressed=held&&!this.held,released=!held&&this.held;this.held=held;
   if(pressed){
    if(this.state==='ready'){this.state='charging';this.charge=0;this.mesh.visible=true;}
-   else if(this.state==='flying')this.stop();
-   else if(this.state==='grinding')this.recall();
+   else if(this.state==='flying'){if(this.variant()!=='ricochet-star')this.stop();}
+   else if(this.state==='grinding'){if(this.variant()!=='phantom-anchor'||!this.anchorJump())this.recall();}
   }
   if(this.state==='ready')return;
   if(this.state==='charging'){
    p.copy(this.holdPosition(SPAWN_HAND_OFFSET));this.charge=Math.min(c.chargeSeconds,this.charge+dt*(1+(h.liberation?.v('Overclock Chip')||0)/100));
    if(released){
-    this.direction.copy(h.aim()).sub(p).normalize();this.state='flying';this.travel=0;h.liberation?.cast('laser-grind',this.c.grindDamage||65,p);
+    this.direction.copy(h.aim()).sub(p).normalize();this.state='flying';this.travel=0;this.bounces=0;this.bounceFactor=1;h.liberation?.cast('laser-grind',this.c.grindDamage||65,p);
     this.grace=0;this.seen.clear();this.host=this.recent=null;h.throwPose=.18;
    }
   }
@@ -120,7 +126,13 @@ export class LaserShuriken {
    for(const hit of [...world.enemies(p,end,this.radius),threat].filter(Boolean)){
     const key=hit.unit||hit.missile||hit.orb;
     if(this.seen.has(key))continue;
-    this.seen.add(key);h.hit(hit,returning?c.recallDamage:c.throwDamage,'laser-shuriken');
+    this.seen.add(key);h.hit(hit,(returning?c.recallDamage:c.throwDamage)*(this.bounceFactor??1),'laser-shuriken');
+    // Ricochet: turn toward the next enemy within reach, losing damage with each bounce.
+    if(!returning&&hit.unit&&this.variant()==='ricochet-star'&&(this.bounces??0)<this.param('bounces',3)){
+     const from=new THREE.Vector3().copy(hit.point),next=h.getDashEnemies().filter(u=>u.alive&&!u.hidden&&!u.dashPhased&&!this.seen.has(u)&&u.shapes.length)
+      .map(u=>({u,point:new THREE.Vector3().copy(u.shapes[0].center)})).filter(t=>t.point.distanceTo(from)<=this.param('radius',15)&&!world.flightSolid(from,t.point,0,true)).sort((a,b)=>a.point.distanceTo(from)-b.point.distanceTo(from))[0];
+     if(next){this.bounces=(this.bounces??0)+1;this.bounceFactor=(this.bounceFactor??1)*this.param('falloff',.75);this.direction.copy(next.point).sub(from).normalize();this.travel=Math.max(0,this.travel-this.param('radius',15));}
+    }
     if(!returning&&hit.unit?.alive){
      this.recent=hit;this.grace=c.stopGrace;
      this.local=hit.unit.entity.root.worldToLocal(new THREE.Vector3().copy(hit.point));
@@ -128,7 +140,7 @@ export class LaserShuriken {
    }
    this.travel+=p.distanceTo(end);p.copy(end);
    if(returning&&p.distanceToSquared(hand)<.0001){this.reset();this.held=held;return;}
-   if(!returning&&(wall||this.travel>=c.range-.001))this.stop(wall);
+   if(!returning&&(wall||this.travel>=c.range-.001)){if(this.variant()==='ricochet-star')this.recall();else this.stop(wall);}
   }
   if(this.state==='grinding'){
    if(this.host?.alive)this.host.entity.root.localToWorld(p.copy(this.local));
@@ -142,7 +154,7 @@ export class LaserShuriken {
      h.hit({kind:'unit',unit,point:near.point,part:near.part},THREE.MathUtils.lerp(c.minDps,c.maxDps,this.power)*c.tickSeconds,'laser-grind');
     }
    }
-   if(this.age>=c.grindSeconds)this.recall();
+   if(this.age>=c.grindSeconds&&!(this.variant()==='phantom-anchor'&&this.age<this.param('seconds',6)))this.recall();
   }
   this.mesh.rotation.x=-.85;
   this.mesh.rotation.z+=dt*(8+this.power*28);

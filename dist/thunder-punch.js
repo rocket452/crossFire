@@ -31,10 +31,11 @@ export class ThunderPunch {
  get active(){return this.age<this.config.windup+this.config.recovery-1e-8;}
  get striking(){return this.age<this.config.windup-1e-8;}
  // Spends everything in the tank (needs at least `cost`); this.power describes the discharge.
- start(energy){
-  const spent=energy.amount;
-  if(this.active||spent<this.config.cost-1e-8||!energy.spend(spent))return false;
-  this.power=thunderPower(spent,this.config);this.age=0;this.attacks++;return true;
+ // Loadout variants may cap the charge spent (`max`) and hit as a different charge (`as(spent)`).
+ start(energy,{max=Infinity,as=null}={}){
+  const spent=Math.min(energy.amount,max);
+  if(this.active||spent<this.config.cost-1e-8||!energy.spend(spent,{raw:true}))return false;
+  this.power=thunderPower(as?as(spent):spent,this.config);this.power.spent=spent;this.age=0;this.attacks++;return true;
  }
  step(dt,strike){
   const pending=this.striking;

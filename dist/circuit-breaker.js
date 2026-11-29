@@ -50,22 +50,30 @@ export class CircuitBreaker {
   ring.position.set(root.x,Math.max(root.y+.16,shape?.center.y??root.y),root.z);
   ring.scale.setScalar(Math.max(1.55,Math.min(9,Math.max(shape?.half.x??0,shape?.half.z??0)+.7)));
  }
+ // City Liberation Loadout: `loadoutMode` {kind:'grounding',damage,pin(unit)} replaces marking with a pinning bolt;
+ // {kind:'relay',onDetonate(hit)} passes a detonated mark on.
  register(hit,position){
   if(hit?.unit?.kind!=='robot'||!hit.unit.alive)return;
+  if(this.loadoutMode?.kind==='grounding'){if(this.hit(hit,this.loadoutMode.damage))this.loadoutMode.pin?.(hit.unit);return;}
   const {unit}=hit,side=this.side(unit,position),detonates=this.primed(unit,position);
   if(!this.hit(hit,this.config.damage*(detonates?1+this.config.bonusDamage:1)))return;
   if(detonates){this.consume(hit);return;}
   if(!side||!unit.alive||this.marks.has(unit))return;
+  this.mark(unit,side);
+ }
+ // Marks `unit` on the given side (the side Volt is on); the opposite (blue) side detonates it.
+ mark(unit,side){
+  if(!unit?.alive||this.marks.has(unit))return false;
   const ring=new THREE.Group();ring.name='CircuitMark';
   ring.quaternion.setFromAxisAngle(UP,Math.atan2(side.z,-side.x));
   this.scene.add(ring);this.updateRing(unit,ring);
-  this.marks.set(unit,{side,ring,until:this.time+this.config.markSeconds});this.fx.addMark(ring);
+  this.marks.set(unit,{side,ring,until:this.time+this.config.markSeconds});this.fx.addMark(ring);return true;
  }
  consume(hit){
   if(!this.marks.has(hit.unit))return;
   this.remove(hit.unit);this.detonations++;
   this.fx.detonate(hit.point);
-  this.detonate(hit.point);
+  this.detonate(hit.point);this.loadoutMode?.onDetonate?.(hit);
  }
  step(dt,aim,position){
   this.time+=dt;

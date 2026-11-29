@@ -1,4 +1,4 @@
-import {RUNNER_ENERGY} from './runner-energy.js?v=weapon-drain-77';
+import {RUNNER_ENERGY} from './runner-energy.js?v=509';
 export const RUNNER_BEAM=Object.freeze({range:55,drainPerSecond:RUNNER_ENERGY.beamDrainPerSecond,tapSeconds:.08});
 // Manual trigger: no wind-up, minimum reserve or recovery between activations.
 export class RunnerBeam {

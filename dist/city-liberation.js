@@ -1,14 +1,16 @@
 import * as THREE from './vendor/three.module.js';
-import {MissionEnemyWaves} from './mission-enemy-waves.js?v=504';
+import {MissionEnemyWaves} from './mission-enemy-waves.js?v=509';
 import {HeroEvolutionCombat} from './liberation-evolutions.js?v=439';
 import {LiberationBuild} from './liberation-build.js?v=488';
-import {AstraRonin} from './astra-ronin.js?v=508';
+import {LoadoutBuild,LoadoutSession,LoadoutCombat} from './loadout-run.js?v=509';
+import {installLoadout} from './loadout-heroes.js?v=509';
+import {AstraRonin} from './astra-ronin.js?v=509';
 import {Pyroclast} from './pyroclast.js?v=476';
 import {PYROCLAST} from './pyroclast-config.js?v=461';
 import {TitanBoss} from './titan.js?v=499';
 import {Dreadnought} from './dreadnought.js?v=506';
 import {CombatDrone} from './combat-drone.js?v=477';
-import {Skitter} from './skitter.js?v=503';
+import {Skitter} from './skitter.js?v=509';
 import {SKITTER} from './skitter-config.js?v=503';
 import {EvacuationNavigation} from './evacuation-navigation.js?v=evacuation-57';
 import {escortMovementBounds} from './evac-approach.js?v=315';
@@ -74,7 +76,9 @@ const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 
 export class CityLiberation extends MissionEnemyWaves {
  constructor(scene,damage,options){
-  super(scene,damage,{...options,formationSize:8});
+  // Street robots (the squad) also see loadout decoys near them; mini-bosses and Skitters never do.
+  let run=null;
+  super(scene,damage,{...options,formationSize:8,getTargets:origin=>[...options.getTargets(origin),...(run?.decoyUnits(origin)||[])]});run=this;
   this.options=options;this.damage=damage;
   this.actors=[...this.members,...this.flightDrones];
   this.navigation=new EvacuationNavigation({isClear:(a,b)=>options.bruiser.isPathClear(
@@ -118,8 +122,10 @@ export class CityLiberation extends MissionEnemyWaves {
   this.reset();
  }
  reset(){
+  // City Liberation Loadout: bank what this mission earned and remove the build's hooks from the hero.
+  if(this.session){this.session.commit(this.options.loadoutStore);for(const h of this.combat?.handlers||[])h.dispose?.();this.session=null;}
   if(this.hero)for(const object of [this.hero,this.hero.motion,this.hero.storm,this.hero.shuriken,this.hero.energy])if(object&&typeof object==='object')delete object.liberation;
-  this.combat=null;this.menu=null;
+  this.combat=null;this.menu=null;this.loadoutCommitted=false;
   super.reset();
   this.stage=0;this.elapsed=0;this.stageTime=0;this.nextPack=1;this.pack=0;this.phase='briefing';
   this.hero=null;this.build=null;this.retired=new Map();
@@ -130,26 +136,44 @@ export class CityLiberation extends MissionEnemyWaves {
   for(const skitter of this.skitters||[])skitter.reset();this.nextSkitter=0;this.skittersAnnounced=false;
   for(const actor of this.bruiserPoolActors())this.setElite(actor,false);
  }
- start(id,hero){
-  this.hero=hero;this.build=new LiberationBuild(id);this.phase='streets';this.build.levelHold=true;
+ // City Liberation Loadout (options.loadoutMode): the hero deploys with a fixed build (`loadout`); there is no
+ // XP, level, credit, shop, evolution or relic progression. Mastery and mission stats go to options.loadoutStore.
+ get loadoutMode(){return !!this.options.loadoutMode;}
+ start(id,hero,loadout=null){
+  this.hero=hero;this.phase='streets';
+  if(this.loadoutMode){
+   if(!loadout)throw Error('City Liberation Loadout needs a loadout');
+   this.build=new LoadoutBuild(id);this.session=new LoadoutSession(id,loadout);this.session.stats.deployments=1;
+  }else{this.build=new LiberationBuild(id);this.build.levelHold=true;}
   if(id==='volt')hero.energy.amount=75;
-  this.combat=new HeroEvolutionCombat(this);
+  this.combat=this.loadoutMode?new LoadoutCombat(this,this.session):new HeroEvolutionCombat(this);
+  if(this.loadoutMode)installLoadout(this.combat,id,hero);
   for(const object of [hero,hero.motion,hero.storm,hero.shuriken,hero.energy])if(object&&typeof object==='object')object.liberation=this.combat;
   this.options.ui.bind?.(this);
   this.options.ui.sync(this);
  }
  get ended(){return this.phase==='lost'||this.phase==='won';}
+ // Loadout progression milestones: counted and written to the store straight away.
+ loadoutMilestone(stat){if(!this.session)return;this.session.stats[stat]=(this.session.stats[stat]||0)+1;this.commitLoadout();}
+ commitLoadout(){if(!this.session)return null;this.session.stats.kills=this.build.kills;return this.session.commit(this.options.loadoutStore);}
+ // The kind of enemy a unit is, for mastery, passives that spare bosses, and stagger eligibility.
+ enemyTier(unit){const e=unit?.entity;if(!e)return 'street';
+  if(Object.values(this.miniBosses).some(m=>m.actor.combatUnit===unit))return 'miniboss';
+  if(e.elite)return 'elite';if(this.skitters.includes(e))return 'skitter';if(this.flightDrones.includes(e)||this.carrierDrones.includes(e))return 'drone';
+  if(this.packActors.includes(e))return 'street';return 'boss';}
+ // Decoys (loadout passives/variants) that street robots near `origin` may target.
+ decoyUnits(origin){return this.combat?.decoyUnits?.(origin)||[];}
  get upgradePending(){return !!(this.menu||this.build?.rewards.length)&&!this.ended;}
  get district(){return DISTRICTS[this.stage];}
  hitHero(power){
   if(!this.hero||this.ended||this.phase==='cleared'||this.upgradePending)return false;
   const result=this.build.hurt(Math.min(45,power??12));
-  if(result)this.combat.events.emit(result==='ward'?'shielded':'damageReceived',{power,result});
+  if(result)this.combat.events.emit(result==='ward'?'shielded':result==='evaded'?'evaded':'damageReceived',{power,result});
   if(result==='ward'){
    const p=this.hero.root.position;this.options.ring(p,3,'#9eeeff');
    for(const target of this.nearby(p,36).slice(0,4))this.combat.bolt(p,target,80,null,'Phase Buffer');
   }
-  if(this.build.hp<=0){this.phase='lost';this.options.ui.sync(this);}
+  if(this.build.hp<=0){this.phase='lost';this.commitLoadout();this.options.ui.sync(this);}
   return result===true;
  }
  attackPower(hit,power,kind){return this.combat?.before(hit,power,kind)??power;}
@@ -384,7 +408,8 @@ export class CityLiberation extends MissionEnemyWaves {
  get roninDown(){return this.miniBossKind==='ronin'&&this.miniBossDown;}
  // Random kind, never the one already fought this run when another is available.
  chooseMiniBoss(exclude=this.firstMiniBossKind){const all=LIBERATION_STAGES.miniboss.kinds.filter(k=>this.miniBosses[k]),kinds=all.filter(k=>k!==exclude).length?all.filter(k=>k!==exclude):all;return kinds[Math.floor(Math.random()*kinds.length)%kinds.length];}
- firstPowerUp(){this.build.releaseFirstPowerUp(this.firstMiniBossKind?this.miniBossName:null,LIBERATION_STAGES.firstMiniBoss.bounty);this.setBeat('power-up');this.announce('FIRST POWER-UP','Choose one of three upgrades');}
+ firstPowerUp(){this.build.releaseFirstPowerUp(this.firstMiniBossKind?this.miniBossName:null,LIBERATION_STAGES.firstMiniBoss.bounty);this.setBeat('power-up');
+  if(this.loadoutMode){this.loadoutMilestone('miniBosses');this.announce('MINI-BOSS DOWN','The surge is coming');}else this.announce('FIRST POWER-UP','Choose one of three upgrades');}
  spawnElite(){this.setBeat('elite');const n=this.spawnPack({packs:['E'],cap:99});if(!n){this.beat='intro';return;}this.announce('ELITE INBOUND','Elite Bruiser');}
  startSurge(){const S=LIBERATION_STAGES.surge;this.setBeat('surge');this.surgeLeft=S.count;this.surgeStart=this.stageTime;this.nextPack=this.elapsed+1;this.announce('ENEMY SURGE','Test your new power against the crowd');}
  spawnMiniBoss(kind=this.chooseMiniBoss(),{first=false}={}){this.miniBossKind=kind;this.miniBossDown=false;if(first)this.firstMiniBossKind=kind;
@@ -417,7 +442,7 @@ export class CityLiberation extends MissionEnemyWaves {
   else if(this.beat==='surge'&&(this.surgeLeft<=0&&this.packActors.filter(a=>a.combatUnit?.alive).length<=3||t-this.surgeStart>=S.surge.until))this.setBeat('hold');
   else if(this.beat==='hold'&&t>=S.stage2){this.setBeat('stage2');this.announce('STAGE 2','Build your identity');}
   else if(this.beat==='stage2'&&t>=S.miniboss.at)this.spawnMiniBoss();
-  else if(this.beat==='miniboss'&&this.miniBossDown){this.build.miniBossReward(this.miniBossName);this.setBeat('identity');this.announce('MINI-BOSS DEFEATED','Choose another upgrade');}
+  else if(this.beat==='miniboss'&&this.miniBossDown){this.build.miniBossReward(this.miniBossName);this.setBeat('identity');if(this.loadoutMode){this.loadoutMilestone('miniBosses');this.announce('MINI-BOSS DEFEATED','Hold the district');}else this.announce('MINI-BOSS DEFEATED','Choose another upgrade');}
  }
  objective(){const S=LIBERATION_STAGES,t=this.stageTime,left=s=>clock(Math.max(0,Math.ceil(s-t)));
   if(this.phase==='cleared')return 'Bastion defeated';if(this.phase==='boss')return 'Defeat '+this.district.boss;
@@ -452,7 +477,7 @@ export class CityLiberation extends MissionEnemyWaves {
   if(!this.build||this.ended||this.upgradePending)return;
   this.time=time;this.elapsed+=dt;this.stageTime+=dt;
   if(this.phase==='cleared'){
-   if(this.elapsed-this.clearedAt>=5)this.phase='won';
+   if(this.elapsed-this.clearedAt>=5){this.phase='won';if(this.loadoutMode)this.loadoutMilestone('wins');}
    this.options.ui.sync(this);return;
   }
   const b=this.build;b.tick(dt);this.combat.step(dt);
@@ -470,7 +495,7 @@ export class CityLiberation extends MissionEnemyWaves {
   if(this.stage===0&&this.phase==='streets')this.updateStages(dt);
   if(this.phase==='streets'&&this.stageTime>=this.district.seconds&&(this.stage>0||!this.miniBoss?.spawned||this.miniBossDown))this.boss();
   if(this.phase==='boss'&&(this.stage===0?this.options.walker.dead:this.options.finalBossDefeated())){
-   b.bossReward(this.stage===1);
+   b.bossReward(this.stage===1);if(this.loadoutMode)this.loadoutMilestone('districts');
    if(this.stage===1){
     this.clearedAt=this.elapsed;this.phase='cleared';
 

@@ -2,6 +2,11 @@
 
 Select City Liberation from the scene dropdown and deploy Volt Rush, Kage, or Luxmancer. Defeat the Siege Walker in the first district and Bastion in the second. The squad director keeps spawning ordinary enemies, Bruisers and drones, from street entrances during both battles.
 
+> **City Liberation Loadout** (`?scene=city-liberation-loadout`, revision 509) is a separate map entry on this city.
+> It uses a pre-deployment build and persistent mastery instead of the run progression below; classic City Liberation as
+> described here is unchanged.
+> See `CITY_LIBERATION_LOADOUT.md`.
+
 ## District 1 stages (revision 474)
 
 District 1 runs ten minutes of district time in two stages. `LIBERATION_STAGES` in `city-liberation.js` holds the tuning.

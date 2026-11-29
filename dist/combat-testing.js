@@ -1,16 +1,16 @@
 import {CombatDrone} from './combat-drone.js?v=477';
 import {COMBAT_DRONE} from './combat-drone-config.js?v=397';
-import {AstraRonin} from './astra-ronin.js?v=508';
-import {Mireguard} from './mireguard.js?v=474';
+import {AstraRonin} from './astra-ronin.js?v=509';
+import {Mireguard} from './mireguard.js?v=509';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=mireguard-pairs-260';
 import {BastionTesting} from './bastion-testing.js?v=483';
-import {ExperimentalRobot} from './experimental-robots.js?v=421';
+import {ExperimentalRobot} from './experimental-robots.js?v=509';
 import * as THREE from './vendor/three.module.js';
-import {SpiderBruiser} from './spider-bruiser.js?v=504';
+import {SpiderBruiser} from './spider-bruiser.js?v=509';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=hazard-red-355';
 import {Pyroclast} from './pyroclast.js?v=476';
-import {AssaultSentinel,SentinelFX} from './assault-sentinel.js?v=466';
-import {Skitter} from './skitter.js?v=503';
+import {AssaultSentinel,SentinelFX} from './assault-sentinel.js?v=509';
+import {Skitter} from './skitter.js?v=509';
 import {TitanBoss} from './titan.js?v=499';
 import {Dreadnought} from './dreadnought.js?v=506';
 // Reuses the live drone, projectile, damage and wreck systems; no mission spawning.

@@ -1,0 +1,155 @@
+import {LiberationUI,roundClock} from './liberation-ui.js?v=508';
+import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,ARCHETYPES,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=509';
+import {validateLoadout,loadoutComplete} from './loadout-store.js?v=509';
+import {HEROES as ROSTER} from './hero-roster.js?v=441';
+// City Liberation Loadout screens: the pre-deployment loadout builder and the in-mission HUD (no XP, credits, shop
+// or upgrade drafts; the build, passive states and the mission's mastery instead).
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const HERO_ORDER=['volt','ninja','lux'];
+
+export class LoadoutScreen{
+ constructor({store,inputMode,onDeploy,onBack=null,host=document.body}){
+  Object.assign(this,{store,inputMode,onDeploy,onBack,host});this.drafts={};this.notice='';
+  this.dialog=document.createElement('dialog');this.dialog.className='loadout-screen';this.dialog.setAttribute('aria-labelledby','loadout-title');
+  this.dialog.addEventListener('cancel',e=>{e.preventDefault();this.back();});
+ }
+ open(hero=this.store.data.lastHero){
+  this.hero=HEROES[hero]?hero:'volt';this.notice='';
+  if(!this.dialog.isConnected)this.host.append(this.dialog);this.render();if(!this.dialog.open)this.dialog.showModal();
+  this.dialog.querySelector('h2')?.focus();
+ }
+ close(){if(this.dialog.open)this.dialog.close();this.dialog.remove();}
+ back(){this.close();this.onBack?.();}
+ draft(hero=this.hero){return this.drafts[hero]??=structuredClone(this.store.loadout(hero));}
+ // ---- selection rules (the UI never produces an invalid build; validateLoadout still guards deploy)
+ toggleBasic(id){const d=this.draft();this.notice='';
+  if(d.basics.includes(id)){d.basics=d.basics.filter(x=>x!==id);}
+  else if(d.basics.length>=LOADOUT_SLOTS.basics){this.notice='Two basic abilities at most. Remove one first.';}
+  else{d.basics.push(id);d.variants[id]??=this.defaultVariant(id);}
+  this.render();}
+ setUltimate(id){const d=this.draft();d.ultimate=id;d.variants[id]??=this.defaultVariant(id);this.notice='';this.render();}
+ setVariant(ability,variant){if(!this.store.variantUnlocked(this.hero,ability,variant))return;this.draft().variants[ability]=variant;this.render();}
+ togglePassive(id){const d=this.draft();this.notice='';
+  if(!this.store.passiveUnlocked(this.hero,id))return;
+  if(d.passives.includes(id))d.passives=d.passives.filter(x=>x!==id);
+  else if(d.passives.length>=LOADOUT_SLOTS.passives)this.notice='Two passive perks at most. Remove one first.';
+  else d.passives.push(id);
+  this.render();}
+ defaultVariant(id){const a=abilityById(id),saved=this.store.record(this.hero).loadout?.variants?.[id];return saved&&this.store.variantUnlocked(this.hero,id,saved)?saved:a.variants[0].id;}
+ complete(){return loadoutComplete(this.hero,this.draft(),this.store);}
+ missing(){const d=this.draft(),out=[];
+  if(d.basics.length<LOADOUT_SLOTS.basics)out.push(`Pick ${LOADOUT_SLOTS.basics-d.basics.length} more basic abilit${LOADOUT_SLOTS.basics-d.basics.length>1?'ies':'y'}`);
+  if(!d.ultimate)out.push('Pick an ultimate');
+  if(d.passives.length<LOADOUT_SLOTS.passives)out.push(`Equip ${LOADOUT_SLOTS.passives-d.passives.length} more passive perk${LOADOUT_SLOTS.passives-d.passives.length>1?'s':''}`);
+  return out;}
+ deploy(){if(!this.complete()){this.notice=this.missing().join(' · ')||'This build is not valid.';this.render();return;}
+  const {loadout}=this.store.setLoadout(this.hero,this.draft());this.close();this.onDeploy(this.hero,loadout);}
+ switchHero(id){if(this.complete())this.store.setLoadout(this.hero,this.draft());this.hero=id;this.notice='';this.render();}
+ // ---- rendering
+ render(){
+  const hero=HEROES[this.hero],d=this.draft(),desktop=this.inputMode?.desktop!==false,roster=ROSTER.find(h=>h.id===this.hero);
+  const tiers=heroAbilities(this.hero).reduce((n,a)=>n+this.store.tier(this.hero,a.id),0),maxTiers=heroAbilities(this.hero).length*2;
+  const passivesOpen=heroPassives(this.hero).filter(x=>this.store.passiveUnlocked(this.hero,x.id)).length;
+  this.dialog.style.setProperty('--hero-accent',hero.color);
+  this.dialog.innerHTML=`<div class="loadout-inner">
+   <header class="loadout-head"><div><p class="loadout-eyebrow">City Liberation Loadout · pre-deployment</p><h2 id="loadout-title" tabindex="-1">Build your hero</h2></div>
+    <nav class="loadout-tabs" aria-label="Hero">${HERO_ORDER.map(id=>`<button type="button" role="tab" aria-selected="${id===this.hero}" data-hero="${id}" style="--tab:${HEROES[id].color}">${esc(ROSTER.find(h=>h.id===id)?.icon||'')} ${esc(HEROES[id].name)}</button>`).join('')}</nav></header>
+   <section class="loadout-hero" aria-label="${esc(hero.name)}">
+    <div class="loadout-portrait" aria-hidden="true"><span>${esc(roster?.icon||'◆')}</span><b>${esc(hero.name)}</b><small>${esc(hero.role)}</small></div>
+    <div class="loadout-identity"><p class="loadout-lead">${esc(hero.description)}</p><p>${esc(hero.identity)}</p>
+     <dl><div><dt>Resource</dt><dd>${esc(hero.resource)}</dd></div><div><dt>Movement</dt><dd>${esc(hero.movement)}</dd></div>
+     <div><dt>Mastery</dt><dd>${esc(hero.mastery)} <strong>${tiers} / ${maxTiers} variants unlocked · ${passivesOpen} / ${heroPassives(this.hero).length} passives unlocked</strong></dd></div></dl>
+     <details class="loadout-archetypes"><summary>Build ideas</summary><ul>${(ARCHETYPES[this.hero]||[]).map(([n,t])=>`<li><b>${esc(n)}</b> ${esc(t)}</li>`).join('')}</ul></details></div>
+   </section>
+   <section class="loadout-section"><h3>Basic abilities <span class="loadout-count" data-count="basics">${d.basics.length} / ${LOADOUT_SLOTS.basics}</span></h3>
+    <div class="loadout-grid">${heroAbilities(this.hero,'basic').map(a=>this.abilityCard(a,d.basics.includes(a.id),desktop,'basic')).join('')}</div></section>
+   <section class="loadout-section"><h3>Ultimate <span class="loadout-count">${d.ultimate?1:0} / ${LOADOUT_SLOTS.ultimates}</span></h3>
+    <div class="loadout-grid">${heroAbilities(this.hero,'ultimate').map(a=>this.abilityCard(a,d.ultimate===a.id,desktop,'ultimate')).join('')}</div></section>
+   <section class="loadout-section"><h3>Variants <span class="loadout-sub">one per selected ability · unlocked by that ability's mastery</span></h3>
+    ${[...d.basics,d.ultimate].filter(Boolean).map(id=>this.variantRow(abilityById(id),d.variants[id])).join('')||'<p class="loadout-empty">Select abilities to choose their variants.</p>'}</section>
+   <section class="loadout-section"><h3>Passive perks <span class="loadout-count" data-count="passives">${d.passives.length} / ${LOADOUT_SLOTS.passives}</span></h3>
+    <div class="loadout-grid loadout-passives">${heroPassives(this.hero).map(x=>this.passiveCard(x,d.passives.includes(x.id))).join('')}</div></section>
+   <footer class="loadout-foot"><div class="loadout-summary" aria-live="polite">${this.summary()}</div>
+    ${this.notice?`<p class="loadout-notice" role="alert">${esc(this.notice)}</p>`:''}
+    <div class="loadout-actions"><button type="button" class="secondary" data-back>Back to briefing</button><button type="button" data-deploy ${this.complete()?'':'disabled aria-disabled="true"'}>Deploy ${esc(hero.name)}</button></div></footer>
+  </div>`;
+  const q=s=>[...this.dialog.querySelectorAll(s)];
+  q('[data-hero]').forEach(b=>b.onclick=()=>this.switchHero(b.dataset.hero));
+  q('[data-basic]').forEach(b=>b.onclick=()=>this.toggleBasic(b.dataset.basic));
+  q('[data-ultimate]').forEach(b=>b.onclick=()=>this.setUltimate(b.dataset.ultimate));
+  q('[data-variant]').forEach(b=>b.onclick=()=>this.setVariant(b.dataset.ability,b.dataset.variant));
+  q('[data-passive]').forEach(b=>b.onclick=()=>this.togglePassive(b.dataset.passive));
+  this.dialog.querySelector('[data-back]').onclick=()=>this.back();
+  this.dialog.querySelector('[data-deploy]').onclick=()=>this.deploy();
+ }
+ masteryBar(ability){const points=this.store.mastery(this.hero,ability.id),t=masteryTiers(ability),tier=this.store.tier(this.hero,ability.id),next=t[tier+1];
+  const pct=next?Math.min(100,points/next*100):100;
+  return `<div class="loadout-mastery" title="Mastery ${Math.floor(points)}"><span style="width:${pct.toFixed(1)}%"></span></div><small class="loadout-mastery-label">Mastery ${Math.floor(points)}${next?' / '+next+' · next variant':' · all variants unlocked'}</small>`;}
+ abilityCard(a,selected,desktop,slot){
+  const attr=slot==='basic'?`data-basic="${a.id}"`:`data-ultimate="${a.id}"`;
+  return `<button type="button" class="loadout-card${slot==='ultimate'?' is-ultimate':''}" ${attr} aria-pressed="${selected}">
+   <span class="loadout-card-top"><strong>${esc(a.name)}</strong>${slot==='ultimate'?'<em>ULTIMATE · high impact</em>':''}${selected?'<i>Selected</i>':''}</span>
+   <span class="loadout-desc">${esc(a.description)}</span>
+   <span class="loadout-stats"><b>${esc(desktop?a.keys:a.touch)}</b> · ${esc(a.cost)} · cooldown ${esc(a.cooldown)}</span>
+   <ul>${a.mechanics.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>${this.masteryBar(a)}</button>`;}
+ variantRow(a,current){const tier=this.store.tier(this.hero,a.id),points=this.store.mastery(this.hero,a.id),t=masteryTiers(a);
+  return `<div class="loadout-variants" role="radiogroup" aria-label="${esc(a.name)} variant"><h4>${esc(a.name)}${a.slot==='ultimate'?' <em>ultimate</em>':''}</h4><div class="loadout-grid">
+  ${a.variants.map((x,i)=>{const open=i<=tier,on=current===x.id;
+   return `<button type="button" role="radio" class="loadout-card loadout-variant${open?'':' is-locked'}" data-ability="${a.id}" data-variant="${x.id}" aria-checked="${on}" ${open?'':'disabled aria-disabled="true"'}>
+    <span class="loadout-card-top"><strong>${esc(x.name)}</strong>${i===0?'<em>default</em>':''}${on?'<i>Equipped</i>':''}${open?'':'<i class="lock">Locked</i>'}</span>
+    <span class="loadout-desc">${esc(x.summary)}</span><span class="loadout-change">${esc(x.change)}</span>
+    ${open?'':`<small class="loadout-requirement">Unlocks at ${t[i]} ${esc(a.name)} mastery · ${Math.floor(points)} / ${t[i]}</small><div class="loadout-mastery"><span style="width:${Math.min(100,points/t[i]*100).toFixed(1)}%"></span></div>`}
+   </button>`;}).join('')}</div></div>`;}
+ passiveCard(x,selected){const open=this.store.passiveUnlocked(this.hero,x.id),u=x.unlock,have=u?this.store.stat(this.hero,u.stat):0;
+  return `<button type="button" class="loadout-card loadout-passive${open?'':' is-locked'}" data-passive="${x.id}" aria-pressed="${selected}" ${open?'':'disabled aria-disabled="true"'}>
+   <span class="loadout-card-top"><strong>${esc(x.name)}</strong>${selected?'<i>Equipped</i>':''}${open?'':'<i class="lock">Locked</i>'}</span>
+   <span class="loadout-desc">${esc(x.summary)}</span><span class="loadout-change">${esc(x.detail)}</span><span class="loadout-impact">${esc(x.impact)}</span>
+   ${u&&!open?`<small class="loadout-requirement">Unlock: ${u.count} ${esc(STATS[u.stat].label)} as ${esc(HEROES[this.hero].name)} · ${Math.floor(have)} / ${u.count}</small>`:''}</button>`;}
+ summary(){const d=this.draft(),name=id=>abilityById(id)?.name,vname=id=>{const a=abilityById(id);return a?.variants.find(v=>v.id===d.variants[id])?.name;};
+  const part=(label,list)=>`<div><dt>${label}</dt><dd>${list.length?list.map(esc).join(' · '):'—'}</dd></div>`;
+  return `<dl>${part('Basics',d.basics.map(id=>name(id)+' ('+vname(id)+')'))}${part('Ultimate',d.ultimate?[name(d.ultimate)+' ('+vname(d.ultimate)+')']:[])}${part('Passives',d.passives.map(id=>passiveById(id).name))}</dl>`;}
+}
+
+// In-mission HUD for City Liberation Loadout: no depot, inventory or upgrade drafts.
+export class LoadoutLiberationUI extends LiberationUI{
+ constructor(viewer,scene,callbacks){super(viewer,scene,callbacks);this.changeLoadout=callbacks.changeLoadout||callbacks.restart;
+  this.strip=document.createElement('div');this.strip.className='loadout-strip';this.strip.hidden=true;this.strip.setAttribute('aria-live','off');viewer.append(this.strip);}
+ bind(run){this.run=run;this.depot.visible=false;this.access.hidden=true;}
+ open(){}
+ reset(){super.reset();if(this.strip)this.strip.hidden=true;}
+ sync(run){
+  const b=run.build,s=run.session;if(!s)return;
+  this.hud.hidden=false;this.depot.visible=false;this.access.hidden=true;
+  const title='District '+(run.stage+1)+' / 2 · '+run.objective();
+  const status='⏱ '+roundClock(run.elapsed)+' · '+Math.ceil(b.hp)+' HP'+(b.shield?' +'+Math.ceil(b.shield)+' shield':'')+' · '+b.kills+' defeated';
+  if(this.hud.firstChild.textContent!==title)this.hud.firstChild.textContent=title;
+  if(this.hud.children[1].textContent!==status)this.hud.children[1].textContent=status;
+  const meter=this.hud.lastChild;if(meter.max!==b.maxHP)meter.max=b.maxHP;if(meter.value!==b.hp)meter.value=b.hp;
+  const walker=run.options.walker,readout=document.querySelector('.robot-readout'),walkerHere=run.stage===0&&run.phase==='boss'&&!!walker?.root.visible&&!walker.dead;
+  if(readout&&readout.hidden===walkerHere)readout.hidden=!walkerHere;
+  const boss=document.querySelector('.boss-health-hud');
+  if(boss){boss.hidden=!run.miniBossActive&&(run.phase!=='boss'||run.stage===1&&!run.options.bastionActive());
+   const label=run.miniBossActive?run.miniBossName.toUpperCase()+' · MINI-BOSS':run.stage===0?'SIEGE WALKER · WEAPONS':null;
+   if(!boss.hidden&&label&&boss.querySelector('b').textContent!==label)boss.querySelector('b').textContent=label;}
+  this.strip.hidden=run.ended;if(!run.ended){const text=this.stripText(run);if(this.strip.textContent!==text)this.strip.textContent=text;}
+  if(run.ended){
+   if(this.dialog?.dataset.result)return;
+   run.commitLoadout?.();
+   this.panel(run.phase==='won'?'City liberated':'Hero down',b.kills+' robots defeated · round time '+roundClock(run.elapsed)+' · '+s.stats.miniBosses+' mini-bosses · '+s.stats.districts+' districts');
+   this.dialog.dataset.result='true';this.dialog.classList.add('loadout-result');
+   const list=this.dialog.querySelector('.liberation-cards');
+   for(const [id,points] of Object.entries(s.mastery)){if(!(points>0))continue;const row=document.createElement('div');row.className='loadout-gain';row.textContent=abilityById(id).name+' · +'+Math.floor(points)+' mastery';list.append(row);}
+   for(const u of s.unlocked||[]){const row=document.createElement('div');row.className='loadout-unlock';row.textContent='Unlocked: '+u.name;list.append(row);}
+   if(!list.childElementCount){const row=document.createElement('div');row.textContent='No mastery earned this mission.';list.append(row);}
+   const footer=this.dialog.querySelector('footer');
+   this.button(footer,'Change loadout',this.changeLoadout).classList.add('secondary');this.button(footer,'Redeploy',this.restart);
+   if(!this.dialog.open)this.dialog.showModal();
+  }else if(this.dialog){this.dialog.remove();this.dialog=null;this.resume();}
+ }
+ stripText(run){const s=run.session,name=id=>abilityById(id)?.name||id,v=id=>{const a=abilityById(id);return a.variants.find(x=>x.id===s.variant(id))?.name;};
+  const build=[...s.loadout.basics.map(id=>name(id)+' · '+v(id)),'ULT '+name(s.loadout.ultimate)+' · '+v(s.loadout.ultimate)].join('  |  ');
+  const live=run.combat?.handlers.map(h=>h.hud?.()).filter(Boolean).join(' · ');
+  const passives=s.loadout.passives.map(id=>passiveById(id).name).join(' + ');
+  return build+'  ||  '+passives+(live?'  ||  '+live:'');}
+}
+export {validateLoadout};

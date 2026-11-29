@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {EvacRaider} from './evac-raider.js?v=421';
+import {EvacRaider} from './evac-raider.js?v=509';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=mireguard-pairs-260';
 import {SKITTER} from './skitter-config.js?v=503';
 import {SkitterModel} from './skitter-model.js?v=496';

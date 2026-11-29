@@ -1,12 +1,12 @@
-import {ThunderPunch,THUNDER_PUNCH} from './thunder-punch.js?v=498';
+import {ThunderPunch,THUNDER_PUNCH} from './thunder-punch.js?v=509';
 import {ThunderPunchFX} from './thunder-punch-fx.js?v=498';
-import {CircuitBreaker,CIRCUIT_BREAKER} from './circuit-breaker.js?v=453';
+import {CircuitBreaker,CIRCUIT_BREAKER} from './circuit-breaker.js?v=509';
 import {VOLT_CRITICAL_MASS_ENABLED,VOLT_OVERLOAD_ENABLED,VOLT_RESCUE_DASH_ENABLED} from './hero-ability-config.js?v=434';
 import {pitchHeroBoom,heroViewDirection} from './hero-camera.js?v=395';
 import {stepAttackMovement} from './runner-attack-stop.js?v=beam-slide-370';
 import {HERO_CAMERA} from './hero-camera-config.js?v=shoulder-camera-480';
-import {RunnerStorm,VOLT_STORM} from './runner-storm.js?v=435';
-import {RunnerStormFX} from './runner-storm-fx.js?v=451';
+import {RunnerStorm,VOLT_STORM} from './runner-storm.js?v=509';
+import {RunnerStormFX} from './runner-storm-fx.js?v=509';
 import {CriticalMass,CRITICAL_MASS} from './critical-mass.js?v=mass-charge-369';
 import {CriticalMassFX} from './critical-mass-fx.js?v=mass-charge-369';
 import {HeroHurt} from './hero-hurt.js?v=hero-hurt-118';
@@ -15,18 +15,18 @@ import {RunnerWelder,WELDING_BEAM,weldAimPoint} from './runner-welder.js?v=451';
 import {inputMode} from './input-mode.js?v=device-controls-59';
 import * as THREE from './vendor/three.module.js';
 import {VOLT_STUN} from './hero-powers.js?v=428';
-import {RunnerEnergy,RUNNER_ENERGY} from './runner-energy.js?v=435';
+import {RunnerEnergy,RUNNER_ENERGY} from './runner-energy.js?v=509';
 import {RunnerHeading} from './runner-heading.js?v=runner-camera-27';
 import {RunnerMotion,terrainHeight} from './runner-motion.js?v=424';
 import {RunnerAnimator} from './runner-animation.js?v=runner-ai-7';
 import {RunnerLookPose} from './runner-look-pose.js?v=torso-look-75';
 import {RunnerAI} from './runner-ai.js?v=robot-experiments-108';
 import {RunnerElectric} from './runner-electric.js?v=346';
-import {RunnerBeam,RUNNER_BEAM} from './runner-beam.js?v=lightning-range-298';
+import {RunnerBeam,RUNNER_BEAM} from './runner-beam.js?v=509';
 import {RunnerCharge} from './runner-charge.js?v=instant-lightning-63';
 import {RunnerDash,DASH} from './runner-dash.js?v=424';
 import {TouchStick} from './touch-stick.js?v=twin-stick-22';
-import {selectRunnerAim} from './runner-aim.js?v=lightning-range-298';
+import {selectRunnerAim} from './runner-aim.js?v=509';
 import {RunnerFeedback} from './runner-feedback.js?v=437';
 import {HumanoidCharacter} from './humanoid-character.js?v=kage-armor-323';
 export class Speedster {
@@ -136,13 +136,13 @@ export class Speedster {
  aimDirection(){if(this.active){return heroViewDirection(this.camera,this.cameraFocus(),this.yaw,this.pitch);}const b=this.basis(),yaw=this.motion.mode==='wall'?this.wallYaw:0,c=Math.cos(this.pitch);return b.forward.multiplyScalar(Math.cos(yaw)*c).addScaledVector(b.right,Math.sin(yaw)*c).addScaledVector(b.normal,Math.sin(this.pitch)).normalize();}
  update(dt,time){
   if(this.enabled===false)return;if(this.isPaused()){this.critical.cancel();this.clearWeldInput();return;}
-  if(this.ragdoll.active){this.time=time;this.hurt.step(dt,this.active);this.ragdollStep(dt);return;}this.ragdoll.update(dt);this.time=time;this.hurt.step(dt,this.active);this.critical.step(dt);this.storm.bounds=this.motion.bounds;this.storm.castPose(this.character?this.character.hand('R'):this.massOrigin(),this.aimDirection());this.storm.update(dt);if(this.active&&this.critical.stunned){this.eyeHitSeconds=Math.max(0,this.eyeHitSeconds-dt);this.viewer.classList.toggle('runner-eye-hit',this.eyeHitSeconds>0);this.motion.speed=0;this.motion.velocity={x:0,y:0,z:0};this.pose(dt);this.massPose(dt,time);this.root.visible=true;this.massEffects(dt,time);this.updateMassHud();this.stormFX.update(dt,time,this.storm);this.updateStormHud();return;}
+  if(this.ragdoll.active){this.time=time;this.hurt.step(dt,this.active);this.ragdollStep(dt);return;}this.ragdoll.update(dt);this.gateLoadout();this.time=time;this.hurt.step(dt,this.active);this.critical.step(dt);this.storm.bounds=this.motion.bounds;this.storm.castPose(this.character?this.character.hand('R'):this.massOrigin(),this.aimDirection());this.storm.update(dt);if(this.active&&this.critical.stunned){this.eyeHitSeconds=Math.max(0,this.eyeHitSeconds-dt);this.viewer.classList.toggle('runner-eye-hit',this.eyeHitSeconds>0);this.motion.speed=0;this.motion.velocity={x:0,y:0,z:0};this.pose(dt);this.massPose(dt,time);this.root.visible=true;this.massEffects(dt,time);this.updateMassHud();this.stormFX.update(dt,time,this.storm);this.updateStormHud();return;}
   this.stunCooldown=Math.max(0,this.stunCooldown-dt);this.stunFlash=Math.max(0,this.stunFlash-dt);
   this.eyeHitSeconds=Math.max(0,(this.eyeHitSeconds||0)-dt);this.viewer.classList.toggle('runner-eye-hit',this.active&&this.eyeHitSeconds>0);this.time=time;const k=this.keys,dialog=this.settingsOpen||!!document.querySelector('dialog[open]')||(this.active&&inputMode.desktop&&!this.mouseLocked);this.assistedAim=null;this.energyReadySeconds=Math.max(0,this.energyReadySeconds-dt);// RunnerMotion's positive strafe follows the left tangent of the view.
   let input=this.active&&!dialog?{forward:this.stick.y+(k.has('w')||k.has('arrowup')?1:0)-(k.has('s')||k.has('arrowdown')?1:0),strafe:-this.stick.x-(k.has('d')||k.has('arrowright')?1:0)+(k.has('a')||k.has('arrowleft')?1:0),boost:this.boost||k.has('shift'),jump:this.jumpPending}:{};
   if(this.thunderPending){
    if(this.active&&!dialog&&!this.circuit.active&&!this.dash.active&&!this.critical.charging&&this.stunFlash<=0&&!this.thunder.active){
-    if(this.thunder.start(this.energy)){this.liberation?.cast('thunder-punch',this.thunder.power.damage);this.thunderFX.charge(this.fistPosition(),this.thunder.power.p);}
+    if(this.thunder.start(this.energy,this.liberation?.punchOptions?.())){this.liberation?.cast('thunder-punch',this.thunder.power.damage);this.thunderFX.charge(this.fistPosition(),this.thunder.power.p);}
     else this.feedback.message('THUNDER PUNCH NEEDS '+THUNDER_PUNCH.cost+' CHARGE');
    }
    this.thunderPending=false;
@@ -169,8 +169,8 @@ export class Speedster {
   if(VOLT_RESCUE_DASH_ENABLED&&this.active&&this.dashHeld&&!dialog&&!this.circuit.active&&!this.thunder.active&&this.dashRequestRemaining>0){const moving=Math.hypot(input.forward||0,input.strafe||0)>.15,base=this.heading.movementYaw(this.yaw,input,this.motion.mode),dashYaw=moving?Math.atan2(Math.sin(base)*(input.forward||0)+Math.cos(base)*(input.strafe||0),Math.cos(base)*(input.forward||0)-Math.sin(base)*(input.strafe||0)):this.yaw;started=this.dash.start(this.motion,dashYaw);this.dashRequestRemaining=started?0:Math.max(0,this.dashRequestRemaining-dt);if(!started&&this.dashRequestRemaining===0)this.feedback.message(this.dash.lastFailure==='cooldown'?'WAVE RECHARGING · '+this.dash.cooldown.toFixed(1)+'s':this.dash.lastFailure==='surface'?'LAND ON A STREET OR ROOF TO DASH':'LIGHTNING WAVE BLOCKED');}
   else if(VOLT_RESCUE_DASH_ENABLED&&!this.active)started=this.dash.tryCPU(this.motion,dt);
   if(started){this.welder.cancel();if(this.active)this.feedback.ready(this.preferences.sound);this.charge.cancel();this.playerBeam.cancel();this.damageClock=0;this.pulse=0;if(!this.active)this.ai.rooftops.cancel(3);}
-  const primaryHeld=this.active?(this.heldFire||this.mouseFire||k.has('f')||this.pulse>0):!!cpu?.fire;
-  const weldHeld=this.active&&!this.critical.charging&&(k.has('r')||this.weldPointer!=null||this.weldButtonHeld);
+  const primaryHeld=this.active?(this.heldFire||this.mouseFire||k.has('f')||this.pulse>0)&&this.allows('lightning-beam'):!!cpu?.fire;
+  const weldHeld=this.active&&!this.critical.charging&&(k.has('r')||this.weldPointer!=null||this.weldButtonHeld)&&this.allows('welding-beam');
   const fireFromDash=this.active&&!started&&this.dash.active&&!dialog&&this.stunFlash<=0&&
    this.energy.beamReady&&primaryHeld&&!weldHeld;
   if(fireFromDash)this.dash.finish(this.motion,{coast:true});
@@ -178,11 +178,11 @@ export class Speedster {
   const beamCoast=this.thunder.striking||this.active&&primaryHeld&&!weldHeld;
   if(this.dash.active&&!this.active)this.yaw=Math.atan2(this.dash.active.direction.x,this.dash.active.direction.z);const oldMode=this.motion.mode,oldPosition={...this.motion.position},wasReady=this.active?this.energy.beamReady:this.energy.ready;this.motion.yaw=this.active?this.heading.movementYaw(this.yaw,input,this.motion.mode):this.yaw;const dashing=this.dash.update(dt,this.motion);if(dashing){if(!this.active){this.yaw=Math.atan2(this.dash.active?.direction.x??Math.sin(this.yaw),this.dash.active?.direction.z??Math.cos(this.yaw));this.ai.mode='rescue-dash';}}else stepAttackMovement(this.motion,{...input,player:this.active},dt,this.getSections(),this.attackMovementLocked,beamCoast);this.jumpPending=false;const traveled=Math.hypot(this.motion.position.x-oldPosition.x,this.motion.position.y-oldPosition.y,this.motion.position.z-oldPosition.z);this.energy.earn(traveled,dt,{surface:oldMode!=='air'&&this.motion.mode!=='air',moving:!this.attackMovementLocked&&Math.hypot(input.forward||0,input.strafe||0)>.08,dashing,dashMultiplier:this.active?this.dashChargeMultiplier():0});if(!wasReady&&(this.active?this.energy.beamReady:this.energy.ready)&&!(this.active&&(this.heldFire||this.mouseFire||k.has('f')||this.pulse>0))){this.energyReadySeconds=.65;if(this.active)this.feedback.ready(this.preferences.sound);}
   if(oldMode!=='wall'&&this.motion.mode==='wall')this.wallYaw=0;if(oldMode==='wall'&&this.motion.mode==='ground'){if(!this.active)this.yaw=this.motion.yaw;this.wallYaw=0;}
-  const weldRequested=this.active&&!this.thunder.striking&&!dashing&&!dialog&&this.stunFlash<=0&&!this.critical.charging&&(k.has('r')||this.weldPointer!=null||this.weldButtonHeld);const wasWelding=this.welder.active;this.welder.step(dt,weldRequested,this.energy);
+  const weldRequested=this.active&&!this.thunder.striking&&!dashing&&!dialog&&this.stunFlash<=0&&!this.critical.charging&&(k.has('r')||this.weldPointer!=null||this.weldButtonHeld)&&this.allows('welding-beam');const wasWelding=this.welder.active;this.welder.step(dt,weldRequested,this.energy);
   if(this.welder.active&&!wasWelding)this.liberation?.cast('welding',120);if(this.welder.active){this.charge.cancel();this.playerBeam.cancel();this.pulse=0;if(time>=this.weldSoundAt){this.feedback.electricalCue(this.preferences.sound,850,200,.012);this.weldSoundAt=time+.1;}}
   if(VOLT_OVERLOAD_ENABLED&&!this.welder.active&&!dashing&&!dialog&&(this.active?this.stunPending:this.robotPreparing()))this.tryStun();this.stunPending=false;
   // Primary clicks fire immediately and suppress voluntary movement while held.
-  const requested=!this.thunder.striking&&!this.welder.active&&this.stunFlash<=0&&(this.active?!dialog&&(this.heldFire||this.mouseFire||k.has('f')||this.pulse>0):!!cpu?.fire);
+  const requested=!this.thunder.striking&&!this.welder.active&&this.stunFlash<=0&&(this.active?!dialog&&(this.heldFire||this.mouseFire||k.has('f')||this.pulse>0)&&this.allows('lightning-beam'):!!cpu?.fire);
   const manualDt=this.heldFire||this.mouseFire||k.has('f')?dt:Math.min(dt,this.pulse);this.pulse=Math.max(0,this.pulse-dt);const charge=this.active?this.playerBeam.step(manualDt,requested&&!dashing,this.energy):this.charge.step(dt,requested&&!dashing,this.energy);this.charging=false;if(!this.firing&&charge.phase==='firing')this.liberation?.cast('electric',75);this.firing=charge.phase==='firing';
   this.pose(dt);this.root.visible=this.enabled!==false&&!this.dash.active;if(this.active)this.yaw=this.heading.follow(this.yaw,dt,{input,mode:this.motion.mode,velocity:this.motion.velocity,heading:Math.atan2(this.bodyForward.x,this.bodyForward.z),aiming:requested||this.charging||this.firing||this.mouseLocked,blocked:dialog||dashing});if(dashing){this.nodes.chest.rotation.x+=.2;this.nodes.upperarm_l.rotation.x=.5;this.nodes.upperarm_r.rotation.x=.5;}let beam=null;
   if(this.firing){
@@ -224,7 +224,7 @@ export class Speedster {
   const direction=new THREE.Vector3().copy(sight?.point||far).sub(from).normalize();
   const end=from.clone().addScaledVector(direction,c.range);
   const hit=this.traceAim(from,end,{...options,radius:c.radius});
-  this.thunder.release(from,hit?.point||end,direction);
+  this.thunder.release(from,hit?.point||end,direction);this.liberation?.onPunch?.(c,from,direction);
   this.thunderAim=direction;
   let detonates=false;
   if(hit?.unit?.kind==='robot'){
@@ -326,6 +326,14 @@ export class Speedster {
   this.storm.cancelCast();this.welder.cancel();this.charge.cancel();this.playerBeam.cancel();this.critical.cancel();this.thunder.reset();this.thunderFX?.reset();this.fx.clear();this.clearWeldInput();
   this.firing=this.charging=false;this.stunPending=this.dashPending=this.jumpPending=this.thunderPending=this.circuitPending=false;this.dashRequestRemaining=0;this.attackMovementLocked=false;
   this.motion.knockback=null;this.motion.velocity={x:0,y:0,z:0};this.root.visible=true;return this.ragdoll.start(velocity);}
+ // City Liberation Loadout: only the equipped abilities respond; the others' inputs and buttons are disabled.
+ allows(id){return !this.liberation?.loadout||this.liberation.loadout.allows(id);}
+ gateLoadout(){const L=this.liberation?.loadout,signature=L?[...L.equipped].join():'';
+  if(L){if(!L.allows('sky-strike'))this.strikePending=false;if(!L.allows('ball-lightning'))this.orbPending=false;if(!L.allows('thunder-punch'))this.thunderPending=false;if(!L.allows('circuit-breaker'))this.circuitPending=false;}
+  if(signature===this.loadoutHud)return;this.loadoutHud=signature;
+  for(const el of document.querySelectorAll('.volt-hotkeys [data-loadout-ability]'))el.hidden=!!L&&!L.allows(el.dataset.loadoutAbility);
+  for(const [id,ability] of [['runner-fire','lightning-beam'],['runner-welder','welding-beam'],['runner-orb','ball-lightning'],['runner-circuit','circuit-breaker'],['runner-strike','sky-strike'],['runner-thunder','thunder-punch']]){const button=document.getElementById(id);if(button)button.hidden=!!L&&!L.allows(ability);}
+  const storm=document.getElementById('runner-storm-panel');if(storm)storm.hidden=!!L&&!L.allows('ball-lightning')&&!L.allows('sky-strike');}
  ragdollStep(dt){const s=this.ragdoll.update(dt);if(!s)return;const m=this.motion;Object.assign(m.position,{x:s.position.x,y:s.position.y,z:s.position.z});
   m.velocity={x:0,y:0,z:0};m.speed=0;m.knockback=null;m.support=null;m.normal={x:0,y:1,z:0};m.mode='air';
   if(s.done){m.yaw=s.yaw;if(!this.active)this.yaw=s.yaw;}}

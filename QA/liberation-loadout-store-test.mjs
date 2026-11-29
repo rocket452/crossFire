@@ -1,0 +1,92 @@
+// City Liberation Loadout data, persistence and mastery rules (no rendering). Checks:
+// - the catalog: every hero has basics, ultimates, 3 variants each (default first) and 8 hero-specific passives;
+//   variant params exist; no passive names or buffs a specific ability;
+// - loadout validation: exactly 2 basics, 1 ultimate, 2 passives, a valid unlocked variant per selected ability;
+//   duplicates, unknown ids, locked variants and locked passives are repaired to valid defaults;
+// - persistence: save/load round trip, migration of malformed/older saves, independent per-hero records;
+// - mastery: tracked per hero and ability, capped per enemy life, kill credit once, multi-target bonus, unlocks
+//   variants at the thresholds, never reset by changing the loadout; catch-up for unequipped abilities;
+// - passive unlocks from persistent mission stats.
+// Run: node QA/liberation-loadout-store-test.mjs
+import assert from 'node:assert/strict';
+const {HEROES,ABILITIES,PASSIVES,DEFAULT_LOADOUTS,LOADOUT_SLOTS,MASTERY_TIERS,heroAbilities,heroPassives,abilityForKind}=await import('../dist/loadout-catalog.js');
+const {LoadoutStore,validateLoadout,loadoutComplete,LOADOUT_STORAGE_KEY,CATCH_UP}=await import('../dist/loadout-store.js');
+const {LoadoutSession,MASTERY_POINTS}=await import('../dist/loadout-run.js');
+const memory=()=>{const m=new Map();return{getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),map:m};};
+
+// ---- catalog
+for(const hero of Object.keys(HEROES)){
+ const basics=heroAbilities(hero,'basic'),ults=heroAbilities(hero,'ultimate'),passives=heroPassives(hero);
+ assert(basics.length>=LOADOUT_SLOTS.basics+1,hero+': a real choice of basics ('+basics.length+')');
+ assert(ults.length>=1,hero+' has an ultimate');assert.equal(passives.length,8,hero+' has 8 passives');
+ for(const a of [...basics,...ults]){
+  assert.equal(a.variants.length,3,a.id+' has 3 variants');assert.equal(new Set(a.variants.map(v=>v.id)).size,3);
+  for(const v of a.variants){assert(v.summary&&v.change&&v.change.length>20,a.id+'/'+v.id+' explains how it changes the ability');}
+  assert(a.kinds.length&&a.kinds.every(k=>abilityForKind(hero,k)===a),a.id+' damage kinds map back to it');
+ }
+ // Passives never name an ability of their hero.
+ const names=heroAbilities(hero).map(a=>a.name.toLowerCase());
+ for(const x of passives)for(const n of names)assert(!(x.name+' '+x.summary+' '+x.detail).toLowerCase().includes(n),x.id+' must not name '+n);
+ assert(passives.filter(x=>!x.unlock).length>=LOADOUT_SLOTS.passives+1,hero+': passive choice from the start');
+}
+assert.equal(new Set(ABILITIES.map(a=>a.id)).size,ABILITIES.length);assert.equal(new Set(PASSIVES.map(p=>p.id)).size,PASSIVES.length);
+
+// ---- validation and defaults
+const storage=memory(),store=new LoadoutStore(storage);
+for(const hero of Object.keys(HEROES)){
+ const def=store.loadout(hero);assert.deepEqual(def.basics,DEFAULT_LOADOUTS[hero].basics);assert.equal(def.ultimate,DEFAULT_LOADOUTS[hero].ultimate);
+ assert.equal(def.passives.length,2);assert(loadoutComplete(hero,def,store),hero+' default loadout is valid');
+ for(const id of [...def.basics,def.ultimate])assert.equal(def.variants[id],ABILITIES.find(a=>a.id===id).variants[0].id,'default variants');
+}
+const bad=validateLoadout('volt',{basics:['lightning-beam','lightning-beam','kunai','welding-beam','ball-lightning'],ultimate:'sunfall',variants:{'lightning-beam':'voltage-break','welding-beam':'nope'},passives:['afterimage','momentum-engine','momentum-engine','aerial-master']},store);
+assert.deepEqual(bad.loadout.basics,['lightning-beam','welding-beam'],'exactly two distinct basics of the hero');
+assert.equal(bad.loadout.ultimate,'sky-strike','foreign ultimate falls back to the default');
+assert.equal(bad.loadout.variants['lightning-beam'],'focused-conduction','locked variant falls back to the default');
+assert.deepEqual(bad.loadout.passives,['momentum-engine','kinetic-recovery'],'locked/duplicate/foreign passives repaired');
+assert(bad.issues.includes('basics')&&bad.issues.includes('ultimate')&&bad.issues.includes('passives')&&bad.issues.includes('variant:lightning-beam'));
+assert(!loadoutComplete('volt',{basics:['lightning-beam'],ultimate:'sky-strike',variants:{},passives:['momentum-engine','kinetic-recovery']},store),'one basic is incomplete');
+assert(!loadoutComplete('volt',{basics:['lightning-beam','welding-beam'],ultimate:'sky-strike',variants:{},passives:['momentum-engine']},store),'one passive is incomplete');
+assert.deepEqual(validateLoadout('ninja',null,store).issues,['missing']);
+assert.throws(()=>validateLoadout('nobody',{},store));
+
+// ---- persistence and migration
+store.setLoadout('ninja',{basics:['slash','laser-star'],ultimate:'shadow-arrival',variants:{},passives:['hunters-focus','aerial-master']});
+const reload=new LoadoutStore(storage);assert.deepEqual(reload.loadout('ninja').basics,['slash','laser-star'],'saved loadout persists');assert.equal(reload.data.lastHero,'ninja');
+assert.deepEqual(reload.loadout('volt').basics,DEFAULT_LOADOUTS.volt.basics,'heroes are independent');
+storage.setItem(LOADOUT_STORAGE_KEY,'{not json');assert.deepEqual(new LoadoutStore(storage).data.heroes,{},'corrupt save starts clean');
+storage.setItem(LOADOUT_STORAGE_KEY,JSON.stringify({lastHero:'ghost',heroes:{volt:{loadout:{basics:['kunai']},mastery:{'lightning-beam':'500',kunai:900,'sky-strike':-4},stats:{kills:'12',miniBosses:'x'}},ghost:{}}}));
+const old=new LoadoutStore(storage);assert.equal(old.data.version,1);assert.equal(old.data.lastHero,'volt');
+assert.equal(old.mastery('volt','lightning-beam'),500);assert.equal(old.mastery('volt','kunai'),0,'other heroes\' abilities dropped');assert.equal(old.mastery('volt','sky-strike'),0,'negative clamped');
+assert.equal(old.stat('volt','kills'),12);assert.equal(old.stat('volt','miniBosses'),0);assert(!old.data.heroes.ghost);
+assert.deepEqual(old.loadout('volt').basics,DEFAULT_LOADOUTS.volt.basics,'invalid saved loadout falls back');
+// Storage that throws on write still works in memory.
+const broken={getItem(){throw Error('denied');},setItem(){throw Error('denied');},removeItem(){}};assert.equal(new LoadoutStore(broken).loadout('lux').ultimate,'sunfall');
+
+// ---- mastery: per ability, capped per enemy life, kill credit, unlocks, catch-up
+const s2=memory(),st=new LoadoutStore(s2),session=new LoadoutSession('volt',st.loadout('volt'));
+const enemy={maxHealth:400,health:400,alive:true};
+session.masteryHit('lightning-beam',enemy,300,'street');assert.equal(session.mastery['lightning-beam'],300*MASTERY_POINTS.perDamage);
+for(let i=0;i<20;i++)session.masteryHit('lightning-beam',enemy,400,'street');
+assert.equal(session.mastery['lightning-beam'],400*MASTERY_POINTS.perDamage,'one enemy is worth at most its health');
+session.masteryHit('kunai',enemy,400,'street');assert(!('kunai' in session.mastery),'never credits another hero\'s ability');
+session.addMastery('ball-lightning',50);assert.equal(session.mastery['ball-lightning'],0,'unequipped abilities earn nothing directly');
+session.masteryKill('welding-beam','miniboss');assert.equal(session.mastery['welding-beam'],MASTERY_POINTS.kill.miniboss);
+// Thresholds unlock variants.
+const tiers=MASTERY_TIERS.basic;session.addMastery('lightning-beam',tiers[1]);
+let result=session.commit(st);assert(result.unlocked.some(u=>u.type==='variant'&&u.id==='chain-conduction'),'mastery unlocks the second variant');
+assert(st.variantUnlocked('volt','lightning-beam','chain-conduction')&&!st.variantUnlocked('volt','lightning-beam','voltage-break'));
+assert(result.catchUp>0&&st.mastery('volt','ball-lightning')===result.catchUp,'catch-up for unequipped abilities');
+assert.equal(session.commit(st).catchUp,0,'commit only writes new progress');
+// Changing the loadout never touches mastery.
+const before=st.mastery('volt','lightning-beam');st.setLoadout('volt',{basics:['ball-lightning','circuit-breaker'],ultimate:'thunder-punch',variants:{},passives:['momentum-engine','rapid-response']});
+assert.equal(st.mastery('volt','lightning-beam'),before);assert.equal(new LoadoutStore(s2).mastery('volt','lightning-beam'),before,'mastery persists');
+const ok=st.setLoadout('volt',{basics:['lightning-beam','welding-beam'],ultimate:'sky-strike',variants:{'lightning-beam':'chain-conduction'},passives:['momentum-engine','kinetic-recovery']});
+assert.equal(ok.loadout.variants['lightning-beam'],'chain-conduction','unlocked variant can be equipped');assert.deepEqual(ok.issues,[]);
+// Passive unlocks from mission stats.
+assert(!st.passiveUnlocked('volt','afterimage'));
+const s3=new LoadoutSession('volt',st.loadout('volt'));s3.stats.kills=120;s3.stats.miniBosses=1;result=s3.commit(st);
+assert(st.passiveUnlocked('volt','afterimage')&&st.passiveUnlocked('volt','living-battery'),'kills and mini-bosses unlock passives');
+assert(result.unlocked.filter(u=>u.type==='passive').map(u=>u.id).sort().join()==='afterimage,living-battery');
+assert(!st.passiveUnlocked('ninja','ninja-momentum'),'unlock stats are per hero');
+assert.equal(st.stat('volt','kills'),120);
+console.log('PASS City Liberation Loadout data, validation, persistence, mastery and unlocks:',JSON.stringify({heroes:Object.keys(HEROES).length,abilities:ABILITIES.length,variants:ABILITIES.length*3,passives:PASSIVES.length,catchUp:CATCH_UP}));

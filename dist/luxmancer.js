@@ -4,7 +4,7 @@ import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-2
 import {HeroRagdoll} from './hero-ragdoll.js?v=508';
 import {LuxEffects} from './luxmancer-effects.js?v=455';
 import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=451';
-import {RiftPlayer} from './rift-player.js?v=483';
+import {RiftPlayer} from './rift-player.js?v=509';
 
 const spells={
  lance:{speed:205,life:1.8,damage:350,gap:.85,charge:1.5,length:3,width:.12,color:0xffdc53},
@@ -12,6 +12,8 @@ const spells={
  comet:{speed:33,life:6,damage:115,gap:4,length:1.65,width:.24,color:0xffef90}
 };
 const lockTime=.35;
+// City Liberation Loadout ultimate (Sunfall). Q unless the Solar Disc (feature-flagged off) owns Q.
+export const LUX_ULTIMATE_KEY=LUX_SOLAR_DISC_ENABLED?'KeyV':'KeyQ';
 const maxLocks=4;
 const volleyHoldWindow=1.4;
 const targetable=unit=>unit.alive&&unit.shapes.length>0;
@@ -59,15 +61,21 @@ export class Luxmancer {
   scene.add(this.pendingMark);
   this.reset();this.setEnabled(false);
  }
+ // City Liberation Loadout variants and passives retune these through liberation.tune(key, base).
+ tune(key,base){return this.liberation?.loadout?this.liberation.tune?.(key,base)??base:base;}
  get lanceChargeTime(){
-  return this.hasUpgrade?.(LUX_UPGRADES.quickLance.id)?LUX_UPGRADES.quickLance.charge:spells.lance.charge;
+  return this.tune('lanceCharge',this.hasUpgrade?.(LUX_UPGRADES.quickLance.id)?LUX_UPGRADES.quickLance.charge:spells.lance.charge);
  }
  get lockAcquireTime(){
-  return this.hasUpgrade?.(LUX_UPGRADES.quickLock.id)?lockTime/LUX_UPGRADES.quickLock.speedMultiplier:lockTime;
+  return this.tune('lockTime',this.hasUpgrade?.(LUX_UPGRADES.quickLock.id)?lockTime/LUX_UPGRADES.quickLock.speedMultiplier:lockTime);
  }
  get solarRecharge(){
-  return this.hasUpgrade?.(LUX_UPGRADES.communion.id)?LUX_UPGRADES.communion.recharge:SOLAR_CONFIG.recharge;
+  return this.tune('recharge',this.hasUpgrade?.(LUX_UPGRADES.communion.id)?LUX_UPGRADES.communion.recharge:SOLAR_CONFIG.recharge);
  }
+ get lanceGap(){return this.tune('lanceGap',spells.lance.gap);}
+ get sprayGap(){return this.tune('sprayGap',spells.spray.gap);}
+ get spraySpread(){return this.tune('spraySpread',spells.spray.spread);}
+ allows(id){return !this.liberation?.loadout||this.liberation.loadout.allows(id);}
  reset(refill=true){
   this.ragdoll.cancel();
   if(refill)this.energy=SOLAR_CONFIG.capacity;
@@ -86,8 +94,10 @@ export class Luxmancer {
  ragdollStep(dt){const s=this.ragdoll.update(dt);if(s?.done)Object.assign(this.player,{vertical:0,platform:null,grounded:true});}
  receiveEyeHit(point,power){if(this.liberation&&this.liberation.run.hitHero(power)===false)return;if(this.active)this.player.hurt.hit();}
  recycle(shot){shot.mesh.visible=false;this.free[shot.kind].push(shot.mesh);}
- spend(cost){
-  if(this.energy+1e-8<cost){this.lowEnergyTime=.65;return false;}
+ // `kind` lets the loadout scale the cost (variants and passives); a passive reserve can cover a shortfall.
+ spend(cost,kind=null){
+  if(this.liberation?.loadout)cost=this.liberation.loadoutCost?.(cost,kind)??cost;
+  if(this.energy+1e-8<cost){const drawn=this.liberation?.drawReserve?.(cost-this.energy)||0;if(this.energy+drawn+1e-8<cost){this.lowEnergyTime=.65;return false;}this.energy+=drawn;}
   this.energy=Math.max(0,this.energy-cost);this.liberation?.expend(cost);
   if(this.energy<1e-8){
    this.energy=0;
@@ -97,7 +107,7 @@ export class Luxmancer {
  }
  shoot(kind,origin,direction,target=null,options={}){
   if(options.free&&this.shots.length>=64)return false;
-  if(!options.free&&!this.spend(SOLAR_CONFIG.attackCosts[kind]))return false;
+  if(!options.free&&!this.spend(SOLAR_CONFIG.attackCosts[kind],kind))return false;
   const s=spells[kind];let mesh=this.free[kind].pop();
   if(!mesh){
    mesh=new T.Mesh(gem,s.material);
@@ -117,7 +127,8 @@ export class Luxmancer {
   const cast=options.cast||this.liberation?.cast(kind,s.damage,origin);
   this.liberation?.projectile(kind,origin,s.damage,cast);
   this.shots.push({mesh,kind,target,v:velocity,life:s.life,trail:[],sampleTime:0,cast,power:s.damage*(options.scale||1),
-   pierced:new Set(),pierce:(this.liberation?.v('Phase Ammunition')||0)+(kind==='lance'&&this.liberation?.v('Prismatic Lance')?8:0)});
+   pierced:new Set(),pierce:(this.liberation?.v('Phase Ammunition')||0)+(kind==='lance'&&this.liberation?.v('Prismatic Lance')?8:0)+(kind==='lance'?this.liberation?.loadout?.param('sunlance','pierce',0)||0:0),
+   falloff:kind==='lance'?this.liberation?.loadout?.param('sunlance','falloff',1)??1:1});
   this.castKind=kind;this.castRemaining=kind==='comet'?.36:.23;
   if(kind!=='comet')this.effects.burst(kind,origin,direction,false);else this.effects.solar?.('comet',origin,direction,false);
   return true;
@@ -148,7 +159,8 @@ export class Luxmancer {
   let best=null,bestAlignment=.90;
   const delta=new T.Vector3();
   for(const unit of this.liberation?.lockUnits(this.getUnits())||this.getUnits()){
-   if(unit.kind!=='robot'||!targetable(unit)||(!this.liberation?.v('Constellation')&&this.locks.includes(unit)))continue;
+   const rule=this.liberation?.lockRule?.(unit,this.locks);if(rule==='skip')continue;
+   if(unit.kind!=='robot'||!targetable(unit)||(rule!=='repeat'&&!this.liberation?.v('Constellation')&&this.locks.includes(unit)))continue;
    const center=unit.shapes[0].center;
    const distance=delta.copy(center).sub(origin).length();
    if(distance>140||distance<.1)continue;
@@ -197,7 +209,7 @@ export class Luxmancer {
     this.liberation?.solarImpact(shot,hit);
     this.effects.burst(shot.kind,hit.point,shot.v,true);
    }
-   if(hit?.unit&&shot.pierce>0){this.liberation?.events.emit('penetration',{shot,hit});shot.pierce--;shot.pierced.add(hit.unit);p.copy(hit.point);continue;}
+   if(hit?.unit&&shot.pierce>0){this.liberation?.events.emit('penetration',{shot,hit});shot.pierce--;shot.pierced.add(hit.unit);shot.power*=shot.falloff??1;p.copy(hit.point);continue;}
    if(hit||shot.life<=0){this.liberation?.events.emit('projectileExpired',{shot,hit});this.recycle(shot);this.shots.splice(i,1);continue;}
    shot.sampleTime+=step;
    if(shot.sampleTime>=.018||!shot.trail.length){
@@ -218,9 +230,9 @@ export class Luxmancer {
 export class LuxPlayer extends RiftPlayer {
  constructor(hero,options){
   super(hero,options,{hint:'WASD move · Space jump · Shift sprint · Hold LMB Sunlance · RMB Sunburst · Hold E Light Volley'+(LUX_SOLAR_DISC_ENABLED?' · Q Solar Disc · Space / Shift altitude':'')+' · X Solar Blink / return · Hold R recharge',
-   actions:[['Jump / Up','Space'],['Hold Sunlance','Fire'],['Sunburst','Shield'],['Lock volley','KeyE'],...(LUX_SOLAR_DISC_ENABLED?[['Disc','KeyQ'],['Down','ShiftLeft']]:[]),['Recharge','KeyR'],['Solar Blink','KeyX']],
+   actions:[['Jump / Up','Space'],['Hold Sunlance','Fire'],['Sunburst','Shield'],['Lock volley','KeyE'],...(LUX_SOLAR_DISC_ENABLED?[['Disc','KeyQ'],['Down','ShiftLeft']]:[]),['Recharge','KeyR'],['Solar Blink','KeyX'],['Sunfall',LUX_ULTIMATE_KEY]],
    roofColor:'#ffdb65',
-   codes:['KeyW','KeyA','KeyS','KeyD','Space','KeyE','KeyF','KeyG',...(LUX_SOLAR_DISC_ENABLED?['KeyQ']:[]),'KeyR','KeyX','ShiftLeft','ShiftRight']});
+   codes:['KeyW','KeyA','KeyS','KeyD','Space','KeyE','KeyF','KeyG',...(LUX_SOLAR_DISC_ENABLED?['KeyQ']:[]),'KeyR','KeyX','ShiftLeft','ShiftRight',LUX_ULTIMATE_KEY]});
   this.hud.classList.add('lux-player');
   const meter=document.createElement('div');
   meter.className='lux-energy';
@@ -230,6 +242,11 @@ export class LuxPlayer extends RiftPlayer {
   this.energyBar=meter.querySelector('progress');
   this.energyLabel=meter.querySelector('[data-energy-value]');
  }
+ // City Liberation Loadout: buttons of unequipped abilities hide; Sunfall only exists in a loadout.
+ gateLoadout(){if(typeof this.hud?.querySelector!=='function')return;const L=this.hero.liberation?.loadout,signature=L?[...L.equipped].join():'';if(signature===this.loadoutHud)return;this.loadoutHud=signature;
+  const hint=this.hud.querySelector('.violet-keys');if(hint){this.baseHint??=hint.textContent;const names=[['Sunlance','sunlance'],['Sunburst','sunburst'],['Light Volley','comet']];
+   hint.textContent=this.baseHint.split(' · ').filter(part=>!L||!names.some(([name,id])=>part.includes(name)&&!L.allows(id))).join(' · ')+(L?.allows('sunfall')?' · '+LUX_ULTIMATE_KEY.slice(3)+' Sunfall':'');}
+  for(const [key,ability] of [['Fire','sunlance'],['Shield','sunburst'],['KeyE','comet'],[LUX_ULTIMATE_KEY,'sunfall']]){const button=this.hud.querySelector(`button[data-key="${key}"]`);if(button)button.hidden=L?!L.allows(ability):ability==='sunfall';}}
  enter(intro,respawn=true){
   const energy=this.hero.energy;
   super.enter(intro,respawn);
@@ -310,7 +327,7 @@ export class LuxPlayer extends RiftPlayer {
   const h=this.hero,c=SOLAR_CONFIG,held=this.keys;
   h.lowEnergyTime=Math.max(0,h.lowEnergyTime-dt);
   if(h.solarMode==='communion'&&(sprinting||!held.has('KeyR')))h.solarMode=null;
-  if(!sprinting&&!h.solarMode&&this.grounded&&held.has('KeyR')){
+  if(!sprinting&&!h.solarMode&&this.grounded&&held.has('KeyR')&&!h.liberation?.communionBlocked?.()){
    h.solarMode='communion';h.windup=c.windup;h.clearLocks();h.clearLance();
    h.castRemaining=0;h.poseWeight=0;h.effects.cast(null);
   }
@@ -371,7 +388,7 @@ export class LuxPlayer extends RiftPlayer {
  update(dt){
   const h=this.hero;
   this.hurt.step(dt);
-  const lanceHeld=this.keys.has('Fire')||this.keys.has('KeyF');
+  const lanceHeld=(this.keys.has('Fire')||this.keys.has('KeyF'))&&h.allows('sunlance');this.gateLoadout();
   const sprinting=this.grounded&&h.solarMode!=='flight'&&h.solarMode!=='landing'
    &&(this.keys.has('ShiftLeft')||this.keys.has('ShiftRight'));
   const channeling=this.solarMovement(dt,sprinting||!lanceHeld,sprinting);
@@ -415,8 +432,8 @@ export class LuxPlayer extends RiftPlayer {
   }
   const down=k=>this.keys.has(k)||this.taps.has(k);
   const lanceReady=h.chargeLance(lanceHeld,lanceTime);
-  const spray=down('Shield')||down('KeyG');
-  const volleyHeld=this.keys.has('KeyE');
+  const spray=(down('Shield')||down('KeyG'))&&h.allows('sunburst');
+  const volleyHeld=this.keys.has('KeyE')&&h.allows('comet');
   const canPayForComet=h.energy+1e-8>=SOLAR_CONFIG.attackCosts.comet;
   const wantsVolley=volleyHeld&&!h.cool.comet&&(canPayForComet||h.charging);
   if(volleyHeld&&!h.cool.comet&&!canPayForComet)h.lowEnergyTime=.65;
@@ -431,19 +448,20 @@ export class LuxPlayer extends RiftPlayer {
   h.poseWeight=T.MathUtils.damp(h.poseWeight,pose?1:0,pose?40:18,dt);
   if(h.poseWeight>.01)this.poseCast(h.poseKind,ray);
   const origin=h.character.hand('R'),dir=new T.Vector3().copy(aim).sub(origin).normalize();
+  if(this.taps.has(LUX_ULTIMATE_KEY)&&h.liberation?.loadout?.allows('sunfall'))h.liberation.castUltimate?.(aim,origin,ray);
   if(lanceReady&&h.shoot('lance',origin,dir)){
-   h.lanceCharge=0;h.cool.lance=spells.lance.gap;
+   h.lanceCharge=0;h.cool.lance=h.lanceGap;
   }
   if(spray&&sprayClock<=0){
    const right=new T.Vector3().crossVectors(dir,up).normalize(),vertical=right.clone().cross(dir);
    // Carry the remainder across frames so 30 and 60 FPS do not quantize the fire rate differently.
    let nextShot=sprayClock;
    while(nextShot<=0){
-    const angle=Math.random()*Math.PI*2,r=spells.spray.spread*Math.sqrt(Math.random());
+    const angle=Math.random()*Math.PI*2,r=h.spraySpread*Math.sqrt(Math.random());
     const velocity=dir.clone().addScaledVector(right,r*Math.cos(angle))
      .addScaledVector(vertical,r*Math.sin(angle)).normalize();
     if(!h.shoot('spray',origin,velocity)){nextShot=0;break;}
-    nextShot+=spells.spray.gap;
+    nextShot+=h.sprayGap;
    }
    h.cool.spray=nextShot;
   }

@@ -44,7 +44,7 @@ export class EvacRaider {
  sensesHero(unit){return this.isAlertedTo(unit.entity)||inFrontOfEnemy(this.root,unit.shapes[0]?.center);}
  canAcquireHero(unit,distance){return this.sensesHero(unit)&&distance<=(this.isAlertedTo(unit.entity)?this.weaponRange:this.heroRange);}
  selectTarget(origin){
-  const distance=u=>origin.distanceTo(new THREE.Vector3().copy(u.shapes[0].center)),priority=u=>u.kind==='hero'?(this.isAlertedTo(u.entity)?-1:0):u.kind==='helicopter'?1:2;
+  const distance=u=>origin.distanceTo(new THREE.Vector3().copy(u.shapes[0].center)),priority=u=>u.decoy?-2:u.kind==='hero'?(this.isAlertedTo(u.entity)?-1:0):u.kind==='helicopter'?1:2;
   const targets=this.getTargets(origin).filter(u=>u.alive&&!u.dashPhased&&u.shapes.length&&(u.kind!=='hero'||this.canAcquireHero(u,distance(u)))&&this.visible(origin,u.shapes[0].center));targets.sort((a,b)=>priority(a)-priority(b)||distance(a)-distance(b));let next=targets[0]||null;
   if(next?.kind==='hero'&&this.target?.kind==='hero'&&targets.includes(this.target)&&priority(this.target)===priority(next)&&distance(this.target)<=distance(next)+RAIDER_COMBAT.switchMargin)next=this.target;
   if(next?.id!==this.target?.id){this.windup=0;this.cancelBurst();}this.target=next;

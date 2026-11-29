@@ -70,8 +70,11 @@ export function evacuationTeam(lead,current){
 }
 
 export class EvacuationBriefing {
- constructor({inputMode,onStart,combatOnly=false,defenseMode=false,liberationMode=false}){
-  this.inputMode=inputMode;
+ // `loadout` (City Liberation Loadout): a LoadoutScreen that replaces hero choice and tutorial; it calls back
+ // with the hero and the selected build.
+ constructor({inputMode,onStart,combatOnly=false,defenseMode=false,liberationMode=false,loadout=null}){
+  this.inputMode=inputMode;this.loadout=loadout;
+  if(loadout){loadout.onDeploy=(hero,build)=>this.deploy(hero,build);loadout.onBack=()=>this.open('objective');}
   this.onStart=onStart;
   this.liberationMode=liberationMode;this.defenseMode=defenseMode;this.combatOnly=combatOnly;
   this.pending=true;
@@ -88,6 +91,7 @@ export class EvacuationBriefing {
   if(this.dialog.open)return;
   this.pending=true;
   this.hero=null;
+  if(this.loadout&&step==='choose'){this.openLoadout();return;}
   const host=this.defenseMode?document.querySelector('.viewer'):document.body;
   host.append(this.dialog);
   this.show(step);
@@ -97,10 +101,13 @@ export class EvacuationBriefing {
   this.dialog.showModal();
   (this.dialog.querySelector('[data-next]')||this.dialog.querySelector('h2')).focus();
  }
+ openLoadout(){if(this.dialog.open)this.dialog.close();this.dialog.remove();this.unsubscribe?.();this.unsubscribe=null;this.loadout.open();}
+ deploy(hero,build){if(!this.pending)return;this.pending=false;if(this.dialog.open)this.dialog.close();this.unsubscribe?.();this.unsubscribe=null;this.onStart(hero,build);this.dialog.remove();}
  show(step){
+  if(this.loadout&&step==='choose'){this.openLoadout();return;}
   this.step=step;
   const title={
-   objective:this.liberationMode?'City Liberation':this.defenseMode?'Wave Defense':this.combatOnly?'Mission 1':'Civilian Evacuation',
+   objective:this.loadout?'City Liberation Loadout':this.liberationMode?'City Liberation':this.defenseMode?'Wave Defense':this.combatOnly?'Mission 1':'Civilian Evacuation',
    choose:'Choose your hero',
    tutorial:HEROES.find(hero=>hero.id===this.hero)?.name
   }[step];
@@ -129,6 +136,9 @@ export class EvacuationBriefing {
   this.dialog.querySelector('h2').focus();
  }
  objective(){
+  if(this.loadout)return `<p class="evac-briefing-lead">Clear two occupied districts and defeat the Siege Walker and Bastion — with the build you choose before you deploy.</p>
+   <ul class="evac-objectives"><li>Pick 2 basic abilities, 1 ultimate, a variant for each and 2 passive perks. No XP, credits, shop or mid-mission upgrades: your build is your power.</li><li>Abilities earn mastery from real damage, takedowns and multi-target hits; mastery unlocks new variants. Mission milestones unlock new passives.</li><li>Enemy waves, elites and bosses still escalate. If your hero falls, the mission ends.</li></ul>
+   <footer><a href="?scene=city-liberation">Classic City Liberation</a><button type="button" data-next>Build loadout</button></footer>`;
   if(this.liberationMode)return `<p class="evac-briefing-lead">Clear two occupied districts and defeat the Siege Walker and Bastion.</p>
    <ul class="evac-objectives"><li>Hunt Bruisers and drones for XP and credits. Each level lets you choose an upgrade.</li><li>Spend credits at the central supply beacon. Press B at the depot to shop, or I anywhere to inspect your build. Your build carries into the next district.</li><li>If your hero falls, the run ends.</li></ul>
    <footer><a href="?scene=battle">Exit to City Battle</a><button type="button" data-next>Choose hero</button></footer>`;

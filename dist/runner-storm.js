@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {RUNNER_ENERGY} from './runner-energy.js?v=weapon-drain-77';
+import {RUNNER_ENERGY} from './runner-energy.js?v=509';
 import {massContacts} from './critical-mass.js?v=critical-mass-257';
 import {traceImpact,segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
 export const VOLT_STORM=Object.freeze({strikeCost:75,strikeDelay:3,strikeCooldown:8,strikeDamage:960,strikeRadius:10,strikeHeight:150,strikeEdge:.35,strikeBuildingScale:.11,strikeRange:100,ultimateCost:RUNNER_ENERGY.capacity*2/3,ultimateCooldown:16,orbCastSeconds:1,orbRadius:2.5,orbSpeed:8,orbEnergy:100,orbLife:20,orbDrain:1,zapRange:32,zapInterval:.45,zapCost:6,zapDamage:65,zapTargets:3,rechargeFactor:.5,buildingDamagePerSecond:20,buildingDrainPerSecond:2,buildingTickSeconds:.1,buildingMaxContacts:6,contactTolerance:.015,sweepIterations:24});
@@ -39,9 +39,9 @@ export class RunnerStorm {
  event(e){this.events.push({...e,age:0});if(this.events.length>32)this.events.shift();}
  clear(a,b,radius=0){return !traceImpact(a,b,{sections:this.getSections(),ground:false,radius});}
  callStrike(point,energy){if(this.strike||this.strikeCooldown>1e-8||!point||!energy.spend(VOLT_STORM.strikeCost))return false;this.liberation?.cast('sky-strike',VOLT_STORM.strikeDamage,point);this.strike={point:point.clone(),remaining:VOLT_STORM.strikeDelay};this.strikeCooldown=VOLT_STORM.strikeCooldown;this.onEvent('warning');return true;}
- launch(from,direction,energy,paid=false){const c=VOLT_STORM;if(this.ultimateCooldown>1e-8||!paid&&energy.amount<c.ultimateCost-1e-8)return false;const dir=direction.clone().normalize(),position=from.clone().addScaledVector(dir,c.orbRadius+1);position.y=Math.max(position.y,this.groundHeight(position.x,position.z)+c.orbRadius+.2);if(!this.clear(from,position,.4)||!this.clear(position,position,c.orbRadius))return false;if(!paid&&!energy.spend(c.ultimateCost))return false;if(this.orb)this.event({kind:'fade',point:this.orb.position.clone()});this.orb={id:++this.sequence,position,direction:dir,energy:c.orbEnergy,age:0,zapClock:0,parked:false,flash:0,buildingClock:0,contacting:false};this.ultimateCooldown=c.ultimateCooldown;this.casts++;this.liberation?.cast('ball-lightning',c.zapDamage,position);this.onEvent('launch');return true;}
- beginCast(from,direction,energy){const c=VOLT_STORM;if(this.cast||this.ultimateCooldown>1e-8||!energy.spend(c.ultimateCost))return false;this.cast={from:from.clone(),direction:direction.clone().normalize(),remaining:c.orbCastSeconds,energy};this.onEvent('casting');return true;}
- cancelCast(){if(!this.cast)return;const e=this.cast.energy;e.amount=Math.min(RUNNER_ENERGY.capacity,e.amount+VOLT_STORM.ultimateCost);e.spent=Math.max(0,e.spent-VOLT_STORM.ultimateCost);e.discharges=Math.max(0,e.discharges-1);this.cast=null;}
+ launch(from,direction,energy,paid=false){const c=VOLT_STORM;if(this.ultimateCooldown>1e-8||!paid&&energy.amount<c.ultimateCost-1e-8)return false;const dir=direction.clone().normalize(),position=from.clone().addScaledVector(dir,c.orbRadius+1);position.y=Math.max(position.y,this.groundHeight(position.x,position.z)+c.orbRadius+.2);if(!this.clear(from,position,.4)||!this.clear(position,position,c.orbRadius))return false;if(!paid&&!energy.spend(c.ultimateCost))return false;if(this.orb)this.event({kind:'fade',point:this.orb.position.clone()});this.orb={id:++this.sequence,position,direction:dir,energy:c.orbEnergy,age:0,zapClock:0,parked:false,flash:0,buildingClock:0,contacting:false};this.shapeOrb(this.orb,from,dir);this.ultimateCooldown=c.ultimateCooldown;this.casts++;this.liberation?.cast('ball-lightning',c.zapDamage,position);this.onEvent('launch');return true;}
+ beginCast(from,direction,energy){const c=VOLT_STORM;if(this.cast||this.ultimateCooldown>1e-8)return false;const paid=energy.spend(c.ultimateCost);if(!paid)return false;this.cast={from:from.clone(),direction:direction.clone().normalize(),remaining:c.orbCastSeconds,energy,paid:paid===true?c.ultimateCost:paid};this.onEvent('casting');return true;}
+ cancelCast(){if(!this.cast)return;const e=this.cast.energy,paid=this.cast.paid??VOLT_STORM.ultimateCost;e.amount=Math.min(RUNNER_ENERGY.capacity,e.amount+paid);e.spent=Math.max(0,e.spent-paid);e.discharges=Math.max(0,e.discharges-1);this.cast=null;}
  castPose(from,direction){if(this.cast){this.cast.from.copy(from);this.cast.direction.copy(direction).normalize();}}
  recharge(power,o=this.orb){if(!o||power<=0)return 0;const gain=Math.min(VOLT_STORM.orbEnergy-o.energy,power*VOLT_STORM.rechargeFactor);o.energy+=gain;o.flash=1;this.recharged+=gain;this.liberation?.orbCharged(o,gain);return gain;}
  rechargeBlast(origin,radius,power){if(this.orb&&origin.distanceTo(this.orb.position)<=radius+VOLT_STORM.orbRadius&&this.clear(origin,this.orb.position))return this.recharge(power);return 0;}
@@ -52,7 +52,9 @@ export class RunnerStorm {
  traceOrb(a,b,radius,o){if(!o)return null;const delta=b.clone().sub(a),m=a.clone().sub(o.position),r=VOLT_STORM.orbRadius+radius,c=m.lengthSq()-r*r;let t=0;if(c>0){const aa=delta.lengthSq(),bb=m.dot(delta),d=bb*bb-aa*c;if(aa<1e-12||d<0)return null;t=(-bb-Math.sqrt(d))/aa;if(t<0||t>1)return null;}return{kind:'volt-orb',voltOrb:true,energyOrb:o,t,point:a.clone().addScaledVector(delta,t)};}
  strikeNow(point){
   const c=VOLT_STORM,base=point.clone(),top=base.clone().add(new THREE.Vector3(0,c.strikeHeight,0));
-  const power=distance=>c.strikeDamage*(1-(1-c.strikeEdge)*distance/c.strikeRadius);
+  // A loadout variant (Judgment Bolt) may narrow the column.
+  const radius=this.liberation?.loadout?.param('sky-strike','radius',c.strikeRadius)??c.strikeRadius;
+  const power=distance=>c.strikeDamage*(1-(1-c.strikeEdge)*distance/radius);
   this.liberation?.strike(point);this.strikes++;
   this.event({kind:'strike',point:base.clone()});
   this.onEvent('strike');
@@ -66,7 +68,7 @@ export class RunnerStorm {
    if(!unit.alive||unit.kind!=='robot'||unit.hidden||unit.dashPhased)continue;
    let best=null;
    for(const shape of unit.shapes||[]){
-    const contact=columnContact(top,base,shape,c.strikeRadius);
+    const contact=columnContact(top,base,shape,radius);
     if(contact&&(!best||contact.distance<best.distance||contact.distance===best.distance&&contact.point.y>best.point.y))best={...contact,part:shape.part};
    }
    if(best)this.damage+=this.onHit({kind:'unit',unit,part:best.part,point:best.point},power(best.distance),'sky-strike')||0;
@@ -95,10 +97,22 @@ export class RunnerStorm {
   if(this.strike){this.strike.remaining-=dt;if(this.strike.remaining<=1e-9){const point=this.strike.point;this.strike=null;this.strikeNow(point);}}
   this.stepOrb(orbDt);
  }
- stepOrb(orbDt){const c=VOLT_STORM,o=this.orb;if(!o)return;o.age+=orbDt;o.flash=Math.max(0,o.flash-orbDt*3);o.energy=Math.max(0,o.energy-c.orbDrain*orbDt);if(c.orbLife>0&&o.age>=c.orbLife-1e-8||o.energy<=1e-8){this.liberation?.expireOrb(o);this.event({kind:'fade',point:o.position.clone()});this.orb=null;return;}
-  if(!o.parked||!this.buildingContacts(o.position).length){const next=o.position.clone().addScaledVector(o.direction,c.orbSpeed*orbDt);next.y=Math.max(next.y,this.groundHeight(next.x,next.z)+c.orbRadius+.2);if(next.x<=this.bounds.minX+c.orbRadius||next.x>=this.bounds.maxX-c.orbRadius||next.z<=this.bounds.minZ+c.orbRadius||next.z>=this.bounds.maxZ-c.orbRadius){next.x=THREE.MathUtils.clamp(next.x,this.bounds.minX+c.orbRadius,this.bounds.maxX-c.orbRadius);next.z=THREE.MathUtils.clamp(next.z,this.bounds.minZ+c.orbRadius,this.bounds.maxZ-c.orbRadius);this.event({kind:'fade',point:next});this.orb=null;return;}const contact=this.buildingSweep(o.position,next);o.parked=!!contact;o.position.copy(contact?contact.position:next);}
+ // City Liberation Loadout orb variants. 'mobile-storm' follows Volt (followPoint) and drains faster; 'static-trap'
+ // is planted at the aim point (trapPoint), stays put for a short life and zaps fast, close and harder over time.
+ shapeOrb(o,from,dir){const L=this.liberation?.loadout,mode=L?.variant('ball-lightning');if(!mode||mode==='storm-orb')return;o.mode=mode;
+  const p=k=>L.param('ball-lightning',k,undefined),c=VOLT_STORM;
+  if(mode==='mobile-storm'){o.zap={range:p('range'),interval:c.zapInterval,damage:c.zapDamage,cost:c.zapCost,targets:c.zapTargets};o.extraDrain=p('drain');}
+  if(mode==='static-trap'){const point=this.trapPoint?.(from,dir,p('place'));if(point){o.position.copy(point);o.position.y=Math.max(o.position.y,this.groundHeight(point.x,point.z)+c.orbRadius+.2);}
+   o.parked=true;o.anchored=true;o.life=p('life');o.linger=new Map();o.zap={range:p('range'),interval:p('interval'),damage:p('damage'),cost:p('cost'),targets:c.zapTargets,linger:p('linger'),bonus:p('bonus')};}}
+ stepOrb(orbDt){const c=VOLT_STORM,o=this.orb;if(!o)return;o.age+=orbDt;o.flash=Math.max(0,o.flash-orbDt*3);o.energy=Math.max(0,o.energy-(c.orbDrain+(o.extraDrain||0))*orbDt);const life=o.life??c.orbLife;if(life>0&&o.age>=life-1e-8||o.energy<=1e-8){this.liberation?.expireOrb(o);this.event({kind:'fade',point:o.position.clone()});this.orb=null;return;}
+  if(o.mode==='mobile-storm'){const goal=this.followPoint?.();if(goal){const to=goal.clone().sub(o.position),d=to.length();if(d>1e-6){o.position.addScaledVector(to.normalize(),Math.min(d,c.orbSpeed*3*orbDt));o.position.y=Math.max(o.position.y,this.groundHeight(o.position.x,o.position.z)+c.orbRadius+.2);}}o.parked=false;}
+  else if(o.anchored){}
+  else if(!o.parked||!this.buildingContacts(o.position).length){const next=o.position.clone().addScaledVector(o.direction,c.orbSpeed*orbDt);next.y=Math.max(next.y,this.groundHeight(next.x,next.z)+c.orbRadius+.2);if(next.x<=this.bounds.minX+c.orbRadius||next.x>=this.bounds.maxX-c.orbRadius||next.z<=this.bounds.minZ+c.orbRadius||next.z>=this.bounds.maxZ-c.orbRadius){next.x=THREE.MathUtils.clamp(next.x,this.bounds.minX+c.orbRadius,this.bounds.maxX-c.orbRadius);next.z=THREE.MathUtils.clamp(next.z,this.bounds.minZ+c.orbRadius,this.bounds.maxZ-c.orbRadius);this.event({kind:'fade',point:next});this.orb=null;return;}const contact=this.buildingSweep(o.position,next);o.parked=!!contact;o.position.copy(contact?contact.position:next);}
   this.damageBuildings(orbDt);
-  o.zapClock-=orbDt;while(o.zapClock<=1e-9){o.zapClock+=c.zapInterval;const targets=massContacts(o.position,this.getUnits(),c.zapRange).sort((a,b)=>a.distance-b.distance),selected=[];for(const h of targets){const hit=traceImpact(o.position,h.point,{sections:this.getSections(),targets:[h.unit],ground:false,radius:.02});if(hit?.unit===h.unit)selected.push(hit);if(selected.length>=c.zapTargets)break;}for(const hit of selected){if(o.energy<c.zapCost)break;o.energy-=c.zapCost;this.zaps++;this.damage+=this.onHit(hit,c.zapDamage,'ball-lightning-'+o.id+'-'+this.zaps)||0;this.event({kind:'zap',from:o.position.clone(),point:new THREE.Vector3().copy(hit.point)});}if(selected.length)this.onEvent('zap');}
+  const Z=o.zap||{range:c.zapRange,interval:c.zapInterval,damage:c.zapDamage,cost:c.zapCost,targets:c.zapTargets};
+  o.zapClock-=orbDt;while(o.zapClock<=1e-9){o.zapClock+=Z.interval;const targets=massContacts(o.position,this.getUnits(),Z.range).sort((a,b)=>a.distance-b.distance),selected=[];
+   if(o.linger){const inside=new Set(targets.map(t=>t.unit));for(const unit of [...o.linger.keys()])if(!inside.has(unit))o.linger.delete(unit);for(const unit of inside)o.linger.set(unit,(o.linger.get(unit)||0)+Z.interval);}
+   for(const h of targets){const hit=traceImpact(o.position,h.point,{sections:this.getSections(),targets:[h.unit],ground:false,radius:.02});if(hit?.unit===h.unit)selected.push(hit);if(selected.length>=Z.targets)break;}for(const hit of selected){if(o.energy<Z.cost)break;o.energy-=Z.cost;this.zaps++;const lingering=o.linger&&(o.linger.get(hit.unit)||0)>=Z.linger;this.damage+=this.onHit(hit,Z.damage*(lingering?1+Z.bonus:1),'ball-lightning-'+o.id+'-'+this.zaps)||0;this.event({kind:'zap',from:o.position.clone(),point:new THREE.Vector3().copy(hit.point)});}if(selected.length)this.onEvent('zap');}
   if(o.energy<=1e-8){this.liberation?.expireOrb(o);this.event({kind:'fade',point:o.position.clone()});this.orb=null;}
  }
  diagnostics(){return{buildingDamage:this.buildingDamage,buildingEnergySpent:this.buildingEnergySpent,buildingTicks:this.buildingTicks,casting:this.cast?{remaining:this.cast.remaining,position:this.cast.from.toArray()}:null,strike:this.strike?{point:this.strike.point.toArray(),remaining:this.strike.remaining}:null,strikeCooldown:this.strikeCooldown,ultimateCooldown:this.ultimateCooldown,strikes:this.strikes,casts:this.casts,zaps:this.zaps,damage:this.damage,recharged:this.recharged,orb:this.orb?{position:this.orb.position.toArray(),energy:this.orb.energy,maxEnergy:VOLT_STORM.orbEnergy,age:this.orb.age,parked:this.orb.parked,contacting:this.orb.contacting}:null};}

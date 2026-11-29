@@ -72,6 +72,8 @@ export class KunaiMarks {
   h.shuriken.crosscutTarget=unit;
   h.shurikenEffects.event({type:'teleport',from,to:point});
   h.liberation?.teleport(from,point,{host:unit});
+  // City Liberation Loadout: Shadow Arrival strikes as he lands (its variant decides how).
+  h.liberation?.arrivalStrike?.(unit,point,from);
   return true;
  }
 }

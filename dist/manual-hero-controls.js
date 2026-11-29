@@ -19,7 +19,7 @@ export class ManualHeroControls {
   this.stick=new TouchStick(stick,stick.firstChild,{enabled:()=>this.available()});
   const buttons=this.hud.querySelector('.violet-buttons');
   for(const [label,key] of actions){
-   const button=document.createElement('button');button.textContent=label;buttons.append(button);
+   const button=document.createElement('button');button.textContent=label;button.dataset.key=key;buttons.append(button);
    button.onpointerdown=e=>{if(!this.available())return;e.preventDefault();button.setPointerCapture(e.pointerId);this.press(key);};
    button.onlostpointercapture=()=>this.keys.delete(key);
   }
