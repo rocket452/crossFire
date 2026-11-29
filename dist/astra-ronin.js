@@ -12,7 +12,7 @@ export const RONIN={height:15,health:2400,headHealth:999999,segmentHealth:999999
  // plasma waves; the second row (one fewer) fills the first row's gaps, so a hero must sidestep twice.
  waveMinRange:14,waveHold:18,waveRange:66,waveWindup:.9,waveLock:.62,waveSwing:.3,waveVolleyInterval:.62,waveStagger:.05,waveRecovery:1,waveCooldown:2.8,
  // Sword knockdown: a sweep, overhead or dash slash flings the hero away as a ragdoll (launch speed and lift, m/s).
- knockdown:{enabled:true,sweep:{speed:20,lift:10},overhead:{speed:13,lift:15},dash:{speed:24,lift:9}},
+ knockdown:{enabled:true,sweep:{speed:40,lift:20},overhead:{speed:26,lift:30},dash:{speed:48,lift:18}},
  waveCount:5,waveSpacing:9,waveWidth:4,waveHeight:14,waveStart:6,waveFan:220,waveSpeed:30,waveTravel:80,waveDamage:24,waveBuildingDamage:16};
 const V=()=>new THREE.Vector3();
 export class AstraRonin extends Mireguard{

@@ -1,7 +1,7 @@
 import {LUX_SOLAR_DISC_ENABLED} from './hero-ability-config.js?v=434';
 import * as T from './vendor/three.module.js';
 import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-238';
-import {HeroRagdoll} from './hero-ragdoll.js?v=508';
+import {HeroRagdoll} from './hero-ragdoll.js?v=510';
 import {LuxEffects} from './luxmancer-effects.js?v=455';
 import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=451';
 import {RiftPlayer} from './rift-player.js?v=509';

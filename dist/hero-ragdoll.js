@@ -4,9 +4,10 @@ import * as THREE from './vendor/three.module.js';
 // distance constraints, a rigid torso, falling and sliding on the ground and roofs, bouncing off building walls),
 // lies still for a moment, then blends into the rig's GetUp clip and gets back up. The skinned mesh is posed from
 // the simulated joints, so the real weighted body tumbles.
-// HeroRagdoll.world = {ground:(x,z)=>height, trace:(from,to)=>hit|null (building sections)} is set by the game.
+// HeroRagdoll.world = {ground:(x,z)=>height, trace:(from,to)=>hit|null (building sections), bounds:()=>{minX,maxX,
+// minZ,maxZ}|null (the playfield edge, which the body bounces off like a wall)} is set by the game.
 export const HERO_RAGDOLL=Object.freeze({gravity:30,substep:1/120,iterations:8,drag:.25,friction:.5,wallBounce:.3,radius:.11,
- spin:6.5,settleSpeed:1.4,minTumble:.65,maxTumble:3,rest:.3,
+ spin:6.5,settleSpeed:1.4,minTumble:.65,maxTumble:3,maxAirborne:8,rest:.3,
  // GetUp clip (it opens lying on the back, head toward -z): start time, playback rate, blend in from the ragdoll pose
  // (longer when he landed face down and has to roll over) and the clip time at which control returns.
  getUp:{from:.3,rate:2.4,blend:.3,roll:.55,until:3.3},grace:.8});
@@ -61,7 +62,7 @@ export class HeroRagdoll{
    this.collideWalls();this.travel+=Math.hypot(pelvis.p.x-this.lastPelvis.x,pelvis.p.z-this.lastPelvis.z);this.lastPelvis.copy(pelvis.p);this.peak=Math.max(this.peak,pelvis.p.y);
    const speed=pelvis.p.distanceTo(pelvis.prev)/C.substep;this.velocity.copy(pelvis.p).sub(pelvis.prev).divideScalar(C.substep);
    const down=pelvis.p.y<this.groundY+.55*this.scale;
-   if(this.phase==='tumble'&&(this.phaseAge>C.minTumble&&speed<C.settleSpeed&&down||this.phaseAge>C.maxTumble)){this.phase='rest';this.phaseAge=0;this.history.push('rest');}
+   if(this.phase==='tumble'&&(this.phaseAge>C.minTumble&&speed<C.settleSpeed&&down||this.phaseAge>C.maxTumble&&down||this.phaseAge>C.maxAirborne)){this.phase='rest';this.phaseAge=0;this.history.push('rest');}
    else if(this.phase==='rest'&&this.phaseAge>=C.rest)this.beginGetUp();
    this.pose();
   }
@@ -87,6 +88,9 @@ export class HeroRagdoll{
   if(from.distanceToSquared(to)>1e-6){const hit=world.trace(from,to);if(hit&&hit.kind!=='ground'){const dir=to.clone().sub(from).setY(0),len=dir.length();if(len>1e-6){dir.divideScalar(len);
    const back=V(hit.point.x,0,hit.point.z).addScaledVector(dir,-.35*this.scale).sub(V(pelvis.x,0,pelvis.z));
    for(const q of this.points.values()){q.p.add(back);q.prev.add(back);const vx=q.p.x-q.prev.x,vz=q.p.z-q.prev.z,along=vx*dir.x+vz*dir.z;if(along>0){q.prev.x+=along*dir.x*(1+HERO_RAGDOLL.wallBounce);q.prev.z+=along*dir.z*(1+HERO_RAGDOLL.wallBounce);}}this.bounces++;}}}
+  const b=world.bounds?.();if(b)for(const [axis,min,max] of [['x',b.minX,b.maxX],['z',b.minZ,b.maxZ]]){
+   const over=pelvis[axis]<min?min-pelvis[axis]:pelvis[axis]>max?max-pelvis[axis]:0;if(!over)continue;
+   for(const q of this.points.values()){q.p[axis]+=over;q.prev[axis]+=over;const v=q.p[axis]-q.prev[axis];if(v*over<0)q.prev[axis]=q.p[axis]+v*HERO_RAGDOLL.wallBounce;}this.bounces++;}
   const base=world.ground(pelvis.x,pelvis.z),roof=world.trace(V(pelvis.x,pelvis.y+.4*this.scale,pelvis.z),V(pelvis.x,base-.05,pelvis.z));
   this.groundY=roof&&roof.kind!=='ground'?Math.max(base,roof.point.y):base;
  }

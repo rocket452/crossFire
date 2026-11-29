@@ -49,6 +49,20 @@ function run(r,{seconds=9,each=()=>{}}={}){const phases=[];let f=0;for(;f<second
  assert(onRoof>10,'lands on the roof first');console.log('roof',JSON.stringify({onRoof,ground:d.ground,pelvis:d.pelvis}));
  const r2=make();r2.root.position.set(0,10,3);r2.root.updateMatrixWorld(true);r2.rag.start(V(0,6,18));run(r2,{seconds:10});
  assert(r2.rag.groundY===0&&r2.root.position.y<.05,'flung off the roof edge onto the street');}
+// 3b. Full-strength sword launches (the Ronin's knockdown config): the hero really flies; the playfield edge bounces
+// him back; a long fall never starts the get-up in mid-air.
+{const {RONIN}=await import('../dist/astra-ronin.js');const K=RONIN.knockdown;world();
+ for(const kind of ['sweep','overhead','dash']){const r=make(),k=K[kind];r.rag.start(V(0,k.lift,k.speed));const res=run(r,{seconds:12});const d=r.rag.diagnostics();
+  assert.deepEqual(res.phases,['tumble','rest','getup',null],kind+' phases '+res.phases);
+  const want={sweep:[30,5],overhead:[20,12],dash:[35,4]}[kind];
+  assert(d.travel>want[0]&&d.peak>want[1],kind+' flies: '+d.travel.toFixed(1)+' m far, '+d.peak.toFixed(1)+' m high');
+  console.log(kind,JSON.stringify({travel:+d.travel.toFixed(1),peak:+d.peak.toFixed(1),seconds:+(res.frames/60).toFixed(2)}));}
+ world({bounds:()=>({minX:-50,maxX:50,minZ:-50,maxZ:12})});const r=make();r.rag.start(V(0,K.sweep.lift,K.sweep.speed));let maxZ=-Infinity;
+ run(r,{seconds:12,each:()=>{maxZ=Math.max(maxZ,r.rag.points.get('B_Pelvis').p.z);}});
+ assert(maxZ<12.05&&r.rag.diagnostics().bounces>=1&&r.root.position.z<12.05,'stays inside the playfield (max z '+maxZ.toFixed(2)+')');
+ world();const high=make();high.root.position.set(0,60,0);high.root.updateMatrixWorld(true);high.rag.start(V(0,K.overhead.lift,4));let airGetUp=false;
+ run(high,{seconds:14,each:()=>{if(high.rag.phase==='getup'&&high.root.position.y>.5)airGetUp=true;}});
+ assert(!airGetUp&&high.root.position.y<.05,'a long fall lands before getting up');}
 // 4. The Ronin's sword hit: knockdown away from him, a shove for heroes without a ragdoll.
 {const {AstraRonin}=await import('../dist/astra-ronin.js');const {UnitDamage}=await import('../dist/combat-collision.js');
  const calls=[],shoves=[],hero={root:new THREE.Group(),motion:{velocity:V()},knockdown:(v,o)=>{calls.push({v:v.clone(),source:o.source});return true;}};

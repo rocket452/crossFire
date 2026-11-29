@@ -4,11 +4,14 @@ An experiment: powerful attacks take control away from the hero and fling the bo
 
 ## How it plays
 
-1. **Hit:** the Ronin's strike calls `hero.knockdown(velocity)` with a launch away from him and upward. Damage is applied as before. Launch speeds are in `RONIN.knockdown`: sweep 20 m/s with 10 m/s lift, overhead 13/15, dash slash 24/9.
-2. **Tumble:** the hero's abilities stop and input is ignored. The body flies about 18–21 m, cartwheels head over heels, hits the street, slides and stops.
+1. **Hit:** the Ronin's strike calls `hero.knockdown(velocity)` with a launch away from him and upward. Damage is applied as before. Launch speeds are in `RONIN.knockdown`. Since revision 510 they are doubled: sweep 40 m/s with 20 m/s lift, overhead 26/30, dash slash 48/18.
+2. **Tumble:** the hero's abilities stop and input is ignored. The body really flies, cartwheeling head over heels before it hits the street, slides and stops:
+   - sweep: about 50–55 m far and 7–8 m high;
+   - overhead: about 45 m far and 15 m high;
+   - dash slash: about 60 m far and 7 m high.
 3. **Rest:** the body lies still for 0.3 s.
 4. **Get up:** the rig blends into its own **GetUp** clip, which opens lying on the back. A body that landed face down rolls over during a longer blend. The clip plays at 2.4×.
-5. **Control returns:** after about 3 s in all. A 0.8 s grace period follows, so the hero can't be knocked down again straight away.
+5. **Control returns:** after about 3.5–4 s in all. A 0.8 s grace period follows, so the hero can't be knocked down again straight away.
 
 The camera keeps following: the hero root rides under the body.
 
@@ -34,7 +37,9 @@ The camera keeps following: the hero root rides under the body.
   - **Ground:** inelastic, with sliding friction.
   - **Roofs:** a downward trace under the pelvis makes a roof the floor until the body slides off its edge.
   - **Walls:** the pelvis path is traced against building sections; the body stops at the wall and bounces back.
-  - The game sets `HeroRagdoll.world = {ground, trace}` (in `battle.js`: terrain height, plus `traceImpact` against the arena sections).
+  - **Playfield edge:** the body bounces off the map's movement bounds like a wall, so a long throw can't leave the playable area.
+  - The game sets `HeroRagdoll.world = {ground, trace, bounds}` in `battle.js`: terrain height, `traceImpact` against the arena sections, and the heroes' movement bounds.
+- **Ending the tumble:** it ends only once the body is down. `maxTumble` (3 s) ends a tumble that keeps jittering on the ground. `maxAirborne` (8 s) is a failsafe. A long fall therefore never starts the get-up in mid-air.
 - **Posing the skinned mesh:** the weighted mesh is posed from the points.
   - The pelvis takes the torso block's rotation; the spine keeps its bend from the moment of the hit.
   - Each limb bone, and the head, is aimed at its child point.
@@ -56,6 +61,8 @@ Each hero has a `ragdoll` (`HeroRagdoll`) and a `knockdown(velocity)` method.
   - the launch: a high, far, head-over-heels tumble;
   - the body: bone lengths kept within 6%, no joint under the ground, a finite rig;
   - the sequence: tumble, rest, get up, then standing where the body landed, in about 3 s;
+  - the Ronin's full-strength sweep, overhead and dash launches, which must clear 20–35 m and 4–12 m high;
+  - the playfield-edge bounce, and a 60 m fall that lands before getting up;
   - contact: a wall stop with a bounce, a roof landing, and a fall off a roof edge to the street;
   - the grace period;
   - the Ronin's sword launch, and the shove for heroes without a ragdoll.

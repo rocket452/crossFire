@@ -11,7 +11,7 @@ import {ShurikenWorld} from './shuriken-world.js?v=424';
 import {ShurikenEffects} from './shuriken-effects.js?v=441';
 import {traceImpact} from './combat-collision.js?v=robot-experiments-108';
 import {HeroHurt} from './hero-hurt.js?v=hero-hurt-118';
-import {HeroRagdoll} from './hero-ragdoll.js?v=508';
+import {HeroRagdoll} from './hero-ragdoll.js?v=510';
 import * as THREE from './vendor/three.module.js';
 import {HumanoidCharacter} from './humanoid-character.js?v=kage-armor-323';
 import {NinjaMotion,NINJA} from './ninja-motion.js?v=509';
