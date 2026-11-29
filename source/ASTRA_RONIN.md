@@ -199,3 +199,40 @@ The Astra Ronin is the Stage 2 mini-boss of City Liberation's first district, at
 - `config` sets 2,600 health and damage scaled for 120 HP heroes (sword 16, overhead 24, dash 22, wave 12).
 
 Combat Testing still uses `COMBAT_ARENA` bounds, line-of-sight flight and the full `RONIN` tuning.
+
+## VANGUARD-07 look — revision 500
+
+The Astra Ronin now wears **VANGUARD / 07**, Ramon Linares' CC0 FORGE real-robot (viewer: `mechas.smallweblab.com/?character=vanguard-07`), rebuilt as an **ultra-low-poly cyberpunk robot**. It is the default in Combat Testing (*Ronin model → VANGUARD-07*) and in City Liberation. The original armour and the private Shogun remain selectable.
+
+- **Model:** `build_starfox.sh vanguard-07 500 40 6 .1` reduces the 27,320-triangle source to 1,805 flat facets.
+  - The rifle (its own `rifle.R` bone) is dropped at load.
+  - A glowing visor slit and an amber V-crest replace the camera eyes and V antenna that the hull swallowed.
+  - The total is 1,681 triangles in one draw call.
+- **Palette:**
+  - black chassis and gunmetal plates;
+  - an electric cyan chest and pack, with a soft glow;
+  - magenta lower torso and skirts;
+  - amber trim and crest, and cyan eyes and visor;
+  - the city's neon rim light.
+- **Rig.** The Vanguard rig drives the Ronin's combat joints (`dist/ronin-vanguard.js`):
+  - **Mirroring:** the model is mirrored, so the old rifle hand is the Ronin's sword hand and the shield arm stays the shield arm.
+  - **Scale:** it is scaled so the head joints coincide (0.528).
+  - **Proportions:** while the look is selected, the Ronin joints take the Vanguard proportions: hip height, waist, shoulders, head, and the upper-arm, forearm, thigh and shin lengths. The ankle contact height (`model.ankleHeight`) rises from 0.37 to 1.06 for its big feet.
+  - **Animation:** the procedural animation reads limb lengths live, so gait IK, sword swings, guard, dash, flight and defeat all drive the Vanguard frame.
+- **Binding:** each Vanguard section (rigidly bound upstream) is bound to its matching Ronin joint. Limb pieces are turned from the Vanguard's A-pose onto the Ronin's rest axes.
+- **What stays from the Ronin:**
+  - the energy sword stays in the hand;
+  - the Ronin's own armour, shield and holo shield face hide;
+  - jets, trails, telegraphs and underglow are unchanged;
+  - hit boxes stay on the Ronin's joints;
+  - wreck snapshots come from the shared `RoninShogun` code, so defeat breaks up the Vanguard body.
+- **Switching looks** (`setModelVariant('vanguard'|'original'|'shogun')`): restores the original proportions before another look applies. The saved choice uses a new key (`crossfire.ronin.model.v3`), so the new default wins over older saves.
+
+`node QA/ronin-vanguard-test.mjs` covers:
+- the default look and the triangle budget;
+- mirroring (sword hand on +x, shield arm on −x);
+- the Vanguard proportions and their restoration;
+- soles at street level while walking;
+- the sword in the Vanguard hand;
+- wreck pieces;
+- finite joints through an attack.

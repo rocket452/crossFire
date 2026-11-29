@@ -173,15 +173,15 @@ export class RoninAnimation{
   const T=track(DEATH_KEYS,t,this.target),x={};for(const id of CHANNELS){const [w,z]=TUNE[id];x[id]=this.springs[id].step(T[id],dt,w*1.2,z);}
   this.applyChannels(x,0);root.updateWorldMatrix(true,true);if(this.glide){this.glide=false;this.plantFeet();}this.updateFeet(dt,false,T.feet,.3,true);
   this.articulateSegments();this.followArmor();root.updateWorldMatrix(true,true);this.orientShield(x.shield);m.energy.emissiveIntensity=2.6*(1-t);m.neon.emissiveIntensity=3.4*(1-t)*(Math.sin(t*90)>-.3?1:.2);m.sheath.uniforms.uPower.value=.4*(1-t);m.propulsion.clear();}
- plantFeet(){const m=this.m,root=m.root;root.updateWorldMatrix(true,true);const ground=root.localToWorld(V(0,.37,0)).y;
+ plantFeet(){const m=this.m,root=m.root;root.updateWorldMatrix(true,true);const ground=root.localToWorld(V(0,m.ankleHeight??.37,0)).y;
   this.feet=['left','right'].map(side=>{const point=m.parts[side+'-foot'].getWorldPosition(V());point.y=ground;return this.footState(point);});}
  footState(point){return{anchor:point.clone(),point:point.clone(),from:point.clone(),to:point.clone(),swing:false,step:null,settle:0,pitch:0,contact:point.clone(),solvedContact:point.clone()};}
  updateFeet(dt,moving,stance=READY.feet,stepTime=.24,planted=false){const m=this.m,root=m.root,stanceFrac=.6,strideLength=7.4,scale=root.scale.y;
   for(const [i,side]of ['left','right'].entries()){
-   const sign=i?1:-1,phase=(this.phase+i*.5)%1,goal=stance?.[side]||READY.feet[side],ideal=root.localToWorld(V(goal[0],.37,goal[1]));let f=this.feet[i];
+   const sign=i?1:-1,phase=(this.phase+i*.5)%1,goal=stance?.[side]||READY.feet[side],ideal=root.localToWorld(V(goal[0],m.ankleHeight??.37,goal[1]));let f=this.feet[i];
    if(!f)f=this.feet[i]=this.footState(ideal);
    if(moving){const swingPhase=phase>=stanceFrac;f.step=null;
-    if(swingPhase&&!f.swing){f.from.copy(f.anchor);f.swingStart=phase;f.fromPitch=f.pitch;f.to.copy(root.localToWorld(V(sign*.8,.37,1.05+strideLength*(1-phase)/root.scale.z)));}
+    if(swingPhase&&!f.swing){f.from.copy(f.anchor);f.swingStart=phase;f.fromPitch=f.pitch;f.to.copy(root.localToWorld(V(sign*.8,m.ankleHeight??.37,1.05+strideLength*(1-phase)/root.scale.z)));}
     if(swingPhase){const t=(phase-f.swingStart)/(1-f.swingStart);f.anchor.lerpVectors(f.from,f.to,smooth(t));f.anchor.y+=Math.sin(t*Math.PI)**2*.7*root.scale.y;f.pitch=THREE.MathUtils.lerp(f.fromPitch,-.12,smooth(t));}
     else{if(f.swing){f.anchor.copy(f.to);this.stomp(.6);}const t=phase/stanceFrac;f.pitch=t<.2?-.12*(1-smooth(t/.2)):.22*smooth((t-.75)/.25);}
     f.swing=swingPhase;

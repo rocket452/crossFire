@@ -1,13 +1,16 @@
 import {RoninShogun} from './ronin-shogun.js?v=310';
+import {RoninVanguard} from './ronin-vanguard.js?v=500';
 import {RoninPropulsion} from './astra-ronin-propulsion.js?v=468';
 import * as THREE from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
-import {RoninAnimation} from './astra-ronin-animation.js?v=472';
+import {RoninAnimation} from './astra-ronin-animation.js?v=500';
 import {neonRim,cloneCyber,hazardMaterial,underglowMaterial,holoShieldMaterial,plasmaSheathMaterial,scarfMaterial,scarfGeometry,outlineRing,CYBER_TIME} from './astra-ronin-cyber.js?v=472';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 // Original hard-surface design with a cyber-ronin finish. Armor is batched per material per articulated joint.
 export class AstraRoninModel {
- constructor(root,config,shogunAsset=null){
+ constructor(root,config,shogunAsset=null,vanguardAsset=null){
+  // Ankle contact height above the ground (model units); the VANGUARD-07 look raises it for its bigger feet.
+  this.ankleHeight=.37;
   Object.assign(this,{root,config,parts:{},hitParts:[],repairs:[]});
   // Cyber-ronin finish: matte black main plates, satin gunmetal secondaries and a black frame, all catching a
   // cyan/magenta neon rim from the city. Neon piping (magenta tubes, cyan cells) is HDR so the city bloom
@@ -124,7 +127,7 @@ export class AstraRoninModel {
   this.batch();const shieldClones=new Map();this.shieldMaterials=[];shield.traverse(o=>{if(!o.isMesh||o===this.holoFace)return;const source=o.material;if(!shieldClones.has(source)){const material=cloneCyber(source);shieldClones.set(source,material);this.shieldMaterials.push({material,emissive:material.emissive.clone(),intensity:material.emissiveIntensity});}o.material=shieldClones.get(source);});this.bind=new Map();for(const p of Object.values(this.parts))this.bind.set(p,{p:p.position.clone(),q:p.quaternion.clone()});root.scale.setScalar(config.height/9.6);
   // Underglow pool on the street beneath him; the animation fades it while he is airborne.
   this.underglow=new THREE.Mesh(new THREE.CircleGeometry(4.2,48),underglowMaterial());this.underglow.name='Ronin underglow';this.underglow.rotation.x=-Math.PI/2;this.underglow.position.y=.04;this.underglow.renderOrder=1;root.add(this.underglow);
-  this.propulsion=new RoninPropulsion(this);this.jets=this.propulsion.layers;this.animation=new RoninAnimation(this);if(shogunAsset)this.shogun=new RoninShogun(this,shogunAsset);this.reset();
+  this.propulsion=new RoninPropulsion(this);this.jets=this.propulsion.layers;this.animation=new RoninAnimation(this);if(shogunAsset)this.shogun=new RoninShogun(this,shogunAsset);if(vanguardAsset)this.vanguard=RoninVanguard.build(this,vanguardAsset);this.reset();
  }
  updateShieldVisual(actor){const flash=Math.max(0,actor.guardFlash||0)/(this.config.guardFlashDuration||.18);if(this.holo)this.holo.uniforms.uFlash.value=flash;for(const s of this.shieldMaterials||[]){s.material.emissive.copy(s.emissive);s.material.emissiveIntensity=s.intensity;if(flash>0){s.material.emissive.set('#238cff');s.material.emissiveIntensity=3.5*flash;}}}
  node(id,parent,position){const g=new THREE.Group();g.name=id;g.position.set(...position);parent.add(g);this.parts[id]=g;return g;}
@@ -132,7 +135,11 @@ export class AstraRoninModel {
  plate(parent,position,size,outline,material=this.armor,pipe=null){const shape=new THREE.Shape();outline.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();const g=new THREE.ExtrudeGeometry(shape,{depth:.86,bevelEnabled:true,bevelThickness:.04,bevelSize:.035,bevelSegments:1,steps:1});g.translate(0,0,-.43);const mesh=this.block(parent,position,size,material,g);if(pipe)this.rings.push({mesh,outline,pipe});return mesh;}
  pipe(){const materials={magenta:this.pipeMagenta,cyan:this.pipeCyan};for(const {mesh,outline,pipe}of this.rings){const ring=new THREE.Mesh(outlineRing(outline,{inner:.93}),materials[pipe]);ring.position.copy(mesh.position);ring.quaternion.copy(mesh.quaternion);ring.scale.copy(mesh.scale);mesh.parent.add(ring);}this.rings=[];}
  batch(){this.pipe();const dynamic=new Set([...this.jets,this.flash,this.holoFace,this.sheathMesh,this.scarfMesh].filter(Boolean));for(const node of Object.values(this.parts)){const groups=new Map();for(const m of node.children){if(!m.isMesh||dynamic.has(m))continue;if(!groups.has(m.material))groups.set(m.material,[]);groups.get(m.material).push(m);}for(const [material,meshes]of groups){if(meshes.length<2)continue;const inputs=meshes.map(m=>{m.updateMatrix();return(m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone()).applyMatrix4(m.matrix);});const geometry=mergeGeometries(inputs);inputs.forEach(g=>g.dispose());meshes.forEach(m=>node.remove(m));const mesh=new THREE.Mesh(geometry,material);mesh.castShadow=mesh.receiveShadow=true;node.add(mesh);}}}
- reset(){for(const [p,b]of this.bind){p.position.copy(b.p);p.quaternion.copy(b.q);p.visible=true;}this.flash.visible=false;this.updateShieldVisual({});this.animation?.reset();this.shogun?.sync();}
+ reset(){for(const [p,b]of this.bind){p.position.copy(b.p);p.quaternion.copy(b.q);p.visible=true;}this.flash.visible=false;this.updateShieldVisual({});this.animation?.reset();this.syncLooks();}
+ // Visibility of the alternate looks: the active one syncs last so its hiding of the original armour wins.
+ syncLooks(){if(this.vanguard?.enabled){this.shogun?.sync();this.vanguard.sync();}else{this.vanguard?.sync();this.shogun?.sync();}}
+ // The active alternate look (VANGUARD-07 or the Shogun), or null for the original armour.
+ get look(){return this.vanguard?.enabled?this.vanguard:this.shogun?.enabled?this.shogun:null;}
  visible(node){while(node&&node!==this.root){if(!node.visible)return false;node=node.parent;}return true;}
  shapes(limbs){this.root.updateWorldMatrix(true,true);return this.hitParts.filter(p=>this.visible(p.node)&&(!limbs[p.id]||limbs[p.id].health>0)).map(p=>({part:p.id,center:p.node.localToWorld(V(...p.center)),half:{x:p.size[0]*this.root.scale.x/2,y:p.size[1]*this.root.scale.x/2,z:p.size[2]*this.root.scale.x/2},rotation:p.node.getWorldQuaternion(new THREE.Quaternion())}));}
  point(id='torso'){return this.parts[id].getWorldPosition(V());}

@@ -2,7 +2,7 @@ import * as THREE from './vendor/three.module.js';
 import {MissionEnemyWaves} from './mission-enemy-waves.js?v=478';
 import {HeroEvolutionCombat} from './liberation-evolutions.js?v=439';
 import {LiberationBuild} from './liberation-build.js?v=488';
-import {AstraRonin} from './astra-ronin.js?v=474';
+import {AstraRonin} from './astra-ronin.js?v=500';
 import {Pyroclast} from './pyroclast.js?v=476';
 import {PYROCLAST} from './pyroclast-config.js?v=461';
 import {TitanBoss} from './titan.js?v=499';
@@ -80,7 +80,7 @@ export class CityLiberation extends MissionEnemyWaves {
    actor.sensesHero=unit=>senses(unit)||!!unit.shapes?.[0]&&actor.root.position.distanceTo(unit.shapes[0].center)<=LIBERATION_AWARENESS.radius;
   }
   // Stage 2 mini-bosses. The Astra Ronin is bounded to the district and navigates its street grid.
-  this.ronin=new AstraRonin(scene,damage,{...options.bruiser,id:'liberation-astra-ronin',hunter:true,config:LIBERATION_STAGES.ronin,getTargets:options.getTargets,
+  this.ronin=new AstraRonin(scene,damage,{...options.bruiser,id:'liberation-astra-ronin',hunter:true,vanguardModel:options.vanguardModel,config:LIBERATION_STAGES.ronin,getTargets:options.getTargets,
    getBuildings:()=>options.buildings||[],onBuildingStrike:options.onRoninBuildingStrike,isMireguardPathClear:options.roninPathClear,energyEffects:this.bruisers.energyEffects,
    arena:{movementBounds:entryBounds,dashBounds:entryBounds},navigationNodes:streetX.flatMap(x=>streetZ.map(z=>({x,z}))),onEvent:()=>{}});
   // Pyroclast flies over the district, kept inside its bounds; meteors and tornadoes land on the real rooftops/streets.

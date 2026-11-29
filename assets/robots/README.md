@@ -5,6 +5,8 @@
 | `titan-06-original.glb` | TITAN / 06, unmodified, from [RamonLinares/atlas-09](https://github.com/RamonLinares/atlas-09) `public/models/titan-06.glb` at commit `1b8fb9d54160215c071c5a29a49b1c36dc01f0df`. SHA-256 `853daa4c4d8b6c1e3b867244ca1400de585cd4ba8f587e4bc03020259eb36bf1`. Do not overwrite. |
 | `titan-06-lowpoly.glb` | Low-poly conversion (45%, textured) built by `source/forge-mecha/build_lowpoly.sh titan-06`. Kept as a source asset; the game no longer loads it. |
 | `titan-06-starfox.glb` | "Star Fox" conversion: 2,111 flat facets in solid palette colours, built by `source/forge-mecha/build_starfox.sh titan-06`. This is what the game uses; the runtime copy is `dist/city-assets/forge-mecha/titan-06-starfox.glb`. |
+| `vanguard-07-original.glb` | VANGUARD / 07, unmodified, from the same repository and commit: `public/models/vanguard-07.glb`, SHA-256 `b2c198b4dd8569d215ef13d416349ffddf643a5618f9862f897d6b1d08a1401f`. Do not overwrite. |
+| `vanguard-07-starfox.glb` | Ultra-low-poly conversion: 1,805 flat facets, built by `source/forge-mecha/build_starfox.sh vanguard-07 500 40 6 .1`. The rifle is dropped at load, leaving 1,645 facets. It is the Astra Ronin's default look (`dist/ronin-vanguard.js`); the runtime copy is `dist/city-assets/forge-mecha/vanguard-07-starfox.glb`. |
 
 **Licence:** the seven FORGE mecha (ATLAS / 09, AETHER / 02, SERAPH / 03, RONIN / 04, SCORPIO / 05, TITAN / 06, VANGUARD / 07) are released by Ramon Linares under **CC0 1.0 Universal**. That covers their meshes, textures, rigs and baked animations (see the upstream `ASSET-LICENSE.md` and `public/models/LICENSE.txt`). No attribution is required; this note records provenance.
 

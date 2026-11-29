@@ -1,6 +1,6 @@
 import {CombatDrone} from './combat-drone.js?v=477';
 import {COMBAT_DRONE} from './combat-drone-config.js?v=397';
-import {AstraRonin} from './astra-ronin.js?v=474';
+import {AstraRonin} from './astra-ronin.js?v=500';
 import {Mireguard} from './mireguard.js?v=474';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=mireguard-pairs-260';
 import {BastionTesting} from './bastion-testing.js?v=483';
@@ -28,7 +28,7 @@ export class CombatTesting {
   this.pyroclast=new Pyroclast(scene,damage,{getTargets:()=>this.heroUnits(),trace:(a,b,owner,r)=>options.trace?.(a,b,owner,r),visible:options.visible,rainLanding:options.rainLanding,onImpact:options.onPyroclastImpact,onDeath:options.onDeath,onEvent:options.onEvent});
  }
  heroUnits(){return this.getHeroes().map((h,i)=>{let u=this.targets.get(i);if(!u){u={id:'hero-target-'+i,kind:'hero',entity:h};this.targets.set(i,u);}u.alive=!!h?.enabled;u.dashPhased=!!(h?.dash?.active||h?.motion?.dash);u.shapes=u.alive?[{center:h.root.position.clone().add(new THREE.Vector3(0,1.4,0)),half:{x:.5,y:1,z:.5},rotation:h.root.quaternion.clone()}]:[];return u;}).filter(u=>u.alive&&!u.dashPhased);}
- reset(){const config=this.readConfig();this.walkerEnabled=!!config.walker&&config.preset!=='bastion';this.bastion.reset(config.preset==='bastion');this.preset=config.preset||'basic';this.ronin.setModelVariant(config.roninModel||'original');this.count=Math.max(0,Math.min(7,Number(config.drones)||0));for(const r of this.members)r.reset();for(const drone of this.flightDrones)drone.reset();this.pyroclast.reset();if(this.preset==='pyroclast')this.pyroclast.spawn();
+ reset(){const config=this.readConfig();this.walkerEnabled=!!config.walker&&config.preset!=='bastion';this.bastion.reset(config.preset==='bastion');this.preset=config.preset||'basic';this.ronin.setModelVariant(config.roninModel||'vanguard');this.count=Math.max(0,Math.min(7,Number(config.drones)||0));for(const r of this.members)r.reset();for(const drone of this.flightDrones)drone.reset();this.pyroclast.reset();if(this.preset==='pyroclast')this.pyroclast.spawn();
   this.titan?.reset();if(this.preset==='titan-06'&&this.titan){const c=COMBAT_ARENA.enemyCorner,h=COMBAT_ARENA.heroStart;this.titan.spawn(c,Math.atan2(h.x-c.x,h.z-c.z),{intro:'drop'});}
   if(this.preset==='drone'||this.preset==='drone-pair'){
    const positions=this.preset==='drone'?[[0,80]]:[[0,76],[9,87]];
