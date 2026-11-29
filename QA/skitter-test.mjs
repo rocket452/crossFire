@@ -48,6 +48,17 @@ for(const dt of[1/30,1/60,1/120]){
 // Mid-range pounce with a telegraph ring, landing on a stationary hero.
 {const w=make({hero:V(0,0,0),spawn:{x:-11,y:0,z:0}});w.s.pounceCooldown=0;let ring=false;w.tick(1/60,2.2,()=>{ring||=w.s.ring.visible&&w.s.ringFill.visible;});
  assert(w.s.stats.pounces>=1&&ring,'pounce telegraphed');assert(w.hits.includes(C.pounce.damage),'pounce lands on the hero');}
+// Revision 503 doubled the leap and pounce reach and speed. A hero 20 m away (past the old 13 m reach) is pounced on
+// at 36 m/s, and a roof leap after a hero 46 m away covers 44 m (old cap 30 m) at about twice the old 17 m/s.
+{const w=make({hero:V(0,0,0),spawn:{x:-20,y:0,z:0}});w.s.pounceCooldown=0;let air=null;
+ w.tick(1/60,2.5,()=>{if(!air&&w.s.air?.pounce)air={d:w.s.air.from.distanceTo(w.s.air.to),T:w.s.air.T};});
+ assert(air&&air.d>16&&air.d<=C.pounce.max+.01,'pounces from 20 m ('+(air?air.d.toFixed(1):'no pounce')+' m flight)');
+ assert(Math.abs(air.d/air.T-C.pounce.speed)<1,'pounce flies at '+(air.d/air.T).toFixed(1)+' m/s');assert(w.hits.includes(C.pounce.damage),'the long pounce lands');
+ stats.longPounce={metres:+air.d.toFixed(1),speed:+(air.d/air.T).toFixed(1)};}
+{const w=make({hero:V(-30,0,0)}),s=w.s;s.root.position.set(16,20,0);s.surface={kind:'roof',box:BUILDING};
+ s.leapToward(V(-30,0,0),{kind:'ground'});const a=s.air,flat=Math.hypot(a.to.x-a.from.x,a.to.z-a.from.z),speed=a.from.distanceTo(a.to)/a.T;
+ assert(flat>40&&flat<=C.leap.maxDistance,'roof leap covers '+flat.toFixed(1)+' m');assert(speed>=C.leap.speed*.95,'leap flies at '+speed.toFixed(1)+' m/s');
+ stats.longLeap={metres:+flat.toFixed(1),speed:+speed.toFixed(1)};}
 // Stun on a wall holds it there; it then resumes climbing.
 {const w=make({hero:V(16,20,0)});w.tick(1/60,3.2);assert.equal(w.s.surface.kind,'wall');const y=w.s.root.position.y;w.s.stun(1);w.tick(1/60,.8);assert.equal(w.s.surface.kind,'wall');assert(Math.abs(w.s.root.position.y-y)<.01,'held on the wall');w.tick(1/60,2);assert(w.s.root.position.y>y+1||w.s.surface.kind==='roof','resumes');}
 // The roof is destroyed under it: it falls to the street.
@@ -66,4 +77,4 @@ for(const dt of[1/30,1/60,1/120]){
  const y=n=>n.getWorldPosition(new THREE.Vector3()).y;assert(y(a.ankle)>y(b.ankle)+1.5,'the front leg rears');
  assert(Math.abs(a.claws[0].quaternion.angleTo(a.claws[1].quaternion)-.99)<.02,'blades splay');
  M.pose({feet:M.legs.map(l=>root.localToWorld(M.footLocal(l))),bodyOffset:[0,.55-.95,0],curl:1});const top=y(M.body);assert(M.members.every(g=>y(g.ankle)>top-.2),'legs curl over the body');}
-console.log('PASS Skitter: rig/budget',JSON.stringify(stats),'| street strike, roof climb+mantle+strike, leap after the hero at 30/60/120Hz | climbs over buildings | telegraphed pounce | wall stun hold | falls when the roof goes | wall death drop, fade, reset | pack spacing, head shots');
+console.log('PASS Skitter: rig/budget',JSON.stringify(stats),'| street strike, roof climb+mantle+strike, leap after the hero at 30/60/120Hz | climbs over buildings | telegraphed pounce | 2x leap and pounce reach and speed | wall stun hold | falls when the roof goes | wall death drop, fade, reset | pack spacing, head shots');

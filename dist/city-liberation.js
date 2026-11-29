@@ -8,8 +8,8 @@ import {PYROCLAST} from './pyroclast-config.js?v=461';
 import {TitanBoss} from './titan.js?v=499';
 import {Dreadnought} from './dreadnought.js?v=501';
 import {CombatDrone} from './combat-drone.js?v=477';
-import {Skitter} from './skitter.js?v=496';
-import {SKITTER} from './skitter-config.js?v=496';
+import {Skitter} from './skitter.js?v=503';
+import {SKITTER} from './skitter-config.js?v=503';
 import {EvacuationNavigation} from './evacuation-navigation.js?v=evacuation-57';
 import {escortMovementBounds} from './evac-approach.js?v=315';
 

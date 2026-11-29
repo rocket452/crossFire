@@ -79,3 +79,18 @@ Strikes, pounces, leaps, mantles, wall stuns and the death curl keep their own f
 ## Spider legs — revision 490 (superseded)
 
 Revision 490 reshaped the private quadruped's legs; revision 493 replaced that model with the procedural robo-spider above.
+
+## Longer, faster leaps — revision 503
+
+The Skitter's leaps and pounces now reach twice as far, twice as fast (`SKITTER.leap`, `SKITTER.pounce`).
+
+| Setting | Before | Now |
+| --- | --- | --- |
+| Leap speed (off roof edges, over gaps, onto the hero's roof) | 17 m/s | 34 m/s |
+| Leap reach | 30 m | 60 m |
+| Pounce speed | 18 m/s | 36 m/s |
+| Pounce reach | 13 m | 26 m |
+| Shortest flight (`leap.minTime`) | 0.45 s | 0.225 s |
+
+- **Unchanged:** the pounce still starts from 6.5 m out, and flights are still capped at 1.35 s, so the new 60 m leaps still read as leaps.
+- **Verification:** `QA/skitter-test.mjs` now pounces on a hero 20 m away (flight 20 m at 36 m/s) and leaps 44 m off a roof after a hero 46 m away (about 36 m/s).
