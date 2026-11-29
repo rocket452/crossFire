@@ -1,8 +1,17 @@
 import * as THREE from './vendor/three.module.js';
 
+// Thunder Punch discharges ALL of Volt's charge (at least `cost`). Damage is perCharge per point discharged, plus up
+// to fullBonus at a full fullCharge discharge (300 at 25 charge, 1,500 at 100). Reach, hit width and stun grow from
+// the minimum values to the max* values with the overcharge share p = (spent - cost) / (fullCharge - cost), and so do
+// the spectacle, hit-stop and camera kick.
 export const THUNDER_PUNCH=Object.freeze({
- key:'c',cost:25,damage:300,range:3.8,radius:.38,windup:.09,recovery:.3,stagger:.42
+ key:'c',cost:25,damage:300,range:3.8,radius:.38,windup:.09,recovery:.3,stagger:.42,
+ perCharge:12,fullCharge:100,fullBonus:.25,maxRange:6,maxRadius:.95,maxStagger:1.3
 });
+export function thunderPower(spent,c=THUNDER_PUNCH){
+ const p=THREE.MathUtils.clamp((spent-c.cost)/(c.fullCharge-c.cost),0,1),lerp=(a,b)=>a+(b-a)*p;
+ return{spent,p,damage:c.perCharge*spent*(1+c.fullBonus*p),range:lerp(c.range,c.maxRange),radius:lerp(c.radius,c.maxRadius),stagger:lerp(c.stagger,c.maxStagger)};
+}
 
 export class ThunderPunch {
  constructor(scene,config=THUNDER_PUNCH){
@@ -17,13 +26,15 @@ export class ThunderPunch {
   });
   scene.add(this.wave);this.reset();
  }
- reset(){this.cancel();this.attacks=0;}
+ reset(){this.cancel();this.attacks=0;this.power=thunderPower(this.config.cost,this.config);}
  cancel(){this.age=Infinity;this.waveAge=Infinity;this.wave.visible=false;}
  get active(){return this.age<this.config.windup+this.config.recovery-1e-8;}
  get striking(){return this.age<this.config.windup-1e-8;}
+ // Spends everything in the tank (needs at least `cost`); this.power describes the discharge.
  start(energy){
-  if(this.active||!energy.spend(this.config.cost))return false;
-  this.age=0;this.attacks++;return true;
+  const spent=energy.amount;
+  if(this.active||spent<this.config.cost-1e-8||!energy.spend(spent))return false;
+  this.power=thunderPower(spent,this.config);this.age=0;this.attacks++;return true;
  }
  step(dt,strike){
   const pending=this.striking;
@@ -37,8 +48,8 @@ export class ThunderPunch {
   this.wave.visible=t<1;
   if(!this.wave.visible)return;
   this.wave.position.copy(this.origin).addScaledVector(this.direction,t*this.travel);
-  this.glow.opacity=.92*(1-t);
-  for(const [i,ring] of this.rings.entries())ring.scale.setScalar((.17+t*1.85)*(1-i*.21));
+  this.glow.opacity=.92*(1-t);const grow=1+1.4*(this.power?.p||0);
+  for(const [i,ring] of this.rings.entries())ring.scale.setScalar((.17+t*1.85)*(1-i*.21)*grow);
  }
  release(origin,end,direction){
   this.origin=origin.clone();this.direction=direction.clone();this.travel=origin.distanceTo(end);

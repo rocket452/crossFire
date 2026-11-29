@@ -72,13 +72,13 @@ import {WalkerBeamImpact} from './walker-beam-impact.js?v=392';
 import {EnergyBeamEffect} from './energy-beam.js?v=runner-6';
 import {BeamCombat} from './beam-combat.js?v=393';
 import {VioletHero} from './violet-hero.js?v=485';
-import {Speedster} from './speedster.js?v=480';
+import {Speedster} from './speedster.js?v=498';
 import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSILE_UNIT_BLAST_RADIUS} from './robot-missiles.js?v=424';
 import {MissileExplosions} from './missile-explosions.js?v=neon-missiles-318';
 import {PortalHero} from './portal-hero.js?v=397';
 import {SolaraHero} from './solara-hero.js?v=rainbow-full-solara-290';
 import {HeroRoster} from './hero-roster.js?v=441';
-import {EvacuationBriefing,evacuationTeam} from './evacuation-briefing.js?v=460';
+import {EvacuationBriefing,evacuationTeam} from './evacuation-briefing.js?v=498';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
 import {WalkerSniper,WALKER_SNIPER} from './walker-sniper.js?v=415';
 import {RobotEyeBeams} from './robot-eye-beams.js?v=charged-shuriken-130';
@@ -977,10 +977,11 @@ const female=humanoid;physics=new DestructionWorld({maxDynamic:innerWidth<700?11
   const enemy=hit.unit.entity;
   if(dealt&&hit.unit.alive&&![robot,argus,bastionTest()?.boss,testingArena?.ronin].includes(enemy))enemy.stun?.(seconds);
   return dealt;
- },onThunderImpact:(point,connected)=>{
-  // A connected Thunder Punch freezes the world for a beat (hit-stop) and kicks the camera hard.
-  droneImpactShake=Math.max(droneImpactShake,connected?1:.25);if(connected)hitStop=Math.max(hitStop,.085);
-  if(connected)emitParticle('spark',new THREE.Vector3().copy(point),20,1.3);
+ },onThunderImpact:(point,connected,charge=0)=>{
+  // A connected Thunder Punch freezes the world for a beat (hit-stop) and kicks the camera hard; both grow with the
+  // charge discharged (0 at the 25-charge minimum, 1 at a full 100).
+  droneImpactShake=Math.max(droneImpactShake,connected?1+1.6*charge:.25+.6*charge);if(connected)hitStop=Math.max(hitStop,.085+.11*charge);
+  if(connected)emitParticle('spark',new THREE.Vector3().copy(point),Math.round(20+40*charge),1.3+1.2*charge);
  },onCircuitHit:(hit,power)=>{
   const before=droneEngineHealth(hit);
   const dealt=damageRobotHit(hit,power,'circuit-breaker',true);

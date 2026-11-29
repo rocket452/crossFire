@@ -1,5 +1,5 @@
-import {ThunderPunch,THUNDER_PUNCH} from './thunder-punch.js?v=453';
-import {ThunderPunchFX} from './thunder-punch-fx.js?v=464';
+import {ThunderPunch,THUNDER_PUNCH} from './thunder-punch.js?v=498';
+import {ThunderPunchFX} from './thunder-punch-fx.js?v=498';
 import {CircuitBreaker,CIRCUIT_BREAKER} from './circuit-breaker.js?v=453';
 import {VOLT_CRITICAL_MASS_ENABLED,VOLT_OVERLOAD_ENABLED,VOLT_RESCUE_DASH_ENABLED} from './hero-ability-config.js?v=434';
 import {pitchHeroBoom,heroViewDirection} from './hero-camera.js?v=395';
@@ -140,7 +140,7 @@ export class Speedster {
   let input=this.active&&!dialog?{forward:this.stick.y+(k.has('w')||k.has('arrowup')?1:0)-(k.has('s')||k.has('arrowdown')?1:0),strafe:-this.stick.x-(k.has('d')||k.has('arrowright')?1:0)+(k.has('a')||k.has('arrowleft')?1:0),boost:this.boost||k.has('shift'),jump:this.jumpPending}:{};
   if(this.thunderPending){
    if(this.active&&!dialog&&!this.circuit.active&&!this.dash.active&&!this.critical.charging&&this.stunFlash<=0&&!this.thunder.active){
-    if(this.thunder.start(this.energy)){this.liberation?.cast('thunder-punch',THUNDER_PUNCH.damage);this.thunderFX.charge(this.fistPosition());}
+    if(this.thunder.start(this.energy)){this.liberation?.cast('thunder-punch',this.thunder.power.damage);this.thunderFX.charge(this.fistPosition(),this.thunder.power.p);}
     else this.feedback.message('THUNDER PUNCH NEEDS '+THUNDER_PUNCH.cost+' CHARGE');
    }
    this.thunderPending=false;
@@ -207,13 +207,14 @@ export class Speedster {
    this.thunder.step(dt,()=>this.fireThunderPunch());
    if(this.thunder.active&&!this.firing&&!this.welder.active)this.poseThunderPunch();
   }
-  this.thunderFX.update(dt,{fist:this.thunder.active?this.fistPosition():null,recovering:this.thunder.active&&!this.thunder.striking});
+  this.thunderFX.update(dt,{fist:this.thunder.active?this.fistPosition():null,recovering:this.thunder.active&&!this.thunder.striking,charge:this.thunder.power?.p||0});
   this.fx.update(dt,time,{position:this.root.position,normal:this.bodyUp,speed:this.motion.speed,beam,carryTrails:this.dash.trails,dashing,energy:this.energy.amount/100,wave:{active:!!this.dash.active,direction:this.dash.active?.direction,carried:this.dash.active?this.dash.active.actors.length-1:0},phaseEvents:this.dash.takeEffects()});this.feedback.update(dt,{active:this.active,camera:this.camera,aim:this.assistedAim});
  }
 
  fireThunderPunch(){
   this.updateCamera(0);
-  const c=THUNDER_PUNCH,from=this.character?.world('B_R_UpperArm')??this.massOrigin();
+  // Every number scales with the charge discharged (thunderPower): reach, width, damage and stun.
+  const c=this.thunder.power,from=this.character?.world('B_R_UpperArm')??this.massOrigin();
   const aim=this.camera.getWorldDirection(new THREE.Vector3());
   const far=this.camera.position.clone().addScaledVector(aim,c.range+this.camera.position.distanceTo(from)+1);
   const options={allied:true,livingOnly:true,includeVoltOrb:false,includeMissiles:false};
@@ -229,8 +230,8 @@ export class Speedster {
    const damage=c.damage*(detonates?1+this.circuit.config.bonusDamage:1);
    if(this.onThunderHit(hit,damage,c.stagger)&&detonates)this.circuit.consume(hit);
   }
-  this.thunderFX.impact(hit?.point||end,direction,{connected:!!hit,detonated:detonates,unit:hit?.unit,groundY:this.motion.mode==='air'?null:this.root.position.y});
-  this.onThunderImpact?.(hit?.point||end,!!hit);
+  this.thunderFX.impact(hit?.point||end,direction,{connected:!!hit,detonated:detonates,unit:hit?.unit,groundY:this.motion.mode==='air'?null:this.root.position.y,charge:c.p});
+  this.onThunderImpact?.(hit?.point||end,!!hit,c.p);
   this.feedback.thunder(this.preferences.sound,!!hit);
  }
  fistPosition(){return this.character?.hand('R')??this.massOrigin();}

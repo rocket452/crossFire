@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {Group,Scene,Vector3} from '../dist/vendor/three.module.js';
-import {ThunderPunch,THUNDER_PUNCH as c} from '../dist/thunder-punch.js';
+import {ThunderPunch,THUNDER_PUNCH as c,thunderPower} from '../dist/thunder-punch.js';
 import {CircuitBreaker} from '../dist/circuit-breaker.js';
 import {RunnerEnergy} from '../dist/runner-energy.js';
 
@@ -9,14 +9,16 @@ for(const fps of [30,60,120]){
  let swings=0;
  const strike=()=>{swings++;punch.release(new Vector3(),new Vector3(0,0,c.range),new Vector3(0,0,1));};
  energy.amount=24;assert(!punch.start(energy));assert(!punch.active);
- energy.amount=51;assert(punch.start(energy));assert.equal(energy.amount,26);assert(!punch.start(energy));
+ // It needs `cost` charge and then discharges everything.
+ energy.amount=51;assert(punch.start(energy));assert.equal(energy.amount,0,'all charge discharged');assert.equal(punch.power.spent,51);assert(!punch.start(energy));
+ assert(Math.abs(punch.power.damage-c.perCharge*51*(1+c.fullBonus*(51-c.cost)/(c.fullCharge-c.cost)))<1e-6,'damage from the discharge');
  while(punch.striking)punch.step(1/fps,strike);
  assert.equal(swings,1);assert(punch.wave.visible);assert(punch.active);
  for(let i=0;i<Math.round(c.recovery*fps);i++){
   assert(punch.active);punch.step(1/fps,strike);
  }
  assert(!punch.active);assert.equal(swings,1);
- assert(punch.start(energy));punch.cancel();punch.step(.5,strike);assert.equal(swings,1);
+ energy.amount=c.cost;assert(punch.start(energy));punch.cancel();punch.step(.5,strike);assert.equal(swings,1);
 }
 
 const scene=new Scene(),root=new Group();let detonations=0;
@@ -27,7 +29,13 @@ assert(!circuit.primed(hit.unit,new Vector3(1,0,1)));
 assert(circuit.primed(hit.unit,new Vector3(0,0,1)));
 circuit.consume(hit);circuit.consume(hit);
 assert.equal(detonations,1);assert.equal(circuit.marks.size,0);
-console.log('PASS punch charge, impact, full recovery, cancellation and Circuit mark consumption at 30/60/120 Hz.');
+// Overcharge scaling: 300 at the 25-charge minimum, 1,500 at a full 100; reach, width and stun grow with it.
+{const min=thunderPower(c.cost),mid=thunderPower(60),full=thunderPower(c.fullCharge);
+ assert.equal(min.damage,c.damage);assert.equal(min.p,0);assert.equal(full.p,1);assert.equal(full.damage,1500);
+ assert(min.damage<mid.damage&&mid.damage<full.damage&&full.damage>4*min.damage,'damage grows faster than charge');
+ assert(min.range===c.range&&full.range===c.maxRange&&mid.range>min.range&&full.radius===c.maxRadius&&full.stagger===c.maxStagger,'reach, width and stun grow');
+ assert.equal(thunderPower(140).p,1,'overfull charge caps the scaling share');}
+console.log('PASS punch charge, full discharge, overcharge scaling, impact, full recovery, cancellation and Circuit mark consumption at 30/60/120 Hz.');
 
 // Impact spectacle: charge arcs, flash, shock dome and rings, spears, crawling arcs, spark cone and ground scorch.
 {
@@ -51,5 +59,25 @@ console.log('PASS punch charge, impact, full recovery, cancellation and Circuit 
  const big=new ThunderPunchFX(new Scene());big.impact(new Vector3(),new Vector3(0,0,1),{connected:true,detonated:true});
  assert(missFx.power<1&&big.power>1,'whiff is smaller, Circuit detonation is bigger');assert(!missFx.scorch.visible,'no scorch without ground');
  fx.reset();assert(!fx.dome.visible&&!fx.scorch.visible&&fx.age===Infinity);
+ // A full discharge is far bigger: more spears and sparks, lightning from the sky, a ground shockwave and a crackling field.
+ const small=new ThunderPunchFX(new Scene()),full=new ThunderPunchFX(new Scene());
+ small.impact(new Vector3(0,1.5,3),new Vector3(0,0,1),{connected:true,unit,groundY:0,charge:0});
+ full.impact(new Vector3(0,1.5,3),new Vector3(0,0,1),{connected:true,unit,groundY:0,charge:1});
+ const bigArcs=f=>f.kit.bigArcs.filter(a=>a.core.visible).length,sparkCount=f=>{let n=0;for(let i=0;i<f.kit.sparkCount;i++)if(f.kit.sparkLife.getX(i)>0)n++;return n;};
+ const sky=f=>f.kit.bigArcs.filter(a=>a.core.visible&&a.from.y>20).length;
+ assert(full.power>2*small.power,'flash, dome and rings scale up: '+full.power.toFixed(2));
+ assert(bigArcs(full)>=bigArcs(small)+12,'more lightning spears: '+bigArcs(small)+' -> '+bigArcs(full));
+ assert(sparkCount(full)>sparkCount(small)*2.5,'more sparks: '+sparkCount(small)+' -> '+sparkCount(full));
+ assert(sky(full)>=3&&sky(small)===0,'lightning called down from the sky: '+sky(full));
+ assert(full.groundRing.mesh.visible&&!small.groundRing.mesh.visible,'ground shockwave only for big discharges');
+ assert(full.residual&&!small.residual,'residual crackle only for big discharges');
+ let ringMax=0,residualArcs=0;for(let i=0;i<60;i++){full.update(1/60,{});ringMax=Math.max(ringMax,full.groundRing.mesh.scale.x);if(full.residual)residualArcs++;}
+ assert(ringMax>15,'shockwave races across the street: '+ringMax.toFixed(1)+' m');assert(residualArcs>30,'the spot keeps crackling');
+ for(let i=0;i<180;i++)full.update(1/60,{});assert(full.age===Infinity&&!full.groundRing.mesh.visible,'a full discharge settles too');
+ // The charge-up draws more lightning into the fist the fuller the tank.
+ // Repeated punches: the impact never clobbers the charge-up method.
+ full.charge(new Vector3(),1);full.impact(new Vector3(),new Vector3(0,0,1),{charge:.5});assert.equal(typeof full.charge,'function','charge-up survives an impact');
+ const c0=new ThunderPunchFX(new Scene()),c1=new ThunderPunchFX(new Scene());c0.charge(new Vector3(),0);c1.charge(new Vector3(),1);
+ const arcs=f=>f.kit.arcs.filter(a=>a.core.visible).length;assert(arcs(c1)>=arcs(c0)*3,'fuller charge-up: '+arcs(c0)+' -> '+arcs(c1));
  console.log('PASS Thunder Punch FX: charge glow, layered flash, dome, 3 rings, crawl arcs, spark cone ('+sparks+'), scorch, whiff/detonation scaling, reset');
 }

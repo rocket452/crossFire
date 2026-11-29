@@ -26,6 +26,6 @@ const base=process.env.QA_URL||'http://127.0.0.1:8765/';
   await p.locator('dialog.defense-title[open] [data-title-start]').click({timeout:90000});
   await p.locator('dialog.evac-briefing[open] [data-next]').click({timeout:90000});await p.locator('dialog.evac-briefing[open] [data-hero="volt"]').click();
   const controls=await p.locator('dialog.evac-briefing[open] .evac-briefing-controls').innerText();
-  assert.match(controls,/Thunder Punch\s+C · 25 charge/);assert.match(controls,/Circuit Breaker\s+E · Flank/);console.log('PASS Volt briefing keys: Thunder Punch C, Circuit Breaker E');await p.close();
+  assert.match(controls,/Thunder Punch\s+C · Dumps all charge \(25\+\)/);assert.match(controls,/Circuit Breaker\s+E · Flank/);console.log('PASS Volt briefing keys: Thunder Punch C, Circuit Breaker E');await p.close();
  }finally{await b.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
