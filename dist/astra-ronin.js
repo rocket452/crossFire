@@ -1,7 +1,7 @@
 import {RoninFlight} from './astra-ronin-flight.js?v=474';
 import * as THREE from './vendor/three.module.js';
 import {Mireguard} from './mireguard.js?v=509';
-import {AstraRoninModel} from './astra-ronin-model.js?v=512';
+import {AstraRoninModel} from './astra-ronin-model.js?v=514';
 import {RoninWaves} from './astra-ronin-waves.js?v=507';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=mireguard-pairs-260';
 export const RONIN={height:15,health:2400,headHealth:999999,segmentHealth:999999,walkSpeed:8,preferredRange:9,range:220,turnRate:1.8,initialDelay:2,swordWindup:.95,swordSwing:.32,swordRecovery:1.1,swordCooldown:1.4,swordRange:12,swordBuildingDamage:26,swordBuildingHeight:10,buildingEdgeMultiplier:.5,swordDamage:35,overheadDamage:55,bodyRadius:3.5,collapseDuration:1.05,
@@ -28,7 +28,7 @@ export class AstraRonin extends Mireguard{
  disposeWreck(w){super.disposeWreck(w);w.group.traverse(o=>{if(o.isMesh&&o.geometry.userData.shogunWreck)o.geometry.dispose();});}
  // Looks: 'vanguard' (VANGUARD-07, the default when loaded), 'shogun' (private asset) or 'original'. The Vanguard is
  // switched first: it restores the original proportions before another look applies.
- setModelVariant(value){if(value==='vanguard'&&!this.model.vanguard)value='original';this.model.vanguard?.select(value);this.model.shogun?.select(value);this.model.reset();this.waves.setTheme(this.model.theme.waves);return this.model.look===this.model.vanguard&&this.model.vanguard?'vanguard':this.model.shogun?.mode||'original';}
+ setModelVariant(value){if((value==='vanguard'||value==='vanguard-07')&&!this.model.vanguard)value='original';this.model.vanguard?.select(value);this.model.shogun?.select(value);this.model.reset();this.waves.setTheme(this.model.theme.waves);return this.model.look===this.model.vanguard&&this.model.vanguard?this.model.vanguard.mode:this.model.shogun?.mode||'original';}
  spawnWreck(node){const look=this.model.look;if(!look)return super.spawnWreck(node);const count=this.wrecks.length,snapshot=look.wreck(node.name);super.spawnWreck(snapshot);snapshot.removeFromParent();if(this.wrecks.length===count)snapshot.traverse(o=>{if(o.isMesh)o.geometry.dispose();});}
  get dashWindupDuration(){return this.dashComboIndex>1?this.config.dashComboInterval:this.config.dashWindup;}
  get flight(){return this.flightController?.state||null;}

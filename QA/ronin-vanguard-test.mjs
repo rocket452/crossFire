@@ -1,5 +1,6 @@
-// Astra Ronin on VANGUARD-07 (CC0 FORGE mecha, ultra-low-poly cyberpunk build). Checks:
-// - it is the default look when the model is given;
+// Astra Ronin on VANGUARD-07 (CC0 FORGE mecha, ultra-low-poly cyberpunk build), now the 'vanguard-07' alternate look
+// (ASTRA MK-II is the default; see ronin-astra-design-test.mjs). Checks:
+// - it is selectable as 'vanguard-07';
 // - the triangle budget;
 // - mirroring (sword hand on the Ronin's sword side, shield arm on its shield side);
 // - the Ronin joints taking the Vanguard proportions, and restoring them when another look is picked;
@@ -22,11 +23,11 @@ function make(heroZ=70,options={}){
  const hero={root:new THREE.Group(),motion:{velocity:V()}};hero.root.position.set(0,0,heroZ);
  const unit={id:'h',kind:'hero',alive:true,entity:hero,shapes:[{center:V(0,1.4,heroZ),half:{x:.5,y:1,z:.5}}]};
  const r=new AstraRonin(new THREE.Scene(),new UnitDamage(),{vanguardModel:gltf,getTargets:()=>[unit],visible:()=>true,isPathClear:()=>true,onEvent(){},spawnPosition:{x:0,y:0,z:0},...options});
- r.reset();r.spawn();return r;
+ r.reset();r.spawn();r.setModelVariant('vanguard-07');return r;
 }
 const r=make(),m=r.model,look=m.vanguard,local=n=>m.root.worldToLocal(n.getWorldPosition(V()));
-// Default look and budget.
-assert.equal(r.diagnostics().appearance.selected,'vanguard','VANGUARD-07 is the default look');
+// The look and budget.
+assert.equal(r.diagnostics().appearance.selected,'vanguard-07','VANGUARD-07 selectable');assert.equal(r.diagnostics().appearance.model,'VANGUARD-07');
 const tris=look.meshes.reduce((n,x)=>n+x.geometry.attributes.position.count/3,0);
 assert(tris<2400&&tris>1200,'low-poly: '+tris+' triangles');
 assert(look.meshes.every(x=>x.visible)&&look.original.every(o=>!o.mesh.visible),'Vanguard shown, original armour hidden');
@@ -70,7 +71,7 @@ assert(look.meshes.every(x=>!x.visible)&&look.original.every(o=>o.mesh.visible==
 assert(!look.cape.visible&&m.holoFace.visible,'no cape, shield face back with the original armour');
 {const h={};m.plasma.emissive.getHSL(h,THREE.SRGBColorSpace);assert(h.h*360>290,'neon (magenta) blade with the original armour');
  assert.equal(r.waves.laneMesh.material.uniforms.uColor.value.getHexString(),new THREE.Color('#ff3fcf').getHexString(),'neon wave lanes');}
-assert.equal(r.setModelVariant('vanguard'),'vanguard');
+assert.equal(r.setModelVariant('vanguard-07'),'vanguard-07');
 // Walking: the Vanguard soles stay on the street (rigid pieces follow the Ronin IK at Vanguard proportions).
 {const w=make(70);let lowest=Infinity,highestLow=-Infinity;const mesh=w.model.vanguard.meshes[0],p=mesh.geometry.attributes.position,v=V();
  for(let f=0;f<150;f++){w.update(1/60,f/60);if(f%10)continue;w.model.root.updateMatrixWorld(true);mesh.skeleton.update();let low=Infinity;

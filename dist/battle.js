@@ -8,7 +8,7 @@ import {NINJA} from './ninja-motion.js?v=509';
 import {AssetCityLighting} from './asset-city-lighting.js?v=315';
 import {ASSET_CITY} from './asset-city-config.js?v=311';
 import {AssetCity} from './asset-city.js?v=475';
-import {setupRoninModelChoice} from './ronin-model-choice.js?v=500';
+import {setupRoninModelChoice} from './ronin-model-choice.js?v=514';
 import {RUNNER_BEAM} from './runner-beam.js?v=509';
 import {WELDING_BEAM,weldStun} from './runner-welder.js?v=451';
 import {VOLT_STORM} from './runner-storm.js?v=509';
@@ -39,7 +39,7 @@ import {PrismwingHero,PRISMWING} from './prismwing-hero.js?v=rainbow-full-solara
 import {BuildingSmoke} from './building-smoke.js?v=building-smoke-155';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=argus-sustained-205';
 import {EnemySeparation} from './enemy-separation.js?v=465';
-import {CombatTesting} from './combat-testing.js?v=512';
+import {CombatTesting} from './combat-testing.js?v=514';
 import {ActorSilhouettes} from './actor-silhouettes.js?v=475';
 import {RAIDER_COMBAT} from './evac-raider.js?v=509';
 import {targetedCivilianGroups} from './civilian-targeting.js?v=415';
@@ -95,7 +95,7 @@ const convoyConfig=convoyMode?await fetch('convoy-config.json?v=argus-sustained-
 // roguelike run progression. liberationMode covers both; loadoutMode switches the progression.
 const loadoutMode=new URLSearchParams(location.search).get('scene')==='city-liberation-loadout';
 const liberationMode=(new URLSearchParams(location.search).get('scene')||'city-liberation')==='city-liberation'||loadoutMode;
-const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=512'):{};
+const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=514'):{};
 const {LiberationUI}=liberationMode?await import('./liberation-ui.js?v=508'):{};
 const {LoadoutStore}=loadoutMode?await import('./loadout-store.js?v=513'):{};
 const {LoadoutScreen,LoadoutLiberationUI}=loadoutMode?await import('./loadout-ui.js?v=513'):{};

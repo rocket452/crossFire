@@ -324,3 +324,35 @@ The Ronin's sword hits now fling heroes as ragdolls. A sweep, an overhead or a d
 - **Dash cleave unchanged:** it keeps its ground area, so jumping over it still dodges it.
 - **Config:** `RONIN.airSlash` = {above, maxPitch, reach, lean}.
 - **Test:** `node QA/ronin-air-slash-test.mjs`.
+
+## ASTRA MK-II redesign — revision 514
+
+The default Astra Ronin look ('vanguard') is now **ASTRA MK-II**: purpose-built low-poly armour authored as faceted solids around the combat rig's joints (`dist/ronin-astra-design.js`). It replaces the reduced CC0 FORGE mech body (`VANGUARD-07`), which is still selectable as **VANGUARD-07 — previous look** (`'vanguard-07'`). Both bodies use the same rig and proportions, so animation, IK, flight, ragdoll hits, hit boxes and wrecks are unchanged. Palette: white and light grey armour, deep crimson, dark navy, gold.
+
+- **Head:**
+  - A compact navy kabuto with a jutting black faceplate.
+  - Two slanted red eyes.
+  - One bold gold V-crest rising from a crimson brow jewel, replacing the several thin spikes.
+  - Small white fukigaeshi side flaps and a flared white neck guard.
+- **Torso:**
+  - A broad white chest wedge with a keel, a crimson yoke and a single gold chest V.
+  - A separate navy abdomen in two bands, a crimson high collar, and a crimson mantle across the shoulders.
+- **Waist:** a navy pelvis, a crimson sash with a gold buckle, a pointed crimson front fauld, and white tassets with crimson hems.
+- **Shoulders:** three large plates per side — a white shell swept up at its outer edge, a silver lame, and a crimson sode edged in gold. These replace the spikes and fragments.
+- **Arms:** a navy upper arm and elbow, a tapered white gauntlet with a crimson cuff, and a navy fist.
+- **Legs:**
+  - Broad faceted white thighs and a pointed crimson knee plate with a gold ridge.
+  - An angular white shin guard over a navy calf, and a crimson ankle cuff.
+  - Large white armoured feet with crimson toe caps and navy soles.
+- **Cape (clean style):**
+  - Four deliberate zig-zag folds; the mesh has two columns per fold, so the flat shading shows them.
+  - A split hem, a thin gold outline, and the V-crest emblem with a diamond jewel.
+  - It hangs from the mantle and keeps the old cape's sway and streaming.
+  - VANGUARD-07 keeps its tattered cape.
+- **Katana:**
+  - On the sword node, so the tip, trail and hits are unchanged.
+  - A long, slightly curved dark blade with a gold edge that glows a little, a gold tsuba and habaki, a crimson grip and a gold pommel.
+  - The old blade, hilt and plasma sheath are hidden with this look.
+  - The swing trail runs at 0.38 opacity (0.9 with the other looks) so it does not hide the blade.
+- **Budget:** 1,328 triangles for the body plus 147 for the katana, against 2,137 for VANGUARD-07.
+- **Test:** `node QA/ronin-astra-design-test.mjs`. `QA/ronin-vanguard-test.mjs` now covers the VANGUARD-07 alternate.

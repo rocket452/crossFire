@@ -36,7 +36,7 @@ export class RoninAnimation{
   this.springs=Object.fromEntries(CHANNELS.map(id=>[id,new Spring()]));this.legSprings={left:new Spring(),right:new Spring()};this.legPitch={left:new Spring(),right:new Spring()};
   this.target={};this.reset();}
  // Effect colours from the model's theme: the sword ribbon, the dash impact ring and the speed streaks.
- setTheme(theme){this.ribbonColor=theme.ribbon;this.areaImpact.material.color.set(theme.impact);for(const s of this.streaks)s.material.color.set(theme.streak);}
+ setTheme(theme){this.ribbonColor=theme.ribbon;this.ribbon.material.opacity=theme.ribbonOpacity??.9;this.areaImpact.material.color.set(theme.impact);for(const s of this.streaks)s.material.color.set(theme.streak);}
  reset(){this.m.propulsion?.clear();this.feet=[];this.phase=.25;this.lastPosition=null;this.lastYaw=null;this.yawRate=0;this.moveBlend=0;this.history.length=0;this.ribbon.visible=false;this.attackWasActive=false;this.glide=false;
   for(const s of Object.values(this.springs||{}))s.ready=false;for(const group of[this.legSprings,this.legPitch])for(const s of Object.values(group||{}))s.ready=false;
   this.prev={flinch:0,blocked:0,stage:null,flying:false,swordAge:0,struck:false};this.ual?.reset();this.ualWeight=0;this.deathT=0;this.cancelDash();}
