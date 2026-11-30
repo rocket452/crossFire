@@ -243,3 +243,4 @@ body.game-viewport-lock{overflow:hidden}
 #runner-energy-meter.is-full{border-color:#eaffff;box-shadow:0 0 16px #6ce6ffaa,inset 0 0 10px #6ce6ff55}
 @keyframes volt-overcharge{50%{box-shadow:0 0 15px #6ce6ff99,inset 0 0 10px #6ce6ff44}}
 @media (prefers-reduced-motion:reduce){#runner-energy-meter.is-overcharged{animation:none}}
+#runner-barrage{touch-action:none;user-select:none;-webkit-user-select:none;border-color:#8cecff;background:#16506a;color:#e4fbff}#runner-barrage.active{background:#2a8fb0;border-color:#eaffff;box-shadow:0 0 10px #48deff}#runner-barrage:disabled{opacity:.55}
