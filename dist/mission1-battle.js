@@ -1,0 +1,211 @@
+import * as THREE from './vendor/three.module.js';
+import {MissionEnemyWaves} from './mission-enemy-waves.js?v=509';
+import {EvacRaiderSquad} from './evac-raider-squad.js?v=509';
+import {CombatDrone} from './combat-drone.js?v=477';
+import {COMBAT_DRONE} from './combat-drone-config.js?v=397';
+import {AstraRonin} from './astra-ronin.js?v=521';
+import {Skitter} from './skitter.js?v=520';
+import {SKITTER} from './skitter-config.js?v=520';
+import {escortMovementBounds} from './evac-approach.js?v=315';
+import {EVACUATION_LANDING as center} from './evacuation-config.js?v=compact-evac-237';
+
+// Mission 1 — an EDF-style city battle. The Siege Walker stands in the middle of the district with Bruisers and
+// Combat Drones, already fighting an allied force of tanks, soldiers and helicopters. The player joins from far away.
+// Phase 1: defeat the Walker, the Bruisers and the Drones. Phase 2: an Astra Ronin with more Bruisers, Drones and
+// Skitters comes straight for the player while the allies keep fighting. Defeat that force to win.
+export const MISSION1=Object.freeze({
+ message:'Robots are attacking! We need help!',dialogueSeconds:5.5,
+ // Seconds the field must stay clear before the next phase starts (so a last wreck does not flicker the state).
+ clearDelay:2.5,openingDelay:.6,
+ // Phase 1 enemies, on the 24 m street grid around the Walker at the origin: [x, z] and drones [x, z, altitude].
+ bruisers:[[-24,-24],[24,-24],[-24,0],[24,0]],
+ drones:[[-24,-42,34],[24,-42,38],[0,-60,44]],
+ // Phase 2 arrives from the district edge, never closer than `minDistance` to the player.
+ reinforcements:{bruisers:4,drones:3,skitters:3,minDistance:70,maxDistance:150,standoff:16},
+ ronin:{health:2600,swordDamage:16,overheadDamage:24,dashDamage:22,waveDamage:12,initialDelay:2.5,guardInitialDelay:6,flightStartRange:90},
+ standoff:16
+});
+
+// The phase machine, kept free of scene objects so it can be tested on its own.
+export class Mission1Flow {
+ constructor({clearDelay=MISSION1.clearDelay}={}){this.clearDelay=clearDelay;this.reset();}
+ reset(){this.phase='waiting';this.timer=0;this.elapsed=0;}
+ start(){if(this.phase==='waiting'){this.phase='battle';this.timer=0;this.elapsed=0;return true;}return false;}
+ // Returns 'reinforce' once phase 1 has stayed clear, 'complete' once phase 2 has, otherwise null.
+ step(dt,{firstAlive=false,secondSpawned=false,secondAlive=false}={}){
+  if(this.phase==='waiting'||this.phase==='complete')return null;
+  this.elapsed+=dt;
+  const alive=this.phase==='battle'?firstAlive:(!secondSpawned||secondAlive);
+  if(alive){this.timer=0;return null;}
+  this.timer+=dt;
+  if(this.timer<this.clearDelay)return null;
+  this.timer=0;
+  if(this.phase==='battle'){this.phase='reinforcements';return 'reinforce';}
+  this.phase='complete';return 'complete';
+ }
+}
+
+const streetStep=24;
+const streetAxis=(min,max)=>Array.from({length:Math.floor(max/streetStep)-Math.ceil(min/streetStep)+1},(_,i)=>(Math.ceil(min/streetStep)+i)*streetStep);
+const bounds=escortMovementBounds(8);
+const streetX=streetAxis(bounds.minX,bounds.maxX),streetZ=streetAxis(bounds.minZ,bounds.maxZ);
+const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+
+export class Mission1Battle extends MissionEnemyWaves {
+ constructor(scene,damage,options){
+  super(scene,damage,{...options,formationSize:MISSION1.bruisers.length,droneCount:MISSION1.drones.length});
+  this.options=options;this.damage=damage;this.scene=scene;this.flow=new Mission1Flow();
+  const R=MISSION1.reinforcements;
+  this.reinforcements=new EvacRaiderSquad(scene,damage,{
+   ...options.bruiser,idPrefix:'mission-reinforcement',landing:center,count:R.bruisers,lanes:[-4,4],stopZ:center.z,
+   label:'the district edge',getHelicopter:()=>null,getTargets:options.getTargets
+  });
+  this.reinforcementDrones=Array.from({length:R.drones},(_,i)=>new CombatDrone(scene,damage,{
+   ...options.drone,id:'combat-drone-mission-reinforcement-'+i,bounds:escortMovementBounds(),onEvent:options.onEvent
+  }));
+  this.ronin=new AstraRonin(scene,damage,{...options.bruiser,id:'mission-astra-ronin',hunter:true,vanguardModel:options.vanguardModel,config:MISSION1.ronin,
+   getTargets:options.getTargets,getBuildings:()=>options.buildings||[],onBuildingStrike:options.onRoninBuildingStrike,isMireguardPathClear:options.roninPathClear,
+   energyEffects:this.bruisers.energyEffects,arena:{movementBounds:bounds,dashBounds:bounds},
+   navigationNodes:streetX.flatMap(x=>streetZ.map(z=>({x,z}))),onEvent:()=>{}});
+  this.skitters=Array.from({length:R.skitters},(_,i)=>new Skitter(scene,damage,{...options.bruiser,id:'mission-skitter-'+i,config:{...SKITTER,heroRange:Infinity},
+   getTargets:options.getTargets,getBuildingBoxes:options.skitterBuildingBoxes||(()=>[]),groundHeight:options.groundHeight||(()=>.1),bounds,
+   peers:()=>this.skitters,energyEffects:this.bruisers.energyEffects,onEvent:()=>{}}));
+  for(const skitter of this.skitters)skitter.selectTarget=()=>{skitter.target=this.playerUnit();skitter.targetGrace=1;return skitter.target;};
+  this.phase1Members=this.bruisers.members;
+  this.members=[...this.bruisers.members,...this.reinforcements.members];
+  for(const [i,member] of this.bruisers.members.entries())this.place(member,MISSION1.bruisers[i%MISSION1.bruisers.length],false);
+  this.reset();
+ }
+ get bolts(){return [...this.bruisers.bolts,...this.reinforcements.bolts];}
+ get phase(){return this.flow.phase;}
+ get started(){return this.flow.phase!=='waiting';}
+ reset(){
+  super.reset?.();
+  this.flow?.reset();this.hero=null;this.secondSpawned=false;this.announced=false;this.result=null;this.banner?.remove();this.banner=null;
+  this.reinforcements?.reset();
+  for(const drone of this.reinforcementDrones||[])drone.reset();
+  this.ronin?.reset();
+  for(const skitter of this.skitters||[])skitter.reset();
+  if(this.bruisers)for(const [i,member] of this.bruisers.members.entries())this.place(member,MISSION1.bruisers[i%MISSION1.bruisers.length],false);
+ }
+ // Called when the player confirms a character: the fight is already on, so everything spawns at once.
+ start(id,hero){
+  this.hero=hero||null;
+  if(!this.flow.start())return false;
+  for(const [i,member] of this.bruisers.members.entries())this.place(member,MISSION1.bruisers[i%MISSION1.bruisers.length],false);
+  this.bruisers.spawn();
+  for(const [i,{actor}] of this.drones.entries()){const [x,z,y]=MISSION1.drones[i%MISSION1.drones.length];actor.spawn({x,y,z});actor.ingress=null;}
+  this.onEvent('Robots are attacking! Help the allied force.');
+  this.showDialogue(MISSION1.message);
+  return true;
+ }
+ // Each Bruiser walks to a firing position short of its nearest target and shoots whatever it can see.
+ place(member,at,player){
+  member.spawnPosition={x:at[0],y:.1,z:at[1]};member.reset?.();
+  member.objective=()=>this.advance(member,player);
+ }
+ focus(origin,preferPlayer){
+  const targets=(this.options.getTargets?.(origin)||[]).filter(u=>u.alive&&!u.dashPhased&&u.shapes?.length);
+  if(preferPlayer){const unit=this.playerUnit();if(unit)return unit.shapes[0].center;}
+  let best=null,bestD=Infinity;
+  for(const u of targets){const c=u.shapes[0].center,d=flat(origin,c);if(u.kind==='hero'&&d>110)continue;if(d<bestD){best=c;bestD=d;}}
+  return best||this.heroPosition();
+ }
+ advance(member,player){
+  const pos=member.root.position,target=this.focus(pos,player),dx=pos.x-target.x,dz=pos.z-target.z,d=Math.hypot(dx,dz)||1,gap=MISSION1.standoff;
+  if(d<=gap+1.5)return new THREE.Vector3(pos.x,.1,pos.z);
+  return new THREE.Vector3(target.x+dx/d*gap,.1,target.z+dz/d*gap);
+ }
+ playerUnit(){
+  const units=this.options.getTargets?.()||[],hero=this.hero;
+  return units.find(u=>u.alive&&u.shapes?.length&&hero&&(u.entity===hero||u.entity?.player===hero||(hero.root&&u.entity?.root===hero.root)))||units.find(u=>u.alive&&u.kind==='hero'&&u.shapes?.length)||null;
+ }
+ // The player's position: their combat unit when it is listed, otherwise the controller's root, otherwise the start.
+ heroPosition(){
+  const unit=this.playerUnit(),c=unit?.shapes?.[0]?.center;if(c)return new THREE.Vector3(c.x,0,c.z);
+  const root=this.hero?.root||this.hero?.hero?.root;return root?new THREE.Vector3(root.position.x,0,root.position.z):new THREE.Vector3(0,0,96);
+ }
+ // ---- phase 2
+ spots(count,minDistance,maxDistance){
+  const hero=this.heroPosition(),o=this.options,out=[];
+  const all=streetX.flatMap(x=>streetZ.map(z=>new THREE.Vector3(x,.12,z))).filter(p=>{const d=flat(p,hero);return d>=minDistance&&d<=maxDistance&&(o.openStreet?.(p)??true);});
+  for(let i=all.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[all[i],all[j]]=[all[j],all[i]];}
+  for(const p of all){if(out.every(q=>flat(p,q)>=14))out.push(p);if(out.length>=count)break;}
+  // Fall back to the farthest streets rather than failing to spawn.
+  if(out.length<count){const far=streetX.flatMap(x=>streetZ.map(z=>new THREE.Vector3(x,.12,z))).sort((a,b)=>flat(b,hero)-flat(a,hero));for(const p of far){if(out.length>=count)break;if(!out.includes(p))out.push(p);}}
+  return out;
+ }
+ spawnReinforcements(){
+  const R=MISSION1.reinforcements,spots=this.spots(R.bruisers+1+R.skitters,R.minDistance,R.maxDistance);let k=0;
+  const ronin=this.ronin,rs=spots[k++];ronin.spawnPosition={x:rs.x,y:.1,z:rs.z};ronin.reset();ronin.spawn();
+  for(const member of this.reinforcements.members){const s=spots[k++];this.place(member,[s.x,s.z],true);}
+  this.reinforcements.spawn();
+  for(const skitter of this.skitters){const s=spots[k++];skitter.spawnPosition={x:s.x,y:0,z:s.z};skitter.reset();skitter.spawn();
+   skitter.target=this.playerUnit();skitter.pounceCooldown=1.5;{const h=this.heroPosition();skitter.heading.set(h.x-s.x,0,h.z-s.z).normalize();}}
+  const hero=this.heroPosition();
+  for(const [i,drone] of this.reinforcementDrones.entries()){const a=Math.random()*Math.PI*2,r=R.minDistance+10;drone.spawn({x:THREE.MathUtils.clamp(hero.x+Math.cos(a)*r,bounds.minX,bounds.maxX),y:COMBAT_DRONE.flight.altitude+4+i*5,z:THREE.MathUtils.clamp(hero.z+Math.sin(a)*r,bounds.minZ,bounds.maxZ)});}
+  this.secondSpawned=true;
+  this.onEvent('Reinforcements! An Astra Ronin, Bruisers, Drones and Skitters are coming for you.');
+  this.showDialogue('More of them are coming — an Astra Ronin leads the new wave!');
+ }
+ firstAlive(){
+  const walker=this.options.walker;
+  return !!walker?.combatUnit?.alive||this.bruisers.members.some(m=>m.combatUnit?.alive)||this.flightDrones.some(d=>d.spawned&&d.combatUnit?.alive);
+ }
+ secondAlive(){
+  return !!this.ronin.combatUnit?.alive||this.reinforcements.members.some(m=>m.combatUnit?.alive)||this.reinforcementDrones.some(d=>d.spawned&&d.combatUnit?.alive)||this.skitters.some(s=>s.spawned&&s.combatUnit?.alive);
+ }
+ update(dt,time){
+  this.time=time;
+  if(!this.started)return;
+  this.bruisers.update(dt,time);this.reinforcements.update(dt,time);
+  const targets=this.getTargets();
+  for(const drone of [...this.flightDrones,...this.reinforcementDrones])if(drone.spawned)drone.update(dt,targets);
+  if(this.ronin.spawned)this.ronin.update(dt,time);
+  for(const skitter of this.skitters)if(skitter.spawned)skitter.update(dt,time);
+  const event=this.flow.step(dt,{firstAlive:this.firstAlive(),secondSpawned:this.secondSpawned,secondAlive:this.secondSpawned&&this.secondAlive()});
+  if(event==='reinforce')this.spawnReinforcements();
+  else if(event==='complete')this.complete();
+  this.stepDialogue(dt);
+ }
+ complete(){
+  this.result='victory';this.onEvent('Mission complete — the city is secure.');
+  this.showBanner('MISSION COMPLETE','The second force is defeated.');
+ }
+ // ---- HUD
+ container(){return this.options.viewer||document.getElementById('viewport');}
+ showDialogue(text){
+  const parent=this.container();if(!parent)return;
+  this.dialogue?.remove();
+  const box=document.createElement('div');box.className='mission-dialogue';box.setAttribute('role','status');box.setAttribute('aria-live','polite');
+  box.innerHTML='<svg class="mission-portrait" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="6" fill="#16303a"/><path d="M12 64c2-14 10-20 20-20s18 6 20 20z" fill="#2c4a3f"/><circle cx="32" cy="30" r="12" fill="#e0b48c"/><path d="M18 28c0-12 7-18 14-18s14 6 14 18c-5-5-9-6-14-6s-9 1-14 6z" fill="#3f5f4a"/><rect x="17" y="26" width="30" height="4" rx="2" fill="#2c4a3f"/><rect x="25" y="32" width="14" height="3" rx="1.5" fill="#1d2a2e" opacity=".75"/></svg><div><b>ALLIED SOLDIER</b><p></p></div>';
+  box.querySelector('p').textContent=text;
+  parent.append(box);this.dialogue=box;this.dialogueLeft=MISSION1.dialogueSeconds;
+ }
+ stepDialogue(dt){
+  if(!this.dialogue)return;this.dialogueLeft-=dt;
+  if(this.dialogueLeft<=0){this.dialogue.remove();this.dialogue=null;}
+ }
+ showBanner(title,subtitle){
+  const parent=this.container();if(!parent)return;this.banner?.remove();
+  const box=document.createElement('div');box.className='mission-banner';box.innerHTML='<b></b><span></span>';
+  box.querySelector('b').textContent=title;box.querySelector('span').textContent=subtitle;parent.append(box);this.banner=box;
+ }
+ // ---- shared enemy bookkeeping
+ disable(unit){
+  if(unit===this.ronin.combatUnit){this.ronin.destroy();return true;}
+  const skitter=this.skitters.find(s=>s.combatUnit===unit);if(skitter){skitter.destroy();return true;}
+  const drone=this.reinforcementDrones.find(d=>d.combatUnit===unit);if(drone){drone.destroy();return true;}
+  if(this.reinforcements.disable(unit))return true;
+  return super.disable(unit);
+ }
+ syncWrecks(){
+  super.syncWrecks();this.reinforcements.syncWrecks();this.ronin.syncWrecks?.();
+  for(const drone of this.reinforcementDrones)drone.syncWrecks();
+ }
+ waveAlerts(){return [];}
+ getTarget(){return super.getTarget()||this.reinforcements.getTarget();}
+ diagnostics(){
+  return {...super.diagnostics(),mission:{phase:this.phase,result:this.result,firstAlive:this.firstAlive(),secondSpawned:this.secondSpawned,secondAlive:this.secondSpawned&&this.secondAlive()}};
+ }
+}

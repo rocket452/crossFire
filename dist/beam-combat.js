@@ -2,7 +2,7 @@ import {shieldBeamIntersection} from './hero-defense.js?v=hero-5';
 import {traceImpact} from './combat-collision.js?v=robot-experiments-108';
 // The lance can push loose debris along its path without stopping on it.
 export class BeamCombat {
- constructor({physics,units,onSection=()=>{},onImpact=()=>{},onDebris=()=>{},getBarriers=()=>[],getTerrainHit=()=>null,getHeroTargets=()=>[],onHeroHit=()=>{}}){Object.assign(this,{physics,units,onSection,onImpact,onDebris,getBarriers,getTerrainHit,getHeroTargets,onHeroHit});this.range=140;this.radius=1.05;this.reset();}
+ constructor({instantKinds=[],physics,units,onSection=()=>{},onImpact=()=>{},onDebris=()=>{},getBarriers=()=>[],getTerrainHit=()=>null,getHeroTargets=()=>[],onHeroHit=()=>{}}){Object.assign(this,{instantKinds,physics,units,onSection,onImpact,onDebris,getBarriers,getTerrainHit,getHeroTargets,onHeroHit});this.range=140;this.radius=1.05;this.reset();}
  reset(){this.shieldHits=0;this.blockedDamage=0;this.ticks=0;this.buildingHits=0;this.debrisHits=0;this.unitDamage=0;this.unitKills=0;this.lastHit=null;this.lastEnd=null;}
  update(from,direction,damageSeconds=0,protectedUnit=null){
   const far={x:from.x+direction.x*this.range,y:from.y+direction.y*this.range,z:from.z+direction.z*this.range};
@@ -18,7 +18,8 @@ export class BeamCombat {
    this.physics.impact(end,35,3.4,collision.section||null,{beam:true,source:'siege-walker'});
    if(collision.section){this.buildingHits++;this.onSection(collision.section);}
    const damage=this.units.blast(end,{direct:collision.unit||null,power:300*damageSeconds,radius:3.8,exclude:protectedUnit,filter:u=>u.kind!=='robot'});
-   for(const d of damage){this.unitDamage+=d.damage;if(d.disabled)this.unitKills++;}
+   // Mission 1: the Walker's beam destroys allied tanks and helicopters outright.
+   for(const d of damage){if(this.instantKinds.includes(d.unit.kind)&&d.unit.alive){const extra=this.units.hurt(d.unit,d.unit.health,end);d.damage+=extra;d.disabled=true;}this.unitDamage+=d.damage;if(d.disabled)this.unitKills++;}
    this.onImpact(end,collision,damage);
   }
   return{end,collision};

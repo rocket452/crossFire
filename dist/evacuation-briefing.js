@@ -72,11 +72,11 @@ export function evacuationTeam(lead,current){
 export class EvacuationBriefing {
  // `loadout` (City Liberation Loadout): a LoadoutScreen that replaces hero choice and tutorial; it calls back
  // with the hero and the selected build.
- constructor({inputMode,onStart,combatOnly=false,defenseMode=false,liberationMode=false,loadout=null}){
+ constructor({inputMode,onStart,armyMission=false,combatOnly=false,defenseMode=false,liberationMode=false,loadout=null}){
   this.inputMode=inputMode;this.loadout=loadout;
   if(loadout){loadout.onDeploy=(hero,build)=>this.deploy(hero,build);loadout.onBack=()=>this.open('objective');}
   this.onStart=onStart;
-  this.liberationMode=liberationMode;this.defenseMode=defenseMode;this.combatOnly=combatOnly;
+  this.liberationMode=liberationMode;this.defenseMode=defenseMode;this.combatOnly=combatOnly;this.armyMission=armyMission;
   this.pending=true;
   this.dialog=document.createElement('dialog');
   this.dialog.className=defenseMode?'evac-briefing defense-briefing':'evac-briefing';
@@ -107,7 +107,7 @@ export class EvacuationBriefing {
   if(this.loadout&&step==='choose'){this.openLoadout();return;}
   this.step=step;
   const title={
-   objective:this.loadout?'City Liberation Loadout':this.liberationMode?'City Liberation':this.defenseMode?'Wave Defense':this.combatOnly?'Mission 1':'Civilian Evacuation',
+   objective:this.loadout?'City Liberation Loadout':this.liberationMode?'City Liberation':this.defenseMode?'Wave Defense':this.armyMission?'Mission 1 — City Battle':this.combatOnly?'Mission 1':'Civilian Evacuation',
    choose:'Choose your hero',
    tutorial:HEROES.find(hero=>hero.id===this.hero)?.name
   }[step];
@@ -146,6 +146,11 @@ export class EvacuationBriefing {
    <ul class="evac-objectives"><li>Clear the first two waves and defeat the Siege Walker to launch the rocket.</li><li>Enemies engage nearby heroes. Choose an upgrade between waves. Defeat the Bastion if reinforcements arrive.</li><li>If the relay falls, the mission ends.</li></ul>
    <footer><a href="?scene=battle">Exit to City Battle</a><button type="button" data-next>Choose hero</button></footer>`;
 
+  if(this.armyMission)return `<p class="evac-briefing-lead">Robots are attacking! An allied force of tanks, soldiers and helicopters is holding the city against a Siege Walker, Bruisers and Combat Drones.</p>
+   <ul class="evac-objectives"><li>Join the battle and destroy the Walker, Bruisers and Drones.</li>
+   <li>Then a second force led by an Astra Ronin comes for you — defeat it to win.</li>
+   <li>Allied tanks and helicopters are tough but weak; the Walker's beam destroys them instantly.</li></ul>
+   <footer><a href="?scene=battle">Exit to City Battle</a><button type="button" data-next>Choose hero</button></footer>`;
   if(this.combatOnly)return `<p class="evac-briefing-lead">Take down the Siege Walker in the cyberpunk district.</p>
    <ul class="evac-objectives"><li>Destroy its three weapons to defeat it.</li>
    <li>Watch the radar for Bruisers from the south and combat drones from the north.</li></ul>
