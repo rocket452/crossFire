@@ -5,7 +5,7 @@ import {segmentBoxFraction} from './combat-collision.js';
 import {COMBAT_DRONE} from './combat-drone-config.js?v=397';
 import {DroneFlight} from './combat-drone-flight.js?v=396';
 import {DroneGun} from './combat-drone-gun.js?v=419';
-import {buildCombatDrone} from './combat-drone-model.js?v=320';
+import {buildCombatDrone} from './combat-drone-model.js?v=perf-1';
 
 const vector=values=>new CANNON.Vec3(...values);
 const half=size=>vector(size.map(value=>value/2));

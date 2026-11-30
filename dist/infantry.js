@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-238';
 // Shared Blender animation palettes drive instanced, rigid-skinned body segments.
 // The crowd does not allocate one renderer or one skinned draw per soldier.
+export const LOD=Object.freeze({near:45,far:90,targetSeconds:.12});
 export class InfantryCrowd {
- constructor(scene,gltf,motion,{random=Math.random,onShot=()=>{},getTarget=()=>null,characterModel=null,uniformTeam=false}={}){
+ constructor(scene,gltf,motion,{random=Math.random,onShot=()=>{},getTarget=()=>null,characterModel=null,uniformTeam=false,viewer=null}={}){
+  this.viewer=viewer;this.frame=0;this.frustum=new THREE.Frustum();this.projection=new THREE.Matrix4();this.viewPoint=new THREE.Vector3();this.sphere=new THREE.Sphere(this.viewPoint,2.4);this.lodCounts=[0,0,0,0];
   this.characterModel=characterModel;this.characters=characterModel?[]:null;this.getTarget=getTarget;this.motion=motion;this.random=random;this.onShot=onShot;this.batches=[];this.soldiers=[];this.geometryCount=motion.parts.length;this.currentTime=0;this.shotCount=0;gltf.scene.updateMatrixWorld(true);
   this.base=new THREE.Matrix4();this.local=new THREE.Matrix4();this.world=new THREE.Matrix4();this.p=new THREE.Vector3();this.q=new THREE.Quaternion();this.p0=new THREE.Vector3();this.q0=new THREE.Quaternion();this.prevP=new THREE.Vector3();this.prevQ=new THREE.Quaternion();this.scale=new THREE.Vector3(1,1,1);this.yAxis=new THREE.Vector3(0,1,0);this.heading=new THREE.Quaternion();this.aimMatrix=new THREE.Matrix4();this.aimTranslate=new THREE.Matrix4().makeTranslation(0,-1.15,0);this.muzzle=new THREE.Vector3();
   for(let team=0;team<2;team++){
@@ -22,7 +24,15 @@ export class InfantryCrowd {
  duration(name){return this.motion.clips[name].duration;}
  transition(s,name,restart=false){if(s.clip===name&&!restart)return;s.previous={name:s.clip,time:s.clipTime};s.clip=name;s.clipTime=(name==='Fire'||name==='CrouchFire'||name==='Reload')?0:s.phase;s.blend=0;s.seen.add(name);}
  sample(name,time,bone,outP,outQ){const clip=this.motion.clips[name],count=clip.frames.length;const t=clip.loop?((time%clip.duration)+clip.duration)%clip.duration:Math.min(clip.duration,Math.max(0,time));const f=t/clip.duration*(count-1),a=Math.floor(f),b=Math.min(count-1,a+1),k=f-a,offset=bone*7,A=clip.frames[a],B=clip.frames[b];outP.fromArray(A,offset);this.p0.fromArray(B,offset);outP.lerp(this.p0,k);outQ.fromArray(A,offset+3);this.q0.fromArray(B,offset+3);outQ.slerp(this.q0,k).normalize();}
- update(dt,time){this.currentTime=time;
+ // Animating and posing a 53-bone soldier is the crowd's main cost. Soldiers far from the camera, or outside the view, pose less often:
+ // their clip time still advances (renderSoldier reads the real elapsed time), so they only look a little steppier.
+ lodStride(s,camera){
+  if(!camera)return 1;this.viewPoint.set(s.x,1,s.z);
+  if(!this.frustum.intersectsSphere(this.sphere))return 6;
+  const d=this.viewPoint.distanceTo(camera.position);return d<LOD.near?1:d<LOD.far?2:3;
+ }
+ update(dt,time){this.currentTime=time;this.frame++;
+  const camera=this.viewer?.();if(camera){camera.updateMatrixWorld();this.projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);this.frustum.setFromProjectionMatrix(this.projection);}this.lodCounts.fill(0);
   for(const s of this.soldiers){
    if(s.combatUnit?.dashPhased){this.renderSoldier(s);continue;}
    if(s.disabled){s.fallTime=Math.min(1,s.fallTime+dt/.7);this.renderSoldier(s,s.fallTime);continue;}
@@ -41,7 +51,10 @@ export class InfantryCrowd {
    }
    this.transition(s,desired);s.clipTime+=dt;if(s.previous)s.previous.time+=dt;s.blend=Math.min(1,s.blend+dt/.16);
    if(s.blend===1)s.previous=null;
-   s.aimTarget=this.getTarget(s);this.renderSoldier(s);
+   // Target choice only needs to be fresh a few times a second.
+   if(!((s.targetClock-=dt)>0)){s.aimTarget=this.getTarget(s);s.targetClock=LOD.targetSeconds*(.8+this.random()*.4);}
+   const stride=this.lodStride(s,camera);this.lodCounts[stride>3?3:stride]++;
+   if(s.pendingShot||stride===1||(this.frame+s.i*3+s.team)%stride===0)this.renderSoldier(s);
    if(s.pendingShot){s.pendingShot=false;this.muzzle.fromArray(this.motion.muzzle).applyMatrix4(s.weaponMatrix);const target=s.aimTarget?s.aimTarget.clone().add(new THREE.Vector3((this.random()-.5)*1.2,(this.random()-.5)*1.2,(this.random()-.5)*1.2)):new THREE.Vector3(s.x+side*28,this.muzzle.y+(this.random()-.5)*.3,-s.z+(this.random()-.5)*.4);this.onShot(this.muzzle.clone(),target,s.team,s);this.shotCount++;}
   }
   for(const b of this.batches)for(const o of Object.values(b))o.instanceMatrix.needsUpdate=true;

@@ -1,4 +1,19 @@
 import * as THREE from './vendor/three.module.js';
+import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
+
+// A drone is built from ~85 boxes and cylinders. Static pieces that share a parent and a material are baked into one mesh, which
+// cuts the drone to a few dozen draws (and the through-cover silhouette overlay and shadow pass shrink with it).
+export function mergeStaticParts(group,keep){
+ const byMaterial=new Map();
+ for(const mesh of [...group.children]){
+  if(!mesh.isMesh||keep.has(mesh)||!mesh.visible||Array.isArray(mesh.material)||mesh.children.length)continue;
+  mesh.updateMatrix();const g=mesh.geometry.clone().applyMatrix4(mesh.matrix);
+  if(!byMaterial.has(mesh.material))byMaterial.set(mesh.material,[]);byMaterial.get(mesh.material).push(g);group.remove(mesh);
+ }
+ for(const [material,geometries] of byMaterial){
+  const merged=new THREE.Mesh(geometries.length>1?mergeGeometries(geometries):geometries[0],material);merged.castShadow=merged.receiveShadow=true;merged.name='merged static parts';group.add(merged);
+ }
+}
 
 export function buildCombatDrone(config){
  const root=new THREE.Group();root.name='Four-engine combat drone';
@@ -71,5 +86,10 @@ export function buildCombatDrone(config){
   color:new THREE.Color('#ffba61').multiplyScalar(2.4)
  }),[0,0,.18],[1,1,2.9]);
  flash.castShadow=false;flash.visible=false;
+ // Merge after everything that animation or damage touches has been created; those meshes are kept as they are.
+ const keep=new Set([armor,flash,...engines.flatMap(e=>[e.exhaust,e.plume,e.stub])]);
+ mergeStaticParts(frame,keep);
+ for(const e of engines){mergeStaticParts(e.node,keep);mergeStaticParts(e.fan,keep);}
+ mergeStaticParts(turret,keep);mergeStaticParts(pitch,keep);mergeStaticParts(rotor,keep);mergeStaticParts(muzzle,keep);
  return {root,armor,engines,turret,pitch,rotor,muzzle,flash};
 }
