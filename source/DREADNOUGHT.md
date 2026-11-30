@@ -122,7 +122,7 @@ The battleship now flies like something massive (`DREADNOUGHT.move`).
   - Every hit knocks the hero outward from the hull's centre line, off the ship.
   - Each gun has 500 health and its own hit box. From above, aim assist picks the deck guns or the bridge dome.
 - **Photon torpedoes:** the four ventral turrets no longer fire bursts of fast bolts.
-  - Each launches one slow glowing torpedo (26 m/s) every 5 s (3.4 s at battle stations), staggered 1.25 s apart.
+  - Each launches one glowing torpedo every 5 s (3.4 s at battle stations), staggered 1.25 s apart. Since revision 511 torpedoes fly at 52 m/s (was 26), with a 2.6 s life so their reach stays about the turret range.
   - A torpedo is a pulsing core in a magenta glow and violet halo, shedding a trail.
   - It detonates in a 7 m blast with a shock ring that damages heroes and buildings.
 - **City Liberation damage:** torpedo 9 (+6 in the blast), deck gun 1.2 a round.

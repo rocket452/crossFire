@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {TITAN} from './titan-config.js?v=499';
+import {TITAN} from './titan-config.js?v=511';
 import {TitanFX,TITAN_HOT} from './titan-fx.js?v=489';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
 import {buildTitanMoves} from './titan-moves.js?v=489';
@@ -163,7 +163,7 @@ export class TitanBoss {
   }
   return hits;
  }
- impact(point,radius,hit=null){this.stats.worldImpacts++;this.options.onImpact?.(point,radius,hit);}
+ impact(point,radius,hit=null,extra=null){this.stats.worldImpacts++;this.options.onImpact?.(point,radius,hit,extra);}
  setState(name,duration=0,extra={}){this.state={name,t:0,duration,...extra};}
  clipTime(){return this.current?this.current.time:0;}
  play(name,{time=0,timeScale=1,fade=this.config.fade,restart=false}={}){
@@ -419,7 +419,7 @@ export class TitanBoss {
      if(angle>1e-4){const axis=new THREE.Vector3().crossVectors(f.dir,want);if(axis.lengthSq()<1e-6)axis.copy(Math.abs(f.dir.y)<.95?UP:new THREE.Vector3(1,0,0));
       f.dir.applyAxisAngle(axis.normalize(),Math.min(angle,c.turnRate*dt)).normalize();}}
     const step=THREE.MathUtils.lerp(c.speed,c.chaseSpeed,Math.min(1,f.time))*dt;f.pos.addScaledVector(f.dir,step);f.travel+=step;
-    const floor=this.impactGround(f.pos.x,f.pos.z)+c.minAltitude;if(f.pos.y<floor){f.pos.y=floor;if(f.dir.y<0){f.dir.y=0;f.dir.normalize();}}
+    const floor=this.groundAt(f.pos.x,f.pos.z)+c.minAltitude;if(f.pos.y<floor){f.pos.y=floor;if(f.dir.y<0){f.dir.y=0;f.dir.normalize();}}
     this.fistStrike(prev,f.pos);
    }
   }else if(f.state==='hover'){f.timer-=dt;thrust=.4;if(f.timer<=0)f.state='return';}
@@ -468,7 +468,9 @@ export class TitanBoss {
   if(!hit||hit.kind==='unit'||hit.kind==='ground')return false;
   const p=new THREE.Vector3().copy(hit.point);
   if(hit.kind==='shield'){this.fx.kit.explosion(p,4.2);this.impact(p,4,hit);this.options.onEvent?.('Violet\'s barrier deflects the rocket fist.');f.state='return';return true;}
-  if(f.time>=f.smashAt){f.smashAt=f.time+c.smashInterval;f.smashes++;this.fx.kit.explosion(p,3.4);this.impact(p,c.smashRadius,hit);}
+  // A landmark that cannot break turns the fist back; anything else it tunnels straight through.
+  if(hit.section?.indestructible){this.fx.kit.explosion(p,3.4);this.impact(p,c.smashRadius,hit);f.state='return';return true;}
+  if(f.time>=f.smashAt){f.smashAt=f.time+c.smashInterval;f.smashes++;this.fx.kit.explosion(p,3.4);this.impact(p,c.smashRadius,hit,{power:c.smashPower});}
   return false;
  }
  // Overdrive: after a hit the seeker switches to one more hero nearby that it has not hit yet.

@@ -114,7 +114,7 @@ const height=S=>S.root.position.y;
  assert(S.stats.turretShots>=4&&S.stats.turretShots<=4*Math.ceil((12-C.firstDelay)/C.interval)+1,'slow torpedo cadence: '+S.stats.turretShots+' in 12 s');
  assert(S.stats.heroHits.turret>0,'torpedoes hit the hero: '+S.stats.heroHits.turret);
  assert(a.hits.length&&b.hits.length,'the wide blast also catches a hero standing 5 m away');
- assert(C.blast>=6&&C.speed<=30,'big blast, slow flight');
+ assert(C.blast>=6&&C.speed>=50&&C.speed*C.life>=C.range,'big blast, fast flight (52 m/s) that still reaches the turret range');
  const fl=S.turrets.find(t=>t.id==='turret-fl'),c=S.combatUnit.shapes.find(s=>s.part==='turret-fl').center,before=S.combatUnit.health;
  A.damage.hurt(S.combatUnit,C.health+10,c,'turret-fl');
  assert(fl.dead&&S.stats.turretsDestroyed===1&&!S.combatUnit.shapes.some(s=>s.part==='turret-fl'),'turret destroyed and its box removed');

@@ -19,7 +19,7 @@ function hero(name,x,z,{y=0,active=false}={}){
  return{name,root,active,enabled:true,hits:[],knocks:[],motion:{velocity:new THREE.Vector3(),applyKnockback(v){this.owner.knocks.push(v.clone());}},
   receiveEyeHit(point,power){this.hits.push({point:new THREE.Vector3().copy(point),power});}};
 }
-async function arena({heroes,sections=[],config=TITAN,redirect=null,seed=1}={}){
+async function arena({heroes,sections=[],config=TITAN,redirect=null,seed=1,rainLanding=null,impacts=null}={}){
  for(const h of heroes)h.motion.owner=h;
  let s=seed;const random=()=>{s=(s*16807)%2147483647;return (s-1)/2147483646;};
  const damage=new UnitDamage(unit=>unit.entity.destroy?.());
@@ -28,7 +28,7 @@ async function arena({heroes,sections=[],config=TITAN,redirect=null,seed=1}={}){
  const events=[];
  const titan=new TitanBoss(new THREE.Scene(),damage,await loadModel(),{random,getTargets,groundHeight:()=>0,bounds:{minX:-116,maxX:116,minZ:-116,maxZ:116},
   getBuildingBoxes:()=>sections.map(c=>({minX:c.body.position.x-c.size[0]/2,maxX:c.body.position.x+c.size[0]/2,minZ:c.body.position.z-c.size[2]/2,maxZ:c.body.position.z+c.size[2]/2})),
-  trace:(a,b,owner,r)=>traceImpact(a,b,{sections,targets:getTargets(),radius:r}),redirect,onImpact:()=>{},onEvent:e=>events.push(e)},config);
+  trace:(a,b,owner,r)=>traceImpact(a,b,{sections,targets:getTargets(),radius:r}),redirect,rainLanding,onImpact:(p,r,hit,extra)=>impacts?.push({y:p.y,hit:!!hit,power:extra?.power??null}),onEvent:e=>events.push(e)},config);
  return{titan,damage,events,step:(seconds,dt=1/60,each=null)=>{for(let t=0;t<seconds;t+=dt){each?.(t);titan.update(dt,t);}}};
 }
 const until=(A,cond,max=30,dt=1/60,each=null)=>{for(let t=0;t<max;t+=dt){each?.(t);A.titan.update(dt);if(cond())return t;}throw Error('timed out: '+cond.toString().slice(0,120));};
@@ -95,6 +95,27 @@ const report={};
  assert(T.fist.smashes>=1&&T.stats.worldImpacts>=1,'smashed through the wall ('+T.fist.smashes+' impacts)');
  assert(T.fist.hits>=1,'and still reached the hero behind it');
  report.smash={impacts:T.fist.smashes};
+}
+// A whole building in its path (roof 30 m up): the fist tunnels through at its own height, never popping up onto
+// the roof (the street, not the rooftop, is its altitude floor), and each smash carries the tunnelling power.
+{
+ const block=section(0,15,24,16,30,10),inBlock=(x,z)=>Math.abs(x)<8&&Math.abs(z-24)<5,impacts=[];
+ const target=hero('behind',0,44,{active:true}),A=await arena({heroes:[target],sections:[block],impacts,rainLanding:(x,z)=>inBlock(x,z)?{y:30}:null});const T=A.titan;T.spawn({x:0,z:0},0);
+ A.step(.3);T.force('rocketPunch');until(A,()=>T.fist.state==='out');let peak=0,maxStep=0,last=T.fist.pos.clone();
+ until(A,()=>{if(inBlock(T.fist.pos.x,T.fist.pos.z))peak=Math.max(peak,T.fist.pos.y);maxStep=Math.max(maxStep,T.fist.pos.distanceTo(last));last.copy(T.fist.pos);return target.hits.length>0||T.fist.state!=='out';},12);
+ assert(peak>0&&peak<20,'flies through the building at its own height, not over the roof (peak '+peak.toFixed(1)+' m inside the footprint)');
+ assert(maxStep<TITAN.rocketPunch.speed/60*1.5,'no jump in its flight ('+maxStep.toFixed(2)+' m in one frame)');
+ const smash=impacts.filter(i=>i.hit);assert(smash.length>=2&&smash.every(i=>i.power===TITAN.rocketPunch.smashPower),'tunnelling smashes ('+smash.length+') at power '+TITAN.rocketPunch.smashPower);
+ assert(T.fist.hits>=1,'and reaches the hero behind the building');
+ report.tunnel={peak:+peak.toFixed(1),smashes:smash.length,maxStep:+maxStep.toFixed(2)};
+}
+// An indestructible landmark turns the fist back instead of letting it fly hidden inside.
+{
+ const wall=section(0,12,22,40,24,3);wall.indestructible=true;
+ const target=hero('behind',0,40,{active:true}),A=await arena({heroes:[target],sections:[wall]});const T=A.titan;T.spawn({x:0,z:0},0);
+ A.step(.3);T.force('rocketPunch');until(A,()=>T.fist.state==='out');
+ until(A,()=>T.fist.state!=='out',12);
+ assert(T.fist.state==='return'&&T.fist.pos.z<23&&target.hits.length===0,'glances off the landmark and flies home (z '+T.fist.pos.z.toFixed(1)+')');
 }
 // Shoot the flying fist down: disarmed (no Rocket Fist or Knuckle Blaster) until it is recalled and docks.
 {

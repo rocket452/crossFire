@@ -39,7 +39,7 @@ import {PrismwingHero,PRISMWING} from './prismwing-hero.js?v=rainbow-full-solara
 import {BuildingSmoke} from './building-smoke.js?v=building-smoke-155';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=argus-sustained-205';
 import {EnemySeparation} from './enemy-separation.js?v=465';
-import {CombatTesting} from './combat-testing.js?v=510';
+import {CombatTesting} from './combat-testing.js?v=511';
 import {ActorSilhouettes} from './actor-silhouettes.js?v=475';
 import {RAIDER_COMBAT} from './evac-raider.js?v=509';
 import {targetedCivilianGroups} from './civilian-targeting.js?v=415';
@@ -95,7 +95,7 @@ const convoyConfig=convoyMode?await fetch('convoy-config.json?v=argus-sustained-
 // roguelike run progression. liberationMode covers both; loadoutMode switches the progression.
 const loadoutMode=new URLSearchParams(location.search).get('scene')==='city-liberation-loadout';
 const liberationMode=(new URLSearchParams(location.search).get('scene')||'city-liberation')==='city-liberation'||loadoutMode;
-const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=510'):{};
+const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=511'):{};
 const {LiberationUI}=liberationMode?await import('./liberation-ui.js?v=508'):{};
 const {LoadoutStore}=loadoutMode?await import('./loadout-store.js?v=509'):{};
 const {LoadoutScreen,LoadoutLiberationUI}=loadoutMode?await import('./loadout-ui.js?v=509'):{};
@@ -1130,7 +1130,7 @@ async function previewForgeMecha(){const params=new URLSearchParams(location.sea
 // Pyroclast's ground (rooftops or street) and its impacts on the city, shared by Combat Testing and City Liberation.
 function pyroclastGround(x,z){const hit=traceImpact({x,y:130,z},{x,y:-1,z},{sections:physics.chunks.filter(c=>!c.collisionDisabled&&!c.hidden&&c.state==='intact'),ground:false,radius:0});if(hit)return new THREE.Vector3().copy(hit.point);return new THREE.Vector3(x,terrainHeight(x,z),z);}
 // TITAN-06's fist, beam, rounds, landings and stomps on the city, with camera shake near the camera.
-function titanImpact(point,radius,hit){physics.impact(new THREE.Vector3().copy(point),30,radius,hit?.section||null,{source:'titan'});const near=1-Math.min(1,camera.position.distanceTo(point)/110);if(near>0)droneImpactShake=Math.max(droneImpactShake,Math.min(1,radius*.1*near));}
+function titanImpact(point,radius,hit,extra){physics.impact(new THREE.Vector3().copy(point),extra?.power??30,radius,hit?.section||null,{source:'titan'});const near=1-Math.min(1,camera.position.distanceTo(point)/110);if(near>0)droneImpactShake=Math.max(droneImpactShake,Math.min(1,radius*.1*near));}
 // The DREADNOUGHT's bolts, missiles, ion beam and crash on the city (heavier than the Titan's), with camera shake.
 function dreadnoughtImpact(point,radius,hit){physics.impact(new THREE.Vector3().copy(point),34,radius,hit?.section||null,{source:'dreadnought'});const near=1-Math.min(1,camera.position.distanceTo(point)/120);if(near>0)droneImpactShake=Math.max(droneImpactShake,Math.min(1,radius*.09*near));}
 function pyroclastImpact(point,radius,hit){physics.impact(new THREE.Vector3().copy(point),26,radius,hit?.section||null,{source:'pyroclast'});const near=1-Math.min(1,camera.position.distanceTo(point)/95);if(near>0)droneImpactShake=Math.max(droneImpactShake,Math.min(1,radius*.12*near));}

@@ -130,6 +130,10 @@ How the brain uses them:
   - blaster 10 a round (plus 6 splash);
   - crush 30, ring 15, stomp 8.
 - **Scaling thresholds:** the buckle, lens-overload and fist thresholds are fractions of max health (10%, 6.9%, 4.1%), so they scale with the Liberation tuning.
+- **Rocket Fist through buildings (revision 511):** the fist tunnels straight through a building at its own height.
+  - Smashes of power 160 within 4 m every 0.09 s break the sections along its path.
+  - Its altitude floor is the street, not the rooftop. Before this, entering a building's footprint lifted it onto the roof in one frame, so it looked like it teleported.
+  - An indestructible landmark, such as the Zenith Arcology, turns it back home instead of letting it fly hidden inside.
 - **Terrain:** it drops in at the far street spawn and steers round the city blocks. The Zenith Arcology is a solid block to it, since its decks start at 18 m. Its fist, beam and rounds hit the real buildings.
 
 ## Verification

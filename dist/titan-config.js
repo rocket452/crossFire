@@ -31,10 +31,11 @@ export const TITAN=Object.freeze({
   ricochetRange:34,
   // Seeker fist: after launch it hunts its target for chaseSeconds, easing from launch speed to chaseSpeed and
   // steering at turnRate rad/s (a sharp sidestep near it still makes it overshoot). It smashes straight through
-  // buildings (an impact of smashRadius every smashInterval s), keeps minAltitude above the ground, re-hits a hero
+  // buildings, carving a tunnel (an impact of smashPower within smashRadius every smashInterval s; it glances off
+  // indestructible landmarks and flies home), keeps minAltitude above the street (roofs do not lift it), re-hits a hero
   // at most every hitCooldown s (after an overshoot it flies straight on for `overshoot` s) and up to maxHits
   // times, then flies home. The Titan fights on meanwhile (not with the Knuckle Blaster, which is in the fist).
-  chaseSeconds:9,chaseSpeed:30,turnRate:2.3,hitCooldown:1.8,overshoot:.45,maxHits:3,smashInterval:.09,smashRadius:4,minAltitude:1.6
+  chaseSeconds:9,chaseSpeed:30,turnRate:2.3,hitCooldown:1.8,overshoot:.45,maxHits:3,smashInterval:.09,smashRadius:4,smashPower:160,minAltitude:1.6
  },
  chestBeam:{
   range:[18,48],chargeEnd:1.28,beamStart:1.28,beamEnd:2.88,

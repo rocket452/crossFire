@@ -22,10 +22,10 @@ export const DREADNOUGHT=Object.freeze({
  // while it charges builds an overload (a fraction of max health) that blows the shot and stuns the ship.
  parts:{hull:.55,prow:.55,bridge:1.4,engine:1.25,turret:1,gatling:1,cannon:1,cannonCharging:2.6,hangar:2.2},
  // Four ventral turrets run all the time, independently of the main attacks, each launching a single photon
- // torpedo (a slow glowing orb with a large blast) every `interval` s, staggered by `stagger` s; `lead` aims ahead
- // of a moving target. Each turret has its own health; a destroyed turret stays silent until reset.
- turrets:{health:900,range:110,burst:1,gap:.2,interval:5,overdriveInterval:3.4,stagger:1.25,speed:26,radius:.9,
-  power:.9,blastPower:.6,blast:7,worldRadius:5,knock:14,lift:7,lead:.75,spread:.008,turnRate:1.6,pitchMin:-.05,pitchMax:1.45,life:5,firstDelay:2},
+ // torpedo (a fast glowing orb with a large blast; `life` keeps its reach near `range`) every `interval` s,
+ // staggered by `stagger` s; `lead` aims ahead of a moving target. Each turret has its own health; a destroyed turret stays silent until reset.
+ turrets:{health:900,range:110,burst:1,gap:.2,interval:5,overdriveInterval:3.4,stagger:1.25,speed:52,radius:.9,
+  power:.9,blastPower:.6,blast:7,worldRadius:5,knock:14,lift:7,lead:.75,spread:.008,turnRate:1.6,pitchMin:-.05,pitchMax:1.45,life:2.6,firstDelay:2},
  // Heroes can land and walk on the upper hull: three deck slabs (source units: x, top y, z, width, length).
  deck:{slabs:[[0,1.25,5.4,5.4,6.4],[0,1.83,-.6,4.4,3.4],[0,1.15,-4.8,7.4,3.6]],thickness:.6},
  // Two dorsal gatling deck guns only engage heroes on the deck or up to `above` m over it (within `range`): they
