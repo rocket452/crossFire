@@ -1,29 +1,14 @@
 import * as THREE from './vendor/three.module.js';
 import {terrainHeight} from './runner-motion.js?v=424';
+import {createStarLook,onStarStyle,starStyle} from './laser-star-looks.js?v=2';
 
 const RING_TUBE_RADIUS=.045;
 const HAND_OFFSET=.22;
 const SPAWN_HAND_OFFSET=HAND_OFFSET*1.2;
 
-function makeStar(){
- const shape=new THREE.Shape();
- for(let i=0;i<4;i++){
-  const a=i*Math.PI/2;
-  for(const [j,[x,y]] of [[.25,-.18],[1,.12],[.48,.29]].entries()){
-   const px=x*Math.cos(a)-y*Math.sin(a),py=x*Math.sin(a)+y*Math.cos(a);
-   if(i===0&&j===0)shape.moveTo(px,py);else shape.lineTo(px,py);
-  }
- }
- shape.closePath();
- const blade=new THREE.Mesh(new THREE.ShapeGeometry(shape),new THREE.MeshBasicMaterial({color:0x8cfaff,side:THREE.DoubleSide,toneMapped:false}));
- const edge=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(shape.getPoints()),new THREE.LineBasicMaterial({color:0xffffff,toneMapped:false}));
- const ring=new THREE.Mesh(new THREE.TorusGeometry(.42,RING_TUBE_RADIUS,6,32),new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}));
- blade.add(edge,ring);return blade;
-}
-
 export class LaserShuriken {
  constructor(hero,config){
-  this.hero=hero;this.c=config;this.mesh=makeStar();hero.scene.add(this.mesh);
+  this.hero=hero;this.c=config;this.look=createStarLook(starStyle(),hero);this.mesh=this.look.root;this.pendingStyle=null;onStarStyle(id=>{this.pendingStyle=id;});
   const rangeGeometry=new THREE.RingGeometry(.94,1,64).rotateX(-Math.PI/2);
   const rangeMaterial=new THREE.MeshBasicMaterial({color:0xb5a4ff,side:THREE.DoubleSide,
    transparent:true,opacity:.9,depthWrite:false,toneMapped:false});
@@ -31,7 +16,7 @@ export class LaserShuriken {
   this.direction=new THREE.Vector3();this.seen=new Set();this.reset();
  }
  reset(){
-  this.tear?.release();this.tear=null;this.tearMode=null;
+  this.look?.reset();
   this.state='ready';this.held=false;this.charge=0;this.host=this.recent=null;
   this.groundRange.visible=false;
   this.mesh.visible=false;this.seen.clear();this.stopSound();
@@ -99,7 +84,15 @@ export class LaserShuriken {
  anchorJump(){const h=this.hero;if((this.anchorCooldown||0)>0)return false;const from=h.motion.position,to=this.mesh.position.clone();to.y=Math.max(to.y,terrainHeight(to.x,to.z)+.1);
   h.arrive(to,{preserveVelocity:false,refreshDash:false},false);this.anchorCooldown=this.param('cooldown',8);h.shurikenEffects.event({type:'teleport',from:{...from},to});h.liberation?.teleport(from,to,{anchor:true});this.recall();return true;}
  recall(){this.state='returning';this.groundRange.visible=false;this.seen.clear();this.hero.shurikenEffects.tone(1080,true);}
+ // The look can be switched from the style picker at any time; the new one takes over the star's pose.
+ applyStyle(){
+  if(!this.pendingStyle)return;const old=this.look,m=old.root,pose={position:m.position.clone(),visible:m.visible,spin:m.rotation.z};
+  old.dispose();this.look=createStarLook(this.pendingStyle,this.hero);this.pendingStyle=null;this.mesh=this.look.root;
+  this.mesh.position.copy(pose.position);this.mesh.visible=pose.visible;this.mesh.rotation.z=pose.spin;this.mesh.scale.setScalar(this.radius);
+ }
+ drive(dt){this.look.update(dt,{state:this.state,power:this.power,radius:this.radius,direction:this.direction,camera:this.hero.camera});}
  update(dt,held){
+  this.applyStyle();
   const c=this.c,h=this.hero,p=this.mesh.position,world=h.shurikenWorld;this.anchorCooldown=Math.max(0,(this.anchorCooldown||0)-dt);
   const pressed=held&&!this.held,released=!held&&this.held;this.held=held;
   if(pressed){
@@ -107,7 +100,7 @@ export class LaserShuriken {
    else if(this.state==='flying'){if(this.variant()!=='ricochet-star')this.stop();}
    else if(this.state==='grinding'){if(this.variant()!=='phantom-anchor'||!this.anchorJump())this.recall();}
   }
-  if(this.state==='ready')return;
+  if(this.state==='ready'){this.drive(dt);return;}
   if(this.state==='charging'){
    p.copy(this.holdPosition(SPAWN_HAND_OFFSET));this.charge=Math.min(c.chargeSeconds,this.charge+dt*(1+(h.liberation?.v('Overclock Chip')||0)/100));
    if(released){
@@ -127,7 +120,7 @@ export class LaserShuriken {
    for(const hit of [...world.enemies(p,end,this.radius),threat].filter(Boolean)){
     const key=hit.unit||hit.missile||hit.orb;
     if(this.seen.has(key))continue;
-    this.seen.add(key);h.hit(hit,(returning?c.recallDamage:c.throwDamage)*(this.bounceFactor??1),'laser-shuriken');
+    this.seen.add(key);h.hit(hit,(returning?c.recallDamage:c.throwDamage)*(this.bounceFactor??1),'laser-shuriken');this.look.impact(hit);
     // Ricochet: turn toward the next enemy within reach, losing damage with each bounce.
     if(!returning&&hit.unit&&this.variant()==='ricochet-star'&&(this.bounces??0)<this.param('bounces',3)){
      const from=new THREE.Vector3().copy(hit.point),next=h.getDashEnemies().filter(u=>u.alive&&!u.hidden&&!u.dashPhased&&!this.seen.has(u)&&u.shapes.length)
@@ -152,38 +145,16 @@ export class LaserShuriken {
      if(!unit.alive||unit.hidden||unit.dashPhased)continue;
      const near=world.nearest(unit,p);
      if(!near||near.distance>this.radius||world.flightSolid(p,near.point,0,true))continue;
-     h.hit({kind:'unit',unit,point:near.point,part:near.part},THREE.MathUtils.lerp(c.minDps,c.maxDps,this.power)*c.tickSeconds,'laser-grind');
+     h.hit({kind:'unit',unit,point:near.point,part:near.part},THREE.MathUtils.lerp(c.minDps,c.maxDps,this.power)*c.tickSeconds,'laser-grind');this.look.impact({unit,point:near.point},{grind:true});
     }
    }
    if(this.age>=c.grindSeconds&&!(this.variant()==='phantom-anchor'&&this.age<this.param('seconds',6)))this.recall();
   }
-  this.updateTears();
   this.mesh.rotation.x=-.85;
   this.mesh.rotation.z+=dt*(8+this.power*28);
-  this.mesh.scale.setScalar(this.radius);this.mesh.material.color.setHex(this.state==='returning'?0xffeb98:this.state==='grinding'?0xa995ff:0x8cfaff);
+  this.mesh.scale.setScalar(this.radius);
+  this.drive(dt);
   this.sound();
- }
- // The laser star tears the code too: a rip opens around it as it charges, drags behind it in flight and on the way back,
- // and is pinned open around it while it grinds.
- updateTears(){
-  const f=this.hero.tears,camera=this.hero.camera;if(!f)return;
-  const s=this.state,p=this.mesh.position,mode=s==='charging'?'charge':s==='flying'||s==='returning'?'trail':s==='grinding'?'grind':null,r=this.radius;
-  if(mode!==this.tearMode){
-   const previous=this.tearMode;this.tear?.release();this.tear=null;this.tearMode=mode;
-   if(previous==='charge'&&mode==='trail')f.pop(p.clone(),camera,.9);
-   if(mode==='grind')f.pop(p.clone(),camera,Math.max(.9,r));
-   if(mode)this.tear=f.open({a:p.clone(),b:p.clone().add(new THREE.Vector3(0,.1,0)),side:new THREE.Vector3(0,.2,0),hold:true,openSeconds:.12,closeSeconds:.35});
-  }
-  if(!this.tear)return;
-  const up=new THREE.Vector3(0,1,0);
-  if(mode==='trail'){
-   const back=p.clone().addScaledVector(this.direction,-Math.min(this.state==='returning'?10:14,this.state==='returning'?p.distanceTo(this.holdPosition()):this.travel+.5));
-   this.tear.setAxis(back,p,up.clone().multiplyScalar(.25+r*.3));
-  }else{
-   // Charge and grind: a tall rip facing the camera, centred on the star.
-   const size=mode==='charge'?.3+this.power*.9:r*.95,pulse=mode==='grind'?1+.1*Math.sin(this.age*30):1;
-   this.tear.setAxis(p.clone().addScaledVector(up,-size*pulse),p.clone().addScaledVector(up,size*pulse),f.facing(p,camera).multiplyScalar(size*.9));
-  }
  }
  get label(){return ({ready:'LASER STAR',charging:'RELEASE · '+Math.round(this.power*100)+'%',flying:'STOP STAR',grinding:'RECALL STAR',returning:'RETURNING'})[this.state];}
 }
