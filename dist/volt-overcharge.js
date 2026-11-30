@@ -18,6 +18,8 @@ export const VOLT_OVERCHARGE=Object.freeze({
  light:{boost:[2.5,9],flicker:.55},
  full:{at:.995,bolt:{height:26,life:.32,width:.06,amp:1.1},ring:{radius:6,life:.55},flare:.6}
 });
+// The capsule-shaped shell around Volt is switched off; the arcs, sparks, ground bolts and light still scale with charge.
+const A_SHOWN=false;
 const lerp=(a,b,t)=>a+(b-a)*t,range=(pair,s)=>lerp(pair[0],pair[1],s);
 const LIMBS=['B_Head','B_L_Hand','B_R_Hand','B_L_Foot','B_R_Foot','B_Spine2','B_Spine1','B_Pelvis'];
 
@@ -66,7 +68,7 @@ void main(){float rim=pow(1.0-abs(dot(normalize(vN),normalize(vV))),2.8);float a
   this.flare=Math.max(0,this.flare-dt*2.2);
   // Aura.
   const target=s>0?range(c.aura.opacity,s):0;this.level+=(Math.max(target,this.flare*c.aura.flare)-this.level)*Math.min(1,dt*10);if(this.level<.004)this.level=0;
-  this.aura.visible=this.level>0;if(this.aura.visible){this.aura.position.copy(position);const hip=character?.nodes?.B_Pelvis?character.world('B_Pelvis'):null;if(hip){const d=hip.sub(position);d.addScaledVector(normal,-d.dot(normal));if(d.length()<.6)this.aura.position.add(d);}this.aura.quaternion.setFromUnitVectors(this.up,normal);const breathe=1+.04*Math.sin(time*9)+.05*this.flare;this.aura.scale.set(breathe,1+.03*this.flare,breathe);}
+  this.aura.visible=A_SHOWN&&this.level>0;if(this.aura.visible){this.aura.position.copy(position);const hip=character?.nodes?.B_Pelvis?character.world('B_Pelvis'):null;if(hip){const d=hip.sub(position);d.addScaledVector(normal,-d.dot(normal));if(d.length()<.6)this.aura.position.add(d);}this.aura.quaternion.setFromUnitVectors(this.up,normal);const breathe=1+.04*Math.sin(time*9)+.05*this.flare;this.aura.scale.set(breathe,1+.03*this.flare,breathe);}
   this.auraUniforms.uTime.value=this.time;this.auraUniforms.uLevel.value=this.level;
   if(s>0&&this.fx){
    const pts=this.points(character,position,normal);

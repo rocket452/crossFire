@@ -1,6 +1,6 @@
 import {ThunderPunch,THUNDER_PUNCH} from './thunder-punch.js?v=519';
 import {ThunderPunchFX} from './thunder-punch-fx.js?v=498';
-import {VoltOvercharge} from './volt-overcharge.js?v=519';
+import {VoltOvercharge} from './volt-overcharge.js?v=520';
 import {CircuitBreaker,CIRCUIT_BREAKER} from './circuit-breaker.js?v=509';
 const SKY_STRIKE_SELF_STUN=1.5;
 import {VoltBarrage,VOLT_BARRAGE} from './volt-barrage.js?v=1';
