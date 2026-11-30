@@ -18,5 +18,9 @@ export const SKITTER=Object.freeze({
  // Trot (metres of stride, seconds; liftBase/liftPerSpeed/settle are fractions of span).
  gait:{strideBase:1,stridePerSpeed:.3,strideMax:3.4,periodMin:.32,periodMax:.9,dutyWalk:.6,dutyRun:.5,runSpeed:8,liftBase:.05,liftPerSpeed:.006,liftMax:.11,bob:.08,roll:.05,settle:.06},
  stunScale:1,flinch:.16,
- dying:1.1,fade:2.4
+ // Death: it hops and rolls onto its back (flip s), rocks to rest, its legs spasm for `twitch` s (fading), smoke
+ // starts rising from it at `smokeAt` s, and the corpse lies until `lie` s, then sinks away over `sink` s.
+ // `back`: root height that rests its back on the street when flipped; `hop`: launch speed (m/s) off the ground.
+ death:{hop:5.5,flip:.5,back:1.62,rock:.32,twitch:3,smokeAt:1.1,lie:6.5,sink:1.4,smokeSize:[2.8,1.2,2.8]},
+ dying:.5,fade:7.4
 });

@@ -63,10 +63,25 @@ for(const dt of[1/30,1/60,1/120]){
 {const w=make({hero:V(16,20,0)});w.tick(1/60,3.2);assert.equal(w.s.surface.kind,'wall');const y=w.s.root.position.y;w.s.stun(1);w.tick(1/60,.8);assert.equal(w.s.surface.kind,'wall');assert(Math.abs(w.s.root.position.y-y)<.01,'held on the wall');w.tick(1/60,2);assert(w.s.root.position.y>y+1||w.s.surface.kind==='roof','resumes');}
 // The roof is destroyed under it: it falls to the street.
 {const w=make({hero:V(16,20,0)});w.tick(1/60,7);assert.equal(w.s.surface.kind,'roof');w.setBoxes([]);w.tick(1/60,2.5);assert.equal(w.s.surface.kind,'ground');assert(w.s.root.position.y<.01&&w.s.stats.falls>=1,'fell');}
-// Death on a wall: drops, curls, fades out; reset restores a fresh hunter.
+// Death on a wall: drops, lands on its back, sinks away; reset restores a fresh hunter.
 {const w=make({hero:V(16,20,0)});w.tick(1/60,3.2);assert.equal(w.s.surface.kind,'wall');w.damage.hurt(w.s.combatUnit,1e6,w.s.aimPoint(),'hull');w.s.destroy();assert(w.s.dead&&!w.s.combatUnit.alive);
  w.tick(1/60,C.dying+C.fade+.5);assert(w.s.root.position.y<.01,'dropped to the street');assert(!w.s.root.visible,'faded out');
  w.s.reset();assert(!w.s.dead&&!w.s.spawned&&w.s.surface.kind==='ground'&&w.s.root.quaternion.equals(new THREE.Quaternion()));w.s.spawn();assert.equal(w.s.combatUnit.health,C.health);}
+// Street death: hops and rolls onto its back, its legs spasm and then stop, smoke rises from the wreck, then it sinks away.
+{const w=make({hero:V(-30,0,30)}),s=w.s,wrecks=[],removed=[];s.onWreck=x=>wrecks.push(x);s.onRemoveDebris=b=>removed.push(b);w.tick(1/60,.5);
+ s.damage.hurt(s.combatUnit,1e6,s.aimPoint(),'hull');s.destroy();const D=C.death,up=()=>V(0,1,0).applyQuaternion(s.root.quaternion).y;let peak=0;
+ w.tick(1/60,D.flip*.5,()=>{peak=Math.max(peak,s.root.position.y);});assert(peak>.3,'hops off the street');
+ w.tick(1/60,D.flip);assert(up()<-.99,'flipped onto its back');assert(s.corpse.landed);
+ const legs=()=>s.model.legs.map(l=>l.members[0].ankle.getWorldPosition(V()).y),body=()=>s.model.point('body').y;
+ assert(legs().every(y=>y>body()),'legs in the air above the belly');assert(body()<1.4&&body()>.2,'resting on its back near the street');
+ let moves=0,last=legs();const before=s.corpse.twitches;w.tick(1/60,1,()=>{const now=legs();moves=Math.max(moves,...now.map((y,i)=>Math.abs(y-last[i])));last=now;});
+ assert(s.corpse.twitches-before>=4&&moves>.02,'legs twitch');assert.equal(wrecks.length,2,'smoke starts (body and hull)');assert.deepEqual(wrecks[0].size,D.smokeSize);
+ assert(Math.abs(wrecks[0].body.position.y-body())<1e-6,'smoke rises from the wreck');
+ w.tick(1/60,D.twitch);const t0=s.corpse.twitches;w.tick(1/60,1);assert.equal(s.corpse.twitches,t0,'the spasms die out');assert(s.root.visible,'the wreck stays a while');
+ w.tick(1/60,D.lie+D.sink);assert(!s.root.visible&&removed.includes(wrecks[0].body)&&removed.includes(wrecks[1].body),'sinks away and its smoke stops');
+ s.reset();assert(!s.corpse&&s.model.glow.visible);
+ // Reset mid-smoke stops the smoke.
+ s.spawn();w.tick(1/60,.2);s.damage.hurt(s.combatUnit,1e6,s.aimPoint(),'hull');s.destroy();w.tick(1/60,D.smokeAt+.2);assert.equal(wrecks.length,4);s.reset();assert(removed.includes(wrecks[2].body)&&removed.includes(wrecks[3].body));}
 // Pack: three Skitters keep apart while surrounding a hero; head shots hurt more.
 {const w=make({count:3,hero:V(0,0,0),spawn:{x:-12,y:0,z:-12}});w.tick(1/60,4);const p=w.skitters.map(s=>s.root.position);
  for(let i=0;i<3;i++)for(let j=i+1;j<3;j++)assert(Math.hypot(p[i].x-p[j].x,p[i].z-p[j].z)>C.separation*.7,'pack spacing');

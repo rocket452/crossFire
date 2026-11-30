@@ -4,14 +4,14 @@ import {HeroEvolutionCombat} from './liberation-evolutions.js?v=439';
 import {LiberationBuild} from './liberation-build.js?v=488';
 import {LoadoutBuild,LoadoutSession,LoadoutCombat} from './loadout-run.js?v=509';
 import {installLoadout} from './loadout-heroes.js?v=509';
-import {AstraRonin} from './astra-ronin.js?v=517';
+import {AstraRonin} from './astra-ronin.js?v=520';
 import {Pyroclast} from './pyroclast.js?v=476';
 import {PYROCLAST} from './pyroclast-config.js?v=461';
 import {TitanBoss} from './titan.js?v=511';
 import {Dreadnought} from './dreadnought.js?v=511';
 import {CombatDrone} from './combat-drone.js?v=477';
-import {Skitter} from './skitter.js?v=509';
-import {SKITTER} from './skitter-config.js?v=503';
+import {Skitter} from './skitter.js?v=520';
+import {SKITTER} from './skitter-config.js?v=520';
 import {EvacuationNavigation} from './evacuation-navigation.js?v=evacuation-57';
 import {escortMovementBounds} from './evac-approach.js?v=315';
 

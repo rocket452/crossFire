@@ -4,7 +4,8 @@
 //   spawn-in delay), so a dash wind-up follows quickly;
 // - the guard is raised only within guardRange;
 // - with nobody spotted he patrols: walks between points around his spawn, pausing, inside the arena;
-// - reset clears the patrol.
+// - reset clears the patrol;
+// - a City Liberation hunter with the hero out of sight walks toward them instead of patrolling.
 // Run: node QA/ronin-dash-pursuit-test.mjs
 import assert from 'node:assert/strict';
 import * as THREE from '../dist/vendor/three.module.js';
@@ -39,4 +40,10 @@ for(const dt of [1/30,1/60,1/120]){const p=hero(0,104),s=make({units:[p]}),r=s.r
   assert(q.x>=b.minX-1e-6&&q.x<=b.maxX+1e-6&&q.z>=b.minZ-1e-6&&q.z<=b.maxZ+1e-6,'inside the arena');}
  assert(moved>60,'walks around ('+moved.toFixed(0)+' m in 40 s)');assert(paused>60,'pauses between legs');assert(farthest<=P.radius+5,'stays near his spawn ('+farthest.toFixed(1)+' m)');
  assert(moved/40<=P.speed+.5,'at walking pace');r.reset();assert(!r.patrolGoal&&!r.patrolPause,'reset clears the patrol');report.patrol={moved:+moved.toFixed(0),farthest:+farthest.toFixed(1)};}
+// ---- City Liberation hunter, hero out of sight behind buildings: walks toward the hero (no patrol), follows a move
+{const p=hero(0,140);const r=new AstraRonin(new THREE.Scene(),new UnitDamage(),{hunter:true,getTargets:()=>[p],visible:()=>false,isPathClear:()=>true,getBuildings:()=>[]});
+ r.spawnPosition={x:0,y:.1,z:0};r.reset();r.spawn();for(let i=0;i<60*20;i++){tick(r);assert.notEqual(r.mode,'patrol-pause','hunters do not patrol');}
+ const z=r.root.position.z;assert(z>40,'closes on the hidden hero ('+z.toFixed(1)+' m)');
+ p.shapes[0].center.set(120,1.5,140);for(let i=0;i<60*12;i++)tick(r);assert(r.root.position.x>20,'follows the hero when they move');
+ report.hunter={z:+z.toFixed(1),x:+r.root.position.x.toFixed(1)};}
 console.log('PASS Astra Ronin pursuit by dashing:',JSON.stringify(report));

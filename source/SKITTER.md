@@ -15,7 +15,15 @@ It always stands on a surface: the street, a building wall or a roof. Its root f
 - **Leaving a roof:** if the hero leaves the roof, the Skitter runs to the nearest edge and leaps after them. It lands near them on the street, or on their roof if that is within 30 m.
 - **Falling:** if the roof or wall under it is destroyed, it falls to the street.
 - **Stun:** it holds in place, still clinging if it is on a wall, then resumes.
-- **Damage and death:** head (turret) hits take 1.5×. It has 280 HP. On death it drops from a wall, its legs curl up over the body like a dead spider, the game's robot explosion plays, and it sinks out of sight after about 3.5 s.
+- **Damage and health:** head (turret) hits take 1.5×. It has 280 HP.
+- **Death (revision 520, `SKITTER.death`):**
+  1. The game's robot explosion plays. The Skitter hops (or drops off its wall or roof) and rolls over onto its back
+     in 0.5 s, then rocks to rest.
+  2. Its legs stick up off its belly and spasm in random kicks for about 3 s. The kicks weaken and stop, and the legs
+     curl in.
+  3. From 1.1 s, smoke rises from the wreck (two emitters on the shared wreck-smoke pool).
+  4. The corpse lies until 6.5 s, then sinks away over 1.4 s, and its smoke stops.
+  5. A reset clears the smoke at once.
 
 Building data comes from `climbableBuildingBoxes()` in `battle.js`. It uses the axis-aligned bounds of each building's intact destructible sections and the top of the highest intact roof slab, cached for one second, so climbing follows damaged and destroyed buildings. Buildings are treated as rectangular footprints, so irregular or rotated shapes are approximated by their bounding boxes.
 
@@ -46,7 +54,7 @@ A simple, blocky robo-crawler in the Bruiser's visual family, built from chamfer
 - **IK:** each leg solves two-bone IK with the knee arched up away from the surface.
 - **Strike:** it rears the front legs. The pincers splay open and snap shut, and the fangs open and bite with them.
 - **Abdomen:** it cocks up when crouching to pounce and droops in death.
-- **Death curl:** the legs fold in and up over the body.
+- **Death pose:** on its back, legs drawn up off the belly; claws flutter with the spasms.
 
 **Hit boxes** come from the model (`model.hit`). A hull box covers the hull and abdomen (half extents 0.88 × 0.6 × 1.52 m), and a head box sits on the head.
 
@@ -61,7 +69,7 @@ A simple, blocky robo-crawler in the Bruiser's visual family, built from chamfer
 - the telegraphed pounce;
 - holding on a wall when stunned;
 - falling when the roof disappears;
-- death on a wall (drop, fade) and reset;
+- death on the street (hop, flip onto its back, legs above the belly, twitching that stops, smoke from the wreck, sinking, smoke removed on reset) and on a wall (drop, land, sink) and reset;
 - pack spacing and head-shot damage.
 
 Visual QA used the real Combat Testing city: a three-Skitter pack chasing, scaling a 40 m tower to a rooftop hero, and attacking on the roof. Phone performance has not been measured.

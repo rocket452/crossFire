@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import {EvacRaider} from './evac-raider.js?v=509';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=mireguard-pairs-260';
-import {SKITTER} from './skitter-config.js?v=503';
+import {SKITTER} from './skitter-config.js?v=520';
 import {SkitterModel} from './skitter-model.js?v=496';
 // Skitter: a four-legged robo-crawler melee hunter (procedural model, skitter-model.js). It always moves on a surface,
 // either the street, a building wall or a roof. Heroes standing on a roof are reached by climbing the nearest
@@ -37,6 +37,7 @@ export class Skitter extends EvacRaider{
  // ---- lifecycle --------------------------------------------------------------------------------------
  reset(){
   super.reset();if(!this.model)return;
+  this.stopSmoke?.();this.corpse=null;this.model.glow.visible=true;
   this.warning.visible=false;this.model.reset();
   Object.assign(this,{surface:{kind:'ground'},mode:'chase',clock:0,heading:V(0,0,1),velocity:V(),feet:null,stepPair:0,stepClock:0,air:null,mantle:null,
    strikeHit:false,pounceCooldown:1.5,flinch:0,targetGrace:0,boxCache:null,boxAge:-1,deathAge:0,slashAge:Infinity,lookAt:null,bob:0,climbStart:null});
@@ -188,11 +189,43 @@ export class Skitter extends EvacRaider{
   this.combatUnit.shapes=[{part:'hull',center:this.model.point('hull'),half:{...hit.hull},rotation:rot},{part:'head',center:this.model.point('head'),half:{...hit.head},rotation:rot}];}
  destroy(){if(this.dead)return;this.dead=true;this.deathAge=0;this.target=null;if(this.combatUnit){this.combatUnit.alive=false;this.combatUnit.shapes=[];}this.ring.visible=this.ringFill.visible=false;
   this.onDeath(this.model.point('body'),{large:false});this.onEvent('Skitter destroyed.');if(this.surface.kind==='wall'||this.surface.kind==='air')this.dropping={vy:0};}
- updateDeath(dt,time){const c=this.config;this.deathAge+=dt;const p=this.root.position,ground=this.groundHeight(p.x,p.z);
-  if(this.dropping||p.y>ground+.05){this.dropping=this.dropping||{vy:0};this.dropping.vy-=24*dt;p.y=Math.max(ground,p.y+this.dropping.vy*dt);if(this.surface.kind==='wall')p.addScaledVector(this.surface.normal,dt*2);if(p.y<=ground){this.dropping=null;this.surface={kind:'ground'};this.energyEffects?.impact(p.clone().add(V(0,.4,0)),UP,1);}}
-  if(this.surface.kind!=='ground'&&!this.dropping)this.surface={kind:'ground'};
-  this.orient(dt);this.animate(dt,time,smooth(this.deathAge/c.dying));
-  const fade=(this.deathAge-c.dying)/c.fade;if(fade>0){this.model.root.position.y=-fade*1.4;if(fade>=1){this.root.visible=false;}}
+ updateDeath(dt,time){const D=this.config.death,p=this.root.position;this.deathAge+=dt;const t=this.deathAge;
+  if(!this.corpse){const ground=this.groundHeight(p.x,p.z),falling=!!this.dropping||p.y>ground+.05,h=this.heading.clone().setY(0);
+   if(h.lengthSq()<1e-4)h.copy(this.surface.normal||V(0,0,1)).setY(0);if(h.lengthSq()<1e-4)h.set(0,0,1);
+   this.corpse={base:p.y,vy:falling?0:D.hop,landed:false,roll:Math.random()<.5?-1:1,heading:h.normalize(),wall:this.surface.kind==='wall'?this.surface.normal?.clone():null,
+    legs:this.model.legs.map(()=>({next:.08+Math.random()*.35,age:Infinity,amp:0,dir:1})),jolt:0,twitches:0,smoke:null};this.dropping=null;this.model.glow.visible=false;}
+  const k=this.corpse,ground=this.groundHeight(p.x,p.z);
+  // Hop (or fall off a wall/roof edge) under gravity; it lands on its back.
+  if(!k.landed){k.vy-=24*dt;k.base+=k.vy*dt;if(k.wall)p.addScaledVector(k.wall,dt*2);if(k.base<=ground&&k.vy<0){k.base=ground;k.landed=true;k.landAt=Math.max(t,D.flip*.8);
+    this.stats.falls+=k.wall?1:0;this.energyEffects?.impact(p.clone().setY(ground+.4),UP,1);}}else k.base=ground;
+  this.surface={kind:'ground'};
+  // Roll about its long axis onto its back, then rock to rest.
+  const flip=smooth(Math.min(1,t/D.flip)),since=k.landed?t-k.landAt:0,rock=k.landed&&since>0?D.rock*Math.exp(-since*5)*Math.sin(since*17):0;
+  k.jolt=Math.max(0,k.jolt-dt*5);
+  this.root.quaternion.copy(frameQuat(UP,k.heading)).multiply(new THREE.Quaternion().setFromAxisAngle(V(0,0,1),k.roll*(Math.PI*flip+rock)));
+  const sink=Math.max(0,(t-D.lie)/D.sink);p.y=k.base+D.back*(1-Math.cos(Math.PI*flip))/2-sink*2.2;
+  if(sink>=1){this.root.visible=false;this.stopSmoke();}
+  // Smoke rises from the wreck once it has landed and started twitching.
+  if(!k.smoke&&t>=D.smokeAt&&this.root.visible){k.smoke={position:V(),quaternion:new THREE.Quaternion()};k.smoke2={position:V(),quaternion:new THREE.Quaternion()};
+   this.onWreck({body:k.smoke,size:D.smokeSize,grounded:true});this.onWreck({body:k.smoke2,size:D.smokeSize.map(v=>v*.8),grounded:true});}
+  if(k.smoke){k.smoke.position.copy(this.model.point('body'));k.smoke2.position.copy(this.model.point('hull'));}
+  this.poseCorpse(dt,time,flip);
+ }
+ stopSmoke(){const k=this.corpse;if(k?.smoke){this.onRemoveDebris(k.smoke);this.onRemoveDebris(k.smoke2);k.smoke=k.smoke2=null;}}
+ // Dead-bug pose: legs drawn up off its belly, spasming in random kicks that weaken and stop; then they curl in.
+ poseCorpse(dt,time,flip){
+  const D=this.config.death,k=this.corpse,m=this.model,root=this.root,t=this.deathAge,since=k.landed?t-k.landAt:0;root.updateMatrixWorld(true);
+  const life=k.landed?Math.max(0,1-since/D.twitch):1,still=k.landed?smooth(Math.min(1,Math.max(0,since-D.twitch*.6)/(D.twitch*.6))):0,claws=[];
+  const feet=m.legs.map((leg,i)=>{const L=k.legs[i],rest=m.footLocal(leg,.93),out=rest.clone().setY(0).normalize();
+   // Spasms: each leg kicks on its own random beat while there is life left in it.
+   if(k.landed&&life>0){L.next-=dt;if(L.next<=0){L.age=0;L.amp=(.55+Math.random()*.45)*(.35+.65*life);L.dir=Math.random()<.7?1:-1;L.next=(.07+Math.random()*.38)/(.4+.6*life);k.twitches++;if(L.amp>.7)k.jolt=Math.max(k.jolt,L.amp);}}
+   L.age+=dt;const kick=L.age<.05?L.age/.05:Math.exp(-(L.age-.05)*14),s=Number.isFinite(L.age)?kick*L.amp:0;
+   // Flailing while it flips, then the dead pose, curling in as the spasms die out.
+   const draw=THREE.MathUtils.lerp(.62,.4,still),dead=rest.clone().multiplyScalar(draw).setY(-.95-.25*still);
+   const local=rest.clone().lerp(dead,flip);if(!k.landed)local.addScaledVector(out,Math.sin(time*31+i*1.7)*.35).y+=Math.cos(time*27+i)*.3;
+   local.addScaledVector(out,s*L.dir*.6).y-=s*.55;claws.push(.2+s*1.1-still*.3);return root.localToWorld(local);});
+  m.pose({feet,bodyOffset:[0,0,0],bodyTilt:[k.jolt*.12*Math.sin(t*41),0,k.jolt*.1*Math.cos(t*37)],lookAt:null,claws,curl:0});
+  m.clawFlare.value=0;m.glow.material.uniforms.uPower.value=0;
  }
  // ---- presentation -------------------------------------------------------------------------------------
  orient(dt){const up=this.surface.kind==='air'||this.dead&&!this.dropping?UP:this.up,want=frameQuat(up,this.heading);this.root.quaternion.slerp(want,1-Math.exp(-(this.mantle?14:11)*dt));}

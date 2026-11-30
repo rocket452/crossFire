@@ -397,9 +397,10 @@ The Astra Ronin no longer flies (`RONIN.flightEnabled: false`). `astra-ronin-fli
 - **Spotting:** when a hero comes into sight (after his spawn-in delay), his attack cooldown drops to `spotDashDelay` 0.35 s and the guard is held off for `spotGuardDelay` 2.5 s, so he dashes first. Outside City Liberation he sees what is in front of him, or a hero who has alerted him by hitting him. As City Liberation's hunter mini-boss he always knows where the player is.
 - **Guard:** raised only within `guardRange` 70.
 - **Patrol:** with nobody spotted he walks (`patrol.speed` 5.5 m/s) between random clear points 18–55 m from his spawn, pausing 1.2–3 s at each. Once he has seen a hero and lost them, he investigates and searches as before.
+- **City Liberation hunter (revision 520):** the mini-boss never patrols. While the hero is out of sight he walks toward the hero's position, refreshed every 2 s, and dashes in once he can see them. Before, he flew in; with flight off, a far mini-boss could otherwise wander without finding the player.
 - **Base class:** `Mireguard.update` gained an optional `wander(dt)` hook for the no-target case. Only the Ronin defines it.
 
 Tests:
-- `QA/ronin-dash-pursuit-test.mjs` (new): a far hero is closed on by chained dashes at 30, 60 and 120 Hz, never by flight, and hit; spotting leads straight to a dash wind-up; guard range; patrol pace, pauses and area; reset.
+- `QA/ronin-dash-pursuit-test.mjs` (new): a far hero is closed on by chained dashes at 30, 60 and 120 Hz, never by flight, and hit; spotting leads straight to a dash wind-up; guard range; patrol pace, pauses and area; reset; a hunter walking toward a hidden hero and following them.
 - `QA/astra-ronin-dash-test.mjs`: dashes at a hero 100 m away and not beyond his sight range.
 - `QA/city-liberation-stages-test.mjs`: the mini-boss dashes in rather than flying.
