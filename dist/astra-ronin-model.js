@@ -3,7 +3,7 @@ import {RoninVanguard} from './ronin-vanguard.js?v=514';
 import {RoninPropulsion} from './astra-ronin-propulsion.js?v=468';
 import * as THREE from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
-import {RoninAnimation} from './astra-ronin-animation.js?v=514';
+import {RoninAnimation} from './astra-ronin-animation.js?v=515';
 import {neonRim,cloneCyber,hazardMaterial,underglowMaterial,holoShieldMaterial,plasmaSheathMaterial,scarfMaterial,scarfGeometry,outlineRing,CYBER_TIME} from './astra-ronin-cyber.js?v=507';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 // Colour theme for the blade, trim, ward and effects. RONIN_NEON is the original cyber-ronin's (cyan and magenta);
@@ -100,10 +100,10 @@ export class AstraRoninModel {
    const foot=n(side+'-foot',ankle,[0,0,0]);plate(foot,[0,-.16,.35],[1.05,.43,1.8],tapered,this.edge);b(foot,[0,-.03,.65],[.85,.24,.8]);b(foot,[0,-.28,.35],[1.1,.16,1.9],this.dark);this.block(foot,[0,-.31,.22],[.27,.08,.27],this.metal,new THREE.CylinderGeometry(1,1,1,10));this.block(foot,[0,-.355,.22],[.19,.012,.19],this.dark,new THREE.CylinderGeometry(1,1,1,10));const toe=n(side+'-toe',foot,[0,-.02,1.08]);b(toe,[0,0,.2],[.95,.35,.55]);
    hit(side+'-upper-arm',arm,[s*.12,-.4,0],[1.4,2,1.45]);hit(side+'-lower-arm',fore,[0,-.7,.1],[1.1,1.9,1.3]);hit(side+'-upper-leg',leg,[0,-1,0],[1.2,2.2,1.4]);hit(side+'-lower-leg',shin,[0,-1,.3],[1.3,2.9,2.3]);
   }
-  const shield=n('shield',this.parts['left-lower-arm'],[-.9,-.65,.25]);shield.scale.set(1.5,1.35,1);shield.rotation.y=-1.15;plate(shield,[0,0,0],[1.75,3,.4],shieldOutline,this.armor,Cy);plate(shield,[0,.05,.2],[1.5,2.7,.12],shieldOutline,this.dark);b(shield,[0,.35,.43],[.12,.7,.06],this.energy);b(shield,[0,.35,.44],[.34,.34,.07],this.gold).rotation.z=Math.PI/4;
+  const shield=n('shield',this.parts['left-lower-arm'],[-.9,-.65,.25]);shield.scale.set(1.5*(config.shieldScale??1),1.35*(config.shieldScale??1),1);shield.rotation.y=-1.15;plate(shield,[0,0,0],[1.75,3,.4],shieldOutline,this.armor,Cy);plate(shield,[0,.05,.2],[1.5,2.7,.12],shieldOutline,this.dark);b(shield,[0,.35,.43],[.12,.7,.06],this.energy);b(shield,[0,.35,.44],[.34,.34,.07],this.gold).rotation.z=Math.PI/4;
   // Hard-light face: a flat hex-grid panel just proud of the frame.
   {const face=new THREE.Shape();shieldOutline.forEach(([x,y],i)=>i?face.lineTo(x*1.32,y*2.4):face.moveTo(x*1.32,y*2.4));face.closePath();const g=new THREE.ShapeGeometry(face);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/1.32+.5,uv.getY(i)/2.4/1.1+.55);
-   this.holoFace=new THREE.Mesh(g,this.holo);this.holoFace.name='Ronin hard-light shield';this.holoFace.position.set(0,.05,.3);this.holoFace.renderOrder=2;shield.add(this.holoFace);}
+   this.holoFace=new THREE.Mesh(g,this.holo);this.holoFace.name='Ronin hard-light shield';this.holoFace.position.set(0,.05-.36*((config.shieldScale??1)-1),.3);this.holoFace.renderOrder=2;shield.add(this.holoFace);}
   this.sword=n('sword',this.parts['right-hand'],[0,-.22,.05]);b(this.sword,[0,0,.18],[.25,.25,1.05],this.dark);for(let i=0;i<4;i++)b(this.sword,[0,0,-.15+i*.18],[.29,.29,.06],this.gold);plate(this.sword,[0,0,.75],[1.25,.32,.3],wing,this.edge);
   // Broad faceted blade, angled tip, bright continuous cutting edge.
   const blade=this.plate(this.sword,[0,0,3.45],[.75,5.4,.16],[[-.45,-.5],[.4,-.5],[.45,.28],[0,.5],[-.4,.32]],this.steel);blade.rotation.x=Math.PI/2;

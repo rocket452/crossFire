@@ -1,12 +1,12 @@
-import {RoninFlight} from './astra-ronin-flight.js?v=474';
+import {RoninFlight} from './astra-ronin-flight.js?v=515';
 import * as THREE from './vendor/three.module.js';
 import {Mireguard} from './mireguard.js?v=509';
-import {AstraRoninModel} from './astra-ronin-model.js?v=514';
+import {AstraRoninModel} from './astra-ronin-model.js?v=515';
 import {RoninWaves} from './astra-ronin-waves.js?v=507';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=mireguard-pairs-260';
 export const RONIN={height:15,health:2400,headHealth:999999,segmentHealth:999999,walkSpeed:8,preferredRange:9,range:220,turnRate:1.8,initialDelay:2,swordWindup:.95,swordSwing:.32,swordRecovery:1.1,swordCooldown:1.4,swordRange:12,swordBuildingDamage:26,swordBuildingHeight:10,buildingEdgeMultiplier:.5,swordDamage:35,overheadDamage:55,bodyRadius:3.5,collapseDuration:1.05,
  dashMinRange:14,dashRange:70,dashDistance:70,dashSpeed:100,dashStandOff:4,dashWindup:1.1,dashRecovery:1.2,dashCooldown:3.2,dashDamage:55,dashBuildingDamage:40,dashWarningWidth:3,dashAreaRadius:18,dashAreaHeight:6,dashAimLockTime:.65,dashLeadFactor:1,dashLeadMaxTime:2,dashLeadMaxDistance:45,dashTrackedSpeed:100,dashComboCount:3,dashComboInterval:1,dashComboNearRange:16,dashComboPassThrough:8,
- flightStartRange:85,flightStopRange:50,flightLandingRadius:45,flightSpeed:38,flightAcceleration:60,flightHeight:18,flightClearance:6,flightBuildingMargin:16,flightRiseSpeed:30,flightDescendSpeed:24,flightTurnRate:2.4,flightTakeoffTime:.6,flightLandingRecovery:.4,
+ flightStartRange:85,flightStopRange:50,flightLandingRadius:45,flightSpeed:38,flightAcceleration:11,flightVerticalAcceleration:13,flightBrake:.6,flightGlide:.55,flightHeight:18,flightClearance:6,flightBuildingMargin:16,flightRiseSpeed:22,flightDescendSpeed:20,flightTurnRate:1.5,flightTakeoffTime:.6,flightLandingRecovery:.4,
  guardInitialDelay:3.5,guardRaise:.45,guardHold:2.2,guardLower:.35,guardCooldown:7,guardFlashDuration:.18,
  // Wave slash: alternates with the dash combo at range. Two horizontal sweeps each release a row of vertical
  // plasma waves; the second row (one fewer) fills the first row's gaps, so a hero must sidestep twice.
@@ -16,6 +16,10 @@ export const RONIN={height:15,health:2400,headHealth:999999,segmentHealth:999999
  // toward them, up to maxPitch rad. Its reach is then also measured from his sword shoulder (swordRange x reach).
  // Standing sweep and overhead only: the dash cleave keeps its ground area, so jumping over it still dodges it.
  // `lean` is the share of the pitch the upper body leans back.
+ // Shield size: scales the guard ward (and the original look's physical shield) and its blocking box together; the
+ // ward face sits lower as it grows so it covers the body; the blocking box centres on it and matches its drawn size
+ // (the shield face is 1.98 x 3.56 model units at scale 1), so the legs and back stay open to fire.
+ shieldScale:1.8,
  airSlash:{above:3,maxPitch:.9,reach:1.15,lean:.85},
  knockdown:{enabled:true,sweep:{speed:40,lift:20},overhead:{speed:26,lift:30},dash:{speed:48,lift:18}},
  waveCount:5,waveSpacing:9,waveWidth:4,waveHeight:14,waveStart:6,waveFan:220,waveSpeed:30,waveTravel:80,waveDamage:24,waveBuildingDamage:16};
@@ -42,7 +46,7 @@ export class AstraRonin extends Mireguard{
   else if(g.phase==='hold'){this.guardWeight=1;if(g.age>=c.guardHold){g.phase='lower';g.age=0;}}
   else{this.guardWeight=Math.max(0,1-g.age/c.guardLower);if(g.age>=c.guardLower){this.cancelGuard();this.guardCooldown=c.guardCooldown+(this.guardCount%3-1);this.cooldown=Math.max(this.cooldown,.4);}}
  }
- sync(){super.sync();if(this.guardBlocking&&this.combatUnit?.alive){const n=this.parts.shield;this.root.updateWorldMatrix(true,true);this.combatUnit.shapes.unshift({part:'ronin-shield',center:n.getWorldPosition(V()),rotation:n.getWorldQuaternion(new THREE.Quaternion()),half:{x:1.45*this.root.scale.x,y:2.4*this.root.scale.y,z:.42*this.root.scale.z}});}}
+ sync(){super.sync();if(this.guardBlocking&&this.combatUnit?.alive){const n=this.parts.shield;this.root.updateWorldMatrix(true,true);this.combatUnit.shapes.unshift({part:'ronin-shield',center:(this.model.holoFace||n).getWorldPosition(V()),rotation:n.getWorldQuaternion(new THREE.Quaternion()),half:{x:1.02*this.config.shieldScale*this.root.scale.x,y:1.82*this.config.shieldScale*this.root.scale.y,z:.42*this.root.scale.z}});}}
  chooseTarget(dt){
   // A committed attack survives loss of sight through a building. Only wind-up tracks.
   if(this.swordState){const current=this.getTargets(this.root.position).find(u=>u===this.target||u.id&&u.id===this.target?.id);if(current)this.target=current;if(!this.target?.alive||this.target.entity?.enabled===false){this.cancelBurst();return super.chooseTarget(dt);}if(!this.dashAttack||this.dashStage==='windup'&&!this.dashArea?.locked){const shape=this.target.shapes[0];if(shape)this.lastSeen=V().copy(shape.center);}this.targetVisible=true;this.trackDashTarget(dt);return;}

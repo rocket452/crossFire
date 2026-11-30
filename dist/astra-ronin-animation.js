@@ -83,7 +83,11 @@ export class RoninAnimation{
   }else if(flight){lock=.45;const speed=clamp((flight.speed||0)/c.flightSpeed,0,1);
    if(flight.phase==='takeoff')blend(POSES.FLIGHT_TAKEOFF,POSES.FLIGHT_HOVER,smooth(flight.age/c.flightTakeoffTime),T);
    else blend(POSES.FLIGHT_HOVER,POSES.FLIGHT_CRUISE,flight.phase==='landing'?speed*.6:speed,T);
-   const bank=clamp(-this.yawRate*.38,-.5,.5);T.frameR[2]+=bank;T.torso[2]+=bank*.4;T.head[2]-=bank*.5;
+   // Felt acceleration from the thrust-limited flight: lean into speeding up, flare back to brake, sit up a little
+   // in a climb, and bank with sideways acceleration (plus a touch of turn rate).
+   const fa=clamp((flight.forwardAccel||0)/c.flightAcceleration,-1,1),la=clamp((flight.lateralAccel||0)/c.flightAcceleration,-1,1),climb=clamp((flight.vertical||0)/c.flightRiseSpeed,-1,1);
+   T.frameR[0]+=fa*.24-Math.max(0,climb)*.1+Math.max(0,-climb)*.06;
+   const bank=clamp(-la*.6-this.yawRate*.12,-.7,.7);T.frameR[2]+=bank;T.torso[2]+=bank*.4;T.head[2]-=bank*.5;
    T.frameP[1]+=Math.sin(time*2.3)*.09;T.frameR[0]+=Math.sin(time*1.7)*.03;T.wings[2]=1;
   }
   if(guarding>0)blend(T,POSES.GUARD,smooth(guarding),T);

@@ -34,7 +34,7 @@ Dash movement and all sword strikes pass through building geometry; they do not 
 
 Ronin uses `astra-ronin-flight.js` to close distant gaps. Beyond 85m horizontally, he takes off and accelerates toward the active player, even when CPU heroes are closer or buildings block sight. Flight follows the player's current position. At 50m he chooses a clear street landing roughly 45m from the target, descends, settles for .4s and returns to normal sword combat. If the player retreats beyond 85m during landing he resumes pursuit. If no player is controlled he pursues his current/nearest hero instead. Flight itself deals no damage, and sword attacks remain disabled until landing.
 
-`RONIN` tuning: `flightStartRange:85`, `flightStopRange:50`, `flightLandingRadius:45`, `flightSpeed:38` m/s, `flightAcceleration:60` m/s², `flightHeight:18`, `flightClearance:6`, `flightBuildingMargin:16`, `flightRiseSpeed:30`, `flightDescendSpeed:24`, `flightTurnRate:2.4` rad/s, `flightTakeoffTime:.6`, `flightLandingRecovery:.4`. Different start/stop ranges prevent rapid flight toggling at the threshold. Altitude clears the highest building along the current route before horizontal movement; landing samples existing navigation clearance and respects arena bounds. It uses layout building heights, so destroyed towers can still cause conservatively high approaches. Landings use the existing flat arena ground, not rooftops.
+`RONIN` tuning: `flightStartRange:85`, `flightStopRange:50`, `flightLandingRadius:45`, `flightSpeed:38` m/s, `flightAcceleration:60` m/s² (11 since revision 515: see Heavy flight below), `flightHeight:18`, `flightClearance:6`, `flightBuildingMargin:16`, `flightRiseSpeed:30`, `flightDescendSpeed:24`, `flightTurnRate:2.4` rad/s, `flightTakeoffTime:.6`, `flightLandingRecovery:.4`. Different start/stop ranges prevent rapid flight toggling at the threshold. Altitude clears the highest building along the current route before horizontal movement; landing samples existing navigation clearance and respects arena bounds. It uses layout building heights, so destroyed towers can still cause conservatively high approaches. Landings use the existing flat arena ground, not rooftops.
 
 Animation adds a forward flight stance, tucked legs, a trailing sword, flared backpack jets and bounded speed streaks. World hit shapes move with the flying rig. Stuns hover-pause movement and resume safely; death cancels flight before the buckle/wreck sequence, and reset restores the grounded spawn and clears flight state. No shared hero movement or other enemy behavior changed.
 
@@ -356,3 +356,36 @@ The default Astra Ronin look ('vanguard') is now **ASTRA MK-II**: purpose-built 
   - The swing trail runs at 0.38 opacity (0.9 with the other looks) so it does not hide the blade.
 - **Budget:** 1,328 triangles for the body plus 147 for the katana, against 2,137 for VANGUARD-07.
 - **Test:** `node QA/ronin-astra-design-test.mjs`. `QA/ronin-vanguard-test.mjs` now covers the VANGUARD-07 alternate.
+
+## Heavy flight and a larger shield — revision 515
+
+**Flight with momentum** (`astra-ronin-flight.js`). The kinematic pursuit (instant heading, 60 m/s² acceleration, fixed climb and descent speeds) is replaced by thrust-limited flight with a velocity vector.
+- **Thrust:**
+  - Horizontal thrust tops out at `flightAcceleration` 11 m/s² and vertical at `flightVerticalAcceleration` 13 m/s².
+  - Top speed is still 38 m/s. Climb is limited to 22 m/s and descent to 20 m/s.
+  - He reaches top speed about 3.5 s after setting off (5.5 s from lift-off, including the climb).
+- **Momentum:**
+  - When the hero switches sides he keeps travelling for about 3 s and swings round in a wide arc.
+  - He brakes ahead of where he wants to stop: wanted speed is √(2 · `flightBrake` · acceleration · distance), planned at 60% of thrust so there is margin to steer.
+- **Landing:**
+  - He picks a clear spot about his braking distance away, ahead of him.
+  - He glides down toward it, or descends straight down after crossing a tall building.
+  - He settles gently, touching down below about 2 m/s.
+- **Buildings:** he climbs to clearance before setting off. The clearance check also looks along the stretch his momentum would carry him through.
+- **Facing and attitude:**
+  - He faces the hero while hovering and turns into his direction of travel at speed, at `flightTurnRate` 1.5 rad/s.
+  - Smoothed forward and sideways acceleration are reported.
+  - The animation leans him into acceleration, flares him back to brake, sits him up a little in a climb, and banks him with sideways acceleration.
+
+**Larger shield.**
+- `RONIN.shieldScale` is 1.8. It scales the shield node: the default look's gold hard-light ward and the original look's physical shield.
+- The ward face sits lower as it grows, so it covers him from crest to hips.
+- The blocking box centres on the ward face and now matches its drawn size. The old box was 46% wider and 35% taller than the drawing, and would have covered the legs once scaled. The legs and back stay open to fire.
+
+Tests: `QA/astra-ronin-flight-test.mjs` now also covers:
+- the acceleration limits at 30, 60 and 120 Hz;
+- the slow build to top speed;
+- momentum and banking when the hero switches sides;
+- braking onto the landing spot and a gentle touchdown.
+
+`QA/astra-ronin-guard-test.mjs` checks the shield scale and that the blocking box matches the ward.
