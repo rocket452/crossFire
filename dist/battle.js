@@ -39,7 +39,7 @@ import {PrismwingHero,PRISMWING} from './prismwing-hero.js?v=rainbow-full-solara
 import {BuildingSmoke} from './building-smoke.js?v=building-smoke-155';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=argus-sustained-205';
 import {EnemySeparation} from './enemy-separation.js?v=465';
-import {CombatTesting} from './combat-testing.js?v=511';
+import {CombatTesting} from './combat-testing.js?v=512';
 import {ActorSilhouettes} from './actor-silhouettes.js?v=475';
 import {RAIDER_COMBAT} from './evac-raider.js?v=509';
 import {targetedCivilianGroups} from './civilian-targeting.js?v=415';
@@ -95,7 +95,7 @@ const convoyConfig=convoyMode?await fetch('convoy-config.json?v=argus-sustained-
 // roguelike run progression. liberationMode covers both; loadoutMode switches the progression.
 const loadoutMode=new URLSearchParams(location.search).get('scene')==='city-liberation-loadout';
 const liberationMode=(new URLSearchParams(location.search).get('scene')||'city-liberation')==='city-liberation'||loadoutMode;
-const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=511'):{};
+const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=512'):{};
 const {LiberationUI}=liberationMode?await import('./liberation-ui.js?v=508'):{};
 const {LoadoutStore}=loadoutMode?await import('./loadout-store.js?v=509'):{};
 const {LoadoutScreen,LoadoutLiberationUI}=loadoutMode?await import('./loadout-ui.js?v=509'):{};

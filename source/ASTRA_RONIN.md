@@ -300,16 +300,27 @@ The VANGUARD-07 look now follows the *Astra Ronin redesign concept* sheet ("a mo
 - the gold theme on the blade, sheath and waves, and the neon theme back with the original armour;
 - the ward, shown only while guarding.
 
-## Sword knockdown — revision 508
+## Sword knockdown — revision 508 (launches doubled in revision 510)
 
 The Ronin's sword hits now fling heroes as ragdolls. A sweep, an overhead or a dash slash calls `knockHero`. That calls the hero's `knockdown` with a launch away from him and upward, from `RONIN.knockdown`; set `enabled: false` to turn it off.
 
 | Attack | Speed | Lift |
 | --- | --- | --- |
-| Sweep | 20 m/s | 10 m/s |
-| Overhead | 13 m/s | 15 m/s |
-| Dash slash | 24 m/s | 9 m/s |
+| Sweep | 40 m/s | 20 m/s |
+| Overhead | 26 m/s | 30 m/s |
+| Dash slash | 48 m/s | 18 m/s |
 
 - Heroes without a ragdoll take a shove instead.
 - `diagnostics().knockdowns` counts the knockdowns.
 - See `source/HERO_RAGDOLL.md` for the ragdoll itself.
+
+## Air slash — revision 511
+
+- **When it applies:** his hero target is 3 m or more above his feet (jumping, flying, or on a roof). The standing sweep and overhead then tilt upward toward the hero, up to 0.9 rad (about 52°).
+- **Pitch:** measured from his sword shoulder to the hero's live position during the swing.
+- **Animation:** the upper body leans back by 85% of the pitch, so the UAL2 swing arcs up toward the hero.
+- **Reach:** for these slashes it is also measured from the shoulder, at `swordRange` × 1.15. A hero high in the air in front of him, beyond the old 12 m reach from his feet, is now hit. One far overhead or behind him is not.
+- **Melee or dash:** chosen by ground distance, so a hero in the air or on a roof close by gets an upward slash instead of a dash.
+- **Dash cleave unchanged:** it keeps its ground area, so jumping over it still dodges it.
+- **Config:** `RONIN.airSlash` = {above, maxPitch, reach, lean}.
+- **Test:** `node QA/ronin-air-slash-test.mjs`.

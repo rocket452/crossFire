@@ -104,6 +104,8 @@ export class RoninAnimation{
   // ---- UAL2 sword motion over the sprung pose (body, both arms, pelvis height); the head keeps its lock on.
   this.ualWeight=this.ual?this.ual.apply(m,e,dt,time,attack&&!stunned&&!e.dead):0;
   if(this.ualWeight>0&&lock>0&&e.lastSeen)this.aimHead(e.lastSeen,lock*this.ualWeight);
+  // Air slash: the upper body leans back so the swing plane tilts up toward an airborne hero.
+  this.leanUp(e,dt,attack&&!stunned&&!e.dead&&!e.waveAttack?(e.slashPitch||0)*(c.airSlash?.lean??0):0);
   root.updateWorldMatrix(true,true);
   // ---- legs: planted stance with steps on the ground, sprung leg targets while boosting or flying.
   const glide=!!flight||dash&&(stage==='dash'||stage==='slash');
@@ -138,6 +140,9 @@ export class RoninAnimation{
   Object.assign(this.prev,{flinch:e.flinch||0,blocked:e.blockedHits||0,stage:dash?stage:null,flying:!!flight,swordAge:attack&&!dash&&!e.waveAttack?age:0});
  }
  // Turns the head (after the clip has set it) toward a world point, limited and weighted.
+ leanUp(e,dt,target){this.airLean=THREE.MathUtils.damp(this.airLean||0,target,target>(this.airLean||0)?9:5,dt);const torso=this.m.parts.torso;if(!torso||this.airLean<1e-3)return;
+  this.m.root.updateWorldMatrix(true,true);const right=V(1,0,0).applyQuaternion(this.m.root.getWorldQuaternion(new THREE.Quaternion())),parent=torso.parent.getWorldQuaternion(new THREE.Quaternion());
+  const d=new THREE.Quaternion().setFromAxisAngle(right,-this.airLean);torso.quaternion.premultiply(parent.clone()).premultiply(d).premultiply(parent.invert());torso.updateWorldMatrix(false,true);}
  aimHead(point,weight){const head=this.m.parts.head;if(!head)return;this.m.root.updateWorldMatrix(true,true);
   const q=head.getWorldQuaternion(new THREE.Quaternion()),from=V(0,0,1).applyQuaternion(q),to=point.clone().sub(head.getWorldPosition(V())).normalize();
   const d=Math.atan2(to.x,to.z)-Math.atan2(from.x,from.z),wrapYaw=clamp(Math.atan2(Math.sin(d),Math.cos(d)),-1.1,1.1),pitch=clamp(Math.asin(clamp(to.y,-1,1))-Math.asin(clamp(from.y,-1,1)),-.5,.5);
