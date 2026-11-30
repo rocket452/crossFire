@@ -1,4 +1,4 @@
-import {SectionQueryGrid} from './section-query-grid.js?v=perf-1';
+import {SectionQueryGrid} from './section-query-grid.js?v=perf-2';
 import * as CANNON from './vendor/cannon-es.js';
 import {CityBroadphase} from './physics-grid.js?v=ground-rubble-89';
 import {segmentBoxFraction} from './combat-collision.js?v=robot-experiments-108';
