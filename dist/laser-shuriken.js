@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {terrainHeight} from './runner-motion.js?v=424';
-import {createStarLook,onStarStyle,starStyle} from './laser-star-looks.js?v=2';
+import {CodeStar} from './laser-star-code.js?v=2';
 
 const RING_TUBE_RADIUS=.045;
 const HAND_OFFSET=.22;
@@ -8,7 +8,7 @@ const SPAWN_HAND_OFFSET=HAND_OFFSET*1.2;
 
 export class LaserShuriken {
  constructor(hero,config){
-  this.hero=hero;this.c=config;this.look=createStarLook(starStyle(),hero);this.mesh=this.look.root;this.pendingStyle=null;onStarStyle(id=>{this.pendingStyle=id;});
+  this.hero=hero;this.c=config;this.look=new CodeStar(hero);this.mesh=this.look.root;
   const rangeGeometry=new THREE.RingGeometry(.94,1,64).rotateX(-Math.PI/2);
   const rangeMaterial=new THREE.MeshBasicMaterial({color:0xb5a4ff,side:THREE.DoubleSide,
    transparent:true,opacity:.9,depthWrite:false,toneMapped:false});
@@ -84,15 +84,12 @@ export class LaserShuriken {
  anchorJump(){const h=this.hero;if((this.anchorCooldown||0)>0)return false;const from=h.motion.position,to=this.mesh.position.clone();to.y=Math.max(to.y,terrainHeight(to.x,to.z)+.1);
   h.arrive(to,{preserveVelocity:false,refreshDash:false},false);this.anchorCooldown=this.param('cooldown',8);h.shurikenEffects.event({type:'teleport',from:{...from},to});h.liberation?.teleport(from,to,{anchor:true});this.recall();return true;}
  recall(){this.state='returning';this.groundRange.visible=false;this.seen.clear();this.hero.shurikenEffects.tone(1080,true);}
- // The look can be switched from the style picker at any time; the new one takes over the star's pose.
- applyStyle(){
-  if(!this.pendingStyle)return;const old=this.look,m=old.root,pose={position:m.position.clone(),visible:m.visible,spin:m.rotation.z};
-  old.dispose();this.look=createStarLook(this.pendingStyle,this.hero);this.pendingStyle=null;this.mesh=this.look.root;
-  this.mesh.position.copy(pose.position);this.mesh.visible=pose.visible;this.mesh.rotation.z=pose.spin;this.mesh.scale.setScalar(this.radius);
+ // How much of the flight path the trailing tear should cover.
+ drive(dt){
+  const returning=this.state==='returning',trail=returning?Math.min(10,this.mesh.position.distanceTo(this.holdPosition())):Math.min(14,(this.travel||0)+.5);
+  this.look.update(dt,{state:this.state,power:this.power,radius:this.radius,direction:this.direction,camera:this.hero.camera,trail});
  }
- drive(dt){this.look.update(dt,{state:this.state,power:this.power,radius:this.radius,direction:this.direction,camera:this.hero.camera});}
  update(dt,held){
-  this.applyStyle();
   const c=this.c,h=this.hero,p=this.mesh.position,world=h.shurikenWorld;this.anchorCooldown=Math.max(0,(this.anchorCooldown||0)-dt);
   const pressed=held&&!this.held,released=!held&&this.held;this.held=held;
   if(pressed){
