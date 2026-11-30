@@ -37,6 +37,8 @@ console.log('PASS Gatling-only encounter, paced 200-shot twin direct/lead stream
 
 const staged=create(),impactStages=[];
 staged.onDeathBlast=(point,options)=>impactStages.push({point,options});
+const wrecks=[],removed=[];staged.onWreck=w=>wrecks.push(w);staged.onRemoveDebris=b=>removed.push(b);staged.model.root.updateMatrixWorld(true);
+const fresh=create();fresh.model.root.updateMatrixWorld(true);const headParent=staged.model.head.parent;
 staged.state.enter('windup');
 staged.state.patterns=['beam-wall'];
 staged.state.enter('barrage');
@@ -57,13 +59,21 @@ assert(!staged.combatUnit.alive&&staged.combatUnit.shapes.length===0);
 assert.equal(staged.projectiles.orbs.length,0);
 for(let i=0;i<300;i++)staged.updateWorld(1/60,i/60,p);
 assert(staged.model.deck.position.y<13&&staged.model.deck.rotation.x>.6);
-assert.equal(impactStages.length,6);
-assert.equal(impactStages.filter(hit=>hit.options.ground).length,1);
+// Six staged blasts, plus the blowout (a ground blast and four around the hull) and crashes of the largest pieces.
+assert(impactStages.length>=11,'staged blasts and the blowout: '+impactStages.length);assert.equal(impactStages.filter(hit=>hit.options.ground).length,2);
+// The blowout throws its armour, arms, head and weapons everywhere; they land, settle and smoke.
+let bk=staged.breakup.diagnostics();assert.equal(bk.blowouts,1);assert(bk.pieces>=20,"pieces: "+bk.pieces);assert(Number.isFinite(staged.breakup.blastAge)&&staged.breakup.blast.parent,'the fireball went off');assert(staged.model.head.parent!==headParent,'the head flew off');
+for(let i=0;i<900;i++)staged.updateWorld(1/60,5+i/60,p);bk=staged.breakup.diagnostics();
+assert.equal(bk.flying,0,"all pieces down");assert(!staged.breakup.blast.visible,'the fireball burns out');assert(bk.farthest>25,"thrown far: "+bk.farthest);assert(bk.crashes>=1&&bk.landed===bk.pieces);
+assert(wrecks.length>=10,'the wreck smokes: '+wrecks.length);for(const p of staged.breakup.pieces)assert(p.pivot.position.y>=-.01,'nothing under the street');
+assert(staged.model.sections.filter(sec=>staged.breakup.inside(sec.node)).every(sec=>sec.collisionDisabled),'thrown parts take their colliders');
 staged.reset();
 assert.equal(staged.model.deck.position.y,18);
+assert(wrecks.every(w=>removed.includes(w.body)),'reset stops the wreck smoke');assert.equal(staged.model.head.parent,headParent,'pieces return to the model');
+staged.model.root.updateMatrixWorld(true);staged.breakup.nodes.forEach((node,i)=>{const twin=fresh.breakup.nodes[i];assert.equal(node.name,twin.name);assert(node.getWorldPosition(new THREE.Vector3()).distanceTo(twin.getWorldPosition(new THREE.Vector3()))<.01&&node.getWorldQuaternion(new THREE.Quaternion()).angleTo(twin.getWorldQuaternion(new THREE.Quaternion()))<1e-3,'piece back in place: '+node.name);});
 assert.equal(staged.model.deck.rotation.x,0);
 assert(!staged.dead);
-console.log('PASS separate attack cues and Gatling fire under aim error; staged Bastion collapse stops all attacks and resets.');
+console.log('PASS separate attack cues and Gatling fire under aim error; staged Bastion collapse and blowout (pieces fly, land, smoke) stop all attacks and reset intact.');
 
 const ride=create(),rider=new RunnerMotion(),head=ride.walkableDecks().find(deck=>deck.id==='bastion-head-cap');
 rider.getPlatforms=()=>ride.walkableDecks();

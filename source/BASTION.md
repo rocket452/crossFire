@@ -343,3 +343,29 @@ The artillery module (`rain.module=1`) is now attached to `shoulder-bridge`, on 
 Artillery keeps its independent 700 HP, damage scaling, vertical muzzle/recoil, barrage size and timings. Destroying the cannon itself removes only that weapon/hitboxes and cancels pending artillery launches. The arm Gatling, chest reactor and dorsal laser remain independent. Rebuild restores cannon, arms and their separate health pools.
 
 The weapon-mount unit/browser checks now cover fixed-frame parenting, visible clearance, arm-animation independence, continued targetability and shell firing after arm loss, cannon-only destruction and rebuild. Permanent arm-core and state regressions expect the shoulder cannon to survive both arm losses. Desktop/touch mount views were inspected; the existing artillery tests pass.
+
+## Death blowout — revision 521
+
+Defeat keeps the existing shudder and chain of blasts. At 1.17 s the Bastion **blows apart** (`dist/bastion-breakup.js`,
+tuning in `BASTION_BREAKUP`):
+
+- **Explosion:** a white-hot flash, a cluster of billowing fireballs that darkens into a rolling smoke cloud, a shock
+  ring racing 75 m across the street, the game's large robot blasts (a ground blast with camera shake and four more
+  around the hull), and the feed line **BASTION REACTOR BREACH**.
+- **Pieces:** 26 of its real parts fly off: the head, shoulder bridge, shoulders, upper arms, elbows/forearms, all six
+  weapon modules, and torso and leg armour. Each flies ballistically and spins; bigger pieces fly slower and spin less.
+  They crash down (the five largest set off crash blasts), bounce up to three times and settle, up to about 100 m away.
+  Their colliders are switched off as they leave, so nothing can be stood on mid-air.
+- **Smoke:** the nine largest pieces trail smoke in flight and keep smoking where they land. The torso, deck and leg
+  remains smoke straight away. This uses the shared wreck-smoke pool (12 emitters).
+- **The rest of the hull** keeps its collapse. Blown-off parts are no longer posed by it.
+- **Timing:** everything disappears with the wreck after `2.8 + ROBOT_WRECK_SECONDS` s, and its smoke stops.
+- **Reset:** puts every piece back on its parent in its rest transform and removes the smoke.
+
+`node QA/bastion-state-test.mjs` covers:
+- the staged blasts and the blowout;
+- the pieces flying, landing far out and settling, with none under the street;
+- disabled colliders;
+- the smoke;
+- the fireball burning out;
+- reset returning every piece to its place (compared with a fresh Bastion) and stopping the smoke.

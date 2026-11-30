@@ -1,11 +1,11 @@
 import * as THREE from './vendor/three.module.js';
-import {Bastion} from './bastion.js?v=483';
+import {Bastion} from './bastion.js?v=521';
 
 // Adapter for the existing combat arena: no scene, renderer or player controller of its own.
 export class BastionTesting {
- constructor(scene,damage,config,{getHeroes,onEvent=()=>{},traceProjectile,onProjectileImpact,rainLanding,onRainImpact,onDeathBlast,mission=false,arenaBounds}){
+ constructor(scene,damage,config,{getHeroes,onEvent=()=>{},traceProjectile,onProjectileImpact,rainLanding,onRainImpact,onDeathBlast,onWreck,onRemoveDebris,mission=false,arenaBounds}){
   Object.assign(this,{config,getHeroes,onEvent,mission});this.enabled=false;this.time=0;this.scale=1;
-  this.boss=new Bastion(scene,damage,config,{onEvent,arenaBounds,onDeathBlast,onPlayerHit:(p,power,impact)=>this.hitHero(p,power,impact),onWindup:()=>this.windupSound()});
+  this.boss=new Bastion(scene,damage,config,{onEvent,arenaBounds,onDeathBlast,onWreck,onRemoveDebris,onPlayerHit:(p,power,impact)=>this.hitHero(p,power,impact),onWindup:()=>this.windupSound()});
   // Nearby CPU allies must not provoke a pulse when the controlled hero is far away.
   this.boss.getPulseTargets=()=>this.boss.player?[this.boss.player]:[];this.boss.rainLanding=rainLanding;this.boss.onRainImpact=onRainImpact;this.boss.traceProjectile=traceProjectile;this.boss.onProjectileImpact=onProjectileImpact;this.boss.suppressDamageFlash=false;this.boss.recordHit=()=>{};this.boss.stun=seconds=>this.boss.interrupt(seconds);
   Object.defineProperty(this.boss,'windup',{get:()=>this.boss.state.phase==='windup'?this.boss.state.duration-this.boss.state.elapsed:0});

@@ -7,11 +7,12 @@ import {BastionModel} from './bastion-model.js?v=392';
 import {BastionState} from './bastion-state.js?v=bastion-weapons-278';
 import {BastionProjectiles} from './bastion-projectiles.js?v=392';
 import {BastionEffects} from './bastion-effects.js?v=432';
+import {BastionBreakup} from './bastion-breakup.js?v=521';
 import {angleDistance} from './bastion-geometry.js?v=charged-shuriken-130';
 import {traceImpact} from './combat-collision.js?v=robot-experiments-108';
 import {absorbDirectionalBarrier} from './hero-defense.js?v=390';
 export class Bastion {
- constructor(scene,damage,config,{onEvent=()=>{},onPlayerHit=()=>{},onWindup=()=>{},onDeathBlast=()=>{},arenaBounds}={}){Object.assign(this,{scene,damage,config,onEvent,onPlayerHit,onWindup,onDeathBlast,arenaBounds});this.model=new BastionModel(scene,config);this.root=this.model.root;this.state=new BastionState(config);
+ constructor(scene,damage,config,{onEvent=()=>{},onPlayerHit=()=>{},onWindup=()=>{},onDeathBlast=()=>{},onWreck=()=>{},onRemoveDebris=()=>{},arenaBounds}={}){Object.assign(this,{scene,damage,config,onEvent,onPlayerHit,onWindup,onDeathBlast,onWreck,onRemoveDebris,arenaBounds});this.model=new BastionModel(scene,config);this.breakup=new BastionBreakup(this.model);this.root=this.model.root;this.state=new BastionState(config);
   this.decks=this.model.sections.filter(section=>section.cap);
   for(const deck of this.decks){
    deck.isPlatform=true;
@@ -27,7 +28,7 @@ export class Bastion {
  aimPoint(){return this.model.weakPointPosition(this.aimWeakPoint());}
  noticeDamageFrom(hero){this.retaliation={hero,until:this.perceptionTime+ENEMY_ALERT.seconds};}
  isAlertedTo(hero){return !!hero&&this.retaliation?.hero===hero&&this.perceptionTime<this.retaliation.until;}
- reset(seed=this.config.seed){this.retaliation=null;this.perceptionTime=0;this.lastObserved=null;this.state.reset(seed);this.armsHealth=[this.config.weakPoints.armHealth,this.config.weakPoints.armHealth];this.model.reset();this.damage.units=this.damage.units.filter(u=>u.entity!==this);this.combatUnit=this.damage.add('bastion','robot',this,this.config.core.health);this.player=null;this.attackKey='';this.stunRemaining=0;this.hitCooldown=0;this.feedback='';this.deathPose=null;this.waves=[];this.pulseCooldown=0;this.proximityWindup=null;this.pulseWarningElapsed=0;this.pendingPulseId=null;this.reactivePulses=0;this.projectiles?.reset();this.rain?.reset();this.beamWalls?.reset();this.effects?.reset();this.sync();this.paint(0);}
+ reset(seed=this.config.seed){this.clearWreckSmoke?.();this.breakup?.restore();this.retaliation=null;this.perceptionTime=0;this.lastObserved=null;this.state.reset(seed);this.armsHealth=[this.config.weakPoints.armHealth,this.config.weakPoints.armHealth];this.model.reset();this.damage.units=this.damage.units.filter(u=>u.entity!==this);this.combatUnit=this.damage.add('bastion','robot',this,this.config.core.health);this.player=null;this.attackKey='';this.stunRemaining=0;this.hitCooldown=0;this.feedback='';this.deathPose=null;this.waves=[];this.pulseCooldown=0;this.proximityWindup=null;this.pulseWarningElapsed=0;this.pendingPulseId=null;this.reactivePulses=0;this.projectiles?.reset();this.rain?.reset();this.beamWalls?.reset();this.effects?.reset();this.sync();this.paint(0);}
  sync(){this.combatUnit.shapes=this.dead?[]:this.model.shapes(this.state);}
  applyHit(hit,power,key='strike'){if(hit?.orb){if(hit.orb.kind==='gatling')return 0;if(this.config.deflect.enabled&&this.coreOpen)this.projectiles?.deflect(hit.orb,this.aimPoint());else this.projectiles?.remove(hit.orb);return 0;}if(hit?.unit!==this.combatUnit)return 0;this.attackKey=String(key);const result=this.damage.hurt(this.combatUnit,power,hit.point,hit.part);this.sync();return result;}
  destroyArm(index){const arm=this.model.arms[index],point=this.model.weakPointPosition(index?'arm-right':'arm-left');arm.visible=false;this.model.anchor=null;for(const section of this.sections){let node=section.node;while(node&&node!==arm)node=node.parent;if(node===arm)section.hidden=section.collisionDisabled=true;}for(const [i,launcher]of this.model.launchers.entries()){let node=launcher;while(node&&node!==arm)node=node.parent;if(node===arm){this.state.launchers[i].health=0;this.state.launchers[i].destroyed=true;}}if(this.state.launchers[this.config.rain.module].destroyed){if(this.rain)this.rain.pending=[];}this.effects?.impact(point,'#ff8b38',8);this.onEvent((index?'RIGHT':'LEFT')+' ARM DESTROYED · attached weapons disabled.');}
@@ -52,7 +53,7 @@ export class Bastion {
   if(!death)return;
   death.age+=dt;
   if(death.age>=2.8+ROBOT_WRECK_SECONDS){
-   if(m.root.visible){m.root.visible=false;for(const section of m.sections)section.hidden=section.collisionDisabled=true;}
+   if(m.root.visible){m.root.visible=false;for(const section of m.sections)section.hidden=section.collisionDisabled=true;this.breakup?.hide();this.clearWreckSmoke();}
    this.effects?.update(dt,time);
    return;
   }
@@ -63,7 +64,7 @@ export class Bastion {
   m.deck.rotation.x=death.deckRotation.x+.80*fall+.032*shock-.04*settle;
   m.deck.rotation.z=death.deckRotation.z-.32*fall+.035*shock;
   m.torso.rotation.x=death.torso.x+.25*fall;
-  m.head.rotation.x=death.head.x+.62*fall+.08*shock;
+  if(!death.blown){m.head.rotation.x=death.head.x+.62*fall+.08*shock;
   for(const [i,arm] of m.arms.entries()){
    arm.rotation.x=death.arms[i].x-.4*fall;
    arm.rotation.z=death.arms[i].z+(i?1:-1)*(.37*fall+.055*shock);
@@ -71,7 +72,8 @@ export class Bastion {
   m.art.materials.energy.emissiveIntensity=age<2.8?.2+2.2*Math.abs(shock):0;
   m.art.materials.cool.emissiveIntensity=age<2.8?.12+.9*Math.abs(shock):0;
   m.art.wallGlow.emissiveIntensity=m.art.artilleryGlow.emissiveIntensity=Math.abs(shock);
-  m.art.updateArmHydraulics();
+  }
+  if(!death.blown)m.art.updateArmHydraulics();
   m.sync();
   const stages=[0,.52,1.17,1.87,2.8,3.55];
   const parts=[m.torso,m.arms[1],m.arms[0],m.head,m.deck,m.torso];
@@ -80,9 +82,18 @@ export class Bastion {
    if(heavy)point.y=this.root.position.y+1.2;
    this.effects?.impact(point,index===0?'#c6efff':'#ff9852',heavy?22:8);
    this.onDeathBlast(point,{large:heavy||index===0,secondary:!heavy,ground:heavy});
+   if(index===2)this.blowout(death);
   }
+  for(const point of this.breakup?.update(dt)||[]){this.effects?.impact(point,'#ff9852',7);this.onDeathBlast(point,{large:false,secondary:true});}
   this.effects?.update(dt,time);
  }
+ // The big one: a fireball through the hull throws its armour, arms, head and weapons everywhere (BastionBreakup).
+ blowout(death){if(death.blown||!this.breakup)return;death.blown=true;const center=this.model.torso.getWorldPosition(new THREE.Vector3());
+  this.breakup.explode(this.scene,center,this.root.position.y,{onWreck:this.onWreck});
+  this.effects?.impact(center,'#ffb04a',30);this.onDeathBlast(center,{large:true,ground:true});
+  for(let i=0;i<4;i++){const a=i/4*Math.PI*2+.4,p=center.clone().add(new THREE.Vector3(Math.cos(a)*8,(i%2?-6:5),Math.sin(a)*6));this.onDeathBlast(p,{large:true,secondary:true});}
+  this.onEvent('BASTION REACTOR BREACH');}
+ clearWreckSmoke(){for(const body of this.breakup?.smokeBodies()||[])this.onRemoveDebris(body);}
  canPulse(){const targets=this.getPulseTargets?.()||[this.player];return targets.some(player=>{if(!player?.position||Math.hypot(player.position.x-this.root.position.x,player.position.y-this.root.position.y,player.position.z-this.root.position.z)>this.config.pulse.maxRadius)return false;if(this.onBody(player))return true;for(const s of this.sections){if(s.hidden||s.cap)continue;const local=new THREE.Vector3().copy(player.position).sub(s.body.position).applyQuaternion(s.body.quaternion.clone().invert());let distance=0;for(let i=0;i<3;i++)distance+=Math.max(0,Math.abs(local[['x','y','z'][i]])-s.size[i]/2)**2;if(distance<=this.config.pulse.triggerDistance**2)return true;}return false;});}
  addWave(id){if(this.dead||this.stunRemaining>0||this.pulseCooldown>0||this.player&&!this.canPulse())return false;if(this.pulseWarningElapsed+1e-6<this.config.pulse.proximityWindup){this.pendingPulseId=id;if(this.proximityWindup===null){this.proximityWindup=this.config.pulse.proximityWindup-this.pulseWarningElapsed;this.onWindup();}return false;}this.pendingPulseId=null;this.pulseWarningElapsed=0;this.pulseCooldown=this.config.pulse.proximityCooldown;this.proximityWindup=null;this.effects?.impact(this.root.position.clone().add(new THREE.Vector3(0,2,0)),'#ffb968',4);const core=this.config.core.locations[this.state.coreIndex].position;this.waves.push({id,age:0,previousAge:0,hitPlayers:new Set(),angle:Math.atan2(core[0],core[2])});}
  updateProximityPulse(dt,stunned){this.pulseCooldown=Math.max(0,this.pulseCooldown-dt);if(this.dead||stunned||!this.state.pulseEligible){this.proximityWindup=null;this.pendingPulseId=null;this.pulseWarningElapsed=0;return;}if(this.state.phase!=='barrage'&&this.pendingPulseId===null)return;if(this.pulseCooldown>0)return;if(this.proximityWindup===null){this.proximityWindup=this.config.pulse.proximityWindup;this.onEvent('PULSE CHARGING · Move away or thread the cyan gap.');this.onWindup();}this.proximityWindup=Math.max(0,this.proximityWindup-dt);if(this.proximityWindup<=0){const id=this.pendingPulseId??('proximity-'+(++this.reactivePulses));this.addWave(id);}}
