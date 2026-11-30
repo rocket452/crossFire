@@ -1,11 +1,11 @@
 import {RoninFlight} from './astra-ronin-flight.js?v=515';
 import * as THREE from './vendor/three.module.js';
-import {Mireguard} from './mireguard.js?v=509';
+import {Mireguard} from './mireguard.js?v=517';
 import {AstraRoninModel} from './astra-ronin-model.js?v=515';
 import {RoninWaves} from './astra-ronin-waves.js?v=507';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=mireguard-pairs-260';
 export const RONIN={height:15,health:2400,headHealth:999999,segmentHealth:999999,walkSpeed:8,preferredRange:9,range:220,turnRate:1.8,initialDelay:2,swordWindup:.95,swordSwing:.32,swordRecovery:1.1,swordCooldown:1.4,swordRange:12,swordBuildingDamage:26,swordBuildingHeight:10,buildingEdgeMultiplier:.5,swordDamage:35,overheadDamage:55,bodyRadius:3.5,collapseDuration:1.05,
- dashMinRange:14,dashRange:70,dashDistance:70,dashSpeed:100,dashStandOff:4,dashWindup:1.1,dashRecovery:1.2,dashCooldown:3.2,dashDamage:55,dashBuildingDamage:40,dashWarningWidth:3,dashAreaRadius:18,dashAreaHeight:6,dashAimLockTime:.65,dashLeadFactor:1,dashLeadMaxTime:2,dashLeadMaxDistance:45,dashTrackedSpeed:100,dashComboCount:3,dashComboInterval:1,dashComboNearRange:16,dashComboPassThrough:8,
+ dashMinRange:14,dashRange:220,dashDistance:70,dashSpeed:100,dashStandOff:4,dashWindup:1.1,dashRecovery:1.2,dashCooldown:3.2,dashDamage:55,dashBuildingDamage:40,dashWarningWidth:3,dashAreaRadius:18,dashAreaHeight:6,dashAimLockTime:.65,dashLeadFactor:1,dashLeadMaxTime:2,dashLeadMaxDistance:45,dashTrackedSpeed:100,dashComboCount:3,dashComboInterval:1,dashComboNearRange:16,dashComboPassThrough:8,
  flightStartRange:85,flightStopRange:50,flightLandingRadius:45,flightSpeed:38,flightAcceleration:11,flightVerticalAcceleration:13,flightBrake:.6,flightGlide:.55,flightHeight:18,flightClearance:6,flightBuildingMargin:16,flightRiseSpeed:22,flightDescendSpeed:20,flightTurnRate:1.5,flightTakeoffTime:.6,flightLandingRecovery:.4,
  guardInitialDelay:3.5,guardRaise:.45,guardHold:2.2,guardLower:.35,guardCooldown:7,guardFlashDuration:.18,
  // Wave slash: alternates with the dash combo at range. Two horizontal sweeps each release a row of vertical
@@ -20,6 +20,13 @@ export const RONIN={height:15,health:2400,headHealth:999999,segmentHealth:999999
  // ward face sits lower as it grows so it covers the body; the blocking box centres on it and matches its drawn size
  // (the shield face is 1.98 x 3.56 model units at scale 1), so the legs and back stay open to fire.
  shieldScale:1.8,
+ // Pursuit by dashing (revision 517): no flight (flightEnabled false keeps astra-ronin-flight.js as an opt-in); he
+ // dashes at a hero he can see anywhere within dashRange (his sight range), each dash up to dashDistance, chaining
+ // dash combos toward them. Spotting a hero cuts his attack cooldown to spotDashDelay (after his spawn-in delay)
+ // and holds the guard off for spotGuardDelay, so the first thing he does is dash.
+ // He raises the guard only within guardRange. With nobody spotted he patrols: walks between random points within
+ // patrol.radius of where he spawned, pausing a moment at each.
+ flightEnabled:false,spotDashDelay:.35,spotGuardDelay:2.5,guardRange:70,patrol:{speed:5.5,radius:55,min:18,pause:[1.2,3],maxLeg:14},
  airSlash:{above:3,maxPitch:.9,reach:1.15,lean:.85},
  knockdown:{enabled:true,sweep:{speed:40,lift:20},overhead:{speed:26,lift:30},dash:{speed:48,lift:18}},
  waveCount:5,waveSpacing:9,waveWidth:4,waveHeight:14,waveStart:6,waveFan:220,waveSpeed:30,waveTravel:80,waveDamage:24,waveBuildingDamage:16};
@@ -36,7 +43,7 @@ export class AstraRonin extends Mireguard{
  spawnWreck(node){const look=this.model.look;if(!look)return super.spawnWreck(node);const count=this.wrecks.length,snapshot=look.wreck(node.name);super.spawnWreck(snapshot);snapshot.removeFromParent();if(this.wrecks.length===count)snapshot.traverse(o=>{if(o.isMesh)o.geometry.dispose();});}
  get dashWindupDuration(){return this.dashComboIndex>1?this.config.dashComboInterval:this.config.dashWindup;}
  get flight(){return this.flightController?.state||null;}
- reset(){super.reset();this.flightController?.reset();this.knockdowns=0;this.swordState=false;this.swordAge=0;this.swings=0;this.swordHit=false;this.buildingStrikeApplied=false;this.dying=false;this.deathAge=0;this.dashAttack=false;this.dashStage=null;this.dashClock=0;this.dashElapsed=0;this.dashLength=0;this.dashes=0;this.dashComboIndex=0;this.struck=new Set();this.dashStart=this.dashEnd=this.dashDirection=null;this.dashArea=null;this.dashTracking=null;this.guard=null;this.guardWeight=0;this.guardFlash=0;this.guardCooldown=this.config?.guardInitialDelay??RONIN.guardInitialDelay;this.guardCount=this.blockedHits=0;this.suppressDamageFlash=false;this.waveAttack=false;this.waveClock=0;this.waveYaw=0;this.waveLocked=false;this.wavePlans=[null,null];this.waveLaunched=[0,0];this.rangedAttacks=0;this.wavesFired=0;this.waveHits=0;this.waves?.reset();}
+ reset(){super.reset();this.flightController?.reset();this.patrolGoal=null;this.patrolPause=0;this.patrolAge=0;this.knockdowns=0;this.swordState=false;this.swordAge=0;this.swings=0;this.swordHit=false;this.buildingStrikeApplied=false;this.dying=false;this.deathAge=0;this.dashAttack=false;this.dashStage=null;this.dashClock=0;this.dashElapsed=0;this.dashLength=0;this.dashes=0;this.dashComboIndex=0;this.struck=new Set();this.dashStart=this.dashEnd=this.dashDirection=null;this.dashArea=null;this.dashTracking=null;this.guard=null;this.guardWeight=0;this.guardFlash=0;this.guardCooldown=this.config?.guardInitialDelay??RONIN.guardInitialDelay;this.guardCount=this.blockedHits=0;this.suppressDamageFlash=false;this.waveAttack=false;this.waveClock=0;this.waveYaw=0;this.waveLocked=false;this.wavePlans=[null,null];this.waveLaunched=[0,0];this.rangedAttacks=0;this.wavesFired=0;this.waveHits=0;this.waves?.reset();}
  cancelBurst(){const active=this.swordState||this.dashAttack;super.cancelBurst();this.waveAttack=false;this.waves?.setLanes([]);this.swordState=false;this.swordAge=0;this.dashAttack=false;this.dashStage=null;this.dashClock=0;this.dashArea=null;this.dashComboIndex=0;this.cancelGuard();if(active)this.model?.animation?.cancelDash();}
  modifyDamage(power,point,part){if(this.dead)return 0;if(part==='ronin-shield'&&this.guardBlocking){this.blockedHits++;this.guardFlash=this.config.guardFlashDuration;this.suppressDamageFlash=true;this.model.updateShieldVisual(this);return 0;}this.suppressDamageFlash=false;this.flinch=Math.max(this.flinch,.12);return power*(part==='head'?1.5:1);}
  get guardBlocking(){return this.guard?.phase==='hold'&&!this.flight&&this.stunRemaining<=0&&!this.dead;}
@@ -47,7 +54,23 @@ export class AstraRonin extends Mireguard{
   else{this.guardWeight=Math.max(0,1-g.age/c.guardLower);if(g.age>=c.guardLower){this.cancelGuard();this.guardCooldown=c.guardCooldown+(this.guardCount%3-1);this.cooldown=Math.max(this.cooldown,.4);}}
  }
  sync(){super.sync();if(this.guardBlocking&&this.combatUnit?.alive){const n=this.parts.shield;this.root.updateWorldMatrix(true,true);this.combatUnit.shapes.unshift({part:'ronin-shield',center:(this.model.holoFace||n).getWorldPosition(V()),rotation:n.getWorldQuaternion(new THREE.Quaternion()),half:{x:1.02*this.config.shieldScale*this.root.scale.x,y:1.82*this.config.shieldScale*this.root.scale.y,z:.42*this.root.scale.z}});}}
- chooseTarget(dt){
+ // Patrol while no hero has been spotted: walk between random clear points around his spawn, pausing at each.
+ wander(dt){const c=this.config.patrol;if(!c||this.swordState||this.guard)return;const p=this.root.position;
+  if(this.patrolPause>0){this.patrolPause-=dt;this.mode='patrol-pause';return;}
+  this.patrolAge=(this.patrolAge||0)+dt;
+  if(!this.patrolGoal||Math.hypot(this.patrolGoal.x-p.x,this.patrolGoal.z-p.z)<2.5||this.patrolAge>c.maxLeg){
+   if(this.patrolGoal){this.patrolGoal=null;this.patrolPause=c.pause[0]+Math.random()*(c.pause[1]-c.pause[0]);return;}
+   const home=this.spawnPosition||{x:0,z:0},b=this.arena?.movementBounds||COMBAT_ARENA.movementBounds;
+   for(let i=0;i<12&&!this.patrolGoal;i++){const a=Math.random()*Math.PI*2,r=c.min+Math.random()*(c.radius-c.min),q=new THREE.Vector3(THREE.MathUtils.clamp(home.x+Math.sin(a)*r,b.minX,b.maxX),.1,THREE.MathUtils.clamp(home.z+Math.cos(a)*r,b.minZ,b.maxZ));
+    if(Math.hypot(q.x-p.x,q.z-p.z)>=c.min*.6&&this.isPathClear(q,q))this.patrolGoal=q;}
+   this.patrolAge=0;if(!this.patrolGoal){this.patrolPause=c.pause[0];return;}}
+  const g=this.patrolGoal,yaw=Math.atan2(g.x-p.x,g.z-p.z),turn=Math.atan2(Math.sin(yaw-this.root.rotation.y),Math.cos(yaw-this.root.rotation.y));
+  this.root.rotation.y+=THREE.MathUtils.clamp(turn,-this.config.turnRate*dt,this.config.turnRate*dt);this.mode='patrol';
+  if(Math.abs(turn)<.7)this.moving=this.moveToward(g,c.speed,dt);
+ }
+ chooseTarget(dt){const seen=this.targetVisible;this.chooseTargetInner(dt);
+  if(!seen&&this.targetVisible&&!this.swordState&&!this.guard&&this.age>this.config.initialDelay){this.cooldown=Math.min(this.cooldown,this.config.spotDashDelay);this.guardCooldown=Math.max(this.guardCooldown,this.config.spotGuardDelay);this.patrolGoal=null;this.patrolPause=0;}}
+ chooseTargetInner(dt){
   // A committed attack survives loss of sight through a building. Only wind-up tracks.
   if(this.swordState){const current=this.getTargets(this.root.position).find(u=>u===this.target||u.id&&u.id===this.target?.id);if(current)this.target=current;if(!this.target?.alive||this.target.entity?.enabled===false){this.cancelBurst();return super.chooseTarget(dt);}if(!this.dashAttack||this.dashStage==='windup'&&!this.dashArea?.locked){const shape=this.target.shapes[0];if(shape)this.lastSeen=V().copy(shape.center);}this.targetVisible=true;this.trackDashTarget(dt);return;}
   super.chooseTarget(dt);if(this.targetVisible)this.trackDashTarget(dt);
@@ -119,7 +142,7 @@ export class AstraRonin extends Mireguard{
   if(this.dashStage==='slash'){this.mode='dash-slash';if(this.dashClock>=c.swordSwing*.25&&this.dashClock<=c.swordSwing)this.strikeDashArea();if(this.dashClock>=c.swordSwing){if(this.dashComboIndex<c.dashComboCount)this.nextComboDash();else{this.dashStage='recovery';this.dashClock=0;}}return;}
   this.mode='dash-recovery';if(this.dashClock>=c.dashRecovery)this.finishAttack();
  }
- updateWeapon(dt){const c=this.config;this.guardFlash=Math.max(0,this.guardFlash-dt);this.guardCooldown=Math.max(0,this.guardCooldown-dt);this.cooldown=Math.max(0,this.cooldown-dt);if(this.stunRemaining>0){this.cancelBurst();return;}if(this.guard){this.updateGuard(dt);return;}if(!this.swordState&&this.guardCooldown<=0&&this.targetVisible&&this.lastSeen&&this.root.position.distanceTo(this.lastSeen)<=c.dashRange){this.guard={phase:'raise',age:0};this.guardCount++;this.updateGuard(dt);return;}if(!this.swordState){if(this.cooldown>0||!this.targetVisible||!this.lastSeen||this.root.position.distanceTo(this.lastSeen)>c.dashRange)return;this.beginAttack();}this.moving=false;if(this.dashAttack){this.updateDash(dt);return;}if(this.waveAttack){this.updateWave(dt);return;}
+ updateWeapon(dt){const c=this.config;this.guardFlash=Math.max(0,this.guardFlash-dt);this.guardCooldown=Math.max(0,this.guardCooldown-dt);this.cooldown=Math.max(0,this.cooldown-dt);if(this.stunRemaining>0){this.cancelBurst();return;}if(this.guard){this.updateGuard(dt);return;}if(!this.swordState&&this.guardCooldown<=0&&this.targetVisible&&this.lastSeen&&this.root.position.distanceTo(this.lastSeen)<=c.guardRange){this.guard={phase:'raise',age:0};this.guardCount++;this.updateGuard(dt);return;}if(!this.swordState){if(this.cooldown>0||!this.targetVisible||!this.lastSeen||this.root.position.distanceTo(this.lastSeen)>c.dashRange)return;this.beginAttack();}this.moving=false;if(this.dashAttack){this.updateDash(dt);return;}if(this.waveAttack){this.updateWave(dt);return;}
   this.swordAge+=dt;this.mode=this.swordAge<c.swordWindup?'sword-windup':'sword-strike';if(!this.swordHit&&this.swordAge>=c.swordWindup+c.swordSwing*.5){this.swordHit=true;this.strike({ignoreBuildings:true,damage:this.overhead?c.overheadDamage:c.swordDamage});}if(this.swordAge>=c.swordWindup+c.swordSwing+c.swordRecovery)this.finishAttack();
  }
  moveToward(goal,speed,dt){if(this.swordState||this.guard)return false;
@@ -132,6 +155,6 @@ export class AstraRonin extends Mireguard{
  airPitch(point){const c=this.config.airSlash;if(!c||!point||point.y-this.root.position.y<c.above)return 0;const pivot=this.shoulder(),h=Math.hypot(point.x-pivot.x,point.z-pivot.z);
   return THREE.MathUtils.clamp(Math.atan2(point.y-pivot.y,Math.max(h,.5)),0,c.maxPitch);}
  slashPoint(){const live=this.target?.alive&&this.target.shapes?.[0]?.center;return live?V().copy(live):this.lastSeen;}
- update(dt,time){this.slashPitch=this.swordState&&!this.waveAttack&&!this.dashAttack?this.airPitch(this.slashPoint()):0;this.waves.update(dt,time,this.waveContext());if(this.dying){this.deathAge+=dt;this.model.animation.defeat(this.deathAge/this.config.collapseDuration);if(this.deathAge>=this.config.collapseDuration){this.dying=false;this.dead=false;super.destroy();}return;}if(this.flightController.update(dt))return;super.update(dt,time);}
+ update(dt,time){this.slashPitch=this.swordState&&!this.waveAttack&&!this.dashAttack?this.airPitch(this.slashPoint()):0;this.waves.update(dt,time,this.waveContext());if(this.dying){this.deathAge+=dt;this.model.animation.defeat(this.deathAge/this.config.collapseDuration);if(this.deathAge>=this.config.collapseDuration){this.dying=false;this.dead=false;super.destroy();}return;}if(this.config.flightEnabled&&this.flightController.update(dt))return;super.update(dt,time);}
  diagnostics(){return{...super.diagnostics(),name:'Astra Ronin',knockdowns:this.knockdowns||0,slashPitch:+(this.slashPitch||0).toFixed(3),wave:{attack:this.waveAttack,clock:this.waveClock,locked:this.waveLocked,fired:this.wavesFired,hits:this.waveHits,...this.waves.diagnostics()},appearance:this.model.look?.diagnostics()||this.model.shogun?.diagnostics()||{selected:'original',available:!!this.model.vanguard},propulsion:this.model.propulsion.diagnostics(),guard:{phase:this.guard?.phase||'off',weight:this.guardWeight,blocking:this.guardBlocking,cooldown:this.guardCooldown,blockedHits:this.blockedHits,count:this.guardCount},flight:this.flightController.diagnostics(),swings:this.swings,swordState:this.swordState,swordAge:this.swordAge,dashAttack:this.dashAttack,dashStage:this.dashStage,dashClock:this.dashClock,dashes:this.dashes,dashComboIndex:this.dashComboIndex,dashComboTotal:this.config.dashComboCount,dashLength:this.dashLength,dashEnd:this.dashEnd?.toArray()||null,dashArea:this.dashArea?{center:this.dashArea.center.toArray(),radius:this.dashArea.radius,height:this.dashArea.height,locked:this.dashArea.locked,leadTime:this.dashArea.leadTime}:null};}
 }

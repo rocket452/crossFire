@@ -9,7 +9,7 @@ for(const dt of[1/30,1/60,1/120]){const s=make(),r=s.r;tick(r,1,dt);assert.equal
 const dodge=make();tick(dodge.r);while(dodge.r.dashStage!=='dash')tick(dodge.r);const end=dodge.r.dashEnd.clone();dodge.hero.shapes[0].center.x=30;tick(dodge.r,70);assert(dodge.r.dashEnd.equals(end));assert.equal(dodge.hits,0);
 for(const stage of['windup','dash','slash']){const s=make(),r=s.r;tick(r);while(r.dashStage!==stage)tick(r);r.stun(1);const point=r.root.position.clone();tick(r,50);assert(r.root.position.equals(point));assert.equal(s.hits,0);assert(!r.dashAttack&&!r.model.animation.warning.visible);assert(r.model.animation.streaks.every(s=>!s.visible));r.reset();r.spawn();assert.equal(r.dashes,0);assert(!r.dashAttack);}
 const edge=make(135);edge.r.root.position.z=100;edge.r.cooldown=0;tick(edge.r);while(edge.r.dashStage!=='slash')tick(edge.r);assert(edge.r.root.position.z<=115,'arena boundary still applies');
-const far=make(100);tick(far.r,30);assert(!far.r.dashAttack,'out of range does not launch');
+const far=make(230);tick(far.r,30);assert(!far.r.dashAttack,'beyond his sight range does not launch');const seen=make(100);tick(seen.r,30);assert(seen.r.dashAttack,'a hero he can see at 100 m is dashed at (no flight)');
 console.log('PASS 30/60/120Hz telegraph, 56m building-phasing dash, one hit through cover, cooldown, late dodge, stun/reset and arena bounds');
 // A straight-moving target is intercepted; the visible zone freezes before launch.
 for(const dt of[1/30,1/60,1/120]){
