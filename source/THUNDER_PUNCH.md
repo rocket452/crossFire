@@ -1,12 +1,12 @@
-# Volt's Thunder Punch — overcharge (revision 498)
+# Volt's Thunder Punch — overcharge (revision 498; reach doubled in 519)
 
 **C** (touch **PUNCH**) throws Thunder Punch. It needs at least 25 charge and **discharges all of Volt's charge**. The more charge it spends, the harder and bigger it is (`thunderPower()` in `dist/thunder-punch.js`).
 
 | Discharge | Damage | Reach | Hit width | Stun | Hit-stop | Camera kick |
 | --- | --- | --- | --- | --- | --- | --- |
-| 25 (minimum) | 300 | 3.8 m | 0.38 m | 0.42 s | 0.085 s | 1 |
-| 60 | 804 | 4.8 m | 0.65 m | 0.83 s | 0.14 s | 1.75 |
-| 100 (full) | 1,500 | 6 m | 0.95 m | 1.3 s | 0.195 s | 2.6 |
+| 25 (minimum) | 300 | 7.6 m | 0.38 m | 0.42 s | 0.085 s | 1 |
+| 60 | 804 | 9.7 m | 0.65 m | 0.83 s | 0.14 s | 1.75 |
+| 100 (full) | 1,500 | 12 m | 0.95 m | 1.3 s | 0.195 s | 2.6 |
 
 - **Damage:** 12 per point of charge, times (1 + 0.25·p). Here p = (spent − 25) / 75 is the overcharge share from 0 to 1.
 - **Scaling with p:** reach, width, stun, hit-stop and camera shake scale with p.
@@ -42,3 +42,20 @@ The facing shock rings and the dome grow less than the rest, so a full discharge
 - that impacts never clobber the charge-up method.
 
 `QA/briefing-exit-browser.cjs` checks the briefing hint.
+
+## Volt overcharge — revision 519
+
+Above 75% charge, Volt visibly brims with lightning (`dist/volt-overcharge.js`, tuning in `VOLT_OVERCHARGE`). The
+intensity s runs from 0 at 75% to 1 at 100%, and every layer scales with it:
+
+- **Aura:** a crisp electric-blue fresnel shell around his body with lightning streaks climbing it.
+- **Body arcs:** branching arcs jumping between his head, hands, feet and hips, from about 9 to 28 a second.
+- **Ground arcs:** while he stands on something, bolts lash from his limbs to the street 1.3–3.4 m around him.
+- **Sparks:** small blue-white shards (at most 56 at once).
+- **Light:** his electric light flickers brighter.
+- **Charge meter:** it crackles above 75% and flares at full.
+
+Each time the tank **fills to 100%**, a lightning bolt from the sky strikes him, a shock ring runs 6 m out along the
+ground and the aura flares. Spending the charge (Thunder Punch, Circuit Breaker, beams) fades it all out.
+`node QA/volt-overcharge-test.mjs` covers the threshold, the scaling, the pool caps, the once-per-fill strike, airborne
+and hidden cases, fade-out, bone-anchored arcs and the doubled punch reach.

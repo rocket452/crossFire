@@ -237,3 +237,9 @@ body.game-viewport-lock{overflow:hidden}
  color:#77ffff;
  text-shadow:0 0 4px #e8ffff,0 0 10px #00daff,0 0 18px #00daff;
 }
+/* Volt overcharge (> 75% charge): the charge meter crackles; at full it flares. */
+#runner-energy-meter.is-overcharged{border-color:#8af2ffcc;box-shadow:0 0 10px #3fd8ff66,inset 0 0 8px #3fd8ff33;animation:volt-overcharge .23s steps(2,end) infinite}
+#runner-energy-meter.is-overcharged #runner-energy-fill{background:linear-gradient(90deg,#3fd8ff,#eaffff 70%,#3fd8ff);box-shadow:0 0 8px #7beeff}
+#runner-energy-meter.is-full{border-color:#eaffff;box-shadow:0 0 16px #6ce6ffaa,inset 0 0 10px #6ce6ff55}
+@keyframes volt-overcharge{50%{box-shadow:0 0 15px #6ce6ff99,inset 0 0 10px #6ce6ff44}}
+@media (prefers-reduced-motion:reduce){#runner-energy-meter.is-overcharged{animation:none}}
