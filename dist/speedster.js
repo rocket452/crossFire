@@ -3,7 +3,7 @@ import {ThunderPunchFX} from './thunder-punch-fx.js?v=498';
 import {VoltOvercharge} from './volt-overcharge.js?v=519';
 import {CircuitBreaker,CIRCUIT_BREAKER} from './circuit-breaker.js?v=509';
 import {VOLT_CRITICAL_MASS_ENABLED,VOLT_OVERLOAD_ENABLED,VOLT_RESCUE_DASH_ENABLED} from './hero-ability-config.js?v=434';
-import {pitchHeroBoom,heroViewDirection} from './hero-camera.js?v=395';
+import {pitchHeroBoom,heroViewDirection,LookFilter} from './hero-camera.js?v=524';
 import {stepAttackMovement} from './runner-attack-stop.js?v=beam-slide-370';
 import {HERO_CAMERA} from './hero-camera-config.js?v=shoulder-camera-480';
 import {RunnerStorm,VOLT_STORM} from './runner-storm.js?v=509';
@@ -65,6 +65,7 @@ export class Speedster {
   });
   window.addEventListener('mousemove',e=>{
    if(!canUse()||!inputMode.desktop||document.pointerLockElement!==this.canvas)return;
+   if(!(this.lookFilter??=new LookFilter()).accept(e.movementX,e.movementY))return;
    look(e.movementX,e.movementY);
   });
   window.addEventListener('mouseup',e=>{if(e.button===0)this.mouseFire=false;if(VOLT_CRITICAL_MASS_ENABLED&&e.button===2&&this.active){if(canUse())this.critical.release();else this.critical.cancel();}});

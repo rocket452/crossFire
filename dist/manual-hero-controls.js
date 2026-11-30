@@ -1,5 +1,5 @@
 import {carryPlatform,landOnPlatform,platformAttachment} from './moving-platform.js?v=393';
-import {pitchHeroBoom,heroViewDirection} from './hero-camera.js?v=395';
+import {pitchHeroBoom,heroViewDirection,LookFilter} from './hero-camera.js?v=524';
 import {Vector3,MathUtils} from './vendor/three.module.js';
 import {TouchStick} from './touch-stick.js';
 import {HeroHurt} from './hero-hurt.js';
@@ -60,7 +60,7 @@ export class ManualHeroControls {
   document.addEventListener('pointermove',e=>{
    if(!this.available()||(document.pointerLockElement!==this.canvas&&this.drag!==e.pointerId))return;
    const dx=e.pointerType==='touch'?e.clientX-this.lastX:e.movementX,dy=e.pointerType==='touch'?e.clientY-this.lastY:e.movementY;
-   this.lastX=e.clientX;this.lastY=e.clientY;this.yaw-=dx*.003;this.pitch=MathUtils.clamp(this.pitch-dy*.003,-1.35,1.35);
+   this.lastX=e.clientX;this.lastY=e.clientY;if(e.pointerType!=='touch'&&!(this.lookFilter??=new LookFilter()).accept(dx,dy))return;this.yaw-=dx*.003;this.pitch=MathUtils.clamp(this.pitch-dy*.003,-1.35,1.35);
   });
   window.addEventListener('blur',()=>this.clear());
  }

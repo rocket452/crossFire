@@ -1,6 +1,6 @@
 import {HERO_CAMERA} from './hero-camera-config.js?v=shoulder-camera-480';
 import {Vector3,MathUtils} from './vendor/three.module.js';
-import {ManualHeroControls} from './manual-hero-controls.js?v=509';
+import {ManualHeroControls} from './manual-hero-controls.js?v=524';
 import {SHIELD_FORWARD_OFFSET} from './shield-shake.js?v=arsenal-12';
 import {VIOLET_BEAM,VIOLET_OVERLOAD} from './hero-powers.js?v=428';
 import {VIOLET_TUNING} from './violet-flight.js?v=387';

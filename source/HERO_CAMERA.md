@@ -15,3 +15,29 @@ With the centred framing, the screen centre (the crosshair) passed through Kage'
 Aiming is unchanged. Both heroes trace from the camera through the crosshair and fire at the point it hits, so shots still land where the crosshair points.
 
 A centre-ray sweep over the whole pitch range (−1.2 to 1.3, real models in City Liberation) now finds no pitch at which either hero covers the crosshair. Luxmancer's separate framing already keeps it low on screen; it is covered only when looking straight up at its upper limit.
+
+## Sudden 180° turns — revision 524
+
+A player reported the camera sometimes doing an instant 180° turn, as if the camera hit an object.
+
+**What was checked:**
+- **Camera collision:** Volt, Kage and the Luxmancer were each placed with a building wall 6 m down to 0.3 m behind
+  them, at pitches −1 to 1. The wall pulls the camera in as designed, and the view always keeps pointing the way the
+  hero faces. All three heroes look along their yaw, not at the camera's position, so the camera hitting something
+  cannot reverse the view. `QA/hero-look-filter-test.mjs` repeats the check on `heroViewDirection`.
+- **Yaw changes:** nothing in collisions, knockback, ragdolls or Volt's camera follow writes the yaw instantly. The
+  follow turns at most 180°/s.
+- **Kage's Q (Shadow Arrival):** this turns him by design to face the enemy he lands behind.
+
+**Likely cause:** the raw mouse input. Browsers (Chrome on Windows in particular) sometimes report one bogus
+pointer-lock movement of hundreds of pixels, including right after the lock engages. At Volt's and Kage's
+0.005 rad/px, a 600 px spike turns the view about 170° in one frame. Nothing filtered these.
+
+**Fix:** `LookFilter` in `dist/hero-camera.js` now guards the mouse look of all three heroes. It drops:
+- a delta over 250 px that is far above the recent movement (more than 6 × the recent average + 120 px);
+- any delta within 80 ms of the pointer lock engaging.
+
+A real fast flick builds up over several events, so it still passes unclipped. Touch look is unchanged.
+
+This could not be reproduced on real hardware here, so whether it was the cause is not confirmed. If the turn still
+happens, noting the hero and what happened just before it (Q teleport, being hit, near a wall, mouse flick) would help.
