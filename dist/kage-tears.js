@@ -25,7 +25,7 @@ class CodeTear {
   this.a.copy(a);this.b.copy(b);this.side.copy(side);this.age=0;this.hold=hold;this.openSeconds=openSeconds;this.holdUntil=openSeconds+holdSeconds;this.closeSeconds=closeSeconds;this.releasedAt=Infinity;
   this.active=true;this.mesh.visible=true;this.rebuild();return this;
  }
- setAxis(a,b){if(a)this.a.copy(a);if(b)this.b.copy(b);this.rebuild();}
+ setAxis(a,b,side){if(a)this.a.copy(a);if(b)this.b.copy(b);if(side)this.side.copy(side);this.rebuild();}
  release(){if(!this.active)return;this.hold=false;this.holdUntil=Math.max(this.age,this.openSeconds);}
  rebuild(){
   const S=this.config.segments,p=new THREE.Vector3(),pos=this.positions;

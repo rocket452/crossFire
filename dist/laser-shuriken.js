@@ -31,6 +31,7 @@ export class LaserShuriken {
   this.direction=new THREE.Vector3();this.seen=new Set();this.reset();
  }
  reset(){
+  this.tear?.release();this.tear=null;this.tearMode=null;
   this.state='ready';this.held=false;this.charge=0;this.host=this.recent=null;
   this.groundRange.visible=false;
   this.mesh.visible=false;this.seen.clear();this.stopSound();
@@ -156,10 +157,33 @@ export class LaserShuriken {
    }
    if(this.age>=c.grindSeconds&&!(this.variant()==='phantom-anchor'&&this.age<this.param('seconds',6)))this.recall();
   }
+  this.updateTears();
   this.mesh.rotation.x=-.85;
   this.mesh.rotation.z+=dt*(8+this.power*28);
   this.mesh.scale.setScalar(this.radius);this.mesh.material.color.setHex(this.state==='returning'?0xffeb98:this.state==='grinding'?0xa995ff:0x8cfaff);
   this.sound();
+ }
+ // The laser star tears the code too: a rip opens around it as it charges, drags behind it in flight and on the way back,
+ // and is pinned open around it while it grinds.
+ updateTears(){
+  const f=this.hero.tears,camera=this.hero.camera;if(!f)return;
+  const s=this.state,p=this.mesh.position,mode=s==='charging'?'charge':s==='flying'||s==='returning'?'trail':s==='grinding'?'grind':null,r=this.radius;
+  if(mode!==this.tearMode){
+   const previous=this.tearMode;this.tear?.release();this.tear=null;this.tearMode=mode;
+   if(previous==='charge'&&mode==='trail')f.pop(p.clone(),camera,.9);
+   if(mode==='grind')f.pop(p.clone(),camera,Math.max(.9,r));
+   if(mode)this.tear=f.open({a:p.clone(),b:p.clone().add(new THREE.Vector3(0,.1,0)),side:new THREE.Vector3(0,.2,0),hold:true,openSeconds:.12,closeSeconds:.35});
+  }
+  if(!this.tear)return;
+  const up=new THREE.Vector3(0,1,0);
+  if(mode==='trail'){
+   const back=p.clone().addScaledVector(this.direction,-Math.min(this.state==='returning'?10:14,this.state==='returning'?p.distanceTo(this.holdPosition()):this.travel+.5));
+   this.tear.setAxis(back,p,up.clone().multiplyScalar(.25+r*.3));
+  }else{
+   // Charge and grind: a tall rip facing the camera, centred on the star.
+   const size=mode==='charge'?.3+this.power*.9:r*.95,pulse=mode==='grind'?1+.1*Math.sin(this.age*30):1;
+   this.tear.setAxis(p.clone().addScaledVector(up,-size*pulse),p.clone().addScaledVector(up,size*pulse),f.facing(p,camera).multiplyScalar(size*.9));
+  }
  }
  get label(){return ({ready:'LASER STAR',charging:'RELEASE · '+Math.round(this.power*100)+'%',flying:'STOP STAR',grinding:'RECALL STAR',returning:'RETURNING'})[this.state];}
 }

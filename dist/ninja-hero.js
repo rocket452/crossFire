@@ -1,6 +1,6 @@
 import {pitchHeroBoom,heroViewDirection,LookFilter} from './hero-camera.js?v=524';
 import {KunaiMarks,KUNAI_MARKS_REQUIRED} from './kunai-marks.js?v=509';
-import {LaserShuriken} from './laser-shuriken.js?v=509';
+import {LaserShuriken} from './laser-shuriken.js?v=510';
 import {HERO_CAMERA} from './hero-camera-config.js?v=shoulder-camera-480';
 import {KageSmoke,guardHeroInSmoke} from './kage-smoke.js?v=390';
 import {KageBombs} from './kage-bombs.js?v=smoke-projectile-219';
@@ -10,7 +10,7 @@ import {ChargedShuriken} from './charged-shuriken.js?v=435';
 import {ShurikenWorld} from './shuriken-world.js?v=424';
 import {ShurikenEffects} from './shuriken-effects.js?v=441';
 import {KageGlitch} from './kage-glitch.js?v=518';
-import {KageTearField} from './kage-tears.js?v=1';
+import {KageTearField} from './kage-tears.js?v=2';
 import {traceImpact} from './combat-collision.js?v=robot-experiments-108';
 import {HeroHurt} from './hero-hurt.js?v=hero-hurt-118';
 import {HeroRagdoll} from './hero-ragdoll.js?v=516';
