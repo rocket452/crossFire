@@ -18,10 +18,10 @@ export const MISSION1=Object.freeze({
  // Seconds the field must stay clear before the next phase starts (so a last wreck does not flicker the state).
  clearDelay:2.5,openingDelay:.6,
  // Phase 1 enemies, on the 24 m street grid around the Walker at the origin: [x, z] and drones [x, z, altitude].
- bruisers:[[-24,-24],[24,-24],[-24,0],[24,0]],
- drones:[[-24,-42,34],[24,-42,38],[0,-60,44]],
+ bruisers:[[-24,-24],[24,-24],[-24,0],[24,0],[0,-36],[0,-12]],
+ drones:[[-24,-42,34],[24,-42,38],[0,-60,44],[-36,-30,40],[36,-30,42]],
  // Phase 2 arrives from the district edge, never closer than `minDistance` to the player.
- reinforcements:{bruisers:4,drones:3,skitters:3,minDistance:70,maxDistance:150,standoff:16},
+ reinforcements:{bruisers:6,drones:5,skitters:5,minDistance:70,maxDistance:150,standoff:16},
  ronin:{health:2600,swordDamage:16,overheadDamage:24,dashDamage:22,waveDamage:12,initialDelay:2.5,guardInitialDelay:6,flightStartRange:90},
  standoff:16
 });
@@ -54,7 +54,7 @@ const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Mission1Battle extends MissionEnemyWaves {
  constructor(scene,damage,options){
   super(scene,damage,{...options,formationSize:MISSION1.bruisers.length,droneCount:MISSION1.drones.length});
-  this.options=options;this.damage=damage;this.scene=scene;this.flow=new Mission1Flow();
+  this.options=options;this.damage=damage;this.scene=scene;this.flow=new Mission1Flow();this.taken=[];
   const R=MISSION1.reinforcements;
   this.reinforcements=new EvacRaiderSquad(scene,damage,{
    ...options.bruiser,idPrefix:'mission-reinforcement',landing:center,count:R.bruisers,lanes:[-4,4],stopZ:center.z,
@@ -81,7 +81,7 @@ export class Mission1Battle extends MissionEnemyWaves {
  get started(){return this.flow.phase!=='waiting';}
  reset(){
   super.reset?.();
-  this.flow?.reset();this.hero=null;this.secondSpawned=false;this.announced=false;this.result=null;this.banner?.remove();this.banner=null;
+  this.flow?.reset();this.taken=[];this.hero=null;this.secondSpawned=false;this.announced=false;this.result=null;this.banner?.remove();this.banner=null;
   this.reinforcements?.reset();
   for(const drone of this.reinforcementDrones||[])drone.reset();
   this.ronin?.reset();
@@ -92,16 +92,18 @@ export class Mission1Battle extends MissionEnemyWaves {
  start(id,hero){
   this.hero=hero||null;
   if(!this.flow.start())return false;
+  this.taken=[];
   for(const [i,member] of this.bruisers.members.entries())this.place(member,MISSION1.bruisers[i%MISSION1.bruisers.length],false);
   this.bruisers.spawn();
-  for(const [i,{actor}] of this.drones.entries()){const [x,z,y]=MISSION1.drones[i%MISSION1.drones.length];actor.spawn({x,y,z});actor.ingress=null;}
+  for(const [i,{actor}] of this.drones.entries()){const [x,z,y]=MISSION1.drones[i%MISSION1.drones.length];actor.spawn({x:THREE.MathUtils.clamp(x*(this.options.spread||1),bounds.minX,bounds.maxX),y,z:THREE.MathUtils.clamp(z*(this.options.spread||1),bounds.minZ,bounds.maxZ)});actor.ingress=null;}
   this.onEvent('Robots are attacking! Help the allied force.');
   this.showDialogue(MISSION1.message);
   return true;
  }
  // Each Bruiser walks to a firing position short of its nearest target and shoots whatever it can see.
- place(member,at,player){
-  member.spawnPosition={x:at[0],y:.1,z:at[1]};member.reset?.();
+ place(member,at,player,spread=true){
+  const k=spread?(this.options.spread||1):1,spot=this.options.openSpot?.(at[0]*k,at[1]*k,this.taken)||{x:at[0]*k,z:at[1]*k};this.taken.push(spot);
+  member.spawnPosition={x:spot.x,y:.1,z:spot.z};member.reset?.();
   member.objective=()=>this.advance(member,player);
  }
  focus(origin,preferPlayer){
@@ -138,7 +140,7 @@ export class Mission1Battle extends MissionEnemyWaves {
  spawnReinforcements(){
   const R=MISSION1.reinforcements,spots=this.spots(R.bruisers+1+R.skitters,R.minDistance,R.maxDistance);let k=0;
   const ronin=this.ronin,rs=spots[k++];ronin.spawnPosition={x:rs.x,y:.1,z:rs.z};ronin.reset();ronin.spawn();
-  for(const member of this.reinforcements.members){const s=spots[k++];this.place(member,[s.x,s.z],true);}
+  for(const member of this.reinforcements.members){const s=spots[k++];this.place(member,[s.x,s.z],true,false);}
   this.reinforcements.spawn();
   for(const skitter of this.skitters){const s=spots[k++];skitter.spawnPosition={x:s.x,y:0,z:s.z};skitter.reset();skitter.spawn();
    skitter.target=this.playerUnit();skitter.pounceCooldown=1.5;{const h=this.heroPosition();skitter.heading.set(h.x-s.x,0,h.z-s.z).normalize();}}

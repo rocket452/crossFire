@@ -3,19 +3,19 @@ import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-2
 // Shared Blender animation palettes drive instanced, rigid-skinned body segments.
 // The crowd does not allocate one renderer or one skinned draw per soldier.
 export class InfantryCrowd {
- constructor(scene,gltf,motion,{random=Math.random,onShot=()=>{},getTarget=()=>null,characterModel=null}={}){
+ constructor(scene,gltf,motion,{random=Math.random,onShot=()=>{},getTarget=()=>null,characterModel=null,uniformTeam=false}={}){
   this.characterModel=characterModel;this.characters=characterModel?[]:null;this.getTarget=getTarget;this.motion=motion;this.random=random;this.onShot=onShot;this.batches=[];this.soldiers=[];this.geometryCount=motion.parts.length;this.currentTime=0;this.shotCount=0;gltf.scene.updateMatrixWorld(true);
   this.base=new THREE.Matrix4();this.local=new THREE.Matrix4();this.world=new THREE.Matrix4();this.p=new THREE.Vector3();this.q=new THREE.Quaternion();this.p0=new THREE.Vector3();this.q0=new THREE.Quaternion();this.prevP=new THREE.Vector3();this.prevQ=new THREE.Quaternion();this.scale=new THREE.Vector3(1,1,1);this.yAxis=new THREE.Vector3(0,1,0);this.heading=new THREE.Quaternion();this.aimMatrix=new THREE.Matrix4();this.aimTranslate=new THREE.Matrix4().makeTranslation(0,-1.15,0);this.muzzle=new THREE.Vector3();
   for(let team=0;team<2;team++){
    const batch={};
    for(const name of motion.parts){if(characterModel&&name!=='weapon')continue;const src=gltf.scene.getObjectByName(name);if(!src?.isMesh)throw Error('Missing soldier mesh '+name);const geometry=src.geometry.clone().applyMatrix4(src.matrixWorld),color=geometry.getAttribute('color');
-    for(let i=0;i<(color?.count||0);i++){const r=color.getX(i),g=color.getY(i),b=color.getZ(i);if(Math.abs(r-.17)<.035&&Math.abs(g-.29)<.035&&Math.abs(b-.29)<.035){if(team===1)color.setXYZ(i,.44,.28,.17);}else if(Math.abs(r-.30)<.035&&Math.abs(g-.53)<.035&&Math.abs(b-.51)<.035){if(team===1)color.setXYZ(i,.76,.37,.17);}}
+    for(let i=0;i<(color?.count||0);i++){const r=color.getX(i),g=color.getY(i),b=color.getZ(i);if(Math.abs(r-.17)<.035&&Math.abs(g-.29)<.035&&Math.abs(b-.29)<.035){if(team===1&&!uniformTeam)color.setXYZ(i,.44,.28,.17);}else if(Math.abs(r-.30)<.035&&Math.abs(g-.53)<.035&&Math.abs(b-.51)<.035){if(team===1&&!uniformTeam)color.setXYZ(i,.76,.37,.17);}}
     const o=new THREE.InstancedMesh(geometry,src.material,18);o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;if(characterModel&&name!=='weapon')o.visible=false;scene.add(o);batch[name]=o;
    }
    this.batches.push(batch);
    for(let i=0;i<18;i++)this.soldiers.push({team,i,scale:.97+random()*.06,offset:random()*11.8,phase:random()*2,weaponMatrix:new THREE.Matrix4(),seen:new Set()});
   }
-  if(characterModel)for(const s of this.soldiers){const actor=new HumanoidCharacter(characterModel,{variant:s.team===0?'north':'south',phase:s.phase});scene.add(actor.root);this.characters.push(actor);s.character=actor;s.characterTime=0;}
+  if(characterModel)for(const s of this.soldiers){const actor=new HumanoidCharacter(characterModel,{variant:s.team===0||uniformTeam?'north':'south',phase:s.phase});scene.add(actor.root);this.characters.push(actor);s.character=actor;s.characterTime=0;}
   this.reset();
  }
  reset(){this.currentTime=0;this.shotCount=0;for(const s of this.soldiers){const row=Math.floor((s.i%9)/3),lane=s.i%3;s.x=(s.team===0?-1:1)*(19+row*3.5+lane*.55);s.z=(s.i<9?-1:1)*(2.0+lane*.9);s.stopDistance=10.6+row*1.5+lane*.18;s.y=.035;s.disabled=false;s.aimTarget=null;s.pendingShot=false;s.fallTime=0;s.clip='Idle';s.clipTime=s.phase;s.previous=null;s.blend=1;s.fireTimer=.4+(s.i%4)*.33;s.burst=0;s.burstTimer=0;s.ammo=9+(s.i%3)*3;s.reloadTime=0;s.firingTime=0;s.seen.clear();s.seen.add('Idle');s.character?.reset();s.characterTime=0;}this.update(0,0);}
