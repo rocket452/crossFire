@@ -86,7 +86,7 @@ import {RobotArsenal} from './robot-arsenal.js?v=relay-targeting-385';
 import {setTerrainMoundsEnabled,terrainHeight,traceTerrain} from './runner-motion.js?v=424';
 import {HeroRagdoll} from './hero-ragdoll.js?v=510';
 const assetCityMode=(new URLSearchParams(location.search).get('scene')||'city-liberation')==='city-test';
-const testingMode=assetCityMode||(new URLSearchParams(location.search).get('scene')||'city-liberation')==='testing';let testingArena=null,assetCity=null;
+const testingMode=assetCityMode||(new URLSearchParams(location.search).get('scene')||'city-liberation')==='testing';let testingArena=null,assetCity=null,testingLoadout=null,testingLoadoutUI=null,testingLoadoutScreen=null;
 function activeRaiders(){return testingArena||evacuation?.raider||missionRaiders;}
 const evacuationMode=(new URLSearchParams(location.search).get('scene')||'city-liberation')==='evacuation';let evacuation=null,evacuationHelicopterStrike=null,evacuationReinforcement=null,evacuationCinematic=null;
 const convoyMode=(new URLSearchParams(location.search).get('scene')||'city-liberation')==='convoy';let convoy=null,convoyHUD=null,argus=null,convoyResults=null,resultsPause=false;
@@ -97,8 +97,8 @@ const loadoutMode=new URLSearchParams(location.search).get('scene')==='city-libe
 const liberationMode=(new URLSearchParams(location.search).get('scene')||'city-liberation')==='city-liberation'||loadoutMode;
 const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=512'):{};
 const {LiberationUI}=liberationMode?await import('./liberation-ui.js?v=508'):{};
-const {LoadoutStore}=loadoutMode?await import('./loadout-store.js?v=509'):{};
-const {LoadoutScreen,LoadoutLiberationUI}=loadoutMode?await import('./loadout-ui.js?v=509'):{};
+const {LoadoutStore}=loadoutMode?await import('./loadout-store.js?v=513'):{};
+const {LoadoutScreen,LoadoutLiberationUI}=loadoutMode?await import('./loadout-ui.js?v=513'):{};
 const loadoutStore=loadoutMode?new LoadoutStore():null;
 const defenseMode=(new URLSearchParams(location.search).get('scene')||'city-liberation')==='wave-defense';
 const mission1Mode=liberationMode||defenseMode||(new URLSearchParams(location.search).get('scene')||'city-liberation')==='mission-1';
@@ -592,16 +592,18 @@ function alertAfterPlayerHit(unit,attacker){
 function droneEngineHealth(hit){
  return hit.unit?.entity?.engines?.find(engine=>engine.id===hit.part)?.health;
 }
+// The run whose loadout/evolution combat layer sees the player's hits: City Liberation, or a Combat Testing loadout.
+function loadoutRun(){return liberationMode?missionRaiders:testingLoadout?.active?testingLoadout:null;}
 function damageRobotHit(hit,power,kind,player=false,team=null){
  const bastion=bastionTest()?.boss;
- if(liberationMode&&player)power=missionRaiders.attackPower(hit,power,kind);
+ if(player&&loadoutRun())power=loadoutRun().attackPower(hit,power,kind);
  const bastionHit=hit.orb||bastion&&hit.unit?.entity===bastion;
  const engineHealth=droneEngineHealth(hit);
  const damage=bastionHit
   ?bastion.applyHit(hit,power,kind+'-'+(kind==='electric'?'dash-'+runner.dash.dashes:simTime))
   :unitDamage.hurt(hit.unit,power,hit.point,hit.part);
  if(player&&(damage>0||droneEngineHealth(hit)<engineHealth))alertAfterPlayerHit(hit.unit,controlledHero());
- if(liberationMode&&player)missionRaiders.onHit(hit,damage);
+ if(player&&loadoutRun())loadoutRun().onHit(hit,damage);
  if(!bastionHit)hit.unit.entity.recordHit(kind,team,damage);
  if(kind==='laser-grind'&&damage>0&&hit.unit){
   enemyDamageFlash.emphasize(hit.unit,hit.unit.entity===robot?robot.lastWeaponHitPart:hit.part);
@@ -746,8 +748,8 @@ function electricAttack(from,target,damageSeconds,{cpu=false}={}){
  const hit=traceWorld(from,limit,{radius:.10,allied:cpu,includeVoltOrb:!cpu}),end=hit?.point||limit,enemyHits=[];let damage=0;
  if(hit&&damageSeconds>0){
   if(hit.voltOrb){runner.storm.recharge(150*damageSeconds,hit.energyOrb);return{end,kind:'volt-orb',damage:0,enemyHits};}
-  const beamPower=liberationMode&&!cpu?missionRaiders.attackPower(hit,150*damageSeconds,'electric'):150*damageSeconds;
-  weaponImpacts.electric++;if(hit.orb||(bastionTest()&&hit.unit?.entity===bastionTest().boss)){damage=bastionTest().boss.applyHit(hit,beamPower,cpu?'cpu-beam-'+runner.charge.bursts:'beam-'+runner.playerBeam.activations);if(damage>0){enemyHits.push({unit:hit.unit,damage,point:end});if(!cpu){alertAfterPlayerHit(hit.unit,runner);if(liberationMode)missionRaiders.onHit(hit,damage);}}return{end,kind:hit.unit?.kind||hit.kind,damage,enemyHits};}
+  const beamPower=!cpu&&loadoutRun()?loadoutRun().attackPower(hit,150*damageSeconds,'electric'):150*damageSeconds;
+  weaponImpacts.electric++;if(hit.orb||(bastionTest()&&hit.unit?.entity===bastionTest().boss)){damage=bastionTest().boss.applyHit(hit,beamPower,cpu?'cpu-beam-'+runner.charge.bursts:'beam-'+runner.playerBeam.activations);if(damage>0){enemyHits.push({unit:hit.unit,damage,point:end});if(!cpu){alertAfterPlayerHit(hit.unit,runner);loadoutRun()?.onHit(hit,damage);}}return{end,kind:hit.unit?.kind||hit.kind,damage,enemyHits};}
   if(hit.missile){damage+=robotMissiles.hurt(hit.missile,150*damageSeconds,'volt');return{end,kind:'missile',damage,enemyHits};}
 
   if(hit.section)physics.impact(end,12*damageSeconds/.08,1.4,hit.section,{player:!cpu,source:'volt-rush'});
@@ -762,7 +764,7 @@ function electricAttack(from,target,damageSeconds,{cpu=false}={}){
    enemyHits.push({unit:d.unit,damage:d.damage,point:end});
   }
  }
- if(liberationMode&&!cpu&&hit?.unit)missionRaiders.onHit(hit,enemyHits.find(d=>d.unit===hit.unit)?.damage||0);
+ if(!cpu&&hit?.unit&&loadoutRun())loadoutRun().onHit(hit,enemyHits.find(d=>d.unit===hit.unit)?.damage||0);
  const chain=damage>0&&!cpu?defenseChain(hit,150*damageSeconds,enemyHits):null;
  if(chain){damage+=chain.damage;enemyHits.push(chain);}
  return{end,kind:hit?.unit?.kind||hit?.kind||null,damage,enemyHits,chain:chain?.point};
@@ -814,7 +816,7 @@ function updateCombat(dt){
  if(evacuation&&robot.dead)evacuation.endEvacuation();evacuation?.update(dt);
  if(!openingTitle?.active)missionRaiders?.update(dt,simTime);
  if(liberationMode){missionRaiders.options.ui.step(dt);if(missionRaiders.upgradePending||missionRaiders.ended)return;}
- evacuationReinforcement?.update(dt);if(evacuationCinematic?.active)return;convoy?.update(dt);argus?.update(dt,simTime);if(argus){robotStunEffect.update(argus,simTime);}testingArena?.update(dt,simTime);
+ evacuationReinforcement?.update(dt);if(evacuationCinematic?.active)return;convoy?.update(dt);argus?.update(dt,simTime);if(argus){robotStunEffect.update(argus,simTime);}testingArena?.update(dt,simTime);testingLoadout?.update(dt);testingLoadoutUI?.step(dt);
  for(const u of unitDamage.units)delete u.dashSweep;
  pilot?.updateFlight(dt);if(!defenseMode||!missionRaiders?.upgradePending){runner?.update(dt,simTime);ninja?.update(dt,simTime);}hero?.update(dt,simTime);solara?.update(dt,simTime);mochi?.update(dt,simTime);prism?.update(dt,simTime);axo?.update(dt,simTime);ember?.update(dt,simTime);
  testingArena?.bastion.afterHeroes(dt);evacuationReinforcement?.afterHeroes(dt);
@@ -1190,8 +1192,32 @@ function positionTestingHeroes(){
  for(const h of[hero,solara,portalHero,mochi,prism,axo,ember]){h.root.position.set(p.x,h===solara?1.5:6,p.z);h.velocity?.set?.(0,0,0);}
  if(lux){lux.root.position.set(p.x,terrainHeight(p.x,p.z)+.08,p.z);lux.root.rotation.y=Math.PI;}
 }
-function resetTestingEnemies(){axo?.clearChills();testingArena.reset();positionTestingHeroes();robot.root.visible=testingArena.walkerEnabled;if(testingArena.walkerEnabled){robot.spawnOrigin=COMBAT_ARENA.enemyCorner;robot.applyWalkPose(robot.walkPose);robot.combatUnit.shapes=robot.shapes();}if(!testingArena.walkerEnabled){robot.combatUnit.alive=false;robot.combatUnit.health=0;robot.combatUnit.shapes=[];robot.dead=true;robot.broken=true;robot.weapon.stop();arsenal.phase='off';}const pyro=testingArena.pyroclast?.spawned,titanBoss=testingArena.titan?.spawned,dreadnoughtBoss=testingArena.dreadnought?.spawned;document.querySelector('.boss-health-hud').hidden=!testingArena.walkerEnabled&&!bastionTest()&&!pyro&&!titanBoss&&!dreadnoughtBoss;document.querySelector('.boss-health-hud b').textContent=bastionTest()?'THE BASTION':pyro?'PYROCLAST':titanBoss?'TITAN-06':dreadnoughtBoss?'DREADNOUGHT':robot.root.name.toUpperCase()+' · WEAPONS';document.querySelector('.robot-readout').hidden=!testingArena.walkerEnabled;}
-if(testingMode){if(assetCityMode){const checkbox=$('test-walker');checkbox.parentElement.lastChild.textContent=' Cyberpunk Siege Walker';checkbox.checked=new URLSearchParams(location.search).get('enemy')==='walker';$('test-drones').value='0';}setupRoninModelChoice($('test-ronin-model'),()=>testingArena?.ronin);const requestedEnemy=new URLSearchParams(location.search).get('enemy');const requestedHero=new URLSearchParams(location.search).get('hero');if(['volt','ninja','lux'].includes(requestedHero))roster.apply([requestedHero]);if(['mireguard-1','mireguard-3','ronin','drone','drone-pair','pyroclast','sentinel-1','sentinel-3','skitter-1','skitter-3','titan-06','dreadnought'].includes(requestedEnemy)){$('test-enemy-preset').value=requestedEnemy;$('test-walker').checked=false;$('test-drones').disabled=true;}if(requestedEnemy==='bastion'){$('test-enemy-preset').value='bastion';$('test-walker').checked=false;$('test-walker').disabled=true;$('test-drones').disabled=true;}$('test-config-open').hidden=false;$('test-config-open').onclick=()=>{ninja?.exit();runner?.exit();$('test-controls').scrollIntoView({block:'center'});};document.querySelector('.hero-select-header p:last-child').textContent='Choose exactly one hero for this test.';document.querySelector('.hero-select-footer>div>span').textContent='Deploying restarts this test. Your main mission team is preserved.';$('test-controls').hidden=false;$('test-hero').value=roster.active[0];document.querySelector('.headline>p').innerHTML='Combat testing.<br>One hero. Your choice of enemies.';$('test-note').textContent='Kage, Volt and the Luxmancer support direct control; other heroes use CPU abilities. Spawn / Reset starts a fresh test and rebuilds the city.';$('test-enemy-preset').onchange=()=>{$('test-drones').disabled=$('test-enemy-preset').value!=='basic';$('test-walker').disabled=$('test-enemy-preset').value==='bastion';if($('test-enemy-preset').value!=='basic')$('test-walker').checked=false;};$('test-hero').onchange=()=>roster.apply([$('test-hero').value]);$('test-spawn').onclick=()=>{if(!loaded)return;$('reset').click();setView('overview');feed('Test field reset with your selected enemies.');};$('test-play').onclick=()=>{$('viewport').scrollIntoView({block:'center'});if(roster.has('ninja'))ninja.enter();else if(roster.has('volt'))runner.enter();else if(roster.has('lux')&&lux){setView('overview');lux.player.enter({yaw:Math.PI});startDesktopPlay();}else setView({violet:'hero',rift:'portal',solara:'solara',mochi:'mochi',prism:'prism',axo:'axo',ember:'ember'}[roster.active[0]]);};}
+// ---- Combat Testing loadouts: the City Liberation Loadout builder with everything unlocked, applied to the arena hero.
+const TESTING_LOADOUT_HEROES=['volt','ninja','lux'];
+function testingLoadoutHero(id){return id==='lux'?lux:id==='ninja'?ninja:id==='volt'?runner:null;}
+function testingEnemies(){const heroes=new Set([runner,ninja,lux,hero,solara,portalHero,mochi,prism,axo,ember].filter(Boolean));
+ return unitDamage.units.filter(u=>u.alive&&!heroes.has(u.entity)&&!['hero','civilian','helicopter'].includes(u.kind)&&!u.id.startsWith('hero'));}
+async function openTestingLoadout(){
+ const id=$('test-hero').value;if(!TESTING_LOADOUT_HEROES.includes(id))return;
+ if(!testingLoadoutScreen){
+  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=513'),import('./loadout-ui.js?v=513'),import('./liberation-ui.js?v=508')]);
+  testingLoadoutUI=new EffectsUI(viewer,scene,{release(){},resume(){},restart(){}});testingLoadoutUI.reset();
+  testingLoadout=new TestingLoadout({enemies:testingEnemies,damage:unitDamage,applyHit:(hit,power,kind)=>damageRobotHit(hit,power,kind,true),
+   visible:(a,b)=>!traceImpact(a,b,{sections:physics.chunks,ground:false}),ring:(p,r,c)=>testingLoadoutUI.ring(p,r,c),arc:(a,b,c)=>testingLoadoutUI.arc(a,b,c),
+   sound:(a,b)=>runner.feedback.electricalCue(runner.preferences.sound,a,b,.024),ui:testingLoadoutUI});
+  testingLoadoutScreen=new LoadoutScreen({store:new UnlockedLoadoutStore(),inputMode,testing:true,onDeploy:(hero,loadout)=>applyTestingLoadout(hero,loadout)});
+ }
+ ninja?.exit();runner?.exit();lux?.player?.exit?.();testingLoadoutScreen.open(id);
+}
+function applyTestingLoadout(id,loadout){
+ if(!testingLoadout.start(id,testingLoadoutHero(id),loadout))return;syncTestingLoadoutPanel();
+ feed('Loadout applied to '+({volt:'Volt Rush',ninja:'Kage',lux:'the Luxmancer'})[id]+': '+testingLoadout.describe());
+}
+function syncTestingLoadoutPanel(){const button=$('test-loadout');if(!button)return;const id=$('test-hero').value,on=!!testingLoadout?.active&&testingLoadout.heroId===id;
+ button.hidden=!TESTING_LOADOUT_HEROES.includes(id);$('test-loadout-clear').hidden=!on;
+ $('test-loadout-state').textContent=button.hidden?'':on?'Loadout: '+testingLoadout.describe():'Full kit · no loadout';}
+function resetTestingEnemies(){axo?.clearChills();testingArena.reset();if(testingLoadout?.loadout){if(testingLoadout.heroId===$('test-hero').value)testingLoadout.restart();else testingLoadout.clear();syncTestingLoadoutPanel();}positionTestingHeroes();robot.root.visible=testingArena.walkerEnabled;if(testingArena.walkerEnabled){robot.spawnOrigin=COMBAT_ARENA.enemyCorner;robot.applyWalkPose(robot.walkPose);robot.combatUnit.shapes=robot.shapes();}if(!testingArena.walkerEnabled){robot.combatUnit.alive=false;robot.combatUnit.health=0;robot.combatUnit.shapes=[];robot.dead=true;robot.broken=true;robot.weapon.stop();arsenal.phase='off';}const pyro=testingArena.pyroclast?.spawned,titanBoss=testingArena.titan?.spawned,dreadnoughtBoss=testingArena.dreadnought?.spawned;document.querySelector('.boss-health-hud').hidden=!testingArena.walkerEnabled&&!bastionTest()&&!pyro&&!titanBoss&&!dreadnoughtBoss;document.querySelector('.boss-health-hud b').textContent=bastionTest()?'THE BASTION':pyro?'PYROCLAST':titanBoss?'TITAN-06':dreadnoughtBoss?'DREADNOUGHT':robot.root.name.toUpperCase()+' · WEAPONS';document.querySelector('.robot-readout').hidden=!testingArena.walkerEnabled;}
+if(testingMode){if(assetCityMode){const checkbox=$('test-walker');checkbox.parentElement.lastChild.textContent=' Cyberpunk Siege Walker';checkbox.checked=new URLSearchParams(location.search).get('enemy')==='walker';$('test-drones').value='0';}setupRoninModelChoice($('test-ronin-model'),()=>testingArena?.ronin);const requestedEnemy=new URLSearchParams(location.search).get('enemy');const requestedHero=new URLSearchParams(location.search).get('hero');if(['volt','ninja','lux'].includes(requestedHero))roster.apply([requestedHero]);if(['mireguard-1','mireguard-3','ronin','drone','drone-pair','pyroclast','sentinel-1','sentinel-3','skitter-1','skitter-3','titan-06','dreadnought'].includes(requestedEnemy)){$('test-enemy-preset').value=requestedEnemy;$('test-walker').checked=false;$('test-drones').disabled=true;}if(requestedEnemy==='bastion'){$('test-enemy-preset').value='bastion';$('test-walker').checked=false;$('test-walker').disabled=true;$('test-drones').disabled=true;}$('test-config-open').hidden=false;$('test-config-open').onclick=()=>{ninja?.exit();runner?.exit();$('test-controls').scrollIntoView({block:'center'});};document.querySelector('.hero-select-header p:last-child').textContent='Choose exactly one hero for this test.';document.querySelector('.hero-select-footer>div>span').textContent='Deploying restarts this test. Your main mission team is preserved.';$('test-controls').hidden=false;$('test-hero').value=roster.active[0];document.querySelector('.headline>p').innerHTML='Combat testing.<br>One hero. Your choice of enemies.';$('test-note').textContent='Kage, Volt and the Luxmancer support direct control; other heroes use CPU abilities. Spawn / Reset starts a fresh test and rebuilds the city.';$('test-enemy-preset').onchange=()=>{$('test-drones').disabled=$('test-enemy-preset').value!=='basic';$('test-walker').disabled=$('test-enemy-preset').value==='bastion';if($('test-enemy-preset').value!=='basic')$('test-walker').checked=false;};$('test-hero').onchange=()=>{roster.apply([$('test-hero').value]);syncTestingLoadoutPanel();};$('test-loadout').onclick=()=>openTestingLoadout();$('test-loadout-clear').onclick=()=>{testingLoadout?.clear();syncTestingLoadoutPanel();feed('Full kit restored: every ability, no variants or passives.');};syncTestingLoadoutPanel();$('test-spawn').onclick=()=>{if(!loaded)return;$('reset').click();setView('overview');feed('Test field reset with your selected enemies.');};$('test-play').onclick=()=>{$('viewport').scrollIntoView({block:'center'});if(roster.has('ninja'))ninja.enter();else if(roster.has('volt'))runner.enter();else if(roster.has('lux')&&lux){setView('overview');lux.player.enter({yaw:Math.PI});startDesktopPlay();}else setView({violet:'hero',rift:'portal',solara:'solara',mochi:'mochi',prism:'prism',axo:'axo',ember:'ember'}[roster.active[0]]);};}
 
 if(assetCityMode){document.querySelector('.headline>p').innerHTML='Asset City Test.<br>A new district to explore and battle in.';$('test-note').textContent='Explore the city or choose enemies and Spawn / Reset. Kage, Volt and the Luxmancer support direct control.';}
 

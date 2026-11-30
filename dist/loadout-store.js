@@ -13,10 +13,10 @@ const finite=(n,min=0)=>Number.isFinite(+n)?Math.max(min,+n):min;
 const uniq=list=>[...new Set(list)];
 
 export class LoadoutStore{
- constructor(storage=safeStorage()){this.storage=storage;this.data=this.load();}
+ constructor(storage=safeStorage(),key=LOADOUT_STORAGE_KEY){this.storage=storage;this.key=key;this.data=this.load();}
  static empty(){return{version:STORE_VERSION,lastHero:'volt',heroes:{}};}
  load(){
-  let raw=null;try{raw=JSON.parse(this.storage.getItem(LOADOUT_STORAGE_KEY)||'null');}catch{raw=null;}
+  let raw=null;try{raw=JSON.parse(this.storage.getItem(this.key)||'null');}catch{raw=null;}
   return LoadoutStore.migrate(raw);
  }
  // Accepts any earlier or malformed save and returns a clean current-version record. Unknown heroes, abilities and
@@ -33,7 +33,7 @@ export class LoadoutStore{
   }
   return data;
  }
- save(){try{this.storage.setItem(LOADOUT_STORAGE_KEY,JSON.stringify(this.data));return true;}catch{return false;}}
+ save(){try{this.storage.setItem(this.key,JSON.stringify(this.data));return true;}catch{return false;}}
  record(hero){if(!HEROES[hero])throw Error('Unknown hero '+hero);return this.data.heroes[hero]??={loadout:null,mastery:{},stats:Object.fromEntries(Object.keys(STATS).map(k=>[k,0]))};}
  mastery(hero,ability){return this.data.heroes[hero]?.mastery?.[ability]||0;}
  stat(hero,key){return this.data.heroes[hero]?.stats?.[key]||0;}

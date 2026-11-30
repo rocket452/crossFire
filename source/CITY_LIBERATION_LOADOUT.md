@@ -185,3 +185,16 @@ default loadout.
   `liberation-browser.cjs`.
 
 Balance is a first pass and has not been playtested on hardware.
+
+## Combat Testing loadouts — revision 513
+
+Combat Testing has a **Loadout (all unlocked)** button for Volt, Kage and the Luxmancer. It opens the same builder for the arena's hero only.
+- **Builder:** every variant and passive is unlocked and there are no mastery bars. **Apply** puts the build on the hero straight away.
+- **In the arena:** the same gating, variants and passives as City Liberation Loadout. The player's hits go through the build's combat layer (`TestingLoadout` in `dist/testing-loadout.js`, which stands in for the City Liberation run).
+- **Panel:** shows the applied build.
+- **Spawn / Reset** restarts it fresh on the same hero.
+- **Full kit** removes it.
+- **Changing hero** drops it.
+- **Saving:** builds are kept under `crossfire.combatTestingLoadout` (`UnlockedLoadoutStore`). Nothing done in testing touches City Liberation Loadout mastery, stats or unlocks.
+- **Health passives:** passives that work on the hero's City Liberation health (evasion, damage reduction, healing) have no hero health to act on in Combat Testing.
+- **Test:** `QA/testing-loadout-browser.cjs` (Chromium with a static server).

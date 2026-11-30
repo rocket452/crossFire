@@ -116,3 +116,7 @@
 .hero-hotkeys [data-loadout-ability][hidden] { display: none; }
 .hero-hotkeys [data-loadout-ability][hidden] + [data-loadout-ability] > .hotkey-sep { display: none; }
 .hero-hotkeys > span:has(> [data-loadout-ability]):not(:has(> :not([hidden]))) { display: none; }
+/* Combat Testing: the loadout button row in the test panel, and the builder with everything unlocked. */
+.test-loadout { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; }
+.test-loadout small { flex-basis: 100%; line-height: 1.4; }
+.loadout-screen.is-testing .loadout-eyebrow { color: #ffd27a; }
