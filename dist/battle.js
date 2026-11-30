@@ -39,6 +39,7 @@ import {PrismwingHero,PRISMWING} from './prismwing-hero.js?v=rainbow-full-solara
 import {BuildingSmoke} from './building-smoke.js?v=building-smoke-155';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=argus-sustained-205';
 import {EnemySeparation} from './enemy-separation.js?v=465';
+import {HeroEnemyContact} from './hero-enemy-contact.js?v=523';
 import {CombatTesting} from './combat-testing.js?v=522';
 import {ActorSilhouettes} from './actor-silhouettes.js?v=475';
 import {RAIDER_COMBAT} from './evac-raider.js?v=509';
@@ -125,7 +126,7 @@ const bloomTargets=cyberpunkCity&&(()=>{try{const gl=document.createElement('can
 try{renderer=new THREE.WebGLRenderer({stencil:true,antialias:!bloomTargets,powerPreference:'high-performance'});}catch(e){$('loading').innerHTML='<b>WebGL is unavailable.</b><span>Open this scene in a current Safari or Chrome browser.</span>';throw e;}
 let renderPixelRatio=Math.min(devicePixelRatio,1.35);renderer.setPixelRatio(renderPixelRatio);renderer.setClearColor('#a5b2b0');renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;viewport.prepend(renderer.domElement);renderer.domElement.tabIndex=0;renderer.domElement.setAttribute('aria-label','City battle observer. Drag to orbit, pinch or scroll to zoom, two fingers or right drag to pan.');
 const scene=skipHiddenRootMatrices(new THREE.Scene());scene.background=new THREE.Color('#a5b2b0');scene.fog=new THREE.Fog('#a5b2b0',testingMode?200:districtMode?160:100,testingMode?450:districtMode?520:240);const camera=new THREE.PerspectiveCamera(47,1,.2,testingMode||districtMode?700:450);camera.position.set(77,68,85);
-const robotDeathEffects=new RobotDeathEffects(scene);const enemyDamageFlash=new EnemyDamageFlash();const enemySeparation=new EnemySeparation({canMove:(e,a,b,r)=>{if(e.type==='mireguard')return e.isPathClear(a,b);const radius=Math.min(r,1.45*RAIDER_COMBAT.modelScale);return !traceImpact(new THREE.Vector3(a.x,a.y+radius+.15,a.z),new THREE.Vector3(b.x,b.y+radius+.15,b.z),{sections:physics.chunks,ground:false,radius});}});const missileExplosions=new MissileExplosions(scene,{cyberpunk:cyberpunkCity});const robotStunEffect=new RobotStunEffect(scene);
+const robotDeathEffects=new RobotDeathEffects(scene);const heroEnemyContact=new HeroEnemyContact();const enemyDamageFlash=new EnemyDamageFlash();const enemySeparation=new EnemySeparation({canMove:(e,a,b,r)=>{if(e.type==='mireguard')return e.isPathClear(a,b);const radius=Math.min(r,1.45*RAIDER_COMBAT.modelScale);return !traceImpact(new THREE.Vector3(a.x,a.y+radius+.15,a.z),new THREE.Vector3(b.x,b.y+radius+.15,b.z),{sections:physics.chunks,ground:false,radius});}});const missileExplosions=new MissileExplosions(scene,{cyberpunk:cyberpunkCity});const robotStunEffect=new RobotStunEffect(scene);
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,6,0);controls.enableDamping=true;controls.dampingFactor=.09;controls.maxPolarAngle=Math.PI*.49;controls.minDistance=4;controls.maxDistance=testingMode?390:districtMode?430:190;controls.screenSpacePanning=true;controls.zoomSpeed=.8;controls.panSpeed=.9;
 const skyLight=new THREE.HemisphereLight('#e4e9de','#6b736c',2.1);scene.add(skyLight);const sun=new THREE.DirectionalLight('#ffe2b8',2.8);sun.position.set(testingMode?-90:-45,testingMode?180:90,testingMode?70:35);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:testingMode?-135:districtMode?-95:-65,right:testingMode?135:districtMode?95:65,top:testingMode?135:districtMode?95:65,bottom:testingMode?-135:districtMode?-95:-65,near:1,far:testingMode?400:200});sun.shadow.normalBias=.08;sun.shadow.bias=-.0003;if(districtMode){const middle=(districtBounds.minZ+districtBounds.maxZ)/2;const centerX=(districtBounds.minX+districtBounds.maxX)/2;sun.position.set(centerX-90,180,middle+70);sun.target.position.set(centerX,0,middle);Object.assign(sun.shadow.camera,{left:-202,right:202,top:202,bottom:-202,far:500});scene.add(sun.target);}scene.add(sun);
 const cityLighting=cyberpunkCity?new AssetCityLighting(scene,renderer,skyLight,sun,districtMode?{fogDensity:.0048}:undefined):null;
@@ -809,6 +810,10 @@ function evacuationPathClear(a,b){
 }
 function maintainEvacPad(center,radius){for(const c of physics.chunks){if(!c.hasDetached||c.hidden||c.collisionDisabled||c.body.position.y>5||Math.abs(c.body.position.x-center.x)>radius-1||Math.abs(c.body.position.z-center.z)>radius-1)continue;const side=c.body.position.z<center.z?-1:1;physics.freeze(c);c.body.position.x=center.x;c.body.position.z=center.z+side*(10+Math.max(...c.size)/2);c.body.aabbNeedsUpdate=true;syncChunk(c);}physics.world.broadphase.markStaticsDirty();evacBlockTime=-1;}
 function evacuationTargets(select=false,weapon='missiles'){const candidates=evacuation.targets(robot.root.position.clone().add(new THREE.Vector3(0,18,0)),[runner,hero,solara,portalHero,mochi,ninja,prism,axo,ember],{helicopters:robot.isWeaponWorking('missiles')}).filter(walkerAware);if(!select)return candidates;if(weapon==='missiles'&&evacuationHelicopterStrike?.busy)return evacuationHelicopterStrike.missileTarget?[evacuationHelicopterStrike.missileTarget]:[];if(weapon!=='missiles'&&evacuationHelicopterStrike?.busy)return [];const chosen=evacuation.pick(candidates);if(chosen?.kind==='helicopter'&&weapon!=='missiles'){evacuationHelicopterStrike.request(chosen);return [];}return chosen?[chosen]:[];}
+// The controlled hero cannot walk through enemies (HeroEnemyContact); dashes, phasing and ragdolls pass through.
+function resolveHeroEnemyContacts(){const h=controlledHero();if(!h){heroEnemyContact.update(null);return;}const m=h.motion,unit=unitDamage.units.find(u=>u.entity===h||u.entity?.root===h.root);
+ const skip=!!(h.dash?.active||m?.active||m?.dash||unit?.dashPhased||h.ragdoll?.active||h.critical?.stunned&&h.ragdoll?.active);
+ heroEnemyContact.update(h,unitDamage.units,m?.position&&typeof m.position.x==='number'?{p:m.position,v:m.velocity||null}:{p:h.root.position,v:null},{skip});}
 function updateCombat(dt){
  if(evacuationCinematic?.active)return;
  enemyDamageFlash.beginFrame();
@@ -819,7 +824,7 @@ function updateCombat(dt){
  evacuationReinforcement?.update(dt);if(evacuationCinematic?.active)return;convoy?.update(dt);argus?.update(dt,simTime);if(argus){robotStunEffect.update(argus,simTime);}testingArena?.update(dt,simTime);testingLoadout?.update(dt);testingLoadoutUI?.step(dt);
  for(const u of unitDamage.units)delete u.dashSweep;
  pilot?.updateFlight(dt);if(!defenseMode||!missionRaiders?.upgradePending){runner?.update(dt,simTime);ninja?.update(dt,simTime);}hero?.update(dt,simTime);solara?.update(dt,simTime);mochi?.update(dt,simTime);prism?.update(dt,simTime);axo?.update(dt,simTime);ember?.update(dt,simTime);
- testingArena?.bastion.afterHeroes(dt);evacuationReinforcement?.afterHeroes(dt);
+ testingArena?.bastion.afterHeroes(dt);evacuationReinforcement?.afterHeroes(dt);resolveHeroEnemyContacts();
  if(!convoyMode&&(!(defenseMode||liberationMode)||robot.root.visible)){
   evacuationHelicopterStrike?.update();
   const targets=testingArena?testingArena.heroUnits().filter(walkerAware):evacuation?evacuationTargets():mission1Mode?missionWalkerTargets():unitDamage.units;
