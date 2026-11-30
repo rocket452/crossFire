@@ -3,7 +3,7 @@ import {traceImpact} from './combat-collision.js?v=robot-experiments-108';
 import {prepareKunaiModel} from './kage-kunai-model.js?v=original-kunai-441';
 import {LightningKit} from './lightning-kit.js?v=451';
 import {KageSlashDigital} from './kage-slash-digital.js?v=1';
-import {KageSlashTear} from './kage-slash-tear.js?v=1';
+import {KageSlashTear} from './kage-slash-tear.js?v=2';
 const stepHash=n=>{const x=Math.sin(n*12.9898+4.1414)*43758.5453;return x-Math.floor(x);};
 // Slash crescent shader: the sweep head is white-hot, the body cyan and the tail fades to violet.
 const slashVertex=`attribute vec2 arcUv;varying vec2 vUv;void main(){vUv=arcUv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
@@ -120,7 +120,7 @@ export class KageAttacks {
   arm('L',blade);
   arm('R',new THREE.Vector3(.5-.2*swing,.18+.3*windUp*(1-swing),-.36+.5*swing));
  }
- reset(){this.digital?.reset();this.tear?.reset();this.cooldown=this.slashCooldown=this.slashTime=this.loadTime=0;this.held=this.loading=false;this.stored=0;this.queue=[];this.bolts=[];this.volleyClock=0;this.throws=this.volleys=this.slashes=0;this.lastVolley=0;this.slashHits=0;this.lastSlashHits=0;this.slashRotation=new THREE.Quaternion();this.slashDirection=new THREE.Vector3(0,0,1);this.slashOrigin=new THREE.Vector3();this.kunai.count=this.trails.count=0;if(this.outlines)this.outlines.count=0;this.arcRoot.visible=false;this.clearStoredVisual();}
+ reset(){this.digital?.reset();this.tear?.reset();for(const t of this.kunaiTears?.values()||[])t.tear.release();this.kunaiTears?.clear();this.cooldown=this.slashCooldown=this.slashTime=this.loadTime=0;this.held=this.loading=false;this.stored=0;this.queue=[];this.bolts=[];this.volleyClock=0;this.throws=this.volleys=this.slashes=0;this.lastVolley=0;this.slashHits=0;this.lastSlashHits=0;this.slashRotation=new THREE.Quaternion();this.slashDirection=new THREE.Vector3(0,0,1);this.slashOrigin=new THREE.Vector3();this.kunai.count=this.trails.count=0;if(this.outlines)this.outlines.count=0;this.arcRoot.visible=false;this.clearStoredVisual();}
  clearStoredVisual(){if(this.shadowRoot)this.shadowRoot.visible=false;for(const m of this.shadowKunai||[])m.visible=false;}
  cancelInput(){this.held=this.loading=false;this.stored=this.loadTime=0;this.queue=[];this.clearStoredVisual();}
  release(target){if(!this.loading)return false;const c=this.config.kunai,origin=this.hero.character.hand('R').clone(),dir=target.clone().sub(origin).normalize(),count=this.stored;this.queue=Array.from({length:count},()=>({origin:origin.clone(),dir:dir.clone()}));this.volleyClock=0;this.kunaiCast=this.hero.liberation?.cast('kunai',c.damage,origin);this.loading=false;this.stored=0;this.clearStoredVisual();this.cooldown=c.cooldown;this.volleys++;this.lastVolley=count;this.hero.shurikenEffects.tone(this.config.feedback.throwHz);return true;}
@@ -202,9 +202,20 @@ export class KageAttacks {
   this.render(dt);
  }
  render(dt=0){const h=this.hero,c=this.config;let i=0;for(const b of this.bolts){this.dummy.position.copy(b.position);this.dummy.quaternion.setFromUnitVectors(forward,b.dir);this.dummy.scale.setScalar(c.kunai.visualScale);this.dummy.updateMatrix();this.kunai.setMatrixAt(i,this.dummy.matrix);this.dummy.scale.multiplyScalar(c.kunai.outlineScale);this.dummy.updateMatrix();this.outlines.setMatrixAt(i,this.dummy.matrix);this.dummy.position.addScaledVector(b.dir,-c.kunai.trailLength/2);this.dummy.scale.set(c.kunai.trailWidth,c.kunai.trailWidth,c.kunai.trailLength);this.dummy.updateMatrix();this.trails.setMatrixAt(i++,this.dummy.matrix);}this.kunai.count=this.outlines.count=this.trails.count=i;this.kunai.instanceMatrix.needsUpdate=this.outlines.instanceMatrix.needsUpdate=this.trails.instanceMatrix.needsUpdate=true;
-  this.renderSlash(dt);
+  this.renderSlash(dt);this.trackKunaiTears();
   const count=h.active&&h.enabled&&this.loading?this.stored:0;this.shadowRoot.visible=count>0;if(count){const head=h.character.nodes.B_Head.getWorldPosition(new THREE.Vector3());this.shadowRoot.position.set(head.x,Math.max(head.y+c.kunai.shadowHeight,h.root.position.y+2.9),head.z);this.shadowRoot.quaternion.copy(h.camera.quaternion);}for(let j=0;j<this.shadowKunai.length;j++){const marker=this.shadowKunai[j],wasVisible=marker.visible;marker.visible=j<count;if(!marker.visible)continue;marker.userData.age=wasVisible?(marker.userData.age||0)+dt:0;const offset=j-(count-1)/2;marker.position.set(offset*c.kunai.shadowSpacing,-Math.abs(offset)*.1+Math.sin(h.time*3+j*.8)*.035,0);marker.rotation.z=-offset*.12;marker.scale.setScalar(c.kunai.shadowScale*(.75+.25*Math.min(1,marker.userData.age/.12)));}
   this.heldKunai.visible=!!h.enabled&&!h.shuriken.charging&&h.throwPose<=0;this.panel.hidden=!h.active;this.panel.querySelector('[data-kunai]').textContent=this.loading?'KUNAI '+this.stored+' / '+c.kunai.maxStored+' STORED':this.cooldown>0?'KUNAI · '+this.cooldown.toFixed(1)+'s':'KUNAI READY · LMB / F';this.panel.querySelector('[data-slash]').textContent=this.slashCooldown>0?'SLASH · '+this.slashCooldown.toFixed(1)+'s':'SLASH READY · R';const button=document.getElementById('ninja-slash');if(button)button.disabled=this.slashCooldown>0;
+ }
+ // Each flying kunai drags a thin rip behind it; where it ends a small hole pops open.
+ trackKunaiTears(){
+  const field=this.hero.tears;if(!field)return;this.kunaiTears??=new Map();
+  const alive=new Set(this.bolts),up=new THREE.Vector3(0,.2,0);
+  for(const b of this.bolts){
+   let t=this.kunaiTears.get(b);
+   if(!t){const start=b.position.clone();t={start,tear:field.open({a:start,b:start.clone().addScaledVector(b.dir,.4),side:up,hold:true,openSeconds:.05,closeSeconds:.3})};this.kunaiTears.set(b,t);}
+   else{const back=b.position.clone().addScaledVector(b.dir,-Math.min(12,b.position.distanceTo(t.start)));t.tear.setAxis(back,b.position);}
+  }
+  for(const [b,t] of [...this.kunaiTears])if(!alive.has(b)){t.tear.release();field.pop(b.position.clone(),this.hero.camera,.5);this.kunaiTears.delete(b);}
  }
  renderSlash(dt=0){
   const c=this.config.slash,progress=1-this.slashTime/c.effectSeconds;

@@ -11,8 +11,8 @@ export const KAGE_TEAR=Object.freeze({
 });
 const smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
 
-const vertex=`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-const fragment=`
+export const TEAR_VERTEX=`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+export const TEAR_FRAGMENT=`
 uniform float uSweep;uniform float uOpen;uniform float uTime;uniform float uStep;uniform float uColumns;uniform float uRows;varying vec2 vUv;
 float h(float n){return fract(sin(n*12.9898+4.1414)*43758.5453);}
 // A pixel-font 0 or 1 inside a cell (c in 0..1).
@@ -54,7 +54,7 @@ void main(){
 export class KageSlashTear {
  constructor(parent,config=KAGE_TEAR){
   this.config=config;this.group=new THREE.Group();this.group.name='Kage code tear';parent.add(this.group);
-  this.material=new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,transparent:false,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,
+  this.material=new THREE.ShaderMaterial({vertexShader:TEAR_VERTEX,fragmentShader:TEAR_FRAGMENT,transparent:false,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,
    uniforms:{uSweep:{value:0},uOpen:{value:0},uTime:{value:0},uStep:{value:0},uColumns:{value:config.columns},uRows:{value:config.rows}}});
   this.mesh=new THREE.Mesh(new THREE.BufferGeometry(),this.material);this.mesh.frustumCulled=false;this.mesh.renderOrder=5;this.group.add(this.mesh);
   // Splinters of the scene: dark slabs with a cyan edge glow that fly out of the rip.
