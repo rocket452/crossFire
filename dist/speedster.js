@@ -1,5 +1,5 @@
-import {ThunderPunch,THUNDER_PUNCH} from './thunder-punch.js?v=519';
-import {ThunderPunchFX} from './thunder-punch-fx.js?v=498';
+import {ThunderPunch,THUNDER_PUNCH} from './thunder-punch.js?v=520';
+import {ThunderPunchFX} from './thunder-punch-fx.js?v=499';
 import {VoltOvercharge} from './volt-overcharge.js?v=520';
 import {CircuitBreaker,CIRCUIT_BREAKER} from './circuit-breaker.js?v=509';
 const SKY_STRIKE_SELF_STUN=1.5;
@@ -101,7 +101,10 @@ export class Speedster {
    massButton.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();e.stopPropagation();if(!e.repeat&&canUse())this.critical.begin();}};massButton.onkeyup=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();e.stopPropagation();if(canUse())this.critical.release();}};massButton.onblur=()=>this.critical.cancel();
   }
   document.getElementById('pause').addEventListener('click',()=>{this.clearWeldInput();this.critical.cancel();this.massFX.clear();this.updateMassHud();});
-  ability('runner-thunder',()=>{this.thunderPending=true;});
+  const thunderButton=document.getElementById('runner-thunder');
+  if(thunderButton){let id=null;const end=e=>{if(e.pointerId!==id)return;id=null;this.thunderButtonHeld=false;if(thunderButton.hasPointerCapture(e.pointerId))thunderButton.releasePointerCapture(e.pointerId);};
+   thunderButton.onpointerdown=e=>{if(!canUse()||this.critical.stunned||thunderButton.disabled||e.button!==0||id!=null)return;e.preventDefault();this.feedback.unlock();id=e.pointerId;this.thunderButtonHeld=true;this.thunderPending=true;thunderButton.setPointerCapture(e.pointerId);};
+   thunderButton.onpointerup=thunderButton.onpointercancel=thunderButton.onlostpointercapture=end;window.addEventListener('pointerup',end,true);window.addEventListener('pointercancel',end,true);}
   ability('runner-circuit',()=>{this.circuitPending=true;});
   const barrageButton=document.getElementById('runner-barrage');
   if(barrageButton){let id=null;const end=e=>{if(e.pointerId!==id)return;id=null;this.barrageHeld=false;if(barrageButton.hasPointerCapture(e.pointerId))barrageButton.releasePointerCapture(e.pointerId);};
@@ -136,7 +139,7 @@ export class Speedster {
   this.lockPending=true;const failed=()=>{this.lockPending=false;};try{this.canvas.requestPointerLock()?.catch(failed);}catch{failed();}
  }
  setSettings(open){if(open){this.clearInput();if(document.pointerLockElement===this.canvas)document.exitPointerLock();}this.settingsOpen=open;document.getElementById('runner-settings').hidden=!open;document.getElementById('runner-settings-toggle').setAttribute('aria-expanded',String(open));if(!open)this.requestMouseLock();}
- clearInput(){this.barrageTap=this.barrageHeld=false;this.barrage?.cancel();this.thunderPending=false;this.thunder?.cancel();this.circuitPending=false;this.circuit?.cancel();this.hud?.classList.remove('circuit-ready');this.welder?.electrify.clear();this.storm?.cancelCast();this.strikePending=this.orbPending=false;this.critical?.cancel();this.massFX?.clear();const massCaptured=this.massPointer;this.massPointer=null;const massButton=document.getElementById('runner-critical');if(massCaptured!=null&&massButton?.hasPointerCapture(massCaptured))massButton.releasePointerCapture(massCaptured);const captured=this.pointer?.id,dashCaptured=this.dashPointer;this.dashPointer=null;this.dashButtonHeld=false;this.weldButtonHeld=false;const weldCaptured=this.weldPointer;this.weldPointer=null;const weldButton=document.getElementById('runner-welder');if(weldCaptured!=null&&weldButton?.hasPointerCapture(weldCaptured))weldButton.releasePointerCapture(weldCaptured);this.welder?.cancel();this.dashRequestRemaining=0;this.root.visible=this.enabled!==false;this.stunPending=false;this.stunFlash=0;this.dash?.cancel();this.dashPending=false;this.charge?.cancel();this.playerBeam?.cancel();this.charging=false;this.firing=false;this.damageClock=0;this.fx?.clear();this.keys.clear();this.moveStick?.reset();this.stick.x=this.stick.y=0;this.heldFire=this.mouseFire=false;this.jumpPending=false;if(this.motion)this.motion.jumpBuffer=0;this.pointer=this.firePointer=null;if(captured!=null&&this.canvas.hasPointerCapture(captured))this.canvas.releasePointerCapture(captured);const dashButton=document.getElementById('runner-dash');if(dashCaptured!=null&&dashButton?.hasPointerCapture(dashCaptured))dashButton.releasePointerCapture(dashCaptured);this.assistedAim=null;this.pulse=0;this.heading.reset(this.yaw);const thumb=document.getElementById('runner-thumb');if(thumb)thumb.style.transform='';}
+ clearInput(){this.thunderButtonHeld=false;this.barrageTap=this.barrageHeld=false;this.barrage?.cancel();this.thunderPending=false;this.thunder?.cancel();this.circuitPending=false;this.circuit?.cancel();this.hud?.classList.remove('circuit-ready');this.welder?.electrify.clear();this.storm?.cancelCast();this.strikePending=this.orbPending=false;this.critical?.cancel();this.massFX?.clear();const massCaptured=this.massPointer;this.massPointer=null;const massButton=document.getElementById('runner-critical');if(massCaptured!=null&&massButton?.hasPointerCapture(massCaptured))massButton.releasePointerCapture(massCaptured);const captured=this.pointer?.id,dashCaptured=this.dashPointer;this.dashPointer=null;this.dashButtonHeld=false;this.weldButtonHeld=false;const weldCaptured=this.weldPointer;this.weldPointer=null;const weldButton=document.getElementById('runner-welder');if(weldCaptured!=null&&weldButton?.hasPointerCapture(weldCaptured))weldButton.releasePointerCapture(weldCaptured);this.welder?.cancel();this.dashRequestRemaining=0;this.root.visible=this.enabled!==false;this.stunPending=false;this.stunFlash=0;this.dash?.cancel();this.dashPending=false;this.charge?.cancel();this.playerBeam?.cancel();this.charging=false;this.firing=false;this.damageClock=0;this.fx?.clear();this.keys.clear();this.moveStick?.reset();this.stick.x=this.stick.y=0;this.heldFire=this.mouseFire=false;this.jumpPending=false;if(this.motion)this.motion.jumpBuffer=0;this.pointer=this.firePointer=null;if(captured!=null&&this.canvas.hasPointerCapture(captured))this.canvas.releasePointerCapture(captured);const dashButton=document.getElementById('runner-dash');if(dashCaptured!=null&&dashButton?.hasPointerCapture(dashCaptured))dashButton.releasePointerCapture(dashCaptured);this.assistedAim=null;this.pulse=0;this.heading.reset(this.yaw);const thumb=document.getElementById('runner-thumb');if(thumb)thumb.style.transform='';}
  setEnabled(enabled){this.enabled=!!enabled;this.reset();this.root.visible=this.fx.root.visible=this.enabled;}
  enter({pitch=HERO_CAMERA.defaultPitch}={}){if(this.active||this.enabled===false)return;this.feedback.unlock();this.onEnter();this.saved={position:this.camera.position.clone(),target:this.controls.target.clone(),fov:this.camera.fov,near:this.camera.near};this.active=true;this.pitch=pitch;this.ai.suspend();this.firing=false;this.damageClock=0;this.fx.clear();this.motion.velocity.x=this.motion.velocity.z=0;this.motion.speed=0;this.boost=false;document.getElementById('runner-boost').classList.remove('active');document.getElementById('runner-boost').setAttribute('aria-pressed','false');this.clearInput();this.controls.enabled=false;this.hud.hidden=false;this.viewer.classList.add('is-running');this.camera.fov=65;this.camera.near=.08;this.camera.updateProjectionMatrix();this.canvas.focus({preventScroll:true});if(this.motion.mode==='wall')this.yaw=Math.atan2(-this.motion.normal.x,-this.motion.normal.z);this.updateCamera(1,true);this.requestMouseLock();}
  exit(){if(!this.active)return;this.circuit.reset();this.critical.reset();this.massFX.clear();this.hurt.clear();this.active=false;if(document.pointerLockElement===this.canvas)document.exitPointerLock();this.viewer.classList.remove('runner-eye-hit');this.setSettings(false);this.feedback.clear();this.firing=false;this.ai.resume(this.motion.position);this.fx.clear();this.clearInput();this.hud.hidden=true;this.viewer.classList.remove('is-running');this.controls.enabled=true;this.camera.position.copy(this.saved.position);this.controls.target.copy(this.saved.target);this.camera.fov=this.saved.fov;this.camera.near=this.saved.near;this.camera.up.set(0,1,0);this.camera.updateProjectionMatrix();this.controls.update();this.onExit();}
@@ -149,11 +152,18 @@ export class Speedster {
   this.eyeHitSeconds=Math.max(0,(this.eyeHitSeconds||0)-dt);this.viewer.classList.toggle('runner-eye-hit',this.active&&this.eyeHitSeconds>0);this.time=time;const k=this.keys,dialog=this.settingsOpen||!!document.querySelector('dialog[open]')||(this.active&&inputMode.desktop&&!this.mouseLocked);this.assistedAim=null;this.energyReadySeconds=Math.max(0,this.energyReadySeconds-dt);// RunnerMotion's positive strafe follows the left tangent of the view.
   let input=this.active&&!dialog?{forward:this.stick.y+(k.has('w')||k.has('arrowup')?1:0)-(k.has('s')||k.has('arrowdown')?1:0),strafe:-this.stick.x-(k.has('d')||k.has('arrowright')?1:0)+(k.has('a')||k.has('arrowleft')?1:0),boost:this.boost||k.has('shift'),jump:this.jumpPending}:{};
   if(this.thunderPending){
-   if(this.active&&!dialog&&!this.circuit.active&&!this.dash.active&&!this.critical.charging&&this.stunFlash<=0&&!this.thunder.active){
-    if(this.thunder.start(this.energy,this.liberation?.punchOptions?.())){this.liberation?.cast('thunder-punch',this.thunder.power.damage);this.thunderFX.charge(this.fistPosition(),this.thunder.power.p);}
+   if(this.active&&!dialog&&!this.circuit.active&&!this.dash.active&&!this.critical.charging&&this.stunFlash<=0&&!this.thunder.active&&!this.thunder.holding){
+    if(this.thunder.beginHold(this.energy,this.liberation?.punchOptions?.()))this.thunderFX.charge(this.fistPosition(),0);
     else this.feedback.message('THUNDER PUNCH NEEDS '+THUNDER_PUNCH.cost+' CHARGE');
    }
    this.thunderPending=false;
+  }
+  // Thunder Punch is held: the tank drains into the fist while the key (or button) stays down; releasing throws it.
+  if(this.thunder.holding){
+   const punchHeld=this.active&&(k.has(THUNDER_PUNCH.key)||this.thunderButtonHeld);
+   if(!this.active||dialog||this.dash.active||this.critical.charging||this.critical.stunned||this.stunFlash>0||this.circuit.active)this.thunder.abortHold();
+   else if(!punchHeld){if(this.thunder.releaseHold())this.liberation?.cast('thunder-punch',this.thunder.power.damage);}
+   else this.thunder.stepHold(dt,this.liberation?.punchOptions?.());
   }
   if(this.circuitPending){
    if(this.active&&!dialog&&!this.dash.active&&!this.dashPending&&!this.thunder.striking&&this.stunFlash<=0&&!input.boost&&this.motion.speed<=this.motion.runSpeed+.1){
@@ -162,7 +172,7 @@ export class Speedster {
    }
    this.circuitPending=false;
   }
-  if(this.circuit.active||this.thunder.active)input.boost=false;
+  if(this.circuit.active||this.thunder.active||this.thunder.holding)input.boost=false;
   let cpu=null;
   if(!this.active){
    const robot=this.getRobot(),target=robot?.aimPoint(new THREE.Vector3(this.motion.position.x,this.motion.position.y+1.6,this.motion.position.z));
@@ -227,9 +237,9 @@ export class Speedster {
   this.activateStorm();if(this.storm.cast&&this.character&&!this.thunder.active&&!this.firing&&!this.welder.active&&!this.dash.active){for(const side of ['L','R'])this.character.arm(side,this.root.localToWorld(new THREE.Vector3(side==='L'?-.3:.3,1.5+Math.sin(time*18)*.035,.85)));this.root.updateMatrixWorld(true);this.storm.castPose(this.character.hand('R'),this.aimDirection());}this.stormFX.update(dt,time,this.storm);this.updateStormHud();this.massPose(dt,time);this.massEffects(dt,time);this.updateMassHud();
   if(this.active){
    this.thunder.step(dt,()=>this.fireThunderPunch());
-   if(this.thunder.active&&!this.firing&&!this.welder.active)this.poseThunderPunch();
+   if((this.thunder.active||this.thunder.holding)&&!this.firing&&!this.welder.active)this.poseThunderPunch();
   }
-  this.thunderFX.update(dt,{fist:this.thunder.active?this.fistPosition():null,recovering:this.thunder.active&&!this.thunder.striking,charge:this.thunder.power?.p||0});
+  if(this.thunder.holding)this.thunderFX.gather(dt,this.fistPosition(),this.thunder.power.p);this.thunderFX.update(dt,{fist:this.thunder.active?this.fistPosition():null,recovering:this.thunder.active&&!this.thunder.striking,charge:this.thunder.power?.p||0});
   this.fx.update(dt,time,{position:this.root.position,normal:this.bodyUp,speed:this.motion.speed,beam,carryTrails:this.dash.trails,dashing,energy:this.energy.amount/100,wave:{active:!!this.dash.active,direction:this.dash.active?.direction,carried:this.dash.active?this.dash.active.actors.length-1:0},phaseEvents:this.dash.takeEffects()});this.overcharge.update(dt,time,{position:this.root.position,normal:this.bodyUp,energy:this.energy.amount/100,character:this.character,grounded:this.motion.mode!=='air',visible:this.root.visible!==false});if(this.overcharge.lightBoost>0&&!this.fx.flash.visible&&!this.fx.charging)this.fx.light.intensity+=this.overcharge.lightBoost;this.feedback.update(dt,{active:this.active,camera:this.camera,aim:this.assistedAim});
  }
 
@@ -258,24 +268,29 @@ export class Speedster {
  }
  fistPosition(){return this.character?.hand('R')??this.massOrigin();}
  poseThunderPunch(){
-  const character=this.character;
+  const character=this.character,holding=this.thunder.holding;
   const c=THUNDER_PUNCH,striking=this.thunder.striking;
-  const aim=striking?this.aimDirection():this.thunderAim??this.aimDirection();
+  const aim=striking||holding?this.aimDirection():this.thunderAim??this.aimDirection();
   const recover=THREE.MathUtils.clamp(1-(this.thunder.age-c.windup)/.18,0,1);
   const draw=striking?this.thunder.age/c.windup:0;
-  const chest=character?.nodes.B_Spine1??this.nodes.chest;
-  chest.rotateY(striking?-.37*draw:.48*recover);
-  chest.rotateX(striking?-.08*draw:.18*recover);
+  const p=this.thunder.power?.p||0;
+  // Held: twist the chest and pull the right arm back as if winding up; the strike then swings from that pose.
+  const back=holding?1:striking?1-draw:0,chest=character?.nodes.B_Spine1??this.nodes.chest;
+  chest.rotateY(striking?.42*(1-draw)-.37*draw:holding?.42+.1*p:.48*recover);
+  chest.rotateX(striking?-.08*draw:holding?.06:.18*recover);
   this.root.updateMatrixWorld(true);
+  const shake=holding?.012+.03*p:0;
   if(character){
-   const shoulder=character.world('B_R_UpperArm');
-   character.arm('R',character.hand('R').lerp(shoulder.addScaledVector(aim,striking?.13:.66)
-    .addScaledVector(this.bodyUp,striking?-.25:.02),striking?draw:recover));
+   const shoulder=character.world('B_R_UpperArm'),rear=shoulder.clone().addScaledVector(aim,-.42).addScaledVector(this.bodyUp,-.1).add(new THREE.Vector3((Math.random()-.5)*shake,(Math.random()-.5)*shake,(Math.random()-.5)*shake));
+   const reach=shoulder.clone().addScaledVector(aim,striking?.13:.66).addScaledVector(this.bodyUp,striking?-.25:.02);
+   if(holding)character.arm('R',rear);
+   else if(striking)character.arm('R',rear.lerp(reach,draw));
+   else character.arm('R',character.hand('R').lerp(reach,recover));
   }else{
-   const arm=this.nodes.upperarm_r;
-   const local=arm.parent.worldToLocal(arm.getWorldPosition(new THREE.Vector3()).add(aim)).sub(arm.position).normalize();
-   arm.quaternion.slerp(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,-1,0),local),striking?draw*.25:recover);
-   this.nodes.forearm_r.rotation.x=striking?-1.2*draw:0;
+   const arm=this.nodes.upperarm_r,target=holding||striking?aim.clone().multiplyScalar(-1+2*(striking?draw:0)):aim;
+   const local=arm.parent.worldToLocal(arm.getWorldPosition(new THREE.Vector3()).add(target)).sub(arm.position).normalize();
+   arm.quaternion.slerp(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,-1,0),local),holding?.6:striking?.25+.35*(1-draw):recover);
+   this.nodes.forearm_r.rotation.x=holding?-1.3:striking?-1.3*(1-draw)-1.2*draw:0;
   }
  }
  circuitAim(){

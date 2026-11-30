@@ -81,3 +81,24 @@ console.log('PASS punch charge, full discharge, overcharge scaling, impact, full
  const arcs=f=>f.kit.arcs.filter(a=>a.core.visible).length;assert(arcs(c1)>=arcs(c0)*3,'fuller charge-up: '+arcs(c0)+' -> '+arcs(c1));
  console.log('PASS Thunder Punch FX: charge glow, layered flash, dome, 3 rings, crawl arcs, spark cone ('+sparks+'), scorch, whiff/detonation scaling, reset');
 }
+
+// Hold-to-charge: drains the tank into the punch while held; releasing throws it with everything gathered.
+{
+ const scene=new Scene(),punch=new ThunderPunch(scene),energy=new RunnerEnergy(),dt=1/60;
+ energy.amount=24;assert(!punch.beginHold(energy));assert(!punch.holding);
+ energy.amount=100;assert(punch.beginHold(energy));assert(punch.holding);assert.equal(energy.amount,100-c.cost);
+ let last=punch.power.damage;
+ for(let i=0;i<30;i++){punch.stepHold(dt);assert(punch.power.damage>=last);last=punch.power.damage;}
+ assert(energy.amount<100-c.cost&&punch.power.spent>c.cost,'drains while held');
+ const mid=punch.power.spent;
+ for(let i=0;i<300;i++)punch.stepHold(dt);
+ assert(Math.abs(punch.power.spent-100)<1e-6&&energy.amount<1e-6,'caps at the full tank');assert(punch.power.p>1-1e-9);
+ let swings=0;assert(punch.releaseHold());assert(!punch.holding&&punch.striking);
+ for(let i=0;i<40;i++)punch.step(dt,()=>{swings++;punch.release(new Vector3(),new Vector3(0,0,c.range),new Vector3(0,0,1));});
+ assert.equal(swings,1);
+ // A quick tap throws the minimum punch; cancelling refunds the charge; the loadout cap limits it.
+ const e2=new RunnerEnergy(),p2=new ThunderPunch(new Scene());e2.amount=60;assert(p2.beginHold(e2));p2.stepHold(dt);p2.abortHold();assert(!p2.holding&&Math.abs(e2.amount-60)<1e-9);
+ p2.beginHold(e2,{max:50});for(let i=0;i<300;i++)p2.stepHold(dt);assert(Math.abs(p2.power.spent-50)<1e-6&&Math.abs(e2.amount-10)<1e-6);
+ p2.cancel();assert(Math.abs(e2.amount-60)<1e-9,'cancel refunds');
+ console.log('PASS Thunder Punch hold: drains while held, scales with hold, caps, refunds on cancel, releases once');
+}

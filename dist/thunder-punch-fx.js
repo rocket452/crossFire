@@ -50,6 +50,16 @@ export class ThunderPunchFX {
   for(let i=0;i<5+Math.round(15*charge);i++){const from=fist.clone().add(new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar((1.4+Math.random()*.8)*(1+1.3*charge)));
    this.kit.arc(from,fist,{life:.12,jag:.2,width:.6+.5*charge,color:i%4===0&&charge>.3?WHITE:CYAN});}
  }
+ // Held charge: energy converges on the fist and brightens with the charge share p (0..1).
+ gather(dt,fist,p){
+  this.gatherClock=(this.gatherClock??0)-dt;
+  this.kit.glow(fist,{size:.45+2.2*p,life:.07,grow:0,color:p>.55?WHITE:CYAN,peak:.45+.45*p});
+  if(p>.4)this.kit.glow(fist,{size:2+5*p,life:.09,grow:0,color:BLUE,peak:.3*p});
+  if(this.gatherClock>0)return;this.gatherClock=.05-.028*p;
+  for(let i=0;i<1+Math.round(3*p);i++){const from=fist.clone().add(new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar((.9+Math.random()*.6)*(1+1.2*p)));
+   this.kit.arc(from,fist,{life:.1,jag:.18,width:.35+.5*p,color:i%3===0&&p>.4?WHITE:CYAN});}
+  if(p>.6&&Math.random()<.5)this.kit.spark(fist,3,3,1,{life:.25,size:.06});
+ }
  impact(point,direction,{connected=true,detonated=false,unit=null,groundY=null,charge=0}={}){
   const p=new THREE.Vector3().copy(point),d=new THREE.Vector3().copy(direction).normalize(),k=(detonated?1.45:connected?1:.55)*(1+1.5*charge);this.impacts++;
   this.age=0;this.point=p;this.direction=d;this.power=k;this.discharge=charge;

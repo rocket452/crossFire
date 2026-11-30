@@ -6,7 +6,8 @@ import * as THREE from './vendor/three.module.js';
 // the spectacle, hit-stop and camera kick.
 export const THUNDER_PUNCH=Object.freeze({
  key:'c',cost:25,damage:300,range:7.6,radius:.38,windup:.09,recovery:.3,stagger:.42,
- perCharge:12,fullCharge:100,fullBonus:.25,maxRange:12,maxRadius:.95,maxStagger:1.3
+ perCharge:12,fullCharge:100,fullBonus:.25,maxRange:12,maxRadius:.95,maxStagger:1.3,
+ chargeRate:36
 });
 export function thunderPower(spent,c=THUNDER_PUNCH){
  const p=THREE.MathUtils.clamp((spent-c.cost)/(c.fullCharge-c.cost),0,1),lerp=(a,b)=>a+(b-a)*p;
@@ -27,7 +28,7 @@ export class ThunderPunch {
   scene.add(this.wave);this.reset();
  }
  reset(){this.cancel();this.attacks=0;this.power=thunderPower(this.config.cost,this.config);}
- cancel(){this.age=Infinity;this.waveAge=Infinity;this.wave.visible=false;}
+ cancel(){this.abortHold();this.age=Infinity;this.waveAge=Infinity;this.wave.visible=false;}
  get active(){return this.age<this.config.windup+this.config.recovery-1e-8;}
  get striking(){return this.age<this.config.windup-1e-8;}
  // Spends everything in the tank (needs at least `cost`); this.power describes the discharge.
@@ -37,6 +38,23 @@ export class ThunderPunch {
   if(this.active||spent<this.config.cost-1e-8||!energy.spend(spent,{raw:true}))return false;
   this.power=thunderPower(as?as(spent):spent,this.config);this.power.spent=spent;this.age=0;this.attacks++;return true;
  }
+ // Hold-to-charge: beginHold takes the base `cost` from the tank, stepHold keeps draining it into the punch while the
+ // key is held (up to the full charge, or the loadout's cap), and releaseHold throws the punch with everything gathered.
+ get holding(){return !!this.hold;}
+ beginHold(energy,{max=Infinity,as=null}={}){
+  if(this.active||this.hold||energy.amount<this.config.cost-1e-8||!energy.spend(this.config.cost,{raw:true}))return false;
+  this.hold={energy,spent:this.config.cost,max:Math.max(this.config.cost,Math.min(max,this.config.fullCharge)),as,time:0};this.refresh();return true;
+ }
+ refresh(options){const h=this.hold;if(options&&'as'in options)h.as=options.as;this.power=thunderPower(h.as?h.as(h.spent):h.spent,this.config);this.power.spent=h.spent;this.power.held=h.time;}
+ stepHold(dt,options){
+  const h=this.hold;if(!h)return;h.time+=dt;
+  const take=Math.min(h.max-h.spent,this.config.chargeRate*dt,h.energy.amount);
+  if(take>1e-9){h.energy.amount=Math.max(0,h.energy.amount-take);h.energy.spent+=take;h.spent+=take;}
+  this.refresh(options);
+ }
+ releaseHold(){if(!this.hold)return false;this.hold=null;this.age=0;this.attacks++;return true;}
+ // Gives the charge gathered so far back to the tank (interrupted, stunned, paused or cancelled).
+ abortHold(){const h=this.hold;if(!h)return;this.hold=null;h.energy.amount=Math.min(100,h.energy.amount+h.spent);h.energy.spent=Math.max(0,h.energy.spent-h.spent);}
  step(dt,strike){
   const pending=this.striking;
   this.age+=dt;

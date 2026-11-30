@@ -84,12 +84,12 @@ export const ABILITIES=Object.freeze([
    v('stormfront','Stormfront','A spread of strikes.','The main strike deals 80%. Then three secondary bolts hit the toughest enemies within 18 m of the point for 40% each (5 m radius).',{main:.8,bolts:3,radius:18,boltRadius:5,share:.4}),
    v('judgment-bolt','Judgment Bolt','One bolt for the big one.','Radius 5 m. Deals 60% more to elites, mini-bosses and bosses, and 40% more to electrically exposed targets (Charged, Breached, marked or overloaded); 90% to anything else.',{radius:5,elite:.6,exposed:.4,normal:.9})
   ]},
- {id:'thunder-punch',hero:'volt',slot:'ultimate',name:'Thunder Punch',keys:'C',touch:'Tap Punch',
-  cost:'All charge (25+)',cooldown:'None',kinds:['thunder-punch'],
-  description:'Dumps every point of charge into one punch: 12 damage per charge, more reach and stun the more you spend.',
-  mechanics:['Needs at least 25 charge','1,500 damage at a full 100','Close range'],
+ {id:'thunder-punch',hero:'volt',slot:'ultimate',name:'Thunder Punch',keys:'C',touch:'Hold Punch',
+  cost:'25 to start, then drains while held',cooldown:'None',kinds:['thunder-punch'],
+  description:'Hold to pull your fist back and drain charge into it (up to 100); release to punch. 12 damage per charge, more reach and stun the more you spend.',
+  mechanics:['Hold to charge, release to punch','Needs at least 25 charge','1,500 damage at a full 100','Close range'],
   variants:[
-   v('thunder-punch','Thunder Punch','Bank it all, spend it all.','Spends every point of charge (25+): the more you bank, the harder, wider and longer-stunning the punch.'),
+   v('thunder-punch','Thunder Punch','Bank it all, spend it all.','Hold to charge from 25 up to your whole tank: the longer you hold, the harder, wider and longer-stunning the punch.'),
    v('thunderclap','Thunderclap','The punch rings out around you.','The punch also releases a shockwave around Volt (4–9 m with charge) hitting every enemy inside for 40% of the punch and staggering ordinary enemies for 0.5 s.',{min:4,max:9,share:.4,stagger:.5}),
    v('capacitor-fist','Capacitor Fist','Speed, not savings.','Spends at most 50 charge. Thrown while moving at 70%+ of top speed it hits as a full 100-charge punch; otherwise as a 50-charge one.',{spend:50,speed:.7})
   ]},
