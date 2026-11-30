@@ -5,7 +5,7 @@ import {VOLT_STORM} from './runner-storm.js?v=509';
 // removed in dispose(), so nothing leaks into another mode or hero.
 const vec=p=>new Vector3().copy(p);
 const electric='#77e4ff',hot='#ffbb77';
-const VOLT_KINDS=['electric','welding','ball-lightning','circuit-breaker','sky-strike','thunder-punch'];
+const VOLT_KINDS=['electric','welding','ball-lightning','circuit-breaker','sky-strike','thunder-punch','volt-barrage'];
 const kindOf=k=>String(k||'').startsWith('ball-lightning')?'ball-lightning':k;
 
 export function installVolt(combat,hero){

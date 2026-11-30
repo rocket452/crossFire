@@ -73,7 +73,7 @@ import {WalkerBeamImpact} from './walker-beam-impact.js?v=392';
 import {EnergyBeamEffect} from './energy-beam.js?v=runner-6';
 import {BeamCombat} from './beam-combat.js?v=393';
 import {VioletHero} from './violet-hero.js?v=485';
-import {Speedster} from './speedster.js?v=524';
+import {Speedster} from './speedster.js?v=525';
 import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSILE_UNIT_BLAST_RADIUS} from './robot-missiles.js?v=424';
 import {MissileExplosions} from './missile-explosions.js?v=neon-missiles-318';
 import {PortalHero} from './portal-hero.js?v=397';
@@ -1003,7 +1003,7 @@ HeroRagdoll.world={ground:terrainHeight,trace:(from,to)=>traceImpact(from,to,{se
   const before=droneEngineHealth(hit);
   const dealt=damageRobotHit(hit,power,'circuit-breaker',true);
   return dealt>0||droneEngineHealth(hit)<before;
- },onCircuitDetonate:point=>{
+ },onBarrageHit:(hit,power)=>{if(hit.orb)return bastionTest().boss.applyHit(hit,power,'barrage-'+simTime);if(hit.missile)return robotMissiles.hurt(hit.missile,power,'volt');if(hit.unit?.kind==='robot'&&hit.unit.alive)return damageRobotHit(hit,power,'volt-barrage',true);if(hit.section)physics.impact(new THREE.Vector3().copy(hit.point),power*.12,.3,hit.section,{player:true,source:'volt-rush'});return 0;},onBarrageImpact:(point,bolt)=>{emitParticle('spark',new THREE.Vector3().copy(point),Math.round(2+8*bolt.p),.6+.9*bolt.p);},onCircuitDetonate:point=>{
   const origin=new THREE.Vector3().copy(point);
   robotDeathEffects.explode(origin,{large:false,secondary:true});
   emitParticle('spark',origin,24,1.5);
