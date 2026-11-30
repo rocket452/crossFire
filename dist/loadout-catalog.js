@@ -77,10 +77,10 @@ export const ABILITIES=Object.freeze([
   ]},
  {id:'sky-strike',hero:'volt',slot:'ultimate',name:'Sky Strike',keys:'Z',touch:'Sky Strike',
   cost:'75 charge',cooldown:'8 s',kinds:['sky-strike'],
-  description:'Marks open ground; 3 s later a lightning column hits it for 960 within 10 m.',
-  mechanics:['Ground-targeted, delayed: lead your target','Huge single hit','Hits buildings too'],
+  description:'Marks the ground under you; 3 s later a lightning column hits it for 960 within 10 m. It stuns Volt too if he is still inside.',
+  mechanics:['Centred on you, delayed: get out of the column (or pull enemies into it)','Huge single hit','Hits buildings too'],
   variants:[
-   v('sky-strike','Sky Strike','Call it, then make them stand in it.','The existing delayed strike. Rewards prediction.'),
+   v('sky-strike','Sky Strike','Call it, then make them stand in it.','The delayed strike, centred on you. Lure enemies in, then leave.'),
    v('stormfront','Stormfront','A spread of strikes.','The main strike deals 80%. Then three secondary bolts hit the toughest enemies within 18 m of the point for 40% each (5 m radius).',{main:.8,bolts:3,radius:18,boltRadius:5,share:.4}),
    v('judgment-bolt','Judgment Bolt','One bolt for the big one.','Radius 5 m. Deals 60% more to elites, mini-bosses and bosses, and 40% more to electrically exposed targets (Charged, Breached, marked or overloaded); 90% to anything else.',{radius:5,elite:.6,exposed:.4,normal:.9})
   ]},

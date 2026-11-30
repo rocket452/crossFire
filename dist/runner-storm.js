@@ -84,6 +84,7 @@ export class RunnerStorm {
    if(dealt>0){this.damage+=dealt;buildings.add(section.building);}
   }
   if(buildings.size)this.onStrikeBuildings(buildings);
+  this.onLand?.(base,radius,top);
  }
 
  buildingSolid(section){return !section.hidden&&!section.collisionDisabled&&(!section.state||section.state==='intact')&&(section.hp===undefined||section.hp>0);}
