@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {DREADNOUGHT} from './dreadnought-config.js?v=511';
+import {DREADNOUGHT} from './dreadnought-config.js?v=522';
 import {DreadnoughtModel} from './dreadnought-model.js?v=506';
 import {DreadnoughtFX} from './dreadnought-fx.js?v=506';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
@@ -49,7 +49,7 @@ export class Dreadnought {
   this.overdrive=false;this.stunRemaining=0;this.overload=0;this.charging=false;this.pending=null;this.deploying=false;
   // fx.clear() above hid every bolt, missile and decal.
   this.rounds=[];this.missiles=[];this.tracers=[];this.hitClock=new Map();this.droneCooldown=0;this.warn=null;this.stationAt=null;this.stationClock=0;this.deathTime=0;this.crashed=false;this.sinkTime=0;
-  this.turrets=this.ship.turrets.map((art,i)=>{this.ship.reviveTurret(art);return {art,id:art.id,health:this.config.turrets.health,dead:false,clock:this.config.turrets.firstDelay+i*this.config.turrets.stagger,shots:0,next:0};});
+  this.turrets=this.ship.turrets.map((art,i)=>{this.ship.reviveTurret(art);return {art,id:art.id,health:this.config.turrets.health,dead:false,shots:0};});this.battery=this.config.turrets.firstDelay;this.turretTurn=0;
   this.gatlings=this.ship.gatlings.map(art=>{this.ship.reviveGatling(art);return {art,id:art.id,health:this.config.gatlings.health,dead:false,state:'idle',clock:0,fireAt:0,spin:0,shots:0,target:null};});
   this.ship.setHatches(0);this.ship.setBay(0);this.ship.setThrust(.5,.25);this.ship.setGlow(1);this.ship.setHeat(0);this.ship.cannon.pitch=.25;this.ship.cannon.yaw=0;this.ship.cannon.pivot.rotation.set(.25,0,0);
   this.stats={attacks:0,cannon:0,missileVolleys:0,missiles:0,launches:0,dronesLaunched:0,turretShots:0,turretsDestroyed:0,gatlingShots:0,gatlingsDestroyed:0,overloads:0,beamTicks:0,
@@ -340,19 +340,20 @@ export class Dreadnought {
  }
  // ---- turrets ---------------------------------------------------------------------------
  updateTurrets(dt,stunned){
-  const C=this.config.turrets,u=this.target,tp=u?this.heroPosition(u):null;
-  for(const t of this.turrets){
-   if(t.dead)continue;t.clock-=dt;
-   if(!tp||stunned||this.state.name==='intro'){continue;}
+  // One battery: the next torpedo goes `spacing` s after the last, from whichever live turret is aimed (turns rotate).
+  const C=this.config.turrets,u=this.target,tp=u?this.heroPosition(u):null;this.battery=(this.battery??C.firstDelay)-dt;
+  const live=this.turrets.filter(t=>!t.dead);if(!live.length)return;
+  const ready=[];
+  for(const t of live){
+   if(!tp||stunned||this.state.name==='intro')continue;
    const muzzle=this.ship.muzzle(t.art,0);if(muzzle.distanceTo(tp)>C.range)continue;
    const v=u.entity?.motion?.velocity||u.entity?.velocity,aim=tp.clone();if(v)aim.add(new THREE.Vector3(v.x||0,v.y||0,v.z||0).multiplyScalar(muzzle.distanceTo(tp)/C.speed*C.lead));
-   const on=this.ship.aimTurret(t.art,aim,dt,C.turnRate,{pitchMin:C.pitchMin,pitchMax:C.pitchMax});
-   if(t.clock>0||!on)continue;
-   if(this.options.visible&&!this.options.visible(muzzle,tp))continue;
-   if(t.next>0){t.next-=dt;continue;}
-   this.fireRound(t,aim);t.shots++;
-   if(t.shots%C.burst===0){t.clock=(this.overdrive?C.overdriveInterval:C.interval)+this.random()*.5;t.next=0;}else t.next=C.gap;
+   if(this.ship.aimTurret(t.art,aim,dt,C.turnRate,{pitchMin:C.pitchMin,pitchMax:C.pitchMax})&&(!this.options.visible||this.options.visible(muzzle,tp)))ready.push({t,aim});
   }
+  if(this.battery>0||!ready.length)return;
+  const turn=this.turretTurn||0,pick=ready.sort((a,b)=>((this.turrets.indexOf(a.t)-turn+8)%4)-((this.turrets.indexOf(b.t)-turn+8)%4))[0];
+  this.fireRound(pick.t,pick.aim);pick.t.shots++;this.turretTurn=(this.turrets.indexOf(pick.t)+1)%4;
+  this.battery=(this.overdrive?C.overdriveSpacing:C.spacing)+(this.random()-.5)*C.jitter;
  }
  // Photon torpedo detonation: a wide flash, fireball and shock ring; buildings in the blast take damage.
  torpedoBlast(p,ground,hit){const C=this.config.turrets;this.fx.explosion(p,C.blast,{ground});this.fx.kit.kit.glow(p,{size:C.blast*2.6,life:.35,grow:1.4,color:new THREE.Color('#ff6ad0'),peak:.8});

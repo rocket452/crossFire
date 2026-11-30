@@ -109,9 +109,11 @@ const height=S=>S.root.position.y;
 // ---- turrets: slow photon torpedoes with a wide blast; a destroyed turret falls silent ------------------------------------------
 {
  const C=DREADNOUGHT.turrets,a=hero('a',0,40),b=hero('b',4.5,43),A=await arena({heroes:[a,b]}),S=A.ship;S.spawn({x:0,z:0},0,{intro:'none'});S.lastAttack='x';S.state.duration=1e9;
- let fastest=0,shots=0;A.step(12,1/60,()=>{for(const r of S.rounds)fastest=Math.max(fastest,C.speed);});
- // One torpedo per turret every interval s (staggered), so 12 s holds at most ~2 a turret.
- assert(S.stats.turretShots>=4&&S.stats.turretShots<=4*Math.ceil((12-C.firstDelay)/C.interval)+1,'slow torpedo cadence: '+S.stats.turretShots+' in 12 s');
+ let fastest=0,shots=0,last=0,prev=-1;const gaps=[],shooters=new Set();A.step(12,1/60,t=>{for(const r of S.rounds)fastest=Math.max(fastest,C.speed);if(S.stats.turretShots>last){if(prev>=0)gaps.push(t-prev);prev=t;last=S.stats.turretShots;}});
+ for(const t of S.turrets)if(t.shots)shooters.add(t.id);
+ // One battery: a torpedo every `spacing` s (2.6), evenly spaced, the turrets taking turns.
+ assert(S.stats.turretShots>=3&&S.stats.turretShots<=Math.ceil((12-C.firstDelay)/(C.spacing-C.jitter/2))+1,'spaced torpedo cadence: '+S.stats.turretShots+' in 12 s');
+ assert(gaps.every(g=>g>=C.spacing-C.jitter/2-.05),'never bunched: '+gaps.map(g=>g.toFixed(2)).join(' '));assert(shooters.size>=3,'turrets take turns: '+[...shooters]);
  assert(S.stats.heroHits.turret>0,'torpedoes hit the hero: '+S.stats.heroHits.turret);
  assert(a.hits.length&&b.hits.length,'the wide blast also catches a hero standing 5 m away');
  assert(C.blast>=6&&C.speed>=50&&C.speed*C.life>=C.range,'big blast, fast flight (52 m/s) that still reaches the turret range');
@@ -185,6 +187,19 @@ const height=S=>S.root.position.y;
  assert(S.stats.heroHits.cannon>0&&S.stats.beamTicks>0,'the sweep catches the hero: '+S.stats.heroHits.cannon);
  assert(!S.fx.base.beam.visible,'beam off afterwards');
  report.cannon={ticks:S.stats.beamTicks,hits:S.stats.heroHits.cannon};
+}
+// Revision 522: the beam keeps up with a hero running across at 11 m/s for its whole (longer) burn, and the torpedo battery
+// keeps firing through the cannon attack.
+{
+ const C=DREADNOUGHT.cannon,a=hero('a',-20,55,{active:true}),A=await arena({heroes:[a]}),S=A.ship;S.spawn({x:0,z:0},0,{intro:'none'});
+ assert(C.sweepSpeed>=13&&C.fire>=4.5,'faster, longer sweep');
+ A.step(.2);S.force('cannon');A.until(()=>S.attack==='cannon');const torpedoes=S.stats.turretShots;
+ A.until(()=>S.beam?.phase==='fire',8);let fired=0,worst=0;
+ A.step(C.fire+1,1/60,()=>{if(S.beam?.phase!=='fire'||S.attack!=='cannon')return;fired+=1/60;a.root.position.x+=11/60;
+  if(fired>1){const g=S.beam.aim,d=Math.hypot(g.x-a.root.position.x,g.z-a.root.position.z);worst=Math.max(worst,d);}});
+ assert(fired>=C.fire-.1,'burns for '+fired.toFixed(2)+' s');assert(worst<4,'tracks the running hero within '+worst.toFixed(2)+' m');
+ assert(S.stats.turretShots>torpedoes,'torpedoes keep coming during the cannon attack');
+ report.cannonTracking={fired:+fired.toFixed(2),worst:+worst.toFixed(2),torpedoes:S.stats.turretShots-torpedoes};
 }
 // Overload: enough damage to the keel cannon while it charges blows the shot and stuns the ship.
 {

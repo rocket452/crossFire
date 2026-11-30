@@ -46,7 +46,7 @@ A 59 m battleship that descends from the sky, fights with several weapon systems
   - **Keel ion cannon:**
     - It turns bow-on and the barrel pitches down onto the street.
     - A 2.3 s charge shows the charge bloom and a sight line.
-    - The beam then fires for 2.8 s (4 s at battle stations), sweeping after the target at 7.5 m/s (10 m/s). It burns through any building in its path and leaves scorch marks.
+    - The beam then fires for 4.6 s (6.4 s at battle stations), sweeping after the target at 13 m/s (17 m/s). Before revision 522 it was 2.8 s (4 s) at 7.5 m/s (10 m/s). It burns through any building in its path and leaves scorch marks.
     - Heroes are hit near the burn point and anywhere along the beam itself.
     - **Counter:** hitting the keel cannon while it charges (×2.6 damage) builds an overload. At 6% of max health the shot blows up and the ship is stunned for 3.2 s: it drifts and lists, and its batteries fall silent.
   - **Drone launch:**
@@ -122,7 +122,12 @@ The battleship now flies like something massive (`DREADNOUGHT.move`).
   - Every hit knocks the hero outward from the hull's centre line, off the ship.
   - Each gun has 500 health and its own hit box. From above, aim assist picks the deck guns or the bridge dome.
 - **Photon torpedoes:** the four ventral turrets no longer fire bursts of fast bolts.
-  - Each launches one glowing torpedo every 5 s (3.4 s at battle stations), staggered 1.25 s apart. Since revision 511 torpedoes fly at 52 m/s (was 26), with a 2.6 s life so their reach stays about the turret range.
+  - **Revision 522:** the four turrets fire as one battery, taking turns.
+    - Cadence: one torpedo every 2.6 s (1.9 s at battle stations, ±0.15 s). They are evenly spaced and never bunched; the
+      old per-turret clocks averaged one every 1.25 s, with clumps as close as 0.25 s.
+    - The battery keeps firing through the cannon, missile and drone attacks.
+    - Range: 150 m, matching the cannon, so it still fires while the ship stands off.
+  - Since revision 511 torpedoes fly at 52 m/s (was 26). Their life is now 3.2 s, so their reach covers the 150 m range.
   - A torpedo is a pulsing core in a magenta glow and violet halo, shedding a trail.
   - It detonates in a 7 m blast with a shock ring that damages heroes and buildings.
 - **City Liberation damage:** torpedo 9 (+6 in the blast), deck gun 1.2 a round.

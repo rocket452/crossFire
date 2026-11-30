@@ -21,11 +21,13 @@ export const DREADNOUGHT=Object.freeze({
  // Weak points: damage multiplier by hit part. The hangar only takes hits while open; hitting the keel cannon
  // while it charges builds an overload (a fraction of max health) that blows the shot and stuns the ship.
  parts:{hull:.55,prow:.55,bridge:1.4,engine:1.25,turret:1,gatling:1,cannon:1,cannonCharging:2.6,hangar:2.2},
- // Four ventral turrets run all the time, independently of the main attacks, each launching a single photon
- // torpedo (a fast glowing orb with a large blast; `life` keeps its reach near `range`) every `interval` s,
- // staggered by `stagger` s; `lead` aims ahead of a moving target. Each turret has its own health; a destroyed turret stays silent until reset.
- turrets:{health:900,range:110,burst:1,gap:.2,interval:5,overdriveInterval:3.4,stagger:1.25,speed:52,radius:.9,
-  power:.9,blastPower:.6,blast:7,worldRadius:5,knock:14,lift:7,lead:.75,spread:.008,turnRate:1.6,pitchMin:-.05,pitchMax:1.45,life:2.6,firstDelay:2},
+ // Four ventral turrets fire as one battery that keeps running through every other attack (cannon, missiles, drones):
+ // one photon torpedo (a fast glowing orb with a large blast; `life` keeps its reach near `range`) every `spacing` s
+ // (`overdriveSpacing` at battle stations), the turrets taking turns, so the shots are evenly spaced, never bunched.
+ // `lead` aims ahead of a moving target. Each turret has its own health; a destroyed turret stays silent until reset.
+ // Revision 522: spacing 2.6 s (was ~1.25 s with clumps), range 150 m to match the cannon so it fires while standing off.
+ turrets:{health:900,range:150,burst:1,gap:.2,spacing:2.6,overdriveSpacing:1.9,jitter:.3,speed:52,radius:.9,
+  power:.9,blastPower:.6,blast:7,worldRadius:5,knock:14,lift:7,lead:.75,spread:.008,turnRate:1.6,pitchMin:-.05,pitchMax:1.45,life:3.2,firstDelay:2},
  // Heroes can land and walk on the upper hull: three deck slabs (source units: x, top y, z, width, length).
  deck:{slabs:[[0,1.25,5.4,5.4,6.4],[0,1.83,-.6,4.4,3.4],[0,1.15,-4.8,7.4,3.6]],thickness:.6},
  // Two dorsal gatling deck guns only engage heroes on the deck or up to `above` m over it (within `range`): they
@@ -38,8 +40,9 @@ export const DREADNOUGHT=Object.freeze({
  missiles:{count:6,overdriveCount:10,openSeconds:.7,gap:.14,climb:14,climbSeconds:.7,flight:1.9,spread:9,lead:.6,
   radius:4.6,power:1.3,knock:12,lift:7,worldRadius:3.6,closeSeconds:.9,speed:40},
  // Keel ion cannon: the ship turns bow-on, the barrel tracks down onto the target and charges with a sight
- // line; the beam then sweeps after the target at `sweepSpeed` m/s, burning a path through buildings.
- cannon:{maxYaw:.5,charge:2.3,fire:2.8,overdriveFire:4,sweepSpeed:7.5,overdriveSweep:10,radius:2.8,power:1.5,tick:.3,
+ // line; the beam then sweeps after the target at `sweepSpeed` m/s for `fire` s, burning a path through buildings.
+ // Revision 522: tracks faster (7.5 -> 13 m/s, battle stations 10 -> 17) and fires longer (2.8 -> 4.6 s, 4 -> 6.4).
+ cannon:{maxYaw:.5,charge:2.3,fire:4.6,overdriveFire:6.4,sweepSpeed:13,overdriveSweep:17,radius:2.8,power:1.5,tick:.3,
   knock:9,lift:4,beamRadius:2.4,worldTick:.15,worldRadius:3.4,overloadFraction:.06,stun:3.2,pitchMax:1.2,range:150},
  // Hangar: the ship drops to `deploy`, opens the bay and launches up to `perLaunch` drones (never more than
  // `cap` alive), which fly down to the target. The bay then closes and the ship climbs back.
