@@ -116,7 +116,7 @@ export class ThunderPunchFX {
   this.kit.step(dt);
   if(fist&&this.chargeAge<.12){this.chargeAge+=dt;for(let n=0;n<1+Math.round(3*charge);n++)if(Math.random()<.6)this.kit.arc(fist.clone().add(new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(1.6*(1+charge))),fist,{life:.06,jag:.25,width:.5+.4*charge});}
   // Recovery: the fist keeps crackling with short arcs and sparks.
-  if(fist&&recovering&&this.age<.42&&Math.random()<.55){const o=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(.7);
+  if(fist&&recovering&&this.age<.8&&Math.random()<.55){const o=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(.7);
    this.kit.arc(fist,fist.clone().add(o),{life:.07,jag:.35,width:.45});if(Math.random()<.4)this.kit.spark(fist,3,2.5,.8,{life:.25,size:.06});}
   if(this.age===Infinity)return;
   this.age+=dt;const k=this.power;

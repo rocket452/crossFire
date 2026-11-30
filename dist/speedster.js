@@ -1,5 +1,5 @@
-import {ThunderPunch,THUNDER_PUNCH} from './thunder-punch.js?v=520';
-import {ThunderPunchFX} from './thunder-punch-fx.js?v=499';
+import {ThunderPunch,THUNDER_PUNCH} from './thunder-punch.js?v=521';
+import {ThunderPunchFX} from './thunder-punch-fx.js?v=500';
 import {VoltOvercharge} from './volt-overcharge.js?v=520';
 import {CircuitBreaker,CIRCUIT_BREAKER} from './circuit-breaker.js?v=509';
 const SKY_STRIKE_SELF_STUN=1.5;
@@ -262,7 +262,8 @@ export class Speedster {
    const damage=c.damage*(detonates?1+this.circuit.config.bonusDamage:1);
    if(this.onThunderHit(hit,damage,c.stagger)&&detonates)this.circuit.consume(hit);
   }
-  this.thunderFX.impact(hit?.point||end,direction,{connected:!!hit,detonated:detonates,unit:hit?.unit,groundY:this.motion.mode==='air'?null:this.root.position.y,charge:c.p});
+  const shoulder=this.character?.world('B_R_UpperArm')??from,fist=shoulder.clone().addScaledVector(direction,.66).addScaledVector(this.bodyUp,.02);
+  this.thunderFX.impact(fist,direction,{connected:!!hit,detonated:detonates,unit:hit?.unit,groundY:this.motion.mode==='air'?null:this.root.position.y,charge:c.p});
   this.onThunderImpact?.(hit?.point||end,!!hit,c.p);
   this.feedback.thunder(this.preferences.sound,!!hit);
  }
@@ -271,7 +272,8 @@ export class Speedster {
   const character=this.character,holding=this.thunder.holding;
   const c=THUNDER_PUNCH,striking=this.thunder.striking;
   const aim=striking||holding?this.aimDirection():this.thunderAim??this.aimDirection();
-  const recover=THREE.MathUtils.clamp(1-(this.thunder.age-c.windup)/.18,0,1);
+  // The fist stays out for `hold` seconds after the strike, then draws back over the rest of the recovery.
+  const recover=THREE.MathUtils.clamp(1-(this.thunder.age-c.windup-c.hold)/(c.recovery-c.hold),0,1);
   const draw=striking?this.thunder.age/c.windup:0;
   const p=this.thunder.power?.p||0;
   // Held: twist the chest and pull the right arm back as if winding up; the strike then swings from that pose.
