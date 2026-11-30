@@ -40,7 +40,7 @@ import {BuildingSmoke} from './building-smoke.js?v=building-smoke-155';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=argus-sustained-205';
 import {EnemySeparation} from './enemy-separation.js?v=465';
 import {HeroEnemyContact} from './hero-enemy-contact.js?v=523';
-import {CombatTesting} from './combat-testing.js?v=522';
+import {CombatTesting} from './combat-testing.js?v=523';
 import {ActorSilhouettes} from './actor-silhouettes.js?v=475';
 import {RAIDER_COMBAT} from './evac-raider.js?v=509';
 import {targetedCivilianGroups} from './civilian-targeting.js?v=415';
@@ -73,7 +73,7 @@ import {WalkerBeamImpact} from './walker-beam-impact.js?v=392';
 import {EnergyBeamEffect} from './energy-beam.js?v=runner-6';
 import {BeamCombat} from './beam-combat.js?v=393';
 import {VioletHero} from './violet-hero.js?v=485';
-import {Speedster} from './speedster.js?v=530';
+import {Speedster} from './speedster.js?v=531';
 import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSILE_UNIT_BLAST_RADIUS} from './robot-missiles.js?v=424';
 import {MissileExplosions} from './missile-explosions.js?v=neon-missiles-318';
 import {PortalHero} from './portal-hero.js?v=397';
@@ -96,7 +96,7 @@ const convoyConfig=convoyMode?await fetch('convoy-config.json?v=argus-sustained-
 // roguelike run progression. liberationMode covers both; loadoutMode switches the progression.
 const loadoutMode=new URLSearchParams(location.search).get('scene')==='city-liberation-loadout';
 const liberationMode=(new URLSearchParams(location.search).get('scene')||'city-liberation')==='city-liberation'||loadoutMode;
-const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=522'):{};
+const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=523'):{};
 const {LiberationUI}=liberationMode?await import('./liberation-ui.js?v=508'):{};
 const {LoadoutStore}=loadoutMode?await import('./loadout-store.js?v=513'):{};
 const {LoadoutScreen,LoadoutLiberationUI}=loadoutMode?await import('./loadout-ui.js?v=513'):{};
@@ -987,12 +987,14 @@ HeroRagdoll.world={ground:terrainHeight,trace:(from,to)=>traceImpact(from,to,{se
  onImpact:sniperImpact,
  onLaunch:p=>{robot.plasmaRecoil=.42;shotsFired++;emitParticle('spark',p,18,1.8);},
  onEvent:feed
- });arsenal=new RobotArsenal({plasma:true});hero=new VioletHero(scene,heroModel,heroSpec,{redirect:(p,a,b)=>portalHero?.redirect(p,a,b),onPowerHit:violetPowerHit,characterModel:violetArmor||humanoid,getRobot:heroRobot,getMissileTarget:from=>robotMissiles.selectThreat(from,'violet'),claimMissile:m=>robotMissiles.claim(m,'violet'),buildings:layout.buildings,onEvent:feed,traceOrb:(from,to)=>traceWorld(from,to,{radius:.48,allied:true,livingOnly:!!hero?.active}),onOrbHit:violetOrbImpact});beamCombat=new BeamCombat({physics,units:unitDamage,onDebris:p=>{const point=new THREE.Vector3().copy(p);emitParticle('spark',point,6,.9);emitParticle('smoke',point,1,.65);},getHeroTargets:playerHitTargets,onHeroHit:(u,p,power)=>u.entity.receiveEyeHit(p,power),getTerrainHit:traceTerrain,getBarriers:()=>[...(hero?.barriers()||[]),...(mochi?.barriers()||[])],onImpact:(p,collision)=>{weaponImpacts.beam++;if(collision.kind==='shield'||collision.section)return;emitParticle('spark',new THREE.Vector3(p.x,p.y,p.z),7,1.8);emitParticle('smoke',new THREE.Vector3(p.x,p.y,p.z),2,.8);}});runner=new Speedster({scene,camera,controls,canvas:renderer.domElement,model:runnerModel,spec:runnerSpec,characterModel:voltArmor||humanoid,getBuildings:()=>layout.buildings,getRobot:heroRobot,getMissileTarget:from=>robotMissiles.selectThreat(from,'volt',m=>traceWorld(from,m.position,{radius:.1,allied:true})?.missile===m)||robotMissiles.selectThreat(from,'volt'),getAimTargets:()=>[...(robotMissiles?.missiles||[]).filter(m=>m.alive).map(m=>({id:m.id,kind:'missile',position:m.position})),...unitDamage.units.filter(u=>u.alive&&u.kind==='robot'&&u.entity!==bastionTest()?.boss).flatMap(u=>u.shapes.filter(shape=>shape.part!=='capacitor').map((shape,i)=>({id:u.id+'-'+(shape.part||i),unitId:u.id,kind:'robot',position:shape.center,half:shape.half,rotation:shape.rotation})))],getSections:arenaSections,traceAim:(from,to,options={})=>options.sectionsOnly?traceImpact(from,to,{sections:arenaSections(),ground:false}):traceWorld(from,to,{...options,allied:!!options.allied,includeVoltOrb:options.includeVoltOrb??!!runner?.active}),getStormSections:()=>physics.chunks,dashChargeMultiplier:()=>defenseMode&&missionRaiders?.upgrades.has('dash')?1.3:0,getStormTarget:voltGroundTarget,onStormHit:voltStormHit,onStormStrikeBuildings:buildings=>{for(const id of buildings)physics.checkSupports(id);},onElectric:electricAttack,onThunderHit:(hit,power,seconds)=>{
+ });arsenal=new RobotArsenal({plasma:true});hero=new VioletHero(scene,heroModel,heroSpec,{redirect:(p,a,b)=>portalHero?.redirect(p,a,b),onPowerHit:violetPowerHit,characterModel:violetArmor||humanoid,getRobot:heroRobot,getMissileTarget:from=>robotMissiles.selectThreat(from,'violet'),claimMissile:m=>robotMissiles.claim(m,'violet'),buildings:layout.buildings,onEvent:feed,traceOrb:(from,to)=>traceWorld(from,to,{radius:.48,allied:true,livingOnly:!!hero?.active}),onOrbHit:violetOrbImpact});beamCombat=new BeamCombat({physics,units:unitDamage,onDebris:p=>{const point=new THREE.Vector3().copy(p);emitParticle('spark',point,6,.9);emitParticle('smoke',point,1,.65);},getHeroTargets:playerHitTargets,onHeroHit:(u,p,power)=>u.entity.receiveEyeHit(p,power),getTerrainHit:traceTerrain,getBarriers:()=>[...(hero?.barriers()||[]),...(mochi?.barriers()||[])],onImpact:(p,collision)=>{weaponImpacts.beam++;if(collision.kind==='shield'||collision.section)return;emitParticle('spark',new THREE.Vector3(p.x,p.y,p.z),7,1.8);emitParticle('smoke',new THREE.Vector3(p.x,p.y,p.z),2,.8);}});runner=new Speedster({scene,camera,controls,canvas:renderer.domElement,model:runnerModel,spec:runnerSpec,characterModel:voltArmor||humanoid,getBuildings:()=>layout.buildings,getRobot:heroRobot,getMissileTarget:from=>robotMissiles.selectThreat(from,'volt',m=>traceWorld(from,m.position,{radius:.1,allied:true})?.missile===m)||robotMissiles.selectThreat(from,'volt'),getAimTargets:()=>[...(robotMissiles?.missiles||[]).filter(m=>m.alive).map(m=>({id:m.id,kind:'missile',position:m.position})),...unitDamage.units.filter(u=>u.alive&&u.kind==='robot'&&u.entity!==bastionTest()?.boss).flatMap(u=>u.shapes.filter(shape=>shape.part!=='capacitor').map((shape,i)=>({id:u.id+'-'+(shape.part||i),unitId:u.id,kind:'robot',position:shape.center,half:shape.half,rotation:shape.rotation})))],getSections:arenaSections,traceAim:(from,to,options={})=>options.sectionsOnly?traceImpact(from,to,{sections:arenaSections(),ground:false}):traceWorld(from,to,{...options,allied:!!options.allied,includeVoltOrb:options.includeVoltOrb??!!runner?.active}),getStormSections:()=>physics.chunks,dashChargeMultiplier:()=>defenseMode&&missionRaiders?.upgrades.has('dash')?1.3:0,getStormTarget:voltGroundTarget,onStormHit:voltStormHit,onStormStrikeBuildings:buildings=>{for(const id of buildings)physics.checkSupports(id);},onElectric:electricAttack,onThunderHit:(hit,power,seconds,charge=null,direction=null)=>{
   const before=droneEngineHealth(hit);
   const damage=damageRobotHit(hit,power,'thunder-punch',true);
   const dealt=damage>0||droneEngineHealth(hit)<before;
   const enemy=hit.unit.entity;
   if(dealt&&hit.unit.alive&&![robot,argus,bastionTest()?.boss,testingArena?.ronin].includes(enemy))enemy.stun?.(seconds);
+  // A highly charged punch that kills a mini-boss flings it as a ragdoll.
+  if(dealt&&!hit.unit.alive&&charge&&direction&&charge.p>=.6&&typeof enemy.ragdollDeath==='function'){const v=new THREE.Vector3().copy(direction).setY(0).normalize().multiplyScalar(16+26*charge.p);v.y=9+11*charge.p;enemy.ragdollDeath(v,charge.p);}
   return dealt;
  },onThunderImpact:(point,connected,charge=0)=>{
   // A connected Thunder Punch freezes the world for a beat (hit-stop) and kicks the camera hard; both grow with the

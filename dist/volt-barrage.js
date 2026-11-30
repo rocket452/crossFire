@@ -5,7 +5,7 @@ import * as THREE from './vendor/three.module.js';
 export const VOLT_BARRAGE=Object.freeze({
  key:'g',drainPerSecond:22,minStart:8,stopBelow:.5,
  minRate:3,maxRate:18,minDamage:8,maxDamage:45,minRadius:.07,maxRadius:.36,
- speed:120,range:75,maxBolts:48,maxMoveSpeed:.6
+ speed:120,range:75,maxBolts:48,maxMoveSpeed:1.2
 });
 export function barragePower(level,c=VOLT_BARRAGE){
  const p=THREE.MathUtils.clamp(level,0,1),lerp=(a,b)=>a+(b-a)*p;
