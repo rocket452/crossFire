@@ -65,6 +65,11 @@ window.testQA={run:()=>testingLoadout,hero:id=>testingLoadoutHero(id),
   await screen.locator('[data-ability="shadow-arrival"][data-variant="death-mark"]').click();await screen.locator('[data-deploy]').click();
   await page.waitForFunction(()=>testQA.run().active);
   assert.equal(await page.evaluate(()=>testQA.hero('ninja').liberation?.loadout?.variant('shadow-arrival')),'death-mark');
+  // R with Slash not equipped: no slash, and a notice says why.
+  await page.locator('#test-play').click();await page.waitForTimeout(400);
+  const slashesBefore=await page.evaluate(()=>testQA.hero('ninja').attacks.slashes);await page.keyboard.press('r');await page.waitForTimeout(250);
+  const gated=await page.evaluate(()=>({slashes:testQA.hero('ninja').attacks.slashes,notice:testQA.hero('ninja').lastNotice,shown:!document.querySelector('.ninja-dash-reset, [class*=dash-reset-notice]')?.hidden}));
+  assert.equal(gated.slashes,slashesBefore,'gated slash does not fire');assert.match(gated.notice||'',/SLASH IS NOT IN YOUR LOADOUT/,'and says so');
   assert.deepEqual(errors,[]);
   console.log('PASS Combat Testing loadouts: builder with everything unlocked, applied build, routed hits, reset, Full kit, own save key');
  }finally{await browser.close();}
