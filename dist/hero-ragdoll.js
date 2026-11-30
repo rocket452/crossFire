@@ -10,7 +10,10 @@ export const HERO_RAGDOLL=Object.freeze({gravity:30,substep:1/120,iterations:8,d
  spin:6.5,settleSpeed:1.4,minTumble:.65,maxTumble:3,maxAirborne:8,rest:.3,
  // GetUp clip (it opens lying on the back, head toward -z): start time, playback rate, blend in from the ragdoll pose
  // (longer when he landed face down and has to roll over) and the clip time at which control returns.
- getUp:{from:.3,rate:2.4,blend:.3,roll:.55,until:3.3},grace:.8});
+ getUp:{from:.3,rate:2.4,blend:.3,roll:.55,until:3.3},grace:.8,
+ // After a knockdown the hero cannot be knocked down again for `immunity` seconds, counted from the hit (it covers
+ // the tumble and get-up and the time after); hits still do their damage.
+ immunity:10});
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const TORSO=['B_Pelvis','B_L_Thigh','B_R_Thigh','B_Spine2','B_L_UpperArm','B_R_UpperArm','B_Neck'];
 const POINTS=[...TORSO,'B_Head','headTop','B_L_Forearm','B_L_Hand','B_R_Forearm','B_R_Hand','B_L_Calf','B_L_Foot','B_L_Toe0','B_R_Calf','B_R_Foot','B_R_Toe0'];
@@ -28,11 +31,13 @@ const frameOf=(p,q)=>{const up=p.B_Neck.clone().sub(p.B_Pelvis).normalize(),side
 
 export class HeroRagdoll{
  static world={ground:()=>0,trace:()=>null};
- constructor(character,root){this.character=character;this.root=root;this.points=new Map();this.phase=null;this.grace=0;this.stats={knockdowns:0};}
+ constructor(character,root){this.character=character;this.root=root;this.points=new Map();this.phase=null;this.grace=0;this.immunity=0;this.stats={knockdowns:0};}
  get active(){return this.phase!==null;}
+ // True while a new knockdown would be refused: down, just up (grace), or within the immunity after the last one.
+ get immune(){return this.active||this.grace>0||this.immunity>0;}
  // velocity: world launch velocity (m/s) of the body; the upper body also spins away from the hit.
  start(velocity,{spin=HERO_RAGDOLL.spin}={}){
-  const ch=this.character;if(!ch||this.active||this.grace>0)return false;
+  const ch=this.character;if(!ch||this.immune)return false;
   const n=ch.nodes;if(POINTS.some(id=>id!=='headTop'&&!n[id]))return false;
   this.root.updateWorldMatrix(true,true);this.snapshot={};const p={};
   for(const id of POINTS){if(id==='headTop')continue;p[id]=n[id].getWorldPosition(V());}
@@ -51,12 +56,12 @@ export class HeroRagdoll{
   for(const [a,b] of LINKS)this.links.push([a,b,length(a,b)]);
   this.spans=SPANS.map(([a,b,k])=>[a,b,length(a,b)*k]);
   this.history=['tumble'];Object.assign(this,{phase:'tumble',age:0,phaseAge:0,clock:0,groundY:HeroRagdoll.world.ground(p.B_Pelvis.x,p.B_Pelvis.z),lastPelvis:p.B_Pelvis.clone(),velocity:V().copy(velocity),bounces:0,peak:p.B_Pelvis.y,travel:0});
-  this.stats.knockdowns++;return true;
+  this.stats.knockdowns++;this.immunity=HERO_RAGDOLL.immunity;return true;
  }
- cancel(){this.phase=null;this.grace=0;}
+ cancel(){this.phase=null;this.grace=0;this.immunity=0;}
  // Advances the body; returns {position (feet, for the hero's motion), velocity, yaw, done}.
  update(dt){
-  this.grace=Math.max(0,this.grace-dt);if(!this.active)return null;this.age+=dt;this.phaseAge+=dt;const C=HERO_RAGDOLL,pelvis=this.points.get('B_Pelvis');
+  this.grace=Math.max(0,this.grace-dt);this.immunity=Math.max(0,this.immunity-dt);if(!this.active)return null;this.age+=dt;this.phaseAge+=dt;const C=HERO_RAGDOLL,pelvis=this.points.get('B_Pelvis');
   if(this.phase!=='getup'){
    this.clock+=Math.min(dt,.1);let steps=0;while(this.clock>=C.substep&&steps<8){this.clock-=C.substep;steps++;this.step(C.substep);}
    this.collideWalls();this.travel+=Math.hypot(pelvis.p.x-this.lastPelvis.x,pelvis.p.z-this.lastPelvis.z);this.lastPelvis.copy(pelvis.p);this.peak=Math.max(this.peak,pelvis.p.y);
@@ -119,6 +124,6 @@ export class HeroRagdoll{
   if(this.clipTime>=G.until){this.phase=null;this.history.push('up');}}
  blendFrom(){const G=HERO_RAGDOLL.getUp,w=THREE.MathUtils.smoothstep(this.phaseAge,0,this.faceDown?G.roll:G.blend);if(w>=1)return;
   for(const [b,f] of this.from){b.quaternion.slerpQuaternions(f.q,b.quaternion.clone(),w);if(b.name==='B_Pelvis')b.position.lerpVectors(f.p,b.position.clone(),w);}this.root.updateWorldMatrix(true,true);}
- diagnostics(){const p=this.points.get('B_Pelvis')?.p;return{phase:this.phase,age:+(this.age||0).toFixed(2),grace:+this.grace.toFixed(2),knockdowns:this.stats.knockdowns,pelvis:p?p.toArray().map(v=>+v.toFixed(2)):null,
+ diagnostics(){const p=this.points.get('B_Pelvis')?.p;return{phase:this.phase,age:+(this.age||0).toFixed(2),grace:+this.grace.toFixed(2),immunity:+this.immunity.toFixed(2),knockdowns:this.stats.knockdowns,pelvis:p?p.toArray().map(v=>+v.toFixed(2)):null,
   ground:+(this.groundY||0).toFixed(2),peak:+(this.peak||0).toFixed(2),travel:+(this.travel||0).toFixed(1),bounces:this.bounces||0,faceDown:!!this.faceDown,history:[...(this.history||[])]};}
 }

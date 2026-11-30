@@ -11,7 +11,7 @@ import {ShurikenWorld} from './shuriken-world.js?v=424';
 import {ShurikenEffects} from './shuriken-effects.js?v=441';
 import {traceImpact} from './combat-collision.js?v=robot-experiments-108';
 import {HeroHurt} from './hero-hurt.js?v=hero-hurt-118';
-import {HeroRagdoll} from './hero-ragdoll.js?v=510';
+import {HeroRagdoll} from './hero-ragdoll.js?v=516';
 import * as THREE from './vendor/three.module.js';
 import {HumanoidCharacter} from './humanoid-character.js?v=kage-armor-323';
 import {NinjaMotion,NINJA} from './ninja-motion.js?v=509';
@@ -245,7 +245,7 @@ export class NinjaHero {
   for(const el of document.querySelectorAll('.ninja-hotkeys [data-loadout-ability]'))el.hidden=!!L&&!L.allows(el.dataset.loadoutAbility);
   for(const [id,ability] of [['ninja-fire','kunai'],['ninja-laser','laser-star'],['ninja-dash','shadow-strike'],['ninja-slash','slash'],['ninja-teleport','shadow-arrival']]){const button=document.getElementById(id);if(button)button.hidden=!!L&&!L.allows(ability);}}
  // A powerful hit knocks him down: throws, charges and the dash stop, input is ignored and the ragdoll owns the body.
- knockdown(velocity){if(!this.enabled||this.motion.active||!this.character)return false;if(this.ragdoll.active||this.ragdoll.grace>0)return true;
+ knockdown(velocity){if(!this.enabled||this.motion.active||!this.character)return false;if(this.ragdoll.immune)return 'immune';
   this.laserStar?.reset();this.motion.fallingCut=null;this.shuriken?.cancelCharge();this.attacks?.cancelInput();
   this.heldLaser=this.tapLaser=this.tapShuriken=this.slashPending=this.bombPending=this.smokePending=this.teleportPending=this.cancelStarPending=this.jumpPending=this.dashPending=this.tapFire=false;
   this.throwPose=0;this.somersault=0;this.landing=0;this.somersaultPivot.rotation.set(0,0,0);this.visual.rotation.set(0,0,0);this.visual.position.set(0,0,0);if(this.blade)this.blade.visible=false;

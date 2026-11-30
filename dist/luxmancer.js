@@ -1,7 +1,7 @@
 import {LUX_SOLAR_DISC_ENABLED} from './hero-ability-config.js?v=434';
 import * as T from './vendor/three.module.js';
 import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-238';
-import {HeroRagdoll} from './hero-ragdoll.js?v=510';
+import {HeroRagdoll} from './hero-ragdoll.js?v=516';
 import {LuxEffects} from './luxmancer-effects.js?v=455';
 import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=451';
 import {RiftPlayer} from './rift-player.js?v=509';
@@ -88,7 +88,7 @@ export class Luxmancer {
  }
  setEnabled(value){this.enabled=value;this.root.visible=value;if(!value){this.player?.exit();this.reset(false);}}
  // A powerful hit knocks her down: casts and the Solar Disc stop, input is ignored and the ragdoll owns the body.
- knockdown(velocity){if(!this.enabled||!this.active)return false;if(this.ragdoll.active||this.ragdoll.grace>0)return true;
+ knockdown(velocity){if(!this.enabled||!this.active)return false;if(this.ragdoll.immune)return 'immune';
   this.solarMode=null;this.windup=0;this.clearLocks();this.clearLance();this.castRemaining=0;this.castKind=null;this.poseKind=null;this.poseWeight=0;
   Object.assign(this.player,{vertical:0,platform:null,grounded:false,anchor:null});return this.ragdoll.start(velocity);}
  ragdollStep(dt){const s=this.ragdoll.update(dt);if(s?.done)Object.assign(this.player,{vertical:0,platform:null,grounded:true});}

@@ -11,7 +11,8 @@ An experiment: powerful attacks take control away from the hero and fling the bo
    - dash slash: about 60 m far and 7 m high.
 3. **Rest:** the body lies still for 0.3 s.
 4. **Get up:** the rig blends into its own **GetUp** clip, which opens lying on the back. A body that landed face down rolls over during a longer blend. The clip plays at 2.4×.
-5. **Control returns:** after about 3.5–4 s in all. A 0.8 s grace period follows, so the hero can't be knocked down again straight away.
+5. **Control returns:** after about 3.5–4 s in all. A 0.8 s grace period follows.
+6. **Immunity (revision 516):** after a knockdown the hero can't be knocked down again for 10 s (`HERO_RAGDOLL.immunity`), counted from the hit. That covers the tumble and get-up and about 6 s after. Sword hits in that window still do their damage, but no ragdoll or shove. The hero's `knockdown()` answers `'immune'`, and the Ronin doesn't count it as a knockdown. Resetting the hero (`cancel()`) clears it.
 
 The camera keeps following: the hero root rides under the body.
 
@@ -64,10 +65,11 @@ Each hero has a `ragdoll` (`HeroRagdoll`) and a `knockdown(velocity)` method.
   - the Ronin's full-strength sweep, overhead and dash launches, which must clear 20–35 m and 4–12 m high;
   - the playfield-edge bounce, and a 60 m fall that lands before getting up;
   - contact: a wall stop with a bounce, a roof landing, and a fall off a roof edge to the street;
-  - the grace period;
+  - the grace period, and the 10 s immunity: refused throughout, allowed again after, restarted by a new knockdown, cleared by a reset;
   - the Ronin's sword launch, and the shove for heroes without a ragdoll.
 - `node QA/hero-ragdoll-browser.cjs` (needs the private character runtime and a static server) checks, in Combat Testing for Volt, Kage and Luxmancer as the player:
   - a real Ronin strike knocks the hero down;
   - holding forward does not steer the body;
   - the phases run tumble, rest, get up, then up;
-  - control returns afterwards.
+  - control returns afterwards;
+  - a second sword hit right after getting up is refused while immune.

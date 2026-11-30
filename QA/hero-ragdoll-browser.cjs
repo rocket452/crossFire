@@ -35,7 +35,11 @@ const patch=src=>src.replace('effectLights?.sync(camera);','if(window.__qaCam){c
   assert(down.every(s=>Math.abs(s.root[0])<2.5),id+' no steering while down');
   const before=last.root;await p.waitForTimeout(1200);const after=(await p.evaluate(i=>ragQA.state(i),id)).root;
   const moved=Math.hypot(after[0]-before[0],after[2]-before[2]);assert(moved>1,id+' control returns after getting up (moved '+moved.toFixed(1)+' m)');
-  summary[id]={peak:Math.max(...trail.map(s=>s.rag.peak)),travel:last.rag.travel,landed:before,movedAfter:+moved.toFixed(1)};
+  // Immunity: a second sword hit right after getting up does not knock the hero down again (or count as one).
+  await p.evaluate(i=>ragQA.place(i),id);await p.waitForTimeout(200);
+  const again=await p.evaluate(i=>{const k=ragQA.strike();return{knockdowns:k,state:ragQA.state(i)};},id);
+  assert(again.knockdowns===1&&!again.state.rag.phase&&again.state.rag.immunity>0,id+' immune to a second knockdown ('+JSON.stringify({k:again.knockdowns,phase:again.state.rag.phase,immunity:again.state.rag.immunity})+')');
+  summary[id]={peak:Math.max(...trail.map(s=>s.rag.peak)),travel:last.rag.travel,landed:before,movedAfter:+moved.toFixed(1),immunityLeft:again.state.rag.immunity};
   assert.deepEqual(errors,[]);await p.close();}
   console.log('PASS hero ragdoll browser:',JSON.stringify(summary));
  }finally{await browser.close();}

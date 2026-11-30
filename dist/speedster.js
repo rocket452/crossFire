@@ -10,7 +10,7 @@ import {RunnerStormFX} from './runner-storm-fx.js?v=509';
 import {CriticalMass,CRITICAL_MASS} from './critical-mass.js?v=mass-charge-369';
 import {CriticalMassFX} from './critical-mass-fx.js?v=mass-charge-369';
 import {HeroHurt} from './hero-hurt.js?v=hero-hurt-118';
-import {HeroRagdoll} from './hero-ragdoll.js?v=510';
+import {HeroRagdoll} from './hero-ragdoll.js?v=516';
 import {RunnerWelder,WELDING_BEAM,weldAimPoint} from './runner-welder.js?v=451';
 import {inputMode} from './input-mode.js?v=device-controls-59';
 import * as THREE from './vendor/three.module.js';
@@ -322,7 +322,7 @@ export class Speedster {
   this.lookPose.update(dt,{root:this.root,normal:b.normal,direction:this.aimDirection(),character:this.character,nodes:this.nodes,enabled:this.active&&!this.dash.active});
  }
  // A powerful hit knocks him down: abilities stop, input is ignored and the ragdoll owns the body until he is up.
- knockdown(velocity){if(this.enabled===false||this.dash.active||!this.ragdoll.character)return false;if(this.ragdoll.active||this.ragdoll.grace>0)return true;
+ knockdown(velocity){if(this.enabled===false||this.dash.active||!this.ragdoll.character)return false;if(this.ragdoll.immune)return 'immune';
   this.storm.cancelCast();this.welder.cancel();this.charge.cancel();this.playerBeam.cancel();this.critical.cancel();this.thunder.reset();this.thunderFX?.reset();this.fx.clear();this.clearWeldInput();
   this.firing=this.charging=false;this.stunPending=this.dashPending=this.jumpPending=this.thunderPending=this.circuitPending=false;this.dashRequestRemaining=0;this.attackMovementLocked=false;
   this.motion.knockback=null;this.motion.velocity={x:0,y:0,z:0};this.root.visible=true;return this.ragdoll.start(velocity);}

@@ -4,7 +4,7 @@
 // - the joints keep their bone lengths, no joint passes under the ground, and the skinned rig stays finite;
 // - it lies still, blends into the GetUp clip and ends standing at the body's resting place;
 // - walls stop and bounce it back; a roof holds it until it slides off the edge, then it falls to the street;
-// - a short grace period after getting up stops instant re-launches;
+// - a short grace period after getting up, and immunity for HERO_RAGDOLL.immunity (10) s after each knockdown;
 // - the Astra Ronin's sword hit calls knockdown with a launch away from it (and shoves heroes without a ragdoll).
 // Run: node QA/hero-ragdoll-test.mjs
 import assert from 'node:assert/strict';
@@ -36,7 +36,11 @@ function run(r,{seconds=9,each=()=>{}}={}){const phases=[];let f=0;for(;f<second
  const seconds=result.frames/60;assert(seconds>1.8&&seconds<6,'back up after '+seconds.toFixed(2)+' s');
  r.root.updateMatrixWorld(true);const pelvis=r.ch.world('B_Pelvis');assert(pelvis.y>.6*.85*2.59/1.86,'standing again (pelvis '+pelvis.y.toFixed(2)+' m)');
  assert(Math.hypot(pelvis.x-r.root.position.x,pelvis.z-r.root.position.z)<.6,'root under the body');assert(r.root.position.z>8,'gets up where he landed ('+r.root.position.z.toFixed(1)+')');
- assert(!r.rag.start(V(0,10,20))&&r.rag.grace>0,'grace period after getting up');for(let i=0;i<60;i++)r.rag.update(1/60);assert(r.rag.start(V(0,5,5)),'can be knocked down again later');
+ assert(!r.rag.start(V(0,10,20))&&r.rag.grace>0&&r.rag.immune,'grace period after getting up');
+ // Immunity: no new knockdown until HERO_RAGDOLL.immunity seconds after the first one, then it works again.
+ const since=seconds;let t=since;for(;t<HERO_RAGDOLL.immunity-.05;t+=1/60){r.rag.update(1/60);assert(!r.rag.start(V(0,5,5)),'immune '+t.toFixed(2)+' s after the knockdown');}
+ for(let i=0;i<12;i++)r.rag.update(1/60);assert(!r.rag.immune&&r.rag.start(V(0,5,5)),'can be knocked down again once the '+HERO_RAGDOLL.immunity+' s immunity ends');
+ assert(Math.abs(r.rag.immunity-HERO_RAGDOLL.immunity)<1e-9,'a new knockdown restarts the immunity');r.rag.cancel();assert(!r.rag.immune,'cancel (reset) clears it');
  console.log('open ground',JSON.stringify({...d,seconds:+seconds.toFixed(2)}));}
 // 2. A wall 6 m away stops the body and throws it back.
 {world({trace:(a,b)=>a.z<6&&b.z>=6?{kind:'building',point:{x:a.x+(b.x-a.x)*(6-a.z)/(b.z-a.z),y:a.y,z:6}}:null});const r=make();r.rag.start(V(0,6,24));let maxZ=-Infinity;
@@ -74,5 +78,9 @@ function run(r,{seconds=9,each=()=>{}}={}){const phases=[];let f=0;for(;f<second
  assert.equal(calls.length,1,'knockdown called once');const v=calls[0].v,k=r.config.knockdown.sweep;
  assert(v.z>k.speed*.9&&Math.abs(v.y-k.lift)<1e-6&&calls[0].source==='astra-ronin','launched away from the Ronin and up '+v.toArray().map(x=>+x.toFixed(1)));
  assert(shoves.length===1&&shoves[0].z>0,'hero without a ragdoll is shoved');assert.equal(r.diagnostics().knockdowns,1);
+ // A hero inside its knockdown immunity answers 'immune': no knockdown counted, no shove.
+ {const immune={root:new THREE.Group(),motion:{velocity:V(),applyKnockback:v=>shoves.push(v.clone())},knockdown:()=>'immune'},count=r.diagnostics().knockdowns,n=shoves.length;
+  units.length=0;units.push(unit(immune,'c',8));r.struck=new Set();r.strike({ignoreBuildings:true,damage:10});
+  assert(r.diagnostics().knockdowns===count&&shoves.length===n,'an immune hero is neither knocked down nor shoved');}
  console.log('ronin',JSON.stringify({launch:v.toArray().map(x=>+x.toFixed(1)),shove:shoves[0].toArray().map(x=>+x.toFixed(1))}));}
 console.log('PASS hero ragdoll knockdown: flung, tumbling, bone lengths kept, ground/wall/roof contact, get-up, grace, Ronin sword launch');
