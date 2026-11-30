@@ -3,6 +3,7 @@ import {traceImpact} from './combat-collision.js?v=robot-experiments-108';
 import {prepareKunaiModel} from './kage-kunai-model.js?v=original-kunai-441';
 import {LightningKit} from './lightning-kit.js?v=451';
 import {KageSlashDigital} from './kage-slash-digital.js?v=1';
+import {KageSlashTear} from './kage-slash-tear.js?v=1';
 const stepHash=n=>{const x=Math.sin(n*12.9898+4.1414)*43758.5453;return x-Math.floor(x);};
 // Slash crescent shader: the sweep head is white-hot, the body cyan and the tail fades to violet.
 const slashVertex=`attribute vec2 arcUv;varying vec2 vUv;void main(){vUv=arcUv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
@@ -57,7 +58,7 @@ export class KageAttacks {
   this.arcEcho=this.makeSlashRibbon('#7fe2ff',.8,radius,.2,true,6,0);this.arcEcho.material.uniforms.tail.value=6;
   // Chromatic split: a crimson copy trails the cut and a cyan copy leads it, each flickering on its own.
   this.arcRed=this.makeSlashRibbon('#ff2440',2.0,swoosh+.14,.05,true,3.2,0);this.arcCyan=this.makeSlashRibbon('#35f0ff',2.0,swoosh-.12,-.05,true,3.2,0);
-  this.digital=new KageSlashDigital(this.arcRoot);
+  this.tear=new KageSlashTear(this.arcRoot);this.digital=new KageSlashDigital(this.arcRoot);
   this.cutKit=new LightningKit(this.group,{arcs:10,glows:28,sparks:320});this.tipLocal=new THREE.Vector3();this.cuts=[];
   this.slashSparks=new THREE.InstancedMesh(new THREE.OctahedronGeometry(1,0),
    new THREE.MeshBasicMaterial({color:'#b1f4ff',transparent:true,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending}),24);
@@ -119,7 +120,7 @@ export class KageAttacks {
   arm('L',blade);
   arm('R',new THREE.Vector3(.5-.2*swing,.18+.3*windUp*(1-swing),-.36+.5*swing));
  }
- reset(){this.digital?.reset();this.cooldown=this.slashCooldown=this.slashTime=this.loadTime=0;this.held=this.loading=false;this.stored=0;this.queue=[];this.bolts=[];this.volleyClock=0;this.throws=this.volleys=this.slashes=0;this.lastVolley=0;this.slashHits=0;this.lastSlashHits=0;this.slashRotation=new THREE.Quaternion();this.slashDirection=new THREE.Vector3(0,0,1);this.slashOrigin=new THREE.Vector3();this.kunai.count=this.trails.count=0;if(this.outlines)this.outlines.count=0;this.arcRoot.visible=false;this.clearStoredVisual();}
+ reset(){this.digital?.reset();this.tear?.reset();this.cooldown=this.slashCooldown=this.slashTime=this.loadTime=0;this.held=this.loading=false;this.stored=0;this.queue=[];this.bolts=[];this.volleyClock=0;this.throws=this.volleys=this.slashes=0;this.lastVolley=0;this.slashHits=0;this.lastSlashHits=0;this.slashRotation=new THREE.Quaternion();this.slashDirection=new THREE.Vector3(0,0,1);this.slashOrigin=new THREE.Vector3();this.kunai.count=this.trails.count=0;if(this.outlines)this.outlines.count=0;this.arcRoot.visible=false;this.clearStoredVisual();}
  clearStoredVisual(){if(this.shadowRoot)this.shadowRoot.visible=false;for(const m of this.shadowKunai||[])m.visible=false;}
  cancelInput(){this.held=this.loading=false;this.stored=this.loadTime=0;this.queue=[];this.clearStoredVisual();}
  release(target){if(!this.loading)return false;const c=this.config.kunai,origin=this.hero.character.hand('R').clone(),dir=target.clone().sub(origin).normalize(),count=this.stored;this.queue=Array.from({length:count},()=>({origin:origin.clone(),dir:dir.clone()}));this.volleyClock=0;this.kunaiCast=this.hero.liberation?.cast('kunai',c.damage,origin);this.loading=false;this.stored=0;this.clearStoredVisual();this.cooldown=c.cooldown;this.volleys++;this.lastVolley=count;this.hero.shurikenEffects.tone(this.config.feedback.throwHz);return true;}
@@ -212,9 +213,11 @@ export class KageAttacks {
   if(this.slashTime<=0&&this.cuts)this.cuts.length=0;
   const slashVisible=this.slashTime>0&&progress>.12;
   // The digital debris outlives the blade: keep the group up while any of it is still falling or flickering.
-  this.arcRoot.visible=slashVisible||this.digital.live;
-  for(const layer of [this.arcHalo,this.arc,this.arcEdge,this.arcInner,this.arcEcho,this.arcRed,this.arcCyan,this.slashSparks])layer.visible=slashVisible;
-  if(!slashVisible){if(this.digital.live)this.digital.update(dt,{progress,time:this.hero.time||0,camera:this.hero.camera});return;}
+  this.arcRoot.visible=slashVisible||this.digital.live||this.tear.live;
+  // The slash is a tear in the code, not a glowing crescent: only the white blade line and the sparks stay.
+  for(const layer of [this.arcHalo,this.arc,this.arcInner,this.arcEcho,this.arcRed,this.arcCyan])layer.visible=false;
+  for(const layer of [this.arcEdge,this.slashSparks])layer.visible=slashVisible;
+  if(!slashVisible){const time=this.hero.time||0;if(this.tear.live)this.tear.update(dt,{head:1,progress,time,active:false,radius:this.swooshRadius||3});if(this.digital.live)this.digital.update(dt,{progress,time,camera:this.hero.camera});return;}
   const sweep=THREE.MathUtils.smoothstep(progress,.12,.53);
   const fade=1-THREE.MathUtils.smoothstep(progress,.5,1);
   // Ride along with Kage: anchor at his current chest height, keep the captured aim.
@@ -229,6 +232,7 @@ export class KageAttacks {
   {const phase=Math.floor((this.hero.time||0)*30);set(this.arcRed,Math.max(0,head-.08),fade*(stepHash(phase)<.78?1.2:.25));set(this.arcCyan,Math.min(1.05,head+.04),fade*(stepHash(phase+9)<.78?1.2:.25));}
 
   const radius=this.swooshRadius||c.range*.82;
+  this.tear.update(dt,{head:Math.min(1,head),progress,time:this.hero.time||0,active:true,radius});
   this.digital.update(dt,{head:Math.min(1,head),progress,fade,time:this.hero.time||0,radius,camera:this.hero.camera,active:true});
   if(this.cutKit&&sweep<1&&!this.fallingSwing){
    // Blazing blade tip racing along the crescent, shedding sparks and afterglow.

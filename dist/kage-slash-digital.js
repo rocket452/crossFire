@@ -5,7 +5,7 @@ import * as THREE from './vendor/three.module.js';
 // and a bright scan bar riding the blade. All of it lives in the slash's local space (it rides with Kage) and is pooled.
 export const KAGE_SLASH_DIGITAL=Object.freeze({
  grid:.16,steps:30,
- blocks:{pool:420,perStep:[3,5],rows:[-4,-3,-2,-1,0,1],rowGap:.2,life:[.28,.7],sizes:[.11,.17,.26],headBand:.07},
+ blocks:{pool:420,perStep:[2,3],rows:[0],rowGap:.2,life:[.28,.7],sizes:[.11,.17,.26],headBand:.07},
  rain:{pool:110,perStep:1.2,life:[.35,.7],speed:[3,7],width:.035,height:[.4,1.5]},
  glyphs:{pool:46,perStep:.8,life:[.25,.6],size:[.3,.5]},
  colors:['#3fe6ff','#3fe6ff','#ff2440','#8a5cff','#e9ffff']
@@ -53,20 +53,22 @@ export class KageSlashDigital {
    const f=from+(to-from)*(s+.5)/steps;
    for(let n=0,count=Math.round(range(B.perStep,Math.random()));n<count;n++){
     if(this.blocks.length>=B.pool)this.blocks.shift();
-    const row=B.rows[Math.floor(Math.random()*B.rows.length)],p=this.snap(this.arcPoint(f,radius,row*B.rowGap+(Math.random()-.5)*.1));
-    p.y+=(Math.random()-.5)*.5;
+    // Chunks of code break off the lips of the tear (the lips are +-0.86 m high at the middle of the cut).
+    const side=Math.random()<.5?-1:1,p=this.snap(this.arcPoint(f,radius,(Math.random()-.5)*.4));
+    p.y+=side*Math.sin(Math.PI*f)*.86+(Math.random()-.5)*.25;
     const near=Math.abs(f-to)<B.headBand,life=range(B.life,Math.random());
     this.blocks.push({p,size:B.sizes[Math.floor(Math.random()*B.sizes.length)]*(near?1.25:1),life,max:life,seed:Math.random()*100,color:near&&Math.random()<.7?this.palette[4]:this.pick(Math.floor(Math.random()*5)),flicker:.18+Math.random()*.3,drift:new THREE.Vector3((Math.random()-.5)*.6,(Math.random()-.3)*.9,(Math.random()-.5)*.6)});
    }
    if(Math.random()<this.config.rain.perStep/3){
     if(this.rain.length>=this.config.rain.pool)this.rain.shift();
-    const R=this.config.rain,life=range(R.life,Math.random()),p=this.snap(this.arcPoint(f,radius,(Math.random()-.5)*.8));p.y+=Math.random()*.6;
+    const R=this.config.rain,life=range(R.life,Math.random()),p=this.snap(this.arcPoint(f,radius,(Math.random()-.5)*.5));p.y+=Math.sin(Math.PI*f)*.86*(Math.random()<.5?1:-1)*Math.random();
     this.rain.push({p,h:range(R.height,Math.random()),speed:range(R.speed,Math.random()),life,max:life,color:Math.random()<.6?this.palette[0]:this.palette[4],seed:Math.random()*100});
    }
    if(Math.random()<this.config.glyphs.perStep/3){
     const G=this.config.glyphs;if(this.glyphs.length>=G.pool)this.glyphs.shift();
     const life=range(G.life,Math.random());
-    this.glyphs.push({p:this.arcPoint(f,radius,(Math.random()-.5)*1.2).add(new THREE.Vector3((Math.random()-.5)*.4,.15+Math.random()*.5,0)),size:range(G.size,Math.random()),life,max:life,seed:Math.random()*100,color:Math.random()<.5?this.palette[0]:Math.random()<.5?this.palette[2]:this.palette[4]});
+    // Digits spill out of the tear toward the viewer's side.
+    this.glyphs.push({p:this.arcPoint(f,radius,-.2-Math.random()*.9).add(new THREE.Vector3((Math.random()-.5)*.3,(Math.random()-.5)*1.4*Math.sin(Math.PI*f),0)),size:range(G.size,Math.random()),life,max:life,seed:Math.random()*100,color:Math.random()<.5?this.palette[0]:Math.random()<.5?this.palette[2]:this.palette[4]});
    }
   }
  }
