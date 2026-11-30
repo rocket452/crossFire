@@ -18,10 +18,10 @@ export const MISSION1=Object.freeze({
  // Seconds the field must stay clear before the next phase starts (so a last wreck does not flicker the state).
  clearDelay:2.5,openingDelay:.6,
  // Phase 1 enemies, on the 24 m street grid around the Walker at the origin: [x, z] and drones [x, z, altitude].
- bruisers:[[-24,-24],[24,-24],[-24,0],[24,0],[0,-36],[0,-12]],
- drones:[[-24,-42,34],[24,-42,38],[0,-60,44],[-36,-30,40],[36,-30,42]],
+ bruisers:[[-24,-24],[24,-24],[-24,0],[24,0],[0,-36]],
+ drones:[[-24,-42,34],[24,-42,38],[0,-60,44],[-36,-30,40]],
  // Phase 2 arrives from the district edge, never closer than `minDistance` to the player.
- reinforcements:{bruisers:6,drones:5,skitters:5,minDistance:70,maxDistance:150,standoff:16},
+ reinforcements:{bruisers:4,drones:4,skitters:5,minDistance:70,maxDistance:150,standoff:16},
  ronin:{health:2600,swordDamage:16,overheadDamage:24,dashDamage:22,waveDamage:12,initialDelay:2.5,guardInitialDelay:6,flightStartRange:90},
  standoff:16
 });

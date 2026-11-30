@@ -4,7 +4,7 @@ import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-2
 // The crowd does not allocate one renderer or one skinned draw per soldier.
 export const LOD=Object.freeze({near:45,far:90,targetSeconds:.12});
 export class InfantryCrowd {
- constructor(scene,gltf,motion,{random=Math.random,onShot=()=>{},getTarget=()=>null,characterModel=null,uniformTeam=false,viewer=null}={}){
+ constructor(scene,gltf,motion,{random=Math.random,onShot=()=>{},getTarget=()=>null,characterModel=null,uniformTeam=false,viewer=null,perTeam=18}={}){
   this.viewer=viewer;this.frame=0;this.frustum=new THREE.Frustum();this.projection=new THREE.Matrix4();this.viewPoint=new THREE.Vector3();this.sphere=new THREE.Sphere(this.viewPoint,2.4);this.lodCounts=[0,0,0,0];
   this.characterModel=characterModel;this.characters=characterModel?[]:null;this.getTarget=getTarget;this.motion=motion;this.random=random;this.onShot=onShot;this.batches=[];this.soldiers=[];this.geometryCount=motion.parts.length;this.currentTime=0;this.shotCount=0;gltf.scene.updateMatrixWorld(true);
   this.base=new THREE.Matrix4();this.local=new THREE.Matrix4();this.world=new THREE.Matrix4();this.p=new THREE.Vector3();this.q=new THREE.Quaternion();this.p0=new THREE.Vector3();this.q0=new THREE.Quaternion();this.prevP=new THREE.Vector3();this.prevQ=new THREE.Quaternion();this.scale=new THREE.Vector3(1,1,1);this.yAxis=new THREE.Vector3(0,1,0);this.heading=new THREE.Quaternion();this.aimMatrix=new THREE.Matrix4();this.aimTranslate=new THREE.Matrix4().makeTranslation(0,-1.15,0);this.muzzle=new THREE.Vector3();
@@ -15,7 +15,7 @@ export class InfantryCrowd {
     const o=new THREE.InstancedMesh(geometry,src.material,18);o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;if(characterModel&&name!=='weapon')o.visible=false;scene.add(o);batch[name]=o;
    }
    this.batches.push(batch);
-   for(let i=0;i<18;i++)this.soldiers.push({team,i,scale:.97+random()*.06,offset:random()*11.8,phase:random()*2,weaponMatrix:new THREE.Matrix4(),seen:new Set()});
+   for(let i=0;i<perTeam;i++)this.soldiers.push({team,i,scale:.97+random()*.06,offset:random()*11.8,phase:random()*2,weaponMatrix:new THREE.Matrix4(),seen:new Set()});
   }
   if(characterModel)for(const s of this.soldiers){const actor=new HumanoidCharacter(characterModel,{variant:s.team===0||uniformTeam?'north':'south',phase:s.phase});scene.add(actor.root);this.characters.push(actor);s.character=actor;s.characterTime=0;}
   this.reset();

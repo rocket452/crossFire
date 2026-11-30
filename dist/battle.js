@@ -65,7 +65,7 @@ import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {damageRoninBuildings} from './ronin-building-damage.js?v=307';
 import {DestructionWorld} from './destruction.js?v=483';
-import {InfantryCrowd} from './infantry.js?v=perf-1';
+import {InfantryCrowd} from './infantry.js?v=perf-2';
 import {HelicopterPilot} from './helicopter-pilot.js?v=device-controls-59';
 import {traceImpact,UnitDamage} from './combat-collision.js?v=evac-performance-233';
 import {SiegeWalker} from './siege-walker.js?v=482';
@@ -74,7 +74,7 @@ import {EnergyBeamEffect} from './energy-beam.js?v=runner-6';
 import {BeamCombat} from './beam-combat.js?v=394';
 import {VioletHero} from './violet-hero.js?v=485';
 import {Speedster} from './speedster.js?v=531';
-import {Mission1Battle} from './mission1-battle.js?v=1';
+import {Mission1Battle} from './mission1-battle.js?v=2';
 import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSILE_UNIT_BLAST_RADIUS} from './robot-missiles.js?v=424';
 import {MissileExplosions} from './missile-explosions.js?v=neon-missiles-318';
 import {PortalHero} from './portal-hero.js?v=397';
@@ -343,7 +343,7 @@ function makeTanks(){for(let team=0;team<(armyMission?1:2);team++)for(let i=0;i<
 function makeHelicopters(){for(let team=0;team<(armyMission?1:2);team++)for(let i=0;i<(armyMission?4:2);i++){
  const root=new THREE.Group(),body=asset('helicopter_body',team),rotor=asset('main_rotor',team),tail=asset('tail_rotor',team);root.add(body,rotor,tail);rotor.position.y=1.25;tail.position.set(.18,.85,-4.7);tail.rotation.z=Math.PI/2;body.castShadow=true;const stripe=new THREE.Mesh(new THREE.BoxGeometry(.06,.5,1.4),team===0?teal:orange);stripe.position.set(1,.0,0);root.add(stripe);scene.add(root);helicopters.push({team,i,root,rotor,tail,phase:team*Math.PI+i*.7,cooldown:2.0+team+i*1.5,previous:new THREE.Vector3()});
  }}
-function makeTroops(){soldierCrowd=new InfantryCrowd(scene,soldierParts,soldierMotion,{characterModel:humanoidModel,viewer:()=>camera,random:rand,uniformTeam:armyMission,getTarget:s=>armyMission?allyTarget(new THREE.Vector3(s.x,1.5,s.z),s.i):robot?.combatUnit?.alive?robot.aimPoint(new THREE.Vector3(s.x,1.5,s.z),s.i):null,onShot:(from,to,team,soldier)=>{if(!armyMission&&!robot?.combatUnit?.alive)return;const collision=traceWorld(from,to,{allied:true});const end=collision?new THREE.Vector3(collision.point.x,collision.point.y,collision.point.z):to;tracers.push({from,to:end,life:.10});particles.push({kind:'flash',p:from.clone(),v:new THREE.Vector3(),life:.075,max:.075,size:.13,scale:1});if(collision?.section)physics.impact(end,.35,.25,collision.section,{source:soldier?.combatUnit?.id||'infantry'});if(collision?.unit===robot.combatUnit||armyMission&&collision?.unit?.kind==='robot'&&collision.unit.alive){damageRobotHit(collision,2.2,'infantry',false,team);emitParticle('spark',end,1,.7);}}});if(armyMission){const crowd=soldierCrowd,resetCrowd=crowd.reset.bind(crowd);crowd.reset=()=>{resetCrowd();layoutAllies();};}troops.push(...soldierCrowd.soldiers);}
+function makeTroops(){soldierCrowd=new InfantryCrowd(scene,soldierParts,soldierMotion,{characterModel:humanoidModel,viewer:()=>camera,perTeam:armyMission?SOLDIERS_PER_TEAM:18,random:rand,uniformTeam:armyMission,getTarget:s=>armyMission?allyTarget(new THREE.Vector3(s.x,1.5,s.z),s.i):robot?.combatUnit?.alive?robot.aimPoint(new THREE.Vector3(s.x,1.5,s.z),s.i):null,onShot:(from,to,team,soldier)=>{if(!armyMission&&!robot?.combatUnit?.alive)return;const collision=traceWorld(from,to,{allied:true});const end=collision?new THREE.Vector3(collision.point.x,collision.point.y,collision.point.z):to;tracers.push({from,to:end,life:.10});particles.push({kind:'flash',p:from.clone(),v:new THREE.Vector3(),life:.075,max:.075,size:.13,scale:1});if(collision?.section)physics.impact(end,.35,.25,collision.section,{source:soldier?.combatUnit?.id||'infantry'});if(collision?.unit===robot.combatUnit||armyMission&&collision?.unit?.kind==='robot'&&collision.unit.alive){damageRobotHit(collision,2.2,'infantry',false,team);emitParticle('spark',end,1,.7);}}});if(armyMission){const crowd=soldierCrowd,resetCrowd=crowd.reset.bind(crowd);crowd.reset=()=>{resetCrowd();layoutAllies();};}troops.push(...soldierCrowd.soldiers);}
 function addProps(){const cars=[];for(const b of layout.buildings){if(rand()>.55)cars.push({p:[b.x+6.3,.12,b.z+2],yaw:0,s:[.85,.85,.85]});}instanced(kit.parked_car.geometry,kit.parked_car.material,cars);
  const poles=[],arms=[],lamps=[];for(const x of [-24,0,24])for(const z of [-24,0,24])for(const s of [-1,1]){poles.push({p:[x+6.4*s,2.7,z+7],s:[.12,5.4,.12]});arms.push({p:[x+5.5*s,5.32,z+7],s:[1.9,.10,.10]});lamps.push({p:[x+4.7*s,5.2,z+7],s:[.6,.18,.36]});}instanced(unitBox,dark,poles);instanced(unitBox,dark,arms);instanced(unitBox,simple('#d8d2b1'),lamps);
  const blocks=[];for(const side of [-1,1])for(let i=0;i<5;i++)blocks.push({p:[side*8,.5,(i-2)*1.8],s:[.6,1,1.35],yaw:.1*side});if(!convoyMode)instanced(unitBox,simple('#7c8475'),blocks);
@@ -378,9 +378,10 @@ function openSpot(x,z,taken=[],clear=7){
  for(let r=1.5;r<=36;r+=1.5)for(let k=0;k<16;k++){const a=k/16*Math.PI*2+r,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;if(free(px,pz))return{x:px,z:pz};}
  return{x,z};
 }
+const SOLDIERS_PER_TEAM=9;
 const ALLY_LAYOUT={
  tanks:[[-24,34],[24,34],[0,26],[0,52],[-24,52],[24,52]],
- // 36 soldiers in six columns and six rows.
+ // 18 soldiers (two teams of 9) in six columns and three rows.
  soldier:k=>({x:[-25,-15,-5,5,15,25][k%6],z:14+Math.floor(k/6)*5})
 };
 function alliedUnits(){return unitDamage?.units.filter(u=>u.alive&&u.shapes.length&&(u.kind==='tank'||u.kind==='helicopter'||u.kind==='infantry'))||[];}
@@ -395,7 +396,7 @@ function allyTarget(from,index=0){
 function layoutAllies(){
  const taken=[];
  for(const t of tanks){const [bx,bz]=ALLY_LAYOUT.tanks[t.i%ALLY_LAYOUT.tanks.length],p=openSpot(bx*MISSION1_SPREAD,bz*MISSION1_SPREAD,taken,9);taken.push(p);t.root.position.set(p.x,.1,p.z);t.root.rotation.y=Math.PI;t.start=t.root.position.clone();}
- for(const s of soldierCrowd?.soldiers||[]){const b=ALLY_LAYOUT.soldier(s.team*18+s.i),p=openSpot(b.x*MISSION1_SPREAD,b.z*MISSION1_SPREAD,taken);taken.push(p);s.x=p.x;s.z=p.z;s.stopDistance=Math.abs(p.x)+5;}
+ for(const s of soldierCrowd?.soldiers||[]){const b=ALLY_LAYOUT.soldier(s.team*SOLDIERS_PER_TEAM+s.i),p=openSpot(b.x*MISSION1_SPREAD,b.z*MISSION1_SPREAD,taken);taken.push(p);s.x=p.x;s.z=p.z;s.stopDistance=Math.abs(p.x)+5;}
 }
 function chooseTarget(team,from,heli=false){
  if(armyMission)return allyTarget(from,team+(heli?1:0));
