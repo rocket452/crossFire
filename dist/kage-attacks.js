@@ -4,13 +4,23 @@ import {prepareKunaiModel} from './kage-kunai-model.js?v=original-kunai-441';
 import {LightningKit} from './lightning-kit.js?v=451';
 // Slash crescent shader: the sweep head is white-hot, the body cyan and the tail fades to violet.
 const slashVertex=`attribute vec2 arcUv;varying vec2 vUv;void main(){vUv=arcUv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-const slashFragment=`uniform vec3 color;uniform float sweep;uniform float fade;uniform float tail;uniform float rim;varying vec2 vUv;void main(){
- float behind=sweep-vUv.x;if(behind<0.)discard;
+const slashFragment=`uniform vec3 color;uniform float sweep;uniform float fade;uniform float tail;uniform float rim;uniform float uStep;varying vec2 vUv;
+float h(float n){return fract(sin(n*12.9898+4.1414)*43758.5453);}
+void main(){
+ // Digital glitch: horizontal screen slices tear the sweep head sideways in stepped jumps; the torn slices turn crimson.
+ float band=floor(gl_FragCoord.y/5.);float r=h(band*1.37+uStep*3.1);float torn=step(.72,r);
+ float behind=sweep-vUv.x+torn*(r-.72)*.55-.02*torn;if(behind<0.)discard;
+ // Pixel dropout in the fading tail and blocky (stepped) edge falloff.
+ vec2 cell=floor(gl_FragCoord.xy/4.);if(behind>.12&&h(cell.x*7.1+cell.y*3.7+uStep)>1.-.35*(1.-exp(-behind*3.)))discard;
  float trail=exp(-behind*tail);
  float head=exp(-behind*28.);
- float edge=mix(pow(vUv.y,2.2),pow(vUv.y,9.),rim);
+ float yq=mix(vUv.y,floor(vUv.y*7.+.5)/7.,.65);
+ float edge=mix(pow(yq,2.2),pow(yq,9.),rim);
  vec3 c=mix(vec3(.42,.32,1.),color,trail);c=mix(c,vec3(1.),head*.8+edge*rim*.6);
- float a=edge*(trail*.85+head*.9)*fade;
+ c=mix(c,vec3(1.,.14,.25),torn*.75);
+ c+=vec3(0.,.35,.4)*step(.9,h(band*.77+uStep*5.))*trail;
+ float scan=.78+.22*step(.5,fract(gl_FragCoord.y/3.));
+ float a=edge*(trail*.85+head*.9)*fade*scan;
  gl_FragColor=vec4(c*a,a);}`;
 export function kageHitPower(hit,power,kind){
  const unit=hit.unit;
@@ -68,7 +78,7 @@ export class KageAttacks {
   geometry.setIndex(indices);
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,4));geometry.setAttribute('arcUv',new THREE.Float32BufferAttribute(uvs,2));
   const mesh=new THREE.Mesh(geometry,new THREE.ShaderMaterial({
-   uniforms:{color:{value:new THREE.Color(color)},sweep:{value:0},fade:{value:1},tail:{value:tail},rim:{value:rim}},vertexShader:slashVertex,fragmentShader:slashFragment,
+   uniforms:{color:{value:new THREE.Color(color)},sweep:{value:0},fade:{value:1},tail:{value:tail},rim:{value:rim},uStep:{value:0}},vertexShader:slashVertex,fragmentShader:slashFragment,
    transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,toneMapped:false
   }));mesh.renderOrder=6;
   this.arcRoot.add(mesh);
@@ -206,7 +216,7 @@ export class KageAttacks {
   else this.arcRoot.scale.setScalar(SLASH_VISUAL_SCALE);
   const head=1-Math.pow(1-sweep,2)+.02;
   const echo=THREE.MathUtils.smoothstep(progress,.18,.48);
-  const set=(layer,s,f)=>{layer.material.uniforms.sweep.value=s;layer.material.uniforms.fade.value=f;};
+  const step=Math.floor((this.hero.time||0)*24);const set=(layer,s,f)=>{layer.material.uniforms.sweep.value=s;layer.material.uniforms.fade.value=f;layer.material.uniforms.uStep.value=step;};
   set(this.arcHalo,head,fade*.85);set(this.arc,head,fade*1.5);set(this.arcEdge,head,fade*1.8);if(this.arcInner)set(this.arcInner,Math.max(0,head-.08),fade*.9);set(this.arcEcho,echo*1.02,.42*(1-THREE.MathUtils.smoothstep(progress,.42,.7)));
 
   const radius=this.swooshRadius||c.range*.82;
