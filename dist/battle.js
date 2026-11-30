@@ -80,7 +80,7 @@ import {MissileExplosions} from './missile-explosions.js?v=neon-missiles-318';
 import {PortalHero} from './portal-hero.js?v=397';
 import {SolaraHero} from './solara-hero.js?v=rainbow-full-solara-290';
 import {HeroRoster} from './hero-roster.js?v=441';
-import {EvacuationBriefing,evacuationTeam} from './evacuation-briefing.js?v=510';
+import {EvacuationBriefing,evacuationTeam} from './evacuation-briefing.js?v=511';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
 import {WalkerSniper,WALKER_SNIPER} from './walker-sniper.js?v=415';
 import {RobotEyeBeams} from './robot-eye-beams.js?v=charged-shuriken-130';
@@ -160,7 +160,7 @@ const sentinelSlamShake=(p)=>{const near=1-Math.min(1,camera.position.distanceTo
 let loaded=false,paused=false,speed=1,simTime=0,frameClock=0,view='overview',slowSeconds=0;let kit={},layout,physics,soldierCrowd,soldierParts,soldierMotion,humanoidModel,pilot,unitDamage,robot,beamEffect,beamCombat,hero,runner,robotMissiles,arsenal,portalHero,walkerSniper,solara,eyeBeams,mochi,ninja,prism,axo,ember,lux;let projectileSequence=0;let playerMissiles=0,playerHits=0,playerBuildingHits=0,playerUnitHits=0;let lastPlayerDamage=null;const buildingRecords=new Map(),chunkBatches={},tanks=[],helicopters=[],troops=[],projectiles=[],particles=[],tracers=[];let impactLog=[],shotsFired=0;const weaponImpacts={shell:0,rocket:0,pulse:0,beam:0,electric:0,plasma:0};
 let rosterPause=false;
 const soloRoster=testingMode||mission1Mode;
-const roster=new HeroRoster({luxAvailable:defenseMode||liberationMode||testingMode,maxHeroes:soloRoster?1:3,...(soloRoster?{storage:null}:{}),onOpen:()=>{hero?.player?.exit();portalHero?.player?.exit();lux?.player.exit();ninja?.exit();runner?.exit();pilot?.exit();rosterPause=paused;paused=true;keys.clear();heightInput=0;},onClose:()=>{paused=rosterPause;$('pause').textContent=paused?'▶':'Ⅱ';$('pause').setAttribute('aria-label',paused?'Resume simulation':'Pause simulation');},onApply:()=>{if(!loaded)return;if(testingMode)$('test-hero').value=roster.active[0];configureHeroes();$('reset').click();setView(roster.has('ember')?'ember':roster.has('axo')?'axo':roster.has('prism')?'prism':roster.has('mochi')?'mochi':roster.has('rift')?'portal':roster.has('solara')?'solara':roster.has('violet')?'hero':'overview');updateStats();}});roster.bind();
+const roster=new HeroRoster({luxAvailable:defenseMode||liberationMode||testingMode||armyMission,maxHeroes:soloRoster?1:3,...(soloRoster?{storage:null}:{}),onOpen:()=>{hero?.player?.exit();portalHero?.player?.exit();lux?.player.exit();ninja?.exit();runner?.exit();pilot?.exit();rosterPause=paused;paused=true;keys.clear();heightInput=0;},onClose:()=>{paused=rosterPause;$('pause').textContent=paused?'▶':'Ⅱ';$('pause').setAttribute('aria-label',paused?'Resume simulation':'Pause simulation');},onApply:()=>{if(!loaded)return;if(testingMode)$('test-hero').value=roster.active[0];configureHeroes();$('reset').click();setView(roster.has('ember')?'ember':roster.has('axo')?'axo':roster.has('prism')?'prism':roster.has('mochi')?'mochi':roster.has('rift')?'portal':roster.has('solara')?'solara':roster.has('violet')?'hero':'overview');updateStats();}});roster.bind();
 const viewer=document.querySelector('.viewer');
 let desktopPlayStarted=false,fullscreenWanted=false,wasGamePointerLocked=false;
 function expandGameViewport(expanded){
@@ -1084,7 +1084,7 @@ setupKageModelPicker(humanoid,kageArmor);
 runner.motion.getPlatforms=heroPlatforms;
 ninja.motion.body.getPlatforms=heroPlatforms;
 // Player-controlled heroes for Wave Defense and City Liberation; Combat Testing also builds the Luxmancer here.
-if(defenseMode||liberationMode||testingMode){
+if(defenseMode||liberationMode||testingMode||armyMission){
  document.querySelector('[data-select-hero="violet"] .hero-card-control').textContent='Player or CPU';
  document.querySelector('[data-select-hero="rift"] .hero-card-control').textContent='Player or CPU';
  const manualOptions={
