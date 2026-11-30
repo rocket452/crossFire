@@ -8,9 +8,9 @@ for(const fps of [30,60,120]){
  assert(flow.start());assert(!flow.start(),'starts once');assert.equal(flow.phase,'battle');
  // Enemies alive: stays in phase 1, even with brief clear gaps shorter than the delay.
  assert.equal(run(10,{firstAlive:true}),null);
- assert.equal(run(MISSION1.clearDelay*.5,{firstAlive:false}),null);assert.equal(run(1,{firstAlive:true}),null);assert.equal(flow.phase,'battle','a short gap does not advance');
+ assert.equal(run(MISSION1.reinforceDelay*.5,{firstAlive:false}),null);assert.equal(run(1,{firstAlive:true}),null);assert.equal(flow.phase,'battle','a short gap does not advance');
  // Cleared for the whole delay: reinforcements exactly once.
- assert.equal(run(MISSION1.clearDelay+.5,{firstAlive:false}),'reinforce');assert.equal(flow.phase,'reinforcements');
+ assert.equal(run(MISSION1.reinforceDelay-.5,{firstAlive:false}),null,'the longer gap is respected');assert.equal(run(1,{firstAlive:false}),'reinforce');assert.equal(flow.phase,'reinforcements');
  assert.equal(run(3,{firstAlive:false,secondSpawned:false,secondAlive:false}),null,'cannot complete before the force has spawned');
  assert.equal(run(20,{secondSpawned:true,secondAlive:true}),null);
  assert.equal(run(MISSION1.clearDelay+.5,{secondSpawned:true,secondAlive:false}),'complete');assert.equal(flow.phase,'complete');

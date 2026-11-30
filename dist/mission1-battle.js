@@ -17,18 +17,20 @@ export const MISSION1=Object.freeze({
  message:'Robots are attacking! We need help!',dialogueSeconds:5.5,
  // Seconds the field must stay clear before the next phase starts (so a last wreck does not flicker the state).
  clearDelay:2.5,openingDelay:.6,
+ // Breathing room after the Walker force falls before the second force is spawned.
+ reinforceDelay:10,
  // Phase 1 enemies, on the 24 m street grid around the Walker at the origin: [x, z] and drones [x, z, altitude].
  bruisers:[[-24,-24],[24,-24],[-24,0],[24,0],[0,-36]],
  drones:[[-24,-42,34],[24,-42,38],[0,-60,44],[-36,-30,40]],
- // Phase 2 arrives from the district edge, never closer than `minDistance` to the player.
- reinforcements:{bruisers:4,drones:4,skitters:5,minDistance:70,maxDistance:150,standoff:16},
+ // Phase 2 arrives from far across the district, never closer than `minDistance` to the player.
+ reinforcements:{bruisers:4,drones:4,skitters:5,minDistance:120,maxDistance:250,standoff:16},
  ronin:{health:2600,swordDamage:16,overheadDamage:24,dashDamage:22,waveDamage:12,initialDelay:2.5,guardInitialDelay:6,flightStartRange:90},
  standoff:16
 });
 
 // The phase machine, kept free of scene objects so it can be tested on its own.
 export class Mission1Flow {
- constructor({clearDelay=MISSION1.clearDelay}={}){this.clearDelay=clearDelay;this.reset();}
+ constructor({clearDelay=MISSION1.clearDelay,reinforceDelay=MISSION1.reinforceDelay}={}){this.clearDelay=clearDelay;this.reinforceDelay=reinforceDelay;this.reset();}
  reset(){this.phase='waiting';this.timer=0;this.elapsed=0;}
  start(){if(this.phase==='waiting'){this.phase='battle';this.timer=0;this.elapsed=0;return true;}return false;}
  // Returns 'reinforce' once phase 1 has stayed clear, 'complete' once phase 2 has, otherwise null.
@@ -38,7 +40,7 @@ export class Mission1Flow {
   const alive=this.phase==='battle'?firstAlive:(!secondSpawned||secondAlive);
   if(alive){this.timer=0;return null;}
   this.timer+=dt;
-  if(this.timer<this.clearDelay)return null;
+  if(this.timer<(this.phase==='battle'?this.reinforceDelay:this.clearDelay))return null;
   this.timer=0;
   if(this.phase==='battle'){this.phase='reinforcements';return 'reinforce';}
   this.phase='complete';return 'complete';
