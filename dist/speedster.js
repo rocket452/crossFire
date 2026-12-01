@@ -172,7 +172,8 @@ export class Speedster {
    }
    this.circuitPending=false;
   }
-  if(this.circuit.active||this.thunder.active||this.thunder.holding)input.boost=false;
+  // Boost is dropped for the punch itself and the circuit breaker, but charging a punch (holding) keeps Volt at full speed.
+  if(this.circuit.active||this.thunder.active)input.boost=false;
   let cpu=null;
   if(!this.active){
    const robot=this.getRobot(),target=robot?.aimPoint(new THREE.Vector3(this.motion.position.x,this.motion.position.y+1.6,this.motion.position.z));
