@@ -159,9 +159,11 @@ export class Mission1Battle extends MissionEnemyWaves {
   this.skitters.forEach((skitter,k)=>{const s=skitterSpots[k];skitter.spawnPosition={x:s.x,y:0,z:s.z};skitter.reset();skitter.spawn();
    skitter.target=this.playerUnit();skitter.pounceCooldown=1.5;{const h=this.heroPosition();skitter.heading.set(h.x-s.x,0,h.z-s.z).normalize();}});
   for(const [i,drone] of this.reinforcementDrones.entries()){const side=i%2?1:-1,x=C.x+side*(8+Math.floor(i/2)*9);drone.spawn({x:THREE.MathUtils.clamp(x,bounds.minX,bounds.maxX),y:COMBAT_DRONE.flight.altitude+4+i*5,z:bounds.minZ+C.edgeInset+2});}
+ // The player's camera swings round to the edge where he appears (he is outlined through the buildings).
+ this.options.onRoninSpawn?.(new THREE.Vector3(edge.x,2.5,edge.z));
  this.secondSpawned=true;
   this.onEvent('Reinforcements! An Astra Ronin, Bruisers, Drones and Skitters are coming for you.');
-  this.showDialogue('More of them are coming — an Astra Ronin leads the new wave!');
+  this.showDialogue('Astra Ronin spotted! He is coming in from the north, behind the Walker\'s street — with more of them!');
  }
  firstAlive(){
   const walker=this.options.walker;

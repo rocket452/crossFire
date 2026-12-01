@@ -74,7 +74,7 @@ import {EnergyBeamEffect} from './energy-beam.js?v=runner-6';
 import {BeamCombat} from './beam-combat.js?v=394';
 import {VioletHero} from './violet-hero.js?v=485';
 import {Speedster} from './speedster.js?v=532';
-import {Mission1Battle} from './mission1-battle.js?v=5';
+import {Mission1Battle} from './mission1-battle.js?v=6';
 import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSILE_UNIT_BLAST_RADIUS} from './robot-missiles.js?v=424';
 import {MissileExplosions} from './missile-explosions.js?v=neon-missiles-318';
 import {PortalHero} from './portal-hero.js?v=397';
@@ -899,6 +899,7 @@ function resolveHeroEnemyContacts(){const h=controlledHero();if(!h){heroEnemyCon
  heroEnemyContact.update(h,unitDamage.units,m?.position&&typeof m.position.x==='number'?{p:m.position,v:m.velocity||null}:{p:h.root.position,v:null},{skip});}
 function updateCombat(dt){
  if(evacuationCinematic?.active)return;
+ updateCameraLook(dt);
  enemyDamageFlash.beginFrame();
  enemySeparation.update(dt,activeRaiders()?.members||[],{boss:bastionTest()?.boss||robot,bounds:testingMode?COMBAT_ARENA.movementBounds:districtMode?districtMovementBounds():undefined});
  if(evacuation&&robot.dead)evacuation.endEvacuation();evacuation?.update(dt);
@@ -1117,7 +1118,7 @@ const bruiserOptions={spiderModel,isRooftopHero,onDebris:spec=>physics.addWreck(
    // The DREADNOUGHT mini-boss keeps its keel above every roof, the arcology's cap included.
    dreadnoughtModel,onDreadnoughtImpact:dreadnoughtImpact,dreadnoughtBuildingBoxes:()=>{const A=ARCOLOGY.footprint,h=A.footprint/2;return[...climbableBuildingBoxes(),{id:A.id,minX:A.x-h,maxX:A.x+h,minZ:A.z-h,maxZ:A.z+h,top:ARCOLOGY.cap+4}];},
    // The TITAN-06 mini-boss steers round the buildings and treats the arcology as solid (its decks start at 18 m).
-   titanBuildingBoxes:()=>{const A=ARCOLOGY.footprint,h=A.footprint/2;return[...climbableBuildingBoxes(),{id:A.id,minX:A.x-h,maxX:A.x+h,minZ:A.z-h,maxZ:A.z+h}];},onRoninBuildingStrike:spec=>damageRoninBuildings(physics,spec),roninPathClear:(a,b)=>[.12,.45,.8].every(f=>!traceImpact(new THREE.Vector3(a.x,a.y+MIREGUARD.height*f,a.z),new THREE.Vector3(b.x,b.y+MIREGUARD.height*f,b.z),{sections:physics.chunks,ground:false,radius:MIREGUARD.bodyRadius})),
+   titanBuildingBoxes:()=>{const A=ARCOLOGY.footprint,h=A.footprint/2;return[...climbableBuildingBoxes(),{id:A.id,minX:A.x-h,maxX:A.x+h,minZ:A.z-h,maxZ:A.z+h}];},onRoninBuildingStrike:spec=>damageRoninBuildings(physics,spec),onRoninSpawn:point=>lookAtPoint(point),roninPathClear:(a,b)=>[.12,.45,.8].every(f=>!traceImpact(new THREE.Vector3(a.x,a.y+MIREGUARD.height*f,a.z),new THREE.Vector3(b.x,b.y+MIREGUARD.height*f,b.z),{sections:physics.chunks,ground:false,radius:MIREGUARD.bodyRadius})),
    finalBossDefeated:()=>!!evacuationReinforcement?.adapter.enabled&&evacuationReinforcement.adapter.boss.dead,
    status:defenseStatus,finish:defenseResult,loadoutMode,loadoutStore
   });
@@ -1186,7 +1187,21 @@ const actorSilhouettes=new ActorSilhouettes();
 function updateActorSilhouettes(){
  if(!loaded)return;
  actorSilhouettes.setEnemyVisibility(!openingTitle?.active&&!evacuationCinematic?.active);
- const people=civilianScene()?.civilians||[],danger=targetedCivilianGroups(people,{walker:robot,missiles:robotMissiles?.missiles,plasma:walkerSniper?.shells,plasmaClock:walkerSniper?.clock,predictCivilian:(unit,seconds)=>evacuation?.predictCivilian(unit,seconds),raiders:activeRaiders()?.members});for(const c of people)if(c.silhouetteHitUntil>simTime)danger.add(c.group||c);actorSilhouettes.update([robot,...(argus?[argus,...argus.drones.alive,...argus.attacks.pylons.members.filter(p=>p.unit?.alive).map(p=>p.unit.entity)]:[]),...(bastionTest()?[bastionTest().boss]:[]),...(activeRaiders()?.members||[]),...(activeRaiders()?.flightDrones||[])],civilianScene(),danger,simTime,[runner,hero,solara,portalHero,mochi,ninja,prism,axo,ember]);}
+ const people=civilianScene()?.civilians||[],danger=targetedCivilianGroups(people,{walker:robot,missiles:robotMissiles?.missiles,plasma:walkerSniper?.shells,plasmaClock:walkerSniper?.clock,predictCivilian:(unit,seconds)=>evacuation?.predictCivilian(unit,seconds),raiders:activeRaiders()?.members});for(const c of people)if(c.silhouetteHitUntil>simTime)danger.add(c.group||c);actorSilhouettes.update([robot,...(argus?[argus,...argus.drones.alive,...argus.attacks.pylons.members.filter(p=>p.unit?.alive).map(p=>p.unit.entity)]:[]),...(bastionTest()?[bastionTest().boss]:[]),...(activeRaiders()?.members||[]),...(activeRaiders()?.flightDrones||[]),...(armyMission&&missionRaiders?.ronin?.spawned&&!missionRaiders.ronin.dead?[missionRaiders.ronin]:[])],civilianScene(),danger,simTime,[runner,hero,solara,portalHero,mochi,ninja,prism,axo,ember]);}
+// The controlled hero's camera swings toward a point for a few seconds (the Astra Ronin's arrival). Mouse input still works
+// but the turn keeps pulling the view round until it has been held for `seconds`.
+const cameraLook={active:false,age:0,seconds:4.5,point:new THREE.Vector3()};
+function lookAtPoint(point,seconds=4.5){cameraLook.point.copy(point);cameraLook.age=0;cameraLook.seconds=seconds;cameraLook.active=true;}
+function updateCameraLook(dt){
+ if(!cameraLook.active)return;
+ const h=controlledHero(),v=h===lux?lux.player:h;
+ if(!v||typeof v.yaw!=='number'||!h.root){cameraLook.active=false;return;}
+ cameraLook.age+=dt;if(cameraLook.age>=cameraLook.seconds){cameraLook.active=false;return;}
+ const p=h.root.position,yaw=Math.atan2(cameraLook.point.x-p.x,cameraLook.point.z-p.z),turn=Math.atan2(Math.sin(yaw-v.yaw),Math.cos(yaw-v.yaw));
+ v.yaw+=turn*(1-Math.exp(-4.5*dt));
+ // Level the view so the horizon, and the far edge of the map, is in frame.
+ if(typeof v.pitch==='number')v.pitch+=(.04-v.pitch)*(1-Math.exp(-3*dt));
+}
 function controlledHero(){return[lux,runner,hero,portalHero,solara,mochi,ninja,prism,axo,ember].find(h=>h?.active===true&&h.enabled!==false)||null;}
 function minimapSnapshot(){
  const player=controlledHero(),point=(id,p,extra={})=>({id,x:p.x,z:p.z,...extra});
