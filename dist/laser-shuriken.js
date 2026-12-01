@@ -5,6 +5,9 @@ import {CodeStar} from './laser-star-code.js?v=2';
 const RING_TUBE_RADIUS=.045;
 const HAND_OFFSET=.22;
 const SPAWN_HAND_OFFSET=HAND_OFFSET*1.2;
+// While charging the star floats above Kage's head instead of sitting in front of him: its lowest edge stays clear of the top of his
+// head, so the bigger it grows the higher it rises and the model stays visible.
+const HEAD_CLEARANCE=.25,LIFT_PER_RADIUS=.72,HEAD_TOP=.3;
 
 export class LaserShuriken {
  constructor(hero,config){
@@ -37,6 +40,12 @@ export class LaserShuriken {
  }
  get power(){return Math.min(1,this.charge/this.c.chargeSeconds);}
  get radius(){return THREE.MathUtils.lerp(this.c.minRadius,this.c.maxRadius,this.power);}
+ // Where the star floats while it charges (and where a thrown star starts).
+ chargePosition(){
+  const character=this.hero.character,position=this.holdPosition(SPAWN_HAND_OFFSET),head=character.world?.('B_Head');
+  if(head)position.y=Math.max(position.y,head.y+HEAD_TOP+HEAD_CLEARANCE+this.radius*LIFT_PER_RADIUS);
+  return position;
+ }
  holdPosition(offset=HAND_OFFSET){
   const position=this.hero.character.hand('R').clone();
   position.y+=offset;
@@ -99,7 +108,7 @@ export class LaserShuriken {
   }
   if(this.state==='ready'){this.drive(dt);return;}
   if(this.state==='charging'){
-   p.copy(this.holdPosition(SPAWN_HAND_OFFSET));this.charge=Math.min(c.chargeSeconds,this.charge+dt*(1+(h.liberation?.v('Overclock Chip')||0)/100));
+   p.copy(this.chargePosition());this.charge=Math.min(c.chargeSeconds,this.charge+dt*(1+(h.liberation?.v('Overclock Chip')||0)/100));
    if(released){
     this.direction.copy(h.aim()).sub(p).normalize();this.state='flying';this.travel=0;this.bounces=0;this.bounceFactor=1;h.liberation?.cast('laser-grind',this.c.grindDamage||65,p);
     this.grace=0;this.seen.clear();this.host=this.recent=null;h.throwPose=.18;
