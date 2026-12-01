@@ -144,7 +144,6 @@ html[data-input-mode=desktop] .viewer.is-ninja #shuriken-meter{display:block;fle
  html[data-input-mode=desktop] .viewer.is-running .mission-bindings{flex-basis:100%;flex-wrap:wrap;min-width:0}
  .hero-hotkeys{flex:1 1 20rem}
 }
-@media(max-width:700px){.kage-model-picker{font-size:9px;gap:4px}}
 
 #relay-intro {
  position:absolute;
