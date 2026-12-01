@@ -27,7 +27,7 @@ import {EvacuationBastionCinematic} from './evacuation-bastion-cinematic.js?v=38
 import {EvacuationBastionReinforcement} from './evacuation-bastion-reinforcement.js?v=385';
 import {BastionTesting} from './bastion-testing.js?v=521';
 import {EvacuationHelicopterStrike} from './evacuation-helicopter-strike.js?v=heli-missiles-222';
-import {evacuationCityBuildings,mission1CityBuildings,EVAC_CITY_ROADS,MISSION1_CITY_ROADS,MISSION1_HERO_START,addEvacuationDistrictRoads} from './evac-city-map.js?v=mission-spawn-326';
+import {evacuationCityBuildings,mission1CityBuildings,EVAC_CITY_ROADS,MISSION1_CITY_ROADS,MISSION1_HERO_START,addEvacuationDistrictRoads,MISSION1_MAP,mission1MovementBounds,insideMission1Map,clipRoads} from './evac-city-map.js?v=mission1-map-1';
 import {guardHeroInSmoke} from './kage-smoke.js?v=390';
 import {EVACUATION_CONFIG,EVACUATION_ENTRANCES,EVACUATION_LANDING} from './evacuation-config.js?v=compact-evac-237';
 import {ConvoyResults} from './convoy-results.js?v=argus-sustained-205';
@@ -53,7 +53,7 @@ import {inputMode} from './input-mode.js?v=device-controls-59';
 import {projectileSilhouette} from './projectile-silhouette.js?v=charged-shuriken-130';
 import {EVAC_ROCKET} from './defense-rocket.js?v=427';
 import {WaveDefense,DEFENSE_UPGRADES,RELAY,RELAY_INTRO,WAVE_DEFENSE_HERO_START,WAVE_DEFENSE_BOUNDS,WAVE_DEFENSE_HIGHWAYS,waveDefenseBuildings,waveDefenseRoads} from './wave-defense.js?v=509';
-import {MissionEnemyWaves} from './mission-enemy-waves.js?v=509';
+import {MissionEnemyWaves} from './mission-enemy-waves.js?v=510';
 import {EvacRaiderWaves} from './evac-raider-waves.js?v=509';
 import {ESCORT_APPROACH,escortMovementBounds,addEscortApproach} from './evac-approach.js?v=393';
 import {MochiHero,MOCHI} from './mochi-hero.js?v=overall-performance-238';
@@ -74,7 +74,7 @@ import {EnergyBeamEffect} from './energy-beam.js?v=runner-6';
 import {BeamCombat} from './beam-combat.js?v=394';
 import {VioletHero} from './violet-hero.js?v=485';
 import {Speedster} from './speedster.js?v=532';
-import {Mission1Battle} from './mission1-battle.js?v=6';
+import {Mission1Battle} from './mission1-battle.js?v=7';
 import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSILE_UNIT_BLAST_RADIUS} from './robot-missiles.js?v=424';
 import {MissileExplosions} from './missile-explosions.js?v=neon-missiles-318';
 import {PortalHero} from './portal-hero.js?v=397';
@@ -112,13 +112,14 @@ const MISSION1_CLEARED_TOWERS=['EVAC-ROUTE-TOWER-1','EVAC-ROUTE-TOWER-2','B02','
 const districtMode=evacuationMode||mission1Mode;
 setTerrainMoundsEnabled(!defenseMode);
 const districtHeroStart=defenseMode?WAVE_DEFENSE_HERO_START:MISSION1_HERO_START;
-const districtBounds=defenseMode?WAVE_DEFENSE_BOUNDS:ESCORT_APPROACH;
+const districtBounds=defenseMode?WAVE_DEFENSE_BOUNDS:armyMission?MISSION1_MAP:ESCORT_APPROACH;
 function districtMovementBounds(inset=4){
+ if(armyMission)return mission1MovementBounds(inset);
  if(!defenseMode)return escortMovementBounds(inset);
  const {minX,maxX,minZ,maxZ}=districtBounds;
  return {minX:minX+inset,maxX:maxX-inset,minZ:minZ+inset,maxZ:maxZ-inset};
 }
-const districtRoads=defenseMode?waveDefenseRoads(MISSION1_CITY_ROADS):mission1Mode?MISSION1_CITY_ROADS:EVAC_CITY_ROADS;
+const districtRoads=defenseMode?waveDefenseRoads(MISSION1_CITY_ROADS):mission1Mode?(armyMission?clipRoads(MISSION1_CITY_ROADS):MISSION1_CITY_ROADS):EVAC_CITY_ROADS;
 const cyberpunkCity=assetCityMode||districtMode;
 const missionHeroTargets=new Map();
 let missionRaiders=null;
@@ -153,6 +154,7 @@ mesh(unitBox,groundMat,convoyMode?(convoyConfig.map.bounds.minX+convoyConfig.map
  if(defenseMode){
   for(const highway of WAVE_DEFENSE_HIGHWAYS)addEscortApproach(scene,{...approach,...highway,roadY:.029});
  }else addEscortApproach(scene,approach);
+ if(armyMission)addEscortApproach(scene,{...approach,fromZ:-54,toZ:MISSION1_MAP.minZ});
  addEvacuationDistrictRoads(scene,asphalt,districtRoads.filter(road=>!road.highway));
 }if(convoyMode){const b=convoyConfig.map.bounds;mesh(unitBox,asphalt,(b.minX+b.maxX)/2,.025,0,b.maxX-b.minX+24,.04,convoyConfig.map.roadHalfWidth*2);}
 const roadLanes=testingMode?COMBAT_ARENA.roadLanes:[-24,0,24],roadLength=testingMode?COMBAT_ARENA.roadLength:110;const roads=[];for(const a of roadLanes){roads.push({p:[a,.015,0],s:[11,.035,roadLength]},{p:[0,.02,a],s:[roadLength,.035,11]});}instanced(unitBox,asphalt,roads);
@@ -1040,7 +1042,7 @@ async function initialize(){try{const [g,data,infantryModel,infantryMotion,cockp
   console.warn('Violet armor unavailable; using the classic model.',error);return null;
  }),new GLTFLoader().loadAsync('city-assets/licensed-characters/rift-armored.glb?v=390').catch(error=>{
   console.warn('Rift Warden armor unavailable; using the classic model.',error);return null;
- })]);const spiderModel=(testingMode||districtMode)?await new GLTFLoader().loadAsync('city-assets/licensed-robots/breaker-spider.glb?v=spider-breaker-263'):null;const vanguardModel=testingMode||liberationMode||armyMission?await new GLTFLoader().loadAsync('city-assets/forge-mecha/vanguard-07-starfox.glb?v=500').catch(error=>{console.warn('VANGUARD-07 unavailable; the Astra Ronin keeps its original look.',error);return null;}):null;const dreadnoughtModel=testingMode||liberationMode?await new GLTFLoader().loadAsync('city-assets/quaternius/imperial-dreadnought.glb?v=501').catch(error=>{console.warn('DREADNOUGHT unavailable; its preset is disabled.',error);document.querySelector('#test-enemy-preset option[value=dreadnought]')?.remove();return null;}):null;const titanModel=testingMode||liberationMode?await import('./forge-mecha.js?v=487').then(m=>m.loadForgeMecha(new GLTFLoader(),'titan-06')).catch(error=>{console.warn('TITAN-06 unavailable; its preset is disabled.',error);return null;}):null;extract(g);if(cyberpunkCity){const [cityModel,cityManifest]=await Promise.all([new GLTFLoader().loadAsync(ASSET_CITY.modelUrl),fetch(ASSET_CITY.manifestUrl).then(r=>{if(!r.ok)throw Error('City asset manifest unavailable');return r.json();})]);assetCity=new AssetCity(cityModel,cityManifest);}layout=assetCityMode?assetCity.layout(data):testingMode?{...data,buildings:COMBAT_ARENA.buildings.map((position,i)=>({...data.buildings[i],id:'TEST-'+i,...position,floors:position.floors??12}))}:districtMode?{...data,buildings:assetCity.fitEvacuationBuildings(defenseMode?waveDefenseBuildings(mission1CityBuildings(data.buildings)):(mission1Mode?(armyMission?(list=>mission1CityBuildings(list).filter(t=>!MISSION1_CLEARED_TOWERS.includes(t.id))):mission1CityBuildings):evacuationCityBuildings)(data.buildings))}:data;soldierParts=infantryModel;soldierMotion=infantryMotion;humanoidModel=humanoid;// Rainbow Star and Cinder Fang share the humanoid body now that the female model is not deployed.
+ })]);const spiderModel=(testingMode||districtMode)?await new GLTFLoader().loadAsync('city-assets/licensed-robots/breaker-spider.glb?v=spider-breaker-263'):null;const vanguardModel=testingMode||liberationMode||armyMission?await new GLTFLoader().loadAsync('city-assets/forge-mecha/vanguard-07-starfox.glb?v=500').catch(error=>{console.warn('VANGUARD-07 unavailable; the Astra Ronin keeps its original look.',error);return null;}):null;const dreadnoughtModel=testingMode||liberationMode?await new GLTFLoader().loadAsync('city-assets/quaternius/imperial-dreadnought.glb?v=501').catch(error=>{console.warn('DREADNOUGHT unavailable; its preset is disabled.',error);document.querySelector('#test-enemy-preset option[value=dreadnought]')?.remove();return null;}):null;const titanModel=testingMode||liberationMode?await import('./forge-mecha.js?v=487').then(m=>m.loadForgeMecha(new GLTFLoader(),'titan-06')).catch(error=>{console.warn('TITAN-06 unavailable; its preset is disabled.',error);return null;}):null;extract(g);if(cyberpunkCity){const [cityModel,cityManifest]=await Promise.all([new GLTFLoader().loadAsync(ASSET_CITY.modelUrl),fetch(ASSET_CITY.manifestUrl).then(r=>{if(!r.ok)throw Error('City asset manifest unavailable');return r.json();})]);assetCity=new AssetCity(cityModel,cityManifest);}layout=assetCityMode?assetCity.layout(data):testingMode?{...data,buildings:COMBAT_ARENA.buildings.map((position,i)=>({...data.buildings[i],id:'TEST-'+i,...position,floors:position.floors??12}))}:districtMode?{...data,buildings:assetCity.fitEvacuationBuildings(defenseMode?waveDefenseBuildings(mission1CityBuildings(data.buildings)):(mission1Mode?(armyMission?(list=>mission1CityBuildings(list).filter(t=>!MISSION1_CLEARED_TOWERS.includes(t.id)&&insideMission1Map(t))):mission1CityBuildings):evacuationCityBuildings)(data.buildings))}:data;soldierParts=infantryModel;soldierMotion=infantryMotion;humanoidModel=humanoid;// Rainbow Star and Cinder Fang share the humanoid body now that the female model is not deployed.
 HeroRagdoll.world={ground:terrainHeight,trace:(from,to)=>traceImpact(from,to,{sections:arenaSections(),ground:false}),bounds:()=>runner?.motion?.bounds||null};const female=humanoid;physics=new DestructionWorld({maxDynamic:innerWidth<700?110:160,playerReserve:innerWidth<700?20:28,onDamage:buildingDamaged,onDetach:syncChunkColor,onFreeze:syncChunk,onMove:syncChunk,onCollapse:(id,f)=>{feed(id+' · structural supports failed. Floors '+(f+1)+' and above collapsing.');const b=buildingRecords.get(id);emitParticle('smoke',new THREE.Vector3(b.x,f*3+2,b.z),9,.9);}});addChunks();
  if(assetCity){
   const {loadPackagedCityTextures,setupCityTexturePicker}=await import('./asset-city-textures.js?v=313');

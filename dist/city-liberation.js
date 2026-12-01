@@ -1,10 +1,10 @@
 import * as THREE from './vendor/three.module.js';
-import {MissionEnemyWaves} from './mission-enemy-waves.js?v=509';
+import {MissionEnemyWaves} from './mission-enemy-waves.js?v=510';
 import {HeroEvolutionCombat} from './liberation-evolutions.js?v=439';
 import {LiberationBuild} from './liberation-build.js?v=488';
 import {LoadoutBuild,LoadoutSession,LoadoutCombat} from './loadout-run.js?v=509';
 import {installLoadout} from './loadout-heroes.js?v=509';
-import {AstraRonin} from './astra-ronin.js?v=522';
+import {AstraRonin} from './astra-ronin.js?v=523';
 import {Pyroclast} from './pyroclast.js?v=476';
 import {PYROCLAST} from './pyroclast-config.js?v=461';
 import {TitanBoss} from './titan.js?v=511';

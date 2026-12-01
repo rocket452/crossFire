@@ -1,12 +1,12 @@
 import * as THREE from './vendor/three.module.js';
-import {MissionEnemyWaves} from './mission-enemy-waves.js?v=509';
+import {MissionEnemyWaves} from './mission-enemy-waves.js?v=510';
 import {EvacRaiderSquad} from './evac-raider-squad.js?v=510';
 import {CombatDrone} from './combat-drone.js?v=477';
 import {COMBAT_DRONE} from './combat-drone-config.js?v=397';
-import {AstraRonin} from './astra-ronin.js?v=522';
+import {AstraRonin} from './astra-ronin.js?v=523';
 import {Skitter} from './skitter.js?v=520';
 import {SKITTER} from './skitter-config.js?v=520';
-import {escortMovementBounds} from './evac-approach.js?v=315';
+import {mission1MovementBounds} from './evac-city-map.js?v=mission1-map-1';
 import {EVACUATION_LANDING as center} from './evacuation-config.js?v=compact-evac-237';
 
 // Mission 1 — an EDF-style city battle. The Siege Walker stands in the middle of the district with Bruisers and
@@ -23,7 +23,9 @@ export const MISSION1=Object.freeze({
  bruisers:[[-24,-24],[24,-24],[-24,0],[24,0],[0,-36]],
  drones:[[-24,-42,34],[24,-42,38],[0,-60,44],[-36,-30,40]],
  // Phase 2 arrives from the far northern edge of the map (see `corridor`).
- reinforcements:{bruisers:4,drones:4,skitters:5,minDistance:120,maxDistance:250,standoff:16},
+ reinforcements:{bruisers:4,drones:4,skitters:5,minDistance:120,maxDistance:250,standoff:16,
+  // The march from the north edge is ~460 m, so the Bruisers move at near the Ronin's speed (8 m/s) instead of the 3.2 m/s boulevard march.
+  bruiserSpeed:7.5},
  // The second force spawns at the north edge of the map (z = bounds.minZ + edgeInset), on the clear lane through the middle of the city.
  corridor:{x:0,edgeInset:3,perRow:4,rowSpacing:7,bruiserSpread:9,skitterSpread:8},
  ronin:{health:2600,swordDamage:16,overheadDamage:24,dashDamage:22,waveDamage:12,initialDelay:2.5,guardInitialDelay:6,flightStartRange:90},
@@ -51,13 +53,13 @@ export class Mission1Flow {
 
 const streetStep=24;
 const streetAxis=(min,max)=>Array.from({length:Math.floor(max/streetStep)-Math.ceil(min/streetStep)+1},(_,i)=>(Math.ceil(min/streetStep)+i)*streetStep);
-const bounds=escortMovementBounds(8);
+const bounds=mission1MovementBounds(8);
 const streetX=streetAxis(bounds.minX,bounds.maxX),streetZ=streetAxis(bounds.minZ,bounds.maxZ);
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 
 export class Mission1Battle extends MissionEnemyWaves {
  constructor(scene,damage,options){
-  super(scene,damage,{...options,formationSize:MISSION1.bruisers.length,droneCount:MISSION1.drones.length});
+  super(scene,damage,{...options,formationSize:MISSION1.bruisers.length,droneCount:MISSION1.drones.length,droneBounds:mission1MovementBounds(4)});
   this.options=options;this.damage=damage;this.scene=scene;this.flow=new Mission1Flow();this.taken=[];
   const R=MISSION1.reinforcements;
   this.reinforcements=new EvacRaiderSquad(scene,damage,{
@@ -65,7 +67,7 @@ export class Mission1Battle extends MissionEnemyWaves {
    label:'the district edge',getHelicopter:()=>null,getTargets:options.getTargets
   });
   this.reinforcementDrones=Array.from({length:R.drones},(_,i)=>new CombatDrone(scene,damage,{
-   ...options.drone,id:'combat-drone-mission-reinforcement-'+i,bounds:escortMovementBounds(),onEvent:options.onEvent
+   ...options.drone,id:'combat-drone-mission-reinforcement-'+i,bounds:mission1MovementBounds(4),onEvent:options.onEvent
   }));
   this.ronin=new AstraRonin(scene,damage,{...options.bruiser,id:'mission-astra-ronin',hunter:true,heroPriority:true,rallyPoint:new THREE.Vector3(0,.1,30),vanguardModel:options.vanguardModel,config:MISSION1.ronin,
    getTargets:options.getTargets,getBuildings:()=>options.buildings||[],onBuildingStrike:options.onRoninBuildingStrike,isMireguardPathClear:options.roninPathClear,
@@ -75,6 +77,7 @@ export class Mission1Battle extends MissionEnemyWaves {
    getTargets:options.getTargets,getBuildingBoxes:options.skitterBuildingBoxes||(()=>[]),groundHeight:options.groundHeight||(()=>.1),bounds,
    peers:()=>this.skitters,energyEffects:this.bruisers.energyEffects,onEvent:()=>{}}));
   for(const skitter of this.skitters)skitter.selectTarget=()=>{skitter.target=this.playerUnit();skitter.targetGrace=1;return skitter.target;};
+  for(const member of this.reinforcements.members)member.moveSpeed=R.bruiserSpeed;
   this.phase1Members=this.bruisers.members;
   this.members=[...this.bruisers.members,...this.reinforcements.members];
   for(const [i,member] of this.bruisers.members.entries())this.place(member,MISSION1.bruisers[i%MISSION1.bruisers.length],false);

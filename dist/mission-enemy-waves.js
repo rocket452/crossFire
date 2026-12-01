@@ -8,7 +8,7 @@ export const MISSION_ENEMY_TIMES=Object.freeze({bruisers:30,drones:60});
 const alertSeconds=8;
 
 export class MissionEnemyWaves {
- constructor(scene,damage,{bruiser,drone,getTargets,onEvent,formationSize=4,droneCount=formationSize}){
+ constructor(scene,damage,{bruiser,drone,getTargets,onEvent,formationSize=4,droneCount=formationSize,droneBounds=escortMovementBounds()}){
   this.getTargets=getTargets;
   this.onEvent=onEvent;
   this.bruisers=new EvacRaiderSquad(scene,damage,{
@@ -22,7 +22,7 @@ export class MissionEnemyWaves {
    const y=COMBAT_DRONE.flight.altitude+2+(i%2)*6;
    const z=ESCORT_APPROACH.minZ+8+row*10;
    const actor=new CombatDrone(scene,damage,{
-    ...drone,id:'combat-drone-mission-'+i,bounds:escortMovementBounds(),onEvent,
+    ...drone,id:'combat-drone-mission-'+i,bounds:droneBounds,onEvent,
     ingress:{x,y,z:center.z-16+row*10}
    });
    return {actor,start:{x,y,z}};
