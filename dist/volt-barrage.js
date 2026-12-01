@@ -1,11 +1,12 @@
 import * as THREE from './vendor/three.module.js';
 
-// Storm Bolts: hold to rapid-fire lightning bolts while standing still. Every number scales with Volt's current
-// charge level (0..1 of the tank): fire rate, damage and bolt size all shrink as the barrage drains the tank.
+// Storm Bolts: hold to rapid-fire lightning while standing still. Every shot is hitscan, like Tracer's pistols in Overwatch: it
+// strikes the instant it is fired, and a short bright streak is drawn along the line. Every number scales with Volt's current
+// charge level (0..1 of the tank): fire rate, damage and streak thickness all shrink as the barrage drains the tank.
 export const VOLT_BARRAGE=Object.freeze({
  key:'e',drainPerSecond:22,minStart:8,stopBelow:.5,
  minRate:3,maxRate:18,minDamage:8,maxDamage:45,minRadius:.07,maxRadius:.36,
- speed:120,range:75,maxBolts:48,maxMoveSpeed:1.2
+ range:75,maxBolts:48,maxMoveSpeed:1.2,tracerSeconds:.09
 });
 export function barragePower(level,c=VOLT_BARRAGE){
  const p=THREE.MathUtils.clamp(level,0,1),lerp=(a,b)=>a+(b-a)*p;
@@ -44,28 +45,26 @@ export class VoltBarrage {
   this.move(dt);
   return this.power;
  }
+ // Instant hit: trace the whole line now, apply damage and the impact effect, then draw the streak.
  spawn({from,direction},power){
-  if(this.bolts.length>=this.config.maxBolts)this.remove(0);
-  const mesh=new THREE.Group(),length=.9+power.radius*6;
-  const core=new THREE.Mesh(this.geometry,this.core),glow=new THREE.Mesh(this.geometry,this.glow);
-  core.scale.set(power.radius*.45,power.radius*.45,length);glow.scale.set(power.radius,power.radius,length*1.1);
-  mesh.add(core,glow);mesh.position.copy(from);mesh.quaternion.setFromUnitVectors(FORWARD,direction);
-  this.group.add(mesh);
-  this.bolts.push({mesh,direction:direction.clone(),radius:power.radius,damage:power.damage,p:power.p,travelled:0});this.shots++;
+  const c=this.config,to=from.clone().addScaledVector(direction,c.range),hit=this.trace(from,to,power.radius);
+  const end=hit?new THREE.Vector3().copy(hit.point):to,shot={radius:power.radius,damage:power.damage,p:power.p};
+  if(hit){const dealt=this.hit(hit,power.damage,shot)||0;this.hits++;this.damage+=dealt||0;this.impact(hit.point,shot,dealt);}
+  this.addTracer(from,end,power);this.shots++;
  }
- remove(i){const [b]=this.bolts.splice(i,1);this.group.remove(b.mesh);}
+ addTracer(from,end,power){
+  if(this.bolts.length>=this.config.maxBolts)this.remove(0);
+  const length=Math.max(.05,from.distanceTo(end)),mesh=new THREE.Group();
+  const core=new THREE.Mesh(this.geometry,this.core),glow=new THREE.Mesh(this.geometry,this.glow);
+  mesh.add(core,glow);mesh.position.copy(from).add(end).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(FORWARD,end.clone().sub(from).normalize());
+  this.group.add(mesh);
+  this.bolts.push({mesh,core,glow,radius:power.radius,length,life:this.config.tracerSeconds,max:this.config.tracerSeconds});this.sizeTracer(this.bolts.at(-1),1);
+ }
+ sizeTracer(t,k){t.core.scale.set(t.radius*.45*k,t.radius*.45*k,t.length);t.glow.scale.set(t.radius*k,t.radius*k,t.length);}
+ remove(i){const [t]=this.bolts.splice(i,1);this.group.remove(t.mesh);}
+ // Streaks thin out and vanish over a few frames.
  move(dt){
-  const c=this.config;
-  for(let i=this.bolts.length-1;i>=0;i--){
-   const b=this.bolts[i],step=Math.min(c.speed*dt,c.range-b.travelled),from=b.mesh.position.clone(),to=from.clone().addScaledVector(b.direction,step);
-   const hit=step>0?this.trace(from,to,b.radius):null;
-   if(hit){
-    const dealt=this.hit(hit,b.damage,b)||0;this.hits++;this.damage+=dealt||0;
-    this.impact(hit.point,b,dealt);this.remove(i);continue;
-   }
-   b.mesh.position.copy(to);b.travelled+=step;
-   if(b.travelled>=c.range-1e-8)this.remove(i);
-  }
+  for(let i=this.bolts.length-1;i>=0;i--){const t=this.bolts[i];t.life-=dt;if(t.life<=0){this.remove(i);continue;}this.sizeTracer(t,t.life/t.max);}
  }
  diagnostics(){return{firing:this.firing,shots:this.shots,hits:this.hits,damage:this.damage,live:this.bolts.length,power:this.power};}
 }

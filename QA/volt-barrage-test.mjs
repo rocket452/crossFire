@@ -35,4 +35,18 @@ for(const fps of [30,60,120]){
  const e3=new RunnerEnergy();e3.amount=60;const c3=new VoltBarrage(new Scene(),{trace:()=>null,hit:()=>0});
  c3.step(dt,true,e3,aim);assert(c3.active);const keep=e3.amount;c3.step(dt,false,e3,aim);assert(!c3.active&&e3.amount===keep);
 }
+
+// Hitscan: a shot lands in the very step it is fired, and the streak is drawn to the struck point.
+{
+ const e=new RunnerEnergy();e.amount=100;const hits=[],b=new VoltBarrage(new Scene(),{trace:(from,to,r)=>({point:new Vector3(0,0,30),radius:r}),hit:(h,d,bolt)=>{hits.push({d,p:h.point.z});return d;}});
+ const aim={from:new Vector3(),direction:new Vector3(0,0,1),target:new Vector3(0,0,50)};
+ let steps=0;while(!b.shots&&steps++<20)b.step(.02,true,e,aim);
+ assert(b.shots>=1&&hits.length===b.shots,'every shot hits in the same step it is fired');assert.equal(hits[0].p,30);
+ assert.equal(b.diagnostics().live,b.shots,'one streak per shot');
+ const streak=b.bolts[0];assert(Math.abs(streak.length-30)<1e-6,'the streak runs to the struck point');
+ for(let i=0;i<20;i++)b.step(.01,false,e,aim);assert.equal(b.bolts.length,0,'streaks fade out quickly');
+ // The streak is thicker at high charge than at low.
+ const thick=level=>{const en=new RunnerEnergy();en.amount=level*100;const bb=new VoltBarrage(new Scene(),{trace:()=>null,hit:()=>0});let n=0;while(!bb.bolts.length&&n++<20)bb.step(.02,true,en,aim);return bb.bolts[0].radius;};
+ assert(thick(1)>thick(.2)*2,'streak thickness follows charge');
+}
 console.log('volt barrage ok');
