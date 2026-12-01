@@ -65,7 +65,7 @@ import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {damageRoninBuildings} from './ronin-building-damage.js?v=307';
 import {DestructionWorld} from './destruction.js?v=483';
-import {InfantryCrowd} from './infantry.js?v=perf-2';
+import {InfantryCrowd} from './infantry.js?v=perf-3';
 import {HelicopterPilot} from './helicopter-pilot.js?v=device-controls-59';
 import {traceImpact,UnitDamage} from './combat-collision.js?v=evac-performance-233';
 import {SiegeWalker} from './siege-walker.js?v=482';
@@ -378,12 +378,10 @@ function openSpot(x,z,taken=[],clear=7){
  for(let r=1.5;r<=36;r+=1.5)for(let k=0;k<16;k++){const a=k/16*Math.PI*2+r,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;if(free(px,pz))return{x:px,z:pz};}
  return{x,z};
 }
-const SOLDIERS_PER_TEAM=9;
-const ALLY_LAYOUT={
- tanks:[[-24,34],[24,34],[0,26],[0,52],[-24,52],[24,52]],
- // 18 soldiers (two teams of 9) in six columns and three rows.
- soldier:k=>({x:[-25,-15,-5,5,15,25][k%6],z:14+Math.floor(k/6)*5})
-};
+// Nine allied soldiers: five in the first crowd team, four in the second.
+const SOLDIERS_PER_TEAM=[5,4];
+// The allied force stands in one line across the street south of the Walker, tanks spread evenly with soldiers between them.
+const ALLY_ROW=Object.freeze({z:50,halfWidth:54});
 function alliedUnits(){return unitDamage?.units.filter(u=>u.alive&&u.shapes.length&&(u.kind==='tank'||u.kind==='helicopter'||u.kind==='infantry'))||[];}
 function allyTarget(from,index=0){
  if(!unitDamage||!robot||!missionRaiders?.started)return null;
@@ -394,9 +392,13 @@ function allyTarget(from,index=0){
  const c=best.shapes[0].center;return new THREE.Vector3(c.x,c.y,c.z);
 }
 function layoutAllies(){
- const taken=[];
- for(const t of tanks){const [bx,bz]=ALLY_LAYOUT.tanks[t.i%ALLY_LAYOUT.tanks.length],p=openSpot(bx*MISSION1_SPREAD,bz*MISSION1_SPREAD,taken,9);taken.push(p);t.root.position.set(p.x,.1,p.z);t.root.rotation.y=Math.PI;t.start=t.root.position.clone();}
- for(const s of soldierCrowd?.soldiers||[]){const b=ALLY_LAYOUT.soldier(s.team*SOLDIERS_PER_TEAM+s.i),p=openSpot(b.x*MISSION1_SPREAD,b.z*MISSION1_SPREAD,taken);taken.push(p);s.x=p.x;s.z=p.z;s.stopDistance=Math.abs(p.x)+5;}
+ const soldiers=soldierCrowd?.soldiers||[],count=tanks.length+soldiers.length;if(!count)return;
+ const tankSlots=new Set(tanks.map((_,k)=>Math.round((k+.5)*count/tanks.length-.5)));let nextTank=0,nextSoldier=0;
+ for(let slot=0;slot<count;slot++){
+  const x=count>1?-ALLY_ROW.halfWidth+slot*ALLY_ROW.halfWidth*2/(count-1):0;
+  if((tankSlots.has(slot)||nextSoldier>=soldiers.length)&&nextTank<tanks.length){const t=tanks[nextTank++];t.root.position.set(x,.1,ALLY_ROW.z);t.root.rotation.y=Math.PI;t.start=t.root.position.clone();}
+  else if(nextSoldier<soldiers.length){const s=soldiers[nextSoldier++];s.x=x;s.z=ALLY_ROW.z;s.stopDistance=Math.abs(x)+5;}
+ }
 }
 function chooseTarget(team,from,heli=false){
  if(armyMission)return allyTarget(from,team+(heli?1:0));

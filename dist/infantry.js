@@ -15,7 +15,7 @@ export class InfantryCrowd {
     const o=new THREE.InstancedMesh(geometry,src.material,18);o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;if(characterModel&&name!=='weapon')o.visible=false;scene.add(o);batch[name]=o;
    }
    this.batches.push(batch);
-   for(let i=0;i<perTeam;i++)this.soldiers.push({team,i,scale:.97+random()*.06,offset:random()*11.8,phase:random()*2,weaponMatrix:new THREE.Matrix4(),seen:new Set()});
+   for(let i=0,n=Array.isArray(perTeam)?perTeam[team]:perTeam;i<n;i++)this.soldiers.push({team,i,scale:.97+random()*.06,offset:random()*11.8,phase:random()*2,weaponMatrix:new THREE.Matrix4(),seen:new Set()});
   }
   if(characterModel)for(const s of this.soldiers){const actor=new HumanoidCharacter(characterModel,{variant:s.team===0||uniformTeam?'north':'south',phase:s.phase});scene.add(actor.root);this.characters.push(actor);s.character=actor;s.characterTime=0;}
   this.reset();
