@@ -88,7 +88,7 @@ export class Mission1Battle extends MissionEnemyWaves {
  get started(){return this.flow.phase!=='waiting';}
  reset(){
   super.reset?.();
-  this.flow?.reset();this.taken=[];this.hero=null;this.secondSpawned=false;this.announced=false;this.result=null;this.banner?.remove();this.banner=null;
+  this.flow?.reset();this.taken=[];this.hero=null;this.secondSpawned=false;this.bastionReleased=false;this.announced=false;this.result=null;this.banner?.remove();this.banner=null;
   this.reinforcements?.reset();
   for(const drone of this.reinforcementDrones||[])drone.reset();
   this.ronin?.reset();
@@ -185,12 +185,23 @@ export class Mission1Battle extends MissionEnemyWaves {
   for(const skitter of this.skitters)if(skitter.spawned)skitter.update(dt,time);
   const event=this.flow.step(dt,{firstAlive:this.firstAlive(),secondSpawned:this.secondSpawned,secondAlive:this.secondSpawned&&this.secondAlive()});
   if(event==='reinforce')this.spawnReinforcements();
-  else if(event==='complete')this.complete();
+  else if(event==='complete')this.secondForceDefeated();
+  // The Bastion is the last stage: the mission ends when it falls.
+  if(this.bastionReleased&&!this.result&&this.options.bastionDefeated?.())this.complete('The Bastion is destroyed.');
   this.stepDialogue(dt);
  }
- complete(){
+ // The second force is down. With a Bastion transport available (the same drop-in cinematic as Wave Defense), it is called
+ // in to the Walker's wreck and the mission continues until it is destroyed.
+ secondForceDefeated(){
+  if(this.options.hasBastion){
+   this.bastionReleased=true;this.onEvent('Heavy transport inbound · Bastion reinforcement detected.');
+   this.showDialogue('Another signal — a heavy dropship is bringing in a Bastion! Everyone brace!');return;
+  }
+  this.complete('The second force is defeated.');
+ }
+ complete(subtitle='The second force is defeated.'){
   this.result='victory';this.onEvent('Mission complete — the city is secure.');
-  this.showBanner('MISSION COMPLETE','The second force is defeated.');
+  this.showBanner('MISSION COMPLETE',subtitle);
  }
  // ---- HUD
  container(){return this.options.viewer||document.getElementById('viewport');}
@@ -226,6 +237,6 @@ export class Mission1Battle extends MissionEnemyWaves {
  waveAlerts(){return [];}
  getTarget(){return super.getTarget()||this.reinforcements.getTarget();}
  diagnostics(){
-  return {...super.diagnostics(),mission:{phase:this.phase,result:this.result,firstAlive:this.firstAlive(),secondSpawned:this.secondSpawned,secondAlive:this.secondSpawned&&this.secondAlive()}};
+  return {...super.diagnostics(),mission:{phase:this.phase,bastionReleased:!!this.bastionReleased,result:this.result,firstAlive:this.firstAlive(),secondSpawned:this.secondSpawned,secondAlive:this.secondSpawned&&this.secondAlive()}};
  }
 }
