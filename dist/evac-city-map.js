@@ -60,7 +60,7 @@ export function addEvacuationDistrictRoads(scene,material=new THREE.MeshStandard
 
 // Mission 1's own map: about the same length south of the Walker, but narrower (the west districts are gone, which saves
 // buildings) and a long empty boulevard running north from the city to the far edge, where the second force arrives.
-export const MISSION1_MAP=Object.freeze({minX:-72,maxX:72,minZ:-370,maxZ:165.6});
+export const MISSION1_MAP=Object.freeze({minX:-72,maxX:72,minZ:-230,maxZ:165.6});
 export const mission1MovementBounds=(inset=4)=>({minX:MISSION1_MAP.minX+inset,maxX:MISSION1_MAP.maxX-inset,minZ:MISSION1_MAP.minZ+inset,maxZ:MISSION1_MAP.maxZ-inset});
 export const insideMission1Map=(b,margin=6)=>b.x-margin>=MISSION1_MAP.minX&&b.x+margin<=MISSION1_MAP.maxX&&b.z-margin>=MISSION1_MAP.minZ&&b.z+margin<=MISSION1_MAP.maxZ;
 // Road rectangles {x,z,width,depth} trimmed to a map; ones that fall outside it are dropped.

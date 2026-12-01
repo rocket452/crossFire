@@ -2,7 +2,9 @@ import * as THREE from './vendor/three.module.js';
 import {EvacRaider,RAIDER_COMBAT} from './evac-raider.js?v=510';
 import {SpiderRobotModel} from './spider-robot-model.js?v=perf-1';
 const angle=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
-export const BRUISER_RANGE=Object.freeze({heroRange:RAIDER_COMBAT.heroRange*2.4,weaponRange:330,rocketRange:55});
+// Bruiser reach is 30% shorter than it was (hero sight 100.8 -> 70.6 m, weapon 330 -> 231 m, rockets 55 -> 38.5 m).
+const RANGE_SCALE=.7;
+export const BRUISER_RANGE=Object.freeze({heroRange:RAIDER_COMBAT.heroRange*2.4*RANGE_SCALE,weaponRange:330*RANGE_SCALE,rocketRange:55*RANGE_SCALE});
 // The next burst winds up during the last half-second of this firing gap.
 const BURST_GAP_SECONDS=3;
 // Once a burst starts, all its shots are fired. While its target stays in view the shots keep tracking it; if the

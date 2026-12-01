@@ -12,3 +12,15 @@ for(const dt of[1/30,1/60,1/120,.075]){
  b.reset();e.reset();e.amount=100;assert.equal(b.step(10,true,e).damageSeconds,100/17.5);assert.equal(e.amount,0);e.reset();assert.equal(e.beamSpent,0);assert.equal(RUNNER_BEAM.drainPerSecond,17.5);
  console.log('PASS',dt,'zero cooldown/rearm, held empty-to-recharged restart, proportional partial reserve/damage, release/re-press, movement conservation, long frame/reset');
 }
+
+// The beam follows stored energy: thick and strong when full, a thin weak thread when nearly empty.
+{
+ const {beamLook,BEAM_SCALE}=await import('../dist/runner-beam.js');
+ const empty=beamLook(0),low=beamLook(.1),mid=beamLook(.5),full=beamLook(1);
+ assert.equal(empty.width,BEAM_SCALE.minWidth);assert.equal(full.width,BEAM_SCALE.maxWidth);
+ assert(empty.width<low.width&&low.width<mid.width&&mid.width<full.width,'width grows with energy');
+ assert(empty.damage<mid.damage&&mid.damage<full.damage&&full.damage>1&&empty.damage<1,'damage grows with energy');
+ assert(full.width/empty.width>8,'full beam is many times thicker than the thread');
+ assert.equal(beamLook(-1).width,empty.width);assert.equal(beamLook(7).width,full.width);
+ console.log('PASS beam width and damage scale with stored energy');
+}

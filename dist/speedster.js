@@ -23,8 +23,8 @@ import {RunnerMotion,terrainHeight} from './runner-motion.js?v=424';
 import {RunnerAnimator} from './runner-animation.js?v=runner-ai-7';
 import {RunnerLookPose} from './runner-look-pose.js?v=torso-look-75';
 import {RunnerAI} from './runner-ai.js?v=robot-experiments-108';
-import {RunnerElectric} from './runner-electric.js?v=346';
-import {RunnerBeam,RUNNER_BEAM} from './runner-beam.js?v=509';
+import {RunnerElectric} from './runner-electric.js?v=347';
+import {RunnerBeam,RUNNER_BEAM,beamLook} from './runner-beam.js?v=510';
 import {RunnerCharge} from './runner-charge.js?v=instant-lightning-63';
 import {RunnerDash,DASH} from './runner-dash.js?v=424';
 import {TouchStick} from './touch-stick.js?v=twin-stick-22';
@@ -200,6 +200,7 @@ export class Speedster {
    this.root.updateMatrixWorld(true);const local=this.nodes.chest.worldToLocal(target.clone()).sub(this.nodes.upperarm_r.position).normalize();this.nodes.upperarm_r.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),local);this.nodes.forearm_r.rotation.set(0,0,0);
    this.root.updateMatrixWorld(true);this.character?.syncArms(this.nodes);const from=this.character?this.character.hand('R'):this.nodes.forearm_r.localToWorld(new THREE.Vector3(0,-.47,.05));
    let damageTime=charge.damageSeconds;if(this.active){if(damageTime>0)this.ticks++;}else{this.damageClock+=damageTime;damageTime=0;while(this.damageClock>=.08-1e-9){this.damageClock-=.08;damageTime+=.08;this.ticks++;}}
+   damageTime*=beamLook(this.energy.amount/100).damage;
    const result=this.onElectric(from,target,damageTime,{cpu:!this.active});this.damage+=result.damage||0;if(cpu?.rooftopFire&&result.kind==='robot')this.ai.rooftops.recordDamage(result.damage);this.lastHit=result.kind||null;beam={from,end:new THREE.Vector3(result.end.x,result.end.y,result.end.z),enemyHits:result.enemyHits,chain:result.chain};
   }else this.damageClock=0;
   // Storm Bolts: hold E. Rate, damage and bolt size follow the charge level, so they fall as the barrage drains the tank.

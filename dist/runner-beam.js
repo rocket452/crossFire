@@ -1,5 +1,12 @@
 import {RUNNER_ENERGY} from './runner-energy.js?v=509';
 export const RUNNER_BEAM=Object.freeze({range:55,drainPerSecond:RUNNER_ENERGY.beamDrainPerSecond,tapSeconds:.08});
+// The beam follows Volt's stored energy (0..1 of the tank): a heavy, thick beam when full, thinning to a weak thread when nearly
+// empty. width multiplies the drawn thickness, damage multiplies what it deals (set both ends of damage to 1 for a purely visual change).
+export const BEAM_SCALE=Object.freeze({minWidth:.3,maxWidth:3.2,minDamage:.6,maxDamage:1.25,curve:1.35});
+export function beamLook(level,c=BEAM_SCALE){
+ const p=Math.pow(Math.min(1,Math.max(0,level)),c.curve),lerp=(a,b)=>a+(b-a)*p;
+ return{p,width:lerp(c.minWidth,c.maxWidth),damage:lerp(c.minDamage,c.maxDamage)};
+}
 // Manual trigger: no wind-up, minimum reserve or recovery between activations.
 export class RunnerBeam {
  constructor(){this.reset();}

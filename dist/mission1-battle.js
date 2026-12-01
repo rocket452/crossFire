@@ -6,7 +6,7 @@ import {COMBAT_DRONE} from './combat-drone-config.js?v=397';
 import {AstraRonin} from './astra-ronin.js?v=523';
 import {Skitter} from './skitter.js?v=520';
 import {SKITTER} from './skitter-config.js?v=520';
-import {mission1MovementBounds} from './evac-city-map.js?v=mission1-map-1';
+import {mission1MovementBounds} from './evac-city-map.js?v=mission1-map-2';
 import {EVACUATION_LANDING as center} from './evacuation-config.js?v=compact-evac-237';
 
 // Mission 1 — an EDF-style city battle. The Siege Walker stands in the middle of the district with Bruisers and

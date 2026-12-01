@@ -10,17 +10,17 @@ for(const hz of[30,60,120]){const {r,hero,damage,removed}=fixture(),other=fixtur
 
 {
  const {r,hero}=fixture(),center=hero.shapes[0].center;
- assert(Math.abs(r.heroRange-100.8)<1e-8);assert(Math.abs(r.weaponRange-330)<1e-8);
+ assert(Math.abs(r.heroRange-70.56)<1e-8);assert(Math.abs(r.weaponRange-231)<1e-8);
  r.moveSpeed=0;r.cooldown=0;
- center.z=102;
+ center.z=74;
  r.selectTarget(r.aimPoint());
- assert.equal(r.target,null,'heroes outside the 100.8 m detection radius are ignored');
- center.z=99;
+ assert.equal(r.target,null,'heroes outside the 70.56 m detection radius are ignored');
+ center.z=68;
  for(let i=0;i<60*7;i++)r.update(1/60,i/60);
  assert.equal(r.target,hero);
  assert(r.heroHits>0,'a Bruiser bolt can hit a hero near the reduced acquisition range');
  hero.kind='helicopter';
- center.z=310;
+ center.z=217;
  r.reset();r.spawn();r.age=3;r.cooldown=0;
  for(let i=0;i<60*11;i++)r.update(1/60,i/60);
  assert(r.hits>0,'a Bruiser bolt can reach an objective near the extended weapon range');
@@ -50,7 +50,7 @@ for(const hz of [30,60,120]){
  hero.entity={};
  r.isRooftopHero=()=>true;
  r.moveSpeed=0;r.cooldown=0;
- center.z=75;center.y=38;
+ center.z=50;center.y=38;
  r.selectTarget(r.aimPoint());
  assert.equal(r.target,null,'a visible rooftop hero inside detection range stays unacquired');
  r.noticeDamageFrom(hero.entity);
@@ -64,7 +64,7 @@ for(const hz of [30,60,120]){
  r.visible=()=>true;r.age=r.retaliation.until;
  r.selectTarget(r.aimPoint());
  assert.equal(r.target,null,'retaliation expires');
- r.isRooftopHero=()=>false;center.z=60;
+ r.isRooftopHero=()=>false;center.z=45;
  r.selectTarget(r.aimPoint());
  assert.equal(r.target,hero,'ordinary ground detection remains available');
  r.isRooftopHero=()=>true;
@@ -77,11 +77,11 @@ for(const hz of [30,60,120]){
  const {r,hero:rocket}=fixture();
  Object.assign(rocket,{id:'evacuation-rocket',kind:'structure'});
  r.moveSpeed=0;r.cooldown=0;
- rocket.shapes[0].center.z=56;
+ rocket.shapes[0].center.z=40;
  for(let i=0;i<180;i++)r.update(1/60,i/60);
  assert.equal(r.target,rocket,'Bruiser keeps the rocket as its objective');
- assert.equal(r.shots,0,'Bruiser holds fire outside the 55 m rocket range');
- rocket.shapes[0].center.z=54;
+ assert.equal(r.shots,0,'Bruiser holds fire outside the 38.5 m rocket range');
+ rocket.shapes[0].center.z=37;
  for(let i=180;i<360;i++)r.update(1/60,i/60);
  assert.equal(r.shots,4,'Bruiser opens fire as soon as it has approached the rocket');
  console.log('PASS close-range evacuation rocket fire');
