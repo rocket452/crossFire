@@ -34,7 +34,12 @@ const V=()=>new THREE.Vector3();
 export class AstraRonin extends Mireguard{
  // options.arena ({movementBounds, dashBounds}) and options.navigationNodes let a mode other than Combat Testing host him;
  // options.hunter (City Liberation mini-boss) makes him always track the hero and fly in over buildings to reach them.
- constructor(scene,damage,options){super(scene,damage,{...options,config:{...RONIN,...options.config}});this.arena=options.arena||null;this.hunter=!!options.hunter;this.root.clear();this.model=new AstraRoninModel(this.root,this.config,options.shogunModel,options.vanguardModel);this.waves=new RoninWaves(scene,this.config);this.parts=this.model.parts;this.flightController=new RoninFlight(this);this.type='ronin';this.onBuildingStrike=options.onBuildingStrike||(()=>{});this.root.name='Astra Ronin · sword duelist';if(this.model.vanguard)this.setModelVariant(options.roninLook||'vanguard');this.reset();}
+ constructor(scene,damage,options){super(scene,damage,{...options,config:{...RONIN,...options.config}});this.arena=options.arena||null;this.hunter=!!options.hunter;
+  // heroPriority: whenever a hero is alive he picks them as his target ahead of allied units, so he walks to and attacks the player instead of
+  // standing off against soldiers; rallyPoint is where he heads when there is no hero to hunt (the middle of the battlefield).
+  this.heroPriority=!!options.heroPriority;this.rallyPoint=options.rallyPoint||null;this.pickingTarget=false;
+  if(this.heroPriority){const all=this.getTargets;this.getTargets=origin=>{const list=all(origin);if(!this.pickingTarget)return list;const heroes=list.filter(u=>u.kind==='hero'&&u.alive);return heroes.length?heroes:list;};}
+  this.root.clear();this.model=new AstraRoninModel(this.root,this.config,options.shogunModel,options.vanguardModel);this.waves=new RoninWaves(scene,this.config);this.parts=this.model.parts;this.flightController=new RoninFlight(this);this.type='ronin';this.onBuildingStrike=options.onBuildingStrike||(()=>{});this.root.name='Astra Ronin · sword duelist';if(this.model.vanguard)this.setModelVariant(options.roninLook||'vanguard');this.reset();}
  sensesHero(unit){return this.hunter||super.sensesHero(unit);}
  disposeWreck(w){super.disposeWreck(w);w.group.traverse(o=>{if(o.isMesh&&o.geometry.userData.shogunWreck)o.geometry.dispose();});}
  // Looks: 'vanguard' (VANGUARD-07, the default when loaded), 'shogun' (private asset) or 'original'. The Vanguard is
@@ -68,7 +73,7 @@ export class AstraRonin extends Mireguard{
   this.root.rotation.y+=THREE.MathUtils.clamp(turn,-this.config.turnRate*dt,this.config.turnRate*dt);this.mode='patrol';
   if(Math.abs(turn)<.7)this.moving=this.moveToward(g,c.speed,dt);
  }
- chooseTarget(dt){const seen=this.targetVisible;this.chooseTargetInner(dt);
+ chooseTarget(dt){const seen=this.targetVisible;this.pickingTarget=true;try{this.chooseTargetInner(dt);}finally{this.pickingTarget=false;}
   if(!seen&&this.targetVisible&&!this.swordState&&!this.guard&&this.age>this.config.initialDelay){this.cooldown=Math.min(this.cooldown,this.config.spotDashDelay);this.guardCooldown=Math.max(this.guardCooldown,this.config.spotGuardDelay);this.patrolGoal=null;this.patrolPause=0;}}
  chooseTargetInner(dt){
   // A committed attack survives loss of sight through a building. Only wind-up tracks.
@@ -77,7 +82,7 @@ export class AstraRonin extends Mireguard{
  }
  // City Liberation hunters always know where the hero is: out of sight, he walks toward the hero's latest position
  // (refreshed every couple of seconds) and dashes once he has line of sight.
- hunt(dt){if(!this.hunter)return;const hero=this.getTargets(this.root.position).find(u=>u.alive&&u.kind==='hero'&&u.shapes?.length&&!u.dashPhased&&u.entity?.enabled!==false);if(!hero)return;
+ hunt(dt){if(!this.hunter)return;const hero=this.getTargets(this.root.position).find(u=>u.alive&&u.kind==='hero'&&u.shapes?.length&&!u.dashPhased&&u.entity?.enabled!==false);if(!hero){if(this.rallyPoint&&!this.lastSeen)this.lastSeen=V().copy(this.rallyPoint);return;}
   this.huntClock=(this.huntClock||0)-dt;if(this.lastSeen&&this.huntClock>0)return;const at=V().copy(hero.shapes[0].center);this.lastSeen=at;this.huntClock=2;
   if(this.investigationGoal&&this.investigationGoal.distanceTo(at.clone().setY(.1))>15){this.investigationGoal=null;this.searchGoal=null;}}
  trackDashTarget(dt){const unit=this.target,point=unit?.shapes?.[0]?.center;if(!point)return;const p=V().copy(point),old=this.dashTracking,motion=unit.entity?.motion,velocity=motion?.body?.velocity||motion?.velocity||unit.entity?.velocity;let v=V();
