@@ -74,7 +74,7 @@ import {EnergyBeamEffect} from './energy-beam.js?v=runner-6';
 import {BeamCombat} from './beam-combat.js?v=394';
 import {VioletHero} from './violet-hero.js?v=485';
 import {Speedster} from './speedster.js?v=532';
-import {Mission1Battle} from './mission1-battle.js?v=4';
+import {Mission1Battle} from './mission1-battle.js?v=5';
 import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSILE_UNIT_BLAST_RADIUS} from './robot-missiles.js?v=424';
 import {MissileExplosions} from './missile-explosions.js?v=neon-missiles-318';
 import {PortalHero} from './portal-hero.js?v=397';
@@ -107,7 +107,8 @@ const mission1Mode=liberationMode||defenseMode||(new URLSearchParams(location.se
 // Mission 1 (the EDF-style city battle): the scene=mission-1 option only, not City Liberation or Wave Defense.
 const armyMission=(new URLSearchParams(location.search).get('scene')||'mission-1')==='mission-1';
 // The two towers on the sightline between the player's start (0, 96) and the Walker (0, 0) that are farthest from the player.
-const MISSION1_CLEARED_TOWERS=['EVAC-ROUTE-TOWER-1','EVAC-ROUTE-TOWER-2'];
+// B02 and B03 stand directly behind the Walker's street: with them gone a 60 m wide lane runs from the Walker north to the map edge, where the second force arrives.
+const MISSION1_CLEARED_TOWERS=['EVAC-ROUTE-TOWER-1','EVAC-ROUTE-TOWER-2','B02','B03'];
 const districtMode=evacuationMode||mission1Mode;
 setTerrainMoundsEnabled(!defenseMode);
 const districtHeroStart=defenseMode?WAVE_DEFENSE_HERO_START:MISSION1_HERO_START;

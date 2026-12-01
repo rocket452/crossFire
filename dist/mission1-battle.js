@@ -22,8 +22,10 @@ export const MISSION1=Object.freeze({
  // Phase 1 enemies, on the 24 m street grid around the Walker at the origin: [x, z] and drones [x, z, altitude].
  bruisers:[[-24,-24],[24,-24],[-24,0],[24,0],[0,-36]],
  drones:[[-24,-42,34],[24,-42,38],[0,-60,44],[-36,-30,40]],
- // Phase 2 arrives from far across the district, never closer than `minDistance` to the player.
+ // Phase 2 arrives from the far northern edge of the map (see `corridor`).
  reinforcements:{bruisers:4,drones:4,skitters:5,minDistance:120,maxDistance:250,standoff:16},
+ // The second force spawns at the north edge of the map (z = bounds.minZ + edgeInset), on the clear lane through the middle of the city.
+ corridor:{x:0,edgeInset:3,perRow:4,rowSpacing:7,bruiserSpread:9,skitterSpread:8},
  ronin:{health:2600,swordDamage:16,overheadDamage:24,dashDamage:22,waveDamage:12,initialDelay:2.5,guardInitialDelay:6,flightStartRange:90},
  standoff:16
 });
@@ -139,16 +141,25 @@ export class Mission1Battle extends MissionEnemyWaves {
   if(out.length<count){const far=streetX.flatMap(x=>streetZ.map(z=>new THREE.Vector3(x,.12,z))).sort((a,b)=>flat(b,hero)-flat(a,hero));for(const p of far){if(out.length>=count)break;if(!out.includes(p))out.push(p);}}
   return out;
  }
+ // Phase 2 arrives together from the far map edge at the end of the cleared northern corridor, behind the Walker's street:
+ // the Ronin stands at the very edge and his escorts form up in rows just ahead of him.
+ corridorSpots(count,rowSpacing,spread,firstRow=1){
+  const C=MISSION1.corridor,out=[];
+  for(let k=0;k<count;k++){const row=firstRow+Math.floor(k/C.perRow),col=k%C.perRow,cols=Math.min(C.perRow,count-(row-firstRow)*C.perRow),x=C.x+(col-(cols-1)/2)*spread;
+   out.push({x:THREE.MathUtils.clamp(x,bounds.minX,bounds.maxX),z:THREE.MathUtils.clamp(bounds.minZ+C.edgeInset+row*rowSpacing,bounds.minZ,bounds.maxZ)});}
+  return out;
+ }
  spawnReinforcements(){
-  const R=MISSION1.reinforcements,spots=this.spots(R.bruisers+1+R.skitters,R.minDistance,R.maxDistance);let k=0;
-  const ronin=this.ronin,rs=spots[k++];ronin.spawnPosition={x:rs.x,y:.1,z:rs.z};ronin.reset();ronin.spawn();
-  for(const member of this.reinforcements.members){const s=spots[k++];this.place(member,[s.x,s.z],true,false);}
+  const R=MISSION1.reinforcements,C=MISSION1.corridor;
+  const ronin=this.ronin,edge={x:C.x,z:bounds.minZ+C.edgeInset};ronin.spawnPosition={x:edge.x,y:.1,z:edge.z};ronin.reset();ronin.spawn();
+  const bruiserSpots=this.corridorSpots(this.reinforcements.members.length,C.rowSpacing,C.bruiserSpread,1);
+  this.reinforcements.members.forEach((member,k)=>{const s=bruiserSpots[k];this.place(member,[s.x,s.z],true,false);});
   this.reinforcements.spawn();
-  for(const skitter of this.skitters){const s=spots[k++];skitter.spawnPosition={x:s.x,y:0,z:s.z};skitter.reset();skitter.spawn();
-   skitter.target=this.playerUnit();skitter.pounceCooldown=1.5;{const h=this.heroPosition();skitter.heading.set(h.x-s.x,0,h.z-s.z).normalize();}}
-  const hero=this.heroPosition();
-  for(const [i,drone] of this.reinforcementDrones.entries()){const a=Math.random()*Math.PI*2,r=R.minDistance+10;drone.spawn({x:THREE.MathUtils.clamp(hero.x+Math.cos(a)*r,bounds.minX,bounds.maxX),y:COMBAT_DRONE.flight.altitude+4+i*5,z:THREE.MathUtils.clamp(hero.z+Math.sin(a)*r,bounds.minZ,bounds.maxZ)});}
-  this.secondSpawned=true;
+  const skitterSpots=this.corridorSpots(this.skitters.length,C.rowSpacing*.8,C.skitterSpread,3);
+  this.skitters.forEach((skitter,k)=>{const s=skitterSpots[k];skitter.spawnPosition={x:s.x,y:0,z:s.z};skitter.reset();skitter.spawn();
+   skitter.target=this.playerUnit();skitter.pounceCooldown=1.5;{const h=this.heroPosition();skitter.heading.set(h.x-s.x,0,h.z-s.z).normalize();}});
+  for(const [i,drone] of this.reinforcementDrones.entries()){const side=i%2?1:-1,x=C.x+side*(8+Math.floor(i/2)*9);drone.spawn({x:THREE.MathUtils.clamp(x,bounds.minX,bounds.maxX),y:COMBAT_DRONE.flight.altitude+4+i*5,z:bounds.minZ+C.edgeInset+2});}
+ this.secondSpawned=true;
   this.onEvent('Reinforcements! An Astra Ronin, Bruisers, Drones and Skitters are coming for you.');
   this.showDialogue('More of them are coming — an Astra Ronin leads the new wave!');
  }
