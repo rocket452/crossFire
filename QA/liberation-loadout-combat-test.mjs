@@ -1,8 +1,8 @@
 // City Liberation Loadout in a real City Liberation run (actual bruisers, damage routing through the run's combat
-// layer, Volt's real energy/storm/Circuit Breaker objects). Checks:
+// layer, Volt's real energy/storm objects). Checks:
 // - mode separation: the Loadout run has no XP, credits, levels, shop or reward drafts; the original run keeps them;
 // - ability gating and every variant changing real behaviour (beam chain/overload, weld breach/discharge, orb
-//   follow/trap, Circuit Breaker pin/relay, Sky Strike spread/judgment, punch capacitor; Kage marks, arrival,
+//   follow/trap, Sky Strike spread/judgment, punch capacitor; Kage marks, arrival,
 //   execution, slash; Luxmancer Sunfall and its variants, comet lock rules, mines);
 // - passives activating from their conditions and never stacking after a restart;
 // - mastery credited to the right ability from real damage.
@@ -21,7 +21,6 @@ const {spec,gltfModel}=await import('./walker-fixture.mjs');
 const {RunnerMotion}=await import('../dist/runner-motion.js');
 const {RunnerEnergy}=await import('../dist/runner-energy.js');
 const {RunnerStorm,VOLT_STORM}=await import('../dist/runner-storm.js');
-const {CircuitBreaker}=await import('../dist/circuit-breaker.js');
 const {NinjaMotion}=await import('../dist/ninja-motion.js');
 const {LoadoutStore}=await import('../dist/loadout-store.js');
 const {LoadoutBuild}=await import('../dist/loadout-run.js');
@@ -65,11 +64,11 @@ const lost=u=>u.maxHealth-u.health;
 function volt(){const hero={root:new THREE.Group(),motion:new RunnerMotion(),energy:new RunnerEnergy(),yaw:0,camera:new THREE.PerspectiveCamera(),getStormTarget:()=>null};
  hero.root.position.set(0,.08,96);hero.motion.position={x:0,y:.08,z:96};
  hero.storm=new RunnerStorm({getUnits:()=>hero.units(),getSections:()=>[],onHit:(h,p,k)=>hero.route(h,p,k)});
- hero.circuit=new CircuitBreaker(scene,{hit:(h,p)=>hero.route(h,p,'circuit-breaker'),detonate(){}});return hero;}
+ return hero;}
 const voltBuild=(basics,ult,variants={},passives=DEFAULT_LOADOUTS.volt.passives)=>({basics,ultimate:ult,variants,passives});
 // Unlock every variant and passive for one hero in a store (the tests check behaviour, not unlock rules).
 function openStore(hero){const store=new LoadoutStore(memory());const r=store.record(hero);for(const k of Object.keys(r.stats))r.stats[k]=999;
- for(const a of ['lightning-beam','welding-beam','ball-lightning','circuit-breaker','sky-strike','thunder-punch','kunai','laser-star','shadow-strike','slash','shadow-arrival','sunlance','sunburst','comet','sunfall'])r.mastery[a]=5000;return store;}
+ for(const a of ['lightning-beam','welding-beam','ball-lightning','sky-strike','thunder-punch','kunai','laser-star','shadow-strike','slash','shadow-arrival','sunlance','sunburst','comet','sunfall'])r.mastery[a]=5000;return store;}
 function voltRun(build){const store=openStore('volt'),hero=volt(),ctx=makeRun('volt',hero,{loadout:build,store});hero.route=ctx.route;hero.units=()=>ctx.damage.units;return{ctx,hero};}
 
 // ---------------------------------------------------------------- mode separation
@@ -116,14 +115,7 @@ const weldOn=(ctx,target,seconds)=>{for(let t=0;t<seconds;t+=1/60){ctx.route(hit
  const [inside]=enemies(s.ctx,[[10,0,-20]]);inside.maxHealth=inside.health=99999;for(let i=0;i<60*3;i++)s.hero.storm.update(1/60);
  assert(Math.hypot(trap.position.x-10,trap.position.z-80)<.01,'it stays put');assert(lost(inside)>=90*8,'it zaps fast and harder over time ('+lost(inside)+')');
  for(let i=0;i<60*8;i++)s.hero.storm.update(1/60);assert.equal(s.hero.storm.orb,null,'short life: no permanent turret');}
-{// Circuit Breaker: Grounding Spike pins without marks; Relay Marks passes a detonated mark on.
- const g=voltRun(voltBuild(['circuit-breaker','welding-beam'],'sky-strike',{'circuit-breaker':'grounding-spike'}));const [a]=enemies(g.ctx,[[0,0,-10]]);
- g.hero.circuit.register(hitOf(a),g.hero.root.position);assert.equal(g.hero.circuit.marks.size,0);assert(a.entity.stunRemaining>0&&lost(a)>=85,'Grounding Spike pins and hits');
- a.entity.stunRemaining=0;g.hero.circuit.register(hitOf(a),g.hero.root.position);assert.equal(a.entity.stunRemaining,0,'no re-pin within 3 s');
- const r=voltRun(voltBuild(['circuit-breaker','welding-beam'],'sky-strike',{'circuit-breaker':'relay-marks'}));const [x,y]=enemies(r.ctx,[[0,0,-10],[6,0,-10]]);
- r.hero.circuit.register(hitOf(x),r.hero.root.position);assert(r.hero.circuit.marked(x));
- r.hero.circuit.register(hitOf(x),x.entity.root.position.clone().multiplyScalar(2).sub(r.hero.root.position));
- assert(!r.hero.circuit.marked(x)&&r.hero.circuit.marked(y),'the detonation relays a mark to the next robot');}
+
 {// Sky Strike: Stormfront adds bolts on the toughest enemies nearby; Judgment Bolt narrows the column.
  const base=voltRun(voltBuild(['lightning-beam','welding-beam'],'sky-strike',{'sky-strike':'sky-strike'})),front=voltRun(voltBuild(['lightning-beam','welding-beam'],'sky-strike',{'sky-strike':'stormfront'})),judge=voltRun(voltBuild(['lightning-beam','welding-beam'],'sky-strike',{'sky-strike':'judgment-bolt'}));
  const out={};

@@ -78,7 +78,7 @@ assert(st.variantUnlocked('volt','lightning-beam','chain-conduction')&&!st.varia
 assert(result.catchUp>0&&st.mastery('volt','ball-lightning')===result.catchUp,'catch-up for unequipped abilities');
 assert.equal(session.commit(st).catchUp,0,'commit only writes new progress');
 // Changing the loadout never touches mastery.
-const before=st.mastery('volt','lightning-beam');st.setLoadout('volt',{basics:['ball-lightning','circuit-breaker'],ultimate:'thunder-punch',variants:{},passives:['momentum-engine','rapid-response']});
+const before=st.mastery('volt','lightning-beam');st.setLoadout('volt',{basics:['ball-lightning','welding-beam'],ultimate:'thunder-punch',variants:{},passives:['momentum-engine','rapid-response']});
 assert.equal(st.mastery('volt','lightning-beam'),before);assert.equal(new LoadoutStore(s2).mastery('volt','lightning-beam'),before,'mastery persists');
 const ok=st.setLoadout('volt',{basics:['lightning-beam','welding-beam'],ultimate:'sky-strike',variants:{'lightning-beam':'chain-conduction'},passives:['momentum-engine','kinetic-recovery']});
 assert.equal(ok.loadout.variants['lightning-beam'],'chain-conduction','unlocked variant can be equipped');assert.deepEqual(ok.issues,[]);

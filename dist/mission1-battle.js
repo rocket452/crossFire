@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {MissionEnemyWaves} from './mission-enemy-waves.js?v=509';
-import {EvacRaiderSquad} from './evac-raider-squad.js?v=509';
+import {EvacRaiderSquad} from './evac-raider-squad.js?v=510';
 import {CombatDrone} from './combat-drone.js?v=477';
 import {COMBAT_DRONE} from './combat-drone-config.js?v=397';
 import {AstraRonin} from './astra-ronin.js?v=521';

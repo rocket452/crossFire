@@ -3,7 +3,7 @@ import * as THREE from './vendor/three.module.js';
 // Storm Bolts: hold to rapid-fire lightning bolts while standing still. Every number scales with Volt's current
 // charge level (0..1 of the tank): fire rate, damage and bolt size all shrink as the barrage drains the tank.
 export const VOLT_BARRAGE=Object.freeze({
- key:'g',drainPerSecond:22,minStart:8,stopBelow:.5,
+ key:'e',drainPerSecond:22,minStart:8,stopBelow:.5,
  minRate:3,maxRate:18,minDamage:8,maxDamage:45,minRadius:.07,maxRadius:.36,
  speed:120,range:75,maxBolts:48,maxMoveSpeed:1.2
 });

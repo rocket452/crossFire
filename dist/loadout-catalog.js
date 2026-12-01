@@ -66,15 +66,6 @@ export const ABILITIES=Object.freeze([
    v('mobile-storm','Mobile Storm','The orb rides along with you.','The orb flies to Volt and follows 6 m behind his shoulder, zapping within 22 m. Following costs it 4 energy per second, so keep it topped up or keep it short.',{follow:6,range:22,drain:4}),
    v('static-trap','Static Trap','Plant it where they will walk.','The orb is placed at the aim point (up to 40 m) and stays there 10 s. It only reaches 14 m, but zaps every 0.25 s for 90, and enemies that stay inside over 2 s take 50% more. Each zap costs it 5 energy.',{range:14,interval:.25,damage:90,linger:2,bonus:.5,life:10,cost:5,place:40})
   ]},
- {id:'circuit-breaker',hero:'volt',slot:'basic',name:'Circuit Breaker',keys:'E',touch:'Tap Circuit',
-  cost:'12 charge',cooldown:'None',kinds:['circuit-breaker'],
-  description:'Three quick bolts (55 each) that mark a robot for 4 s on the side you hit it from.',
-  mechanics:['Flank to the blue side and hit it again to detonate for triple damage','Cheap and spammable','Marks one robot at a time per shot'],
-  variants:[
-   v('circuit-breaker','Circuit Breaker','Mark, flank, detonate.','Bolts mark a robot on the side you hit from; get round to the blue side and hit it again with anything to detonate it for triple damage.'),
-   v('relay-marks','Relay Marks','Detonations pass the mark on.','A detonation passes a fresh mark to the nearest unmarked robot within 14 m, so a flank can chain through a group.',{radius:14}),
-   v('grounding-spike','Grounding Spike','Pin instead of mark.','Bolts no longer mark or detonate. Each hits for 85 and pins ordinary enemies for 0.6 s; a pinned enemy can\'t be pinned again for 3 s.',{damage:85,stun:.6,immune:3})
-  ]},
  {id:'sky-strike',hero:'volt',slot:'ultimate',name:'Sky Strike',keys:'Z',touch:'Sky Strike',
   cost:'75 charge',cooldown:'8 s',kinds:['sky-strike'],
   description:'Marks the ground under you; 3 s later a lightning column hits it for 960 within 10 m. It stuns Volt too if he is still inside.',

@@ -1,10 +1,10 @@
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=hazard-red-355';
 import * as THREE from './vendor/three.module.js';
-import {RAIDER_COMBAT} from './evac-raider.js?v=509';
+import {RAIDER_COMBAT} from './evac-raider.js?v=510';
 import {SpiderBruiser} from './spider-bruiser.js?v=509';
 import {ESCORT_APPROACH} from './evac-approach.js?v=compact-evac-237';
 export class EvacRaiderSquad {
- constructor(scene,damage,{spiderModel,isRooftopHero,landing,idPrefix='evac-raider',route=null,count=ESCORT_APPROACH.squadSize,lanes=ESCORT_APPROACH.lanes,stopZ=ESCORT_APPROACH.stopZ,label='outer boulevard',getHelicopter,getTargets,visible,trace,isPathClear,redirect,onHeroHit=()=>{},onDebris=()=>null,onRemoveDebris=()=>{},onDeath=()=>{},onWreck=()=>{},onEvent=()=>{}}){
+ constructor(scene,damage,{spiderModel,isRooftopHero,landing,idPrefix='evac-raider',route=null,count=ESCORT_APPROACH.squadSize,lanes=ESCORT_APPROACH.lanes,stopZ=ESCORT_APPROACH.stopZ,label='outer boulevard',getHelicopter,getTargets,visible,trace,isPathClear,redirect,onHeroHit=()=>{},onStructureHit=()=>{},onDebris=()=>null,onRemoveDebris=()=>{},onDeath=()=>{},onWreck=()=>{},onEvent=()=>{}}){
   this.landing=landing;this.label=label;this.onEvent=onEvent;this.energyEffects=new RaiderEnergyEffects(scene);
   const rows=Math.ceil(count/lanes.length);
   this.members=Array.from({length:count},(_,i)=>{const row=Math.floor(i/lanes.length),columns=Math.min(lanes.length,count-row*lanes.length),lane=columns===1?0:lanes[i%lanes.length],id=idPrefix+'-'+i;let member;const direction=route?new THREE.Vector3(route[1][0]-route[0][0],0,route[1][1]-route[0][1]).normalize():null,offset=direction?{x:direction.z*lane,z:-direction.x*lane}:{x:lane,z:0};const points=route?.slice(1).map(p=>new THREE.Vector3(p[0]+offset.x,.1,p[1]+offset.z));return member=new SpiderBruiser(scene,damage,{spiderModel,isRooftopHero,
@@ -13,7 +13,7 @@ export class EvacRaiderSquad {
    getTargets:origin=>{const heli=getHelicopter();return[...(heli?.alive&&heli.entity.root.position.y<12?[heli]:[]),...getTargets(origin)];},
    energyEffects:this.energyEffects,visible,trace,
    // Hold a row behind a blocked/stunned leader instead of stacking the tracks.
-   isPathClear:(a,b)=>{if(!isPathClear(a,b))return false;const dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz)||1;return !(this.members||[]).some(r=>{if(r.id===id||!r.combatUnit?.alive)return false;const x=r.root.position.x-a.x,z=r.root.position.z-a.z,ahead=(x*dx+z*dz)/length,side=Math.abs(x*dz-z*dx)/length;return ahead>0&&ahead<3.6*RAIDER_COMBAT.modelScale&&side<2.9*RAIDER_COMBAT.modelScale+.1;});},redirect,onHeroHit,onDebris,onRemoveDebris,onDeath,onWreck,onEvent:message=>{if(!message.startsWith('Bruiser approaching'))onEvent(message);}
+   isPathClear:(a,b)=>{if(!isPathClear(a,b))return false;const dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz)||1;return !(this.members||[]).some(r=>{if(r.id===id||!r.combatUnit?.alive)return false;const x=r.root.position.x-a.x,z=r.root.position.z-a.z,ahead=(x*dx+z*dz)/length,side=Math.abs(x*dz-z*dx)/length;return ahead>0&&ahead<3.6*RAIDER_COMBAT.modelScale&&side<2.9*RAIDER_COMBAT.modelScale+.1;});},redirect,onHeroHit,onStructureHit,onDebris,onRemoveDebris,onDeath,onWreck,onEvent:message=>{if(!message.startsWith('Bruiser approaching'))onEvent(message);}
   });});this.spawned=false;
  }
  spawn(){if(this.spawned)return false;this.spawned=true;for(const r of this.members)r.spawn();this.onEvent('Bruiser squad inbound · '+this.members.length+' advancing from '+this.label+'.');return true;}

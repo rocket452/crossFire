@@ -2,6 +2,8 @@ import * as THREE from './vendor/three.module.js';
 
 export const WALKER_SNIPER = Object.freeze({
  range: 300, speed: 240, damage: 160, radius: .16,
+ // A direct hit on a hero throws them as a ragdoll: launch speed along the shot's heading and lift (m/s).
+ knockdown: {speed: 45, lift: 22},
  trackingSeconds: 1.25, lockedSeconds: .55, alignmentTimeout: 3
 });
 
@@ -122,7 +124,7 @@ export class WalkerSniper {
    shot.direction.copy(transit.direction);
   }else if(hit){
    shot.position.copy(hit.point);
-   const blocked = this.onImpact(shot.position,hit,shot.id)===true;
+   const blocked = this.onImpact(shot.position,hit,shot.id,shot.direction)===true;
    return this.finish(shot,hit,blocked);
   }else shot.position.copy(end);
   if(shot.remaining<=0)return this.finish(shot);

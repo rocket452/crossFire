@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import {Group,Scene,Vector3} from '../dist/vendor/three.module.js';
 import {ThunderPunch,THUNDER_PUNCH as c,thunderPower} from '../dist/thunder-punch.js';
-import {CircuitBreaker} from '../dist/circuit-breaker.js';
 import {RunnerEnergy} from '../dist/runner-energy.js';
 
 for(const fps of [30,60,120]){
@@ -21,21 +20,13 @@ for(const fps of [30,60,120]){
  energy.amount=c.cost;assert(punch.start(energy));punch.cancel();punch.step(.5,strike);assert.equal(swings,1);
 }
 
-const scene=new Scene(),root=new Group();let detonations=0;
-const circuit=new CircuitBreaker(scene,{hit:()=>true,detonate:()=>detonations++});
-const hit={unit:{kind:'robot',entity:{root},alive:true,shapes:[{center:new Vector3(),half:new Vector3(1,1,1)}]},point:new Vector3()};
-circuit.register(hit,new Vector3(1,0,0));
-assert(!circuit.primed(hit.unit,new Vector3(1,0,1)));
-assert(circuit.primed(hit.unit,new Vector3(0,0,1)));
-circuit.consume(hit);circuit.consume(hit);
-assert.equal(detonations,1);assert.equal(circuit.marks.size,0);
 // Overcharge scaling: 300 at the 25-charge minimum, 1,500 at a full 100; reach, width and stun grow with it.
 {const min=thunderPower(c.cost),mid=thunderPower(60),full=thunderPower(c.fullCharge);
  assert.equal(min.damage,c.damage);assert.equal(min.p,0);assert.equal(full.p,1);assert.equal(full.damage,1500);
  assert(min.damage<mid.damage&&mid.damage<full.damage&&full.damage>4*min.damage,'damage grows faster than charge');
  assert(min.range===c.range&&full.range===c.maxRange&&mid.range>min.range&&full.radius===c.maxRadius&&full.stagger===c.maxStagger,'reach, width and stun grow');
  assert.equal(thunderPower(140).p,1,'overfull charge caps the scaling share');}
-console.log('PASS punch charge, full discharge, overcharge scaling, impact, full recovery, cancellation and Circuit mark consumption at 30/60/120 Hz.');
+console.log('PASS punch charge, full discharge, overcharge scaling, impact, full recovery, and cancellation at 30/60/120 Hz.');
 
 // Impact spectacle: charge arcs, flash, shock dome and rings, spears, crawling arcs, spark cone and ground scorch.
 {

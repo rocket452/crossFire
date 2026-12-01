@@ -1,11 +1,11 @@
 import {Vector3} from './vendor/three.module.js';
 import {VOLT_STORM} from './runner-storm.js?v=510';
 // Volt Rush in City Liberation Loadout: the selected ability variants and passive perks, installed on the run's
-// LoadoutCombat. Controller hooks (energy costs, orb behaviour, Circuit Breaker mode, punch spend) are set here and
+// LoadoutCombat. Controller hooks (energy costs, orb behaviour, punch spend) are set here and
 // removed in dispose(), so nothing leaks into another mode or hero.
 const vec=p=>new Vector3().copy(p);
 const electric='#77e4ff',hot='#ffbb77';
-const VOLT_KINDS=['electric','welding','ball-lightning','circuit-breaker','sky-strike','thunder-punch','volt-barrage'];
+const VOLT_KINDS=['electric','welding','ball-lightning','sky-strike','thunder-punch','volt-barrage'];
 const kindOf=k=>String(k||'').startsWith('ball-lightning')?'ball-lightning':k;
 
 export function installVolt(combat,hero){
@@ -117,14 +117,6 @@ export function installVolt(combat,hero){
   return vec(r).addScaledVector(back,f*.7).addScaledVector(side,f*.55).add(new Vector3(0,3.4,0));};
  storm.trapPoint=(from,dir,reach)=>{const aim=hero.getStormTarget?.(hero.camera.position,hero.camera.getWorldDirection(new Vector3()));
   const origin=vec(hero.root.position),point=aim?vec(aim):origin.clone().addScaledVector(dir,reach||40);const offset=point.clone().sub(origin);offset.y=0;if(offset.length()>(reach||40))point.copy(origin.addScaledVector(offset.normalize(),reach||40));return point;};
- // ---------------- Circuit Breaker variants
- const circuit=hero.circuit;
- if(L.is('circuit-breaker','grounding-spike'))circuit.loadoutMode={kind:'grounding',damage:P('circuit-breaker','damage',85),pin(unit){if(combat.flag(unit,'pinImmune'))return;combat.flag(unit,'pinImmune',P('circuit-breaker','immune',3));if(combat.stagger(unit,P('circuit-breaker','stun',.6)))state.stats.pins++;}};
- else if(L.is('circuit-breaker','relay-marks'))circuit.loadoutMode={kind:'relay',onDetonate(hit){
-  const from=vec(hit.point),next=combat.targets(from,P('circuit-breaker','radius',14),hit.unit.entity).find(t=>t.unit.kind==='robot'&&!circuit.marked(t.unit));if(!next)return;
-  const side=vec(hero.root.position).sub(next.unit.entity.root.position).setY(0);if(side.lengthSq()<1e-6)return;if(circuit.mark(next.unit,side.normalize())){state.stats.relays++;run.options.arc?.(from,vec(next.point),electric);}}};
- else circuit.loadoutMode=null;
-
  // ---------------- per-frame: Voltage Break release, passives
  const handler={
   step(dt){
@@ -164,7 +156,7 @@ export function installVolt(combat,hero){
    if(L.has('overclock')&&state.overclock>0)out.push('OVERCLOCK');
    if(L.has('fail-safe'))out.push(state.failSafeCooldown>0?'Fail-Safe '+Math.ceil(state.failSafeCooldown)+'s':'Fail-Safe armed');
    return out.join(' · ');},
-  dispose(){storm.followPoint=storm.trapPoint=null;circuit.loadoutMode=null;}
+  dispose(){storm.followPoint=storm.trapPoint=null;}
  };
  combat.events.on('jump',()=>{if(L.has('afterimage')&&speed()>=top()*.6)afterimage();if(L.has('kinetic-recovery'))kinetic();});
  combat.events.on('land',()=>{if(L.has('kinetic-recovery')&&(hero.motion.airTime??0)>.5)kinetic();});
