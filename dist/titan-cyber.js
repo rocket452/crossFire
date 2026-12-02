@@ -50,7 +50,7 @@ function armourMaterial(u,P){
 #ifdef USE_COLOR
  {vec3 glow=mix(vColor.rgb,uHeatColor*max(max(vColor.r,vColor.g),vColor.b),uHeat*step(.5,vGlow)*.75);totalEmissiveRadiance+=glow*vGlow*uGlow;}
 #endif
- totalEmissiveRadiance+=vec3(1.,.35,.85)*uHit*.32;`)
+ totalEmissiveRadiance+=vec3(1.,.4,.45)*uHit*.32;`)
    .replace('#include <opaque_fragment>',`{float rimFacing=1.-max(dot(normal,normalize(vViewPosition)),0.);vec3 rimWorld=inverseTransformDirection(normal,viewMatrix);
  outgoingLight+=mix(mix(uRimA,uRimB,smoothstep(-.6,.6,rimWorld.x*.8+rimWorld.z*.45)),uHeatColor,uHeat*.6)*pow(rimFacing,uRim.y)*uRim.x;}
 #include <opaque_fragment>`);
@@ -192,7 +192,7 @@ function buildHardware(ref,K,palette,material,eyes){
 }
 
 // ---- the mono-eye ------------------------------------------------------------------------------------------------------
-// One glowing magenta eye (octagonal lens and a hot core) on the head bone, in front of the visor band. A vertex shader
+// One glowing crimson eye (octagonal lens and a hot core) on the head bone, in front of the visor band. A vertex shader
 // offset slides it along the slit (bind-space x, which is across the face); Overdrive heat turns it red.
 function buildEye(ref,K,palette,u,eyes){
  const e=eyes.getCenter(V()),es=eyes.getSize(V()),r=Math.min(.32,(es.y+.34)/2-.04),z=eyes.max.z+.05,head=K.index.get('head');
@@ -200,7 +200,7 @@ function buildEye(ref,K,palette,u,eyes){
  function add(geo,hex,boost){geo.rotateX(Math.PI/2).rotateZ(Math.PI/8);const p=geo.index?geo.toNonIndexed():geo.clone(),a=p.attributes.position,c=C(hex).multiplyScalar(boost);
   for(let i=0;i<a.count;i++){pos.push(a.getX(i),a.getY(i),a.getZ(i));col.push(c.r,c.g,c.b);}p.dispose();geo.dispose();}
  add(new THREE.CylinderGeometry(r,r,.06,8).translate(0,0,0),palette.colors.eye,2.2);
- const core=new THREE.CylinderGeometry(r*.42,r*.42,.05,8);add(core,'#ffd6ef',1.6);
+ const core=new THREE.CylinderGeometry(r*.42,r*.42,.05,8);add(core,'#ffe3ea',1.6);
  // Place: the lens at the slit's centre, the core just in front of it.
  for(let i=0;i<pos.length;i+=3){const isCore=i>=pos.length/2;pos[i]+=0;pos[i+1]+=e.y;pos[i+2]+=z+(isCore?.05:0);}
  const geo=new THREE.BufferGeometry(),n=pos.length/3;
