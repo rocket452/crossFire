@@ -280,7 +280,11 @@ export class TitanBoss {
  // A spring that throws the chest and head back when damage lands, added on top of whatever clip is playing.
  updateFlinch(dt){
   const F=this.config.flinch,f=this.flinch,hp=this.combatUnit?.health;
-  if(this.mode==='active'&&this.prevHealth!=null&&hp<this.prevHealth){f.v-=Math.min(F.max,(this.prevHealth-hp)/F.per);this.cyber?.hit(Math.min(1,.25+(this.prevHealth-hp)/400));}
+  this.flinchLock=Math.max(0,(this.flinchLock||0)-dt);
+  if(this.mode==='active'&&this.prevHealth!=null&&hp<this.prevHealth){
+   // The armour flash follows every hit; the body only staggers once per flinch cooldown.
+   if(this.flinchLock<=0){f.v-=Math.min(F.max,(this.prevHealth-hp)/F.per);this.flinchLock=F.cooldown;}
+   this.cyber?.hit(Math.min(1,.25+(this.prevHealth-hp)/400));}
   this.prevHealth=hp??null;
   f.v+=(-F.stiffness*f.a-F.damping*f.v)*dt;f.a=THREE.MathUtils.clamp(f.a+f.v*dt,-.35,.2);
   if(Math.abs(f.a)<1e-4||this.mode!=='active')return;

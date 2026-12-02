@@ -6,7 +6,7 @@ import {modelOptions} from './model-options.js?v=1';
 import {RoninWaves} from './astra-ronin-waves.js?v=507';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=mireguard-pairs-260';
 export const RONIN={height:15,health:2400,headHealth:999999,segmentHealth:999999,walkSpeed:8,preferredRange:9,range:220,turnRate:1.8,initialDelay:2,swordWindup:.95,swordSwing:.32,swordRecovery:1.1,swordCooldown:1.4,flinchCooldown:2.6,swordRange:12,swordBuildingDamage:26,swordBuildingHeight:10,buildingEdgeMultiplier:.5,swordDamage:35,overheadDamage:55,bodyRadius:3.5,collapseDuration:1.05,
- dashMinRange:14,dashRange:220,dashDistance:70,dashSpeed:100,dashStandOff:4,dashWindup:1.1,dashRecovery:1.2,dashCooldown:3.2,dashDamage:55,dashBuildingDamage:40,dashWarningWidth:3,dashAreaRadius:18,dashAreaHeight:6,dashAimLockTime:.65,dashLeadFactor:1,dashLeadMaxTime:2,dashLeadMaxDistance:45,dashTrackedSpeed:100,dashComboCount:3,dashComboInterval:1,dashComboNearRange:16,dashComboPassThrough:8,
+ dashMinRange:14,dashRange:90,dashDistance:70,dashSpeed:100,dashStandOff:4,dashWindup:1.1,dashRecovery:1.2,dashCooldown:3.2,dashDamage:55,dashBuildingDamage:40,dashWarningWidth:3,dashAreaRadius:18,dashAreaHeight:6,dashAimLockTime:.65,dashLeadFactor:1,dashLeadMaxTime:2,dashLeadMaxDistance:45,dashTrackedSpeed:100,dashComboCount:3,dashComboInterval:1,dashComboNearRange:16,dashComboPassThrough:8,
  flightStartRange:85,flightStopRange:50,flightLandingRadius:45,flightSpeed:38,flightAcceleration:11,flightVerticalAcceleration:13,flightBrake:.6,flightGlide:.55,flightHeight:18,flightClearance:6,flightBuildingMargin:16,flightRiseSpeed:22,flightDescendSpeed:20,flightTurnRate:1.5,flightTakeoffTime:.6,flightLandingRecovery:.4,
  guardInitialDelay:3.5,guardRaise:.45,guardHold:2.2,guardLower:.35,guardCooldown:7,guardFlashDuration:.18,
  // Wave slash: alternates with the dash combo at range. Two horizontal sweeps each release a row of vertical
@@ -22,7 +22,7 @@ export const RONIN={height:15,health:2400,headHealth:999999,segmentHealth:999999
  // (the shield face is 1.98 x 3.56 model units at scale 1), so the legs and back stay open to fire.
  shieldScale:1.8,
  // Pursuit by dashing (revision 517): no flight (flightEnabled false keeps astra-ronin-flight.js as an opt-in); he
- // dashes at a hero he can see anywhere within dashRange (his sight range), each dash up to dashDistance, chaining
+ // dashes at a hero he can see within dashRange (90 m: about one dash plus a stand-off; farther away he walks in), each dash up to dashDistance, chaining
  // dash combos toward them. Spotting a hero cuts his attack cooldown to spotDashDelay (after his spawn-in delay)
  // and holds the guard off for spotGuardDelay, so the first thing he does is dash.
  // He raises the guard only within guardRange. With nobody spotted he patrols: walks between random points within

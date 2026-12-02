@@ -189,16 +189,38 @@ export class Pyroclast {
   this.time+=dt;const c=this.config;
   if(this.mode==='dying')this.updateDeath(dt);
   else if(this.mode==='flying'){
+   if(this.ragdoll){this.updateRagdoll(dt);}else{
    const stunned=this.stunRemaining>0;this.stunRemaining=Math.max(0,this.stunRemaining-dt);
    this.retarget-=dt;if(this.retarget<=0||!this.target?.alive){this.target=this.pickTarget();this.retarget=c.flight.retargetSeconds;}
    if(!stunned)this.updateBrain(dt);
-   this.updateFlight(dt,stunned);
+   this.updateFlight(dt,stunned);}
   }
   this.updateFireballs(dt);this.updateTornadoes(dt);this.updateMeteors(dt);
   this.animate(dt);this.sync();
   if(this.fx.flashLevel<.05){this.fx.flashPos.copy(this.root.position);this.fx.flashPos.y+=c.height*.6;}
   this.fx.baseLight=this.mode==='flying'?90:0;
   this.fx.update(dt);
+ }
+ // A Thunder Punch at or above ragdoll.minCharge knocks him out of his flight: he is flung, goes limp and tumbles under
+ // gravity, bouncing off the ground, then rights himself and resumes. Returns true when it took.
+ punchRagdoll(velocity,power=1){
+  if(this.mode!=='flying'||this.ragdoll||power<this.config.ragdoll.minCharge)return false;
+  const R=this.config.ragdoll;this.ragdoll={t:0,duration:R.seconds*(.8+.4*power),spin:new THREE.Vector3((Math.random()-.5)*9,(Math.random()-.5)*6,(Math.random()-.5)*9)};
+  this.velocity.copy(velocity);this.attack=null;this.clearTornadoWarnings();this.tornadoSpots=null;this.state={name:'pause',t:0,duration:1};this.rig.flinch(1.5);this.hitFlash=1;this.flinchClock=this.config.flinchCooldown;this.ragdolls=(this.ragdolls||0)+1;
+  this.fx.flash(this.root.position.clone().setY(this.root.position.y+this.config.height*.5),.8);return true;
+ }
+ updateRagdoll(dt){
+  const r=this.ragdoll,R=this.config.ragdoll,p=this.root.position,v=this.velocity,b=this.config.bounds||ARENA_BOUNDS;r.t+=dt;
+  v.y-=R.gravity*dt;v.x*=1-.8*dt;v.z*=1-.8*dt;p.addScaledVector(v,dt);
+  p.x=THREE.MathUtils.clamp(p.x,b.minX,b.maxX);p.z=THREE.MathUtils.clamp(p.z,b.minZ,b.maxZ);
+  const floor=this.ground(p.x,p.z)+this.config.height*.35;
+  if(p.y<floor){p.y=floor;if(v.y<0){v.y*=-.35;v.x*=.6;v.z*=.6;if(Math.abs(v.y)<2)v.y=0;}}
+  const k=Math.max(0,1-r.t/r.duration);this.root.rotation.x+=r.spin.x*dt*k;this.root.rotation.y+=r.spin.y*dt*k;this.root.rotation.z+=r.spin.z*dt*k;
+  if(r.t>=r.duration){
+   // Right himself: wrap the tumble back to the nearest upright angle (flight then eases him level) and resume.
+   for(const axis of ['x','z']){const a=this.root.rotation[axis];this.root.rotation[axis]=Math.atan2(Math.sin(a),Math.cos(a));}
+   this.ragdoll=null;this.state={name:'pause',t:0,duration:this.config.pauseSeconds};this.goalSpot=null;this.goalClock=0;
+  }
  }
  updateBrain(dt){
   const c=this.config,s=this.state;s.t+=dt;
@@ -342,22 +364,25 @@ export class Pyroclast {
  animate(dt){
   const P=this.model.parts,s=this.state,t=this.time,a=this.attack,c=this.config;
   // Flinch when damage lands (throttled so sustained fire reads as a stagger, not a seizure).
-  const hp=this.combatUnit?.health;this.flinchClock-=dt;
-  if(this.prevHealth!==null&&hp<this.prevHealth&&this.mode==='flying'&&this.flinchClock<=0){this.rig.flinch(.3+Math.min(1.1,(this.prevHealth-hp)/350));this.flinchClock=.18;}
+  const hp=this.combatUnit?.health;this.flinchClock-=dt;this.hitFlash=Math.max(0,(this.hitFlash||0)-dt*3.2);
+  // Damage flashes him red and makes him flinch, but not again until the flinch cooldown has run out.
+  if(this.prevHealth!==null&&hp<this.prevHealth&&this.mode==='flying'&&this.flinchClock<=0){this.rig.flinch(.3+Math.min(1.1,(this.prevHealth-hp)/350));this.flinchClock=c.flinchCooldown;this.hitFlash=1;this.flinches=(this.flinches||0)+1;}
+  this.model.flash?.(this.hitFlash);this.model.textured?.flash?.(this.hitFlash);
   this.prevHealth=hp??null;
   // Where the hero is, relative to the head, in body space (root already yaws to face them).
   let look={pitch:.25,yaw:0};const tgt=this.target?.alive&&this.target.shapes?.length?this.heroPosition(this.target):null;
   if(tgt){const l=this.root.worldToLocal(tgt.clone());const dy=l.y-c.height*.84,flat=Math.hypot(l.x,l.z)||1;look={pitch:THREE.MathUtils.clamp(Math.atan2(-dy,flat),-.6,.9),yaw:THREE.MathUtils.clamp(Math.atan2(l.x,l.z),-.7,.7)};}
   const localVel=this.velocity.clone().applyAxisAngle(UP,-this.root.rotation.y);
   const fb=c.fireballs,untilNext=s.name==='windup'?s.duration-s.t:s.name==='attack'&&this.fired<fb.count?this.fired*fb.interval-s.t:Infinity;
-  const cloth=this.rig.update(dt,{t,mode:this.mode,state:s,attack:a,stunned:this.stunRemaining>0&&this.mode==='flying',localVel,look,
+  const cloth=this.rig.update(dt,{t,mode:this.ragdoll?'dying':this.mode,state:s,attack:a,stunned:this.stunRemaining>0&&this.mode==='flying',localVel,look,
    throw:{last:this.lastThrow,next:this.nextHand,untilNext,remaining:a==='fireballs'?fb.count-this.fired:0}});
+  if(this.model.textured?.body.visible)this.model.textured.limitLegs();
   this.model.body.position.y=Math.sin(t*1.7)*c.flight.bob;this.model.body.rotation.z=Math.sin(t*.9)*.025;
   // Fire: crown flares during attacks, veins and rims burn hotter and the aura flares with them.
   const fury=this.mode==='flying'?(s.name==='windup'||s.name==='attack'?1.25:1):Math.max(0,1-this.deathTime/c.deathSeconds);
   this.model.update(t,{heat:fury*(this.stunRemaining>0?.55:1),flow:cloth.flow,sway:cloth.sway,rim:.8+.4*fury});
   for(const f of this.model.flames){f.material.uniforms.time.value=t;f.material.uniforms.intensity.value=fury;}
-  this.fieryAura.update(t,fury*(this.stunRemaining>0?.55:1),(a==='tornadoes'&&s.name==='windup'?.35:0)+Math.min(.4,this.velocity.length()*.02)+(this.flinchClock>0?.3:0));
+  this.fieryAura.update(t,fury*(this.stunRemaining>0?.55:1),(a==='tornadoes'&&s.name==='windup'?.35:0)+Math.min(.4,this.velocity.length()*.02)+(this.hitFlash||0)*.3);
   const pulse=.75+.25*Math.sin(t*4);
   // Aura glows and rising embers.
   const chest=this.aimPoint(),head=P.head.getWorldPosition(this.tmp);

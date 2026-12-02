@@ -119,7 +119,8 @@ export class AssaultSentinel extends EvacRaider {
   const hard=zone==='armor'||zone==='front'&&!this.exposed;this.suppressDamageFlash=hard;
   if(point){if(zone==='core'){this.fx.core(point,this.exposed);this.coreFlash=.3;this.stats.coreDamage+=power*multiplier;}else if(hard){this.fx.armor(point);this.stats.armorBlocked+=power*(1-multiplier);}}
   if(this.age-this.lastSoundAt>.09){this.lastSoundAt=this.age;if(zone==='core')this.sound?.(260,90);else if(hard)this.sound?.(2400,1300);}
-  this.flinch=Math.min(1,this.flinch+(zone==='core'?.7:.25));
+  // A flinch needs a breather: hits during the cooldown still hurt but do not stagger it again.
+  if((this.flinchLock||0)<=0){this.flinch=Math.min(1,this.flinch+(zone==='core'?.7:.25));this.flinchLock=this.config?.flinchCooldown??1;}
   if(zone==='rear'||zone==='core'&&!this.exposed)this.turnBoost=1.2;
   return power*multiplier;
  }
@@ -200,7 +201,7 @@ export class AssaultSentinel extends EvacRaider {
  update(dt,time){
   if(!this.spawned)return;
   this.age+=dt;this.turned=0;const c=this.config;
-  this.flinch=Math.max(0,this.flinch-dt*3);this.coreFlash=Math.max(0,this.coreFlash-dt);this.turnBoost=Math.max(0,this.turnBoost-dt);this.recoil=Math.max(0,(this.recoil||0)-dt);
+  this.flinchLock=Math.max(0,(this.flinchLock||0)-dt);this.flinch=Math.max(0,this.flinch-dt*3);this.coreFlash=Math.max(0,this.coreFlash-dt);this.turnBoost=Math.max(0,this.turnBoost-dt);this.recoil=Math.max(0,(this.recoil||0)-dt);
   if(this.dead){this.updateDeath(dt,time);this.updateBolts(dt);this.updateRings(dt,time);if(this.ownsFX)this.fx.update(dt);return;}
   this.stunRemaining=Math.max(0,this.stunRemaining-dt);this.burstCooldown=Math.max(0,this.burstCooldown-dt);this.slamCooldown=Math.max(0,this.slamCooldown-dt);this.phaseClock+=dt;
   const committed=['charge','burst','slamWindup','slamRecover'].includes(this.phase);

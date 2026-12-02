@@ -158,3 +158,32 @@ for(const dt of [1/30,1/60,1/120]){
  pyro.spawn();assert.equal(damage.units.length,1);assert.equal(pyro.combatUnit.health,PYROCLAST.health);
  console.log('PASS death, defeat event and respawn');
 }
+
+// Damage flinches and flashes him red, but not again inside the flinch cooldown; a >=75% Thunder Punch ragdolls him.
+{
+ const f=fixture(),{pyro}=f;pyro.spawn();f.step(1.2);
+ const before=pyro.flinches||0;
+ for(let i=0;i<10;i++){pyro.combatUnit.health-=40;f.step(.1);}
+ assert.equal((pyro.flinches||0)-before,1,'sustained damage flinches once inside the cooldown (got '+((pyro.flinches||0)-before)+')');
+ assert(PYROCLAST.flinchCooldown>=1,'flinch cooldown is configured');
+ f.step(PYROCLAST.flinchCooldown+.2);
+ pyro.combatUnit.health-=40;f.step(1/60);
+ assert.equal((pyro.flinches||0)-before,2,'flinches again once the cooldown is over');
+ assert(pyro.hitFlash>.5,'a hit flashes him');
+ assert(Object.values(pyro.model.materials).some(m=>m.isMeshStandardMaterial&&m.emissive.r>.3&&m.emissive.g<m.emissive.r),'the flash is red');
+ f.step(1);assert(pyro.hitFlash<.05&&Object.values(pyro.model.materials).every(m=>!m.isMeshStandardMaterial||m.emissive.r<.05),'the flash fades');
+}
+{
+ const f=fixture(),{pyro}=f;pyro.spawn();f.step(1);
+ assert.equal(pyro.punchRagdoll(new T.Vector3(10,6,0),.5),false,'below 75% charge: no ragdoll');assert(!pyro.ragdoll);
+ assert.equal(pyro.punchRagdoll(new T.Vector3(18,10,0),.9),true,'a 90% punch ragdolls him');assert(pyro.ragdoll);
+ const x0=pyro.root.position.x;f.step(.6);
+ assert(pyro.root.position.x>x0+3,'he is flung');assert(Math.abs(pyro.root.rotation.x)+Math.abs(pyro.root.rotation.z)>.2,'he tumbles');
+ for(const v of [pyro.root.position.x,pyro.root.position.y,pyro.root.position.z])assert(Number.isFinite(v));
+ assert.equal(pyro.punchRagdoll(new T.Vector3(18,10,0),1),false,'no second ragdoll while tumbling');
+ f.step(3);assert(!pyro.ragdoll,'the ragdoll ends');assert.equal(pyro.mode,'flying','he resumes flying');
+ assert(Math.abs(pyro.root.rotation.x)<=Math.PI+1e-6&&Math.abs(pyro.root.rotation.z)<=Math.PI+1e-6);
+ f.step(4);assert(Math.abs(pyro.root.rotation.x)<.6&&Math.abs(pyro.root.rotation.z)<.6,'he rights himself');
+ assert(pyro.root.position.y>0,'he is back in the air');
+ console.log('PASS Pyroclast: flinch cooldown, red flash, 75% punch ragdoll and recovery');
+}

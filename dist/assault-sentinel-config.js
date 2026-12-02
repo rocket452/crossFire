@@ -1,6 +1,7 @@
 // Assault Sentinel: tracked basic enemy with an armoured front and a reactor core that opens while it
 // attacks. Simulation seconds, metres and damage. Tuning only; no scene state.
 export const ASSAULT_SENTINEL=Object.freeze({
+ flinchCooldown:1.2,
  health:600,
  height:2.7,
  moveSpeed:3.1,reverseSpeed:1.4,chassisTurn:Math.PI*.75,torsoTurn:Math.PI*.85,

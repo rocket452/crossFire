@@ -1,4 +1,4 @@
-import {HEROES,ABILITIES,PASSIVES,DEFAULT_LOADOUTS,LOADOUT_SLOTS,STATS,abilityById,passiveById,heroAbilities,heroPassives,masteryTiers} from './loadout-catalog.js?v=509';
+import {HEROES,ABILITIES,PASSIVES,DEFAULT_LOADOUTS,LOADOUT_SLOTS,STATS,abilityById,passiveById,heroAbilities,heroPassives,masteryTiers} from './loadout-catalog.js?v=lux6';
 // Persistent City Liberation Loadout progression: selected loadouts, per-ability mastery and per-hero mission stats.
 // Stored under its own key, separate from City Liberation's run (which keeps nothing between missions).
 export const LOADOUT_STORAGE_KEY='crossfire.cityLiberationLoadout';

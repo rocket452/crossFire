@@ -288,5 +288,7 @@ export function buildPyroclast(height=4.4){
   for(const f of flecks){const a=time*(.9+f.phase*.1)+f.phase,r=f.radius,y=f.height+((time*.35+f.phase*.2)%1)*.3;
    f.mesh.position.set(Math.cos(a)*r,y,Math.sin(a)*r*.7-.05);const life=(time*.35+f.phase*.2)%1;f.mesh.scale.set(.07*(1-life*.6),.1*(1-life*.6),1);}
  };
- return {root,body,parts,flames,crowns:[crown,crownBack],capes,glows,trims,materials:M,uniforms:U,update,scale:S};
+ // Hit flash: the standard materials glow red for f in 0..1 (the textured body has its own, see pyroclast-textured.js).
+ const flash=f=>{for(const m of Object.values(M)){if(m.isMeshStandardMaterial)m.emissive.setRGB(f*.75,f*.06,f*.03);}};
+ return {root,body,parts,flames,flash,crowns:[crown,crownBack],capes,glows,trims,materials:M,uniforms:U,update,scale:S};
 }

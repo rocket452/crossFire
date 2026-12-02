@@ -5,7 +5,7 @@ import * as THREE from './vendor/three.module.js';
 // the minimum values to the max* values with the overcharge share p = (spent - cost) / (fullCharge - cost), and so do
 // the spectacle, hit-stop and camera kick.
 export const THUNDER_PUNCH=Object.freeze({
- key:'c',cost:25,damage:300,range:7.6,radius:.38,windup:.09,recovery:.75,hold:.4,stagger:.42,
+ button:2,cost:25,damage:300,range:7.6,radius:.38,windup:.09,recovery:.75,hold:.4,stagger:.42,
  perCharge:12,fullCharge:100,fullBonus:.25,maxRange:12,maxRadius:.95,maxStagger:1.3,
  chargeRate:36
 });

@@ -15,7 +15,7 @@ export const TITAN=Object.freeze({
  walk:{runBeyond:22,turn:1.1,turnInPlace:.4,turnStop:.08,turnFirst:1.2,footfalls:[.02,.82],stompPower:.55},
  retreat:{crowd:1.4,seconds:1.6,speed:.8},
  intro:{height:62,fall:1.35,holdAt:2.74,resume:2.78,ringPower:.6},
- flinch:{stiffness:60,damping:11,per:140,max:2.2},
+ flinch:{stiffness:60,damping:11,per:140,max:2.2,cooldown:1.2},
  deathKneel:.8,
  recover:[1.3,2.1],
  approachSeconds:4.5,

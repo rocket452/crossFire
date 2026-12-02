@@ -49,10 +49,10 @@ export class ManualHeroControls {
    else{e.preventDefault();this.canvas.setPointerCapture(e.pointerId);}
   });
   this.canvas.addEventListener('mousedown',e=>{
-   if(this.available()&&(e.button===0||e.button===2))this.press(e.button===2?'Shield':'Fire');
+   if(this.available()&&(e.button===0||e.button===2))this.press(e.button===2?(this.rightButton??'Shield'):'Fire');
   });
   window.addEventListener('mouseup',e=>{
-   if(e.button===0||e.button===2)this.keys.delete(e.button===2?'Shield':'Fire');
+   if(e.button===0||e.button===2)this.keys.delete(e.button===2?(this.rightButton??'Shield'):'Fire');
   });
   window.addEventListener('pointerup',e=>{if(this.drag===e.pointerId)this.drag=null;});
   this.canvas.addEventListener('pointercancel',()=>this.clear());
@@ -79,7 +79,11 @@ export class ManualHeroControls {
  frame(){
   const focus=this.cameraFocus();
   const forward=new Vector3(Math.sin(this.yaw),0,Math.cos(this.yaw));
-  const eye=focus.clone().addScaledVector(forward,-(this.cameraDistance??7));
+  // A hero whose right button is 'Zoom' (Luxmancer) narrows the lens and pulls the camera in while it is held.
+  const zoomGoal=this.keys.has('Zoom')?1:0;this.zoom=(this.zoom??0)+(zoomGoal-(this.zoom??0))*.2;if(Math.abs(zoomGoal-this.zoom)<.003)this.zoom=zoomGoal;
+  if(this.zoom>0){this.baseFov??=this.camera.fov;this.camera.fov=this.baseFov*(1-.5*this.zoom);this.camera.updateProjectionMatrix();}
+  else if(this.baseFov!==undefined){this.camera.fov=this.baseFov;this.baseFov=undefined;this.camera.updateProjectionMatrix();}
+  const eye=focus.clone().addScaledVector(forward,-(this.cameraDistance??7)*(1-.45*(this.zoom??0)));
   eye.y+=(this.cameraHeight??3.15)-1.65;
   pitchHeroBoom(eye,focus,forward,this.pitch,this.boomTuning);
   const hit=this.blocked(focus,eye,.18);

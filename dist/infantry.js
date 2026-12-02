@@ -4,7 +4,9 @@ import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-2
 // The crowd does not allocate one renderer or one skinned draw per soldier.
 export const LOD=Object.freeze({near:45,far:90,targetSeconds:.12});
 export class InfantryCrowd {
- constructor(scene,gltf,motion,{random=Math.random,onShot=()=>{},getTarget=()=>null,characterModel=null,uniformTeam=false,viewer=null,perTeam=18}={}){
+ // requireTarget: soldiers only shoot at a real target. Without it (the default, for the ambient city battle) a soldier with no
+ // target still fires its idle volley across the street.
+ constructor(scene,gltf,motion,{random=Math.random,onShot=()=>{},getTarget=()=>null,characterModel=null,uniformTeam=false,viewer=null,perTeam=18,requireTarget=false}={}){this.requireTarget=requireTarget;
   this.viewer=viewer;this.frame=0;this.frustum=new THREE.Frustum();this.projection=new THREE.Matrix4();this.viewPoint=new THREE.Vector3();this.sphere=new THREE.Sphere(this.viewPoint,2.4);this.lodCounts=[0,0,0,0];
   this.characterModel=characterModel;this.characters=characterModel?[]:null;this.getTarget=getTarget;this.motion=motion;this.random=random;this.onShot=onShot;this.batches=[];this.soldiers=[];this.geometryCount=motion.parts.length;this.currentTime=0;this.shotCount=0;gltf.scene.updateMatrixWorld(true);
   this.base=new THREE.Matrix4();this.local=new THREE.Matrix4();this.world=new THREE.Matrix4();this.p=new THREE.Vector3();this.q=new THREE.Quaternion();this.p0=new THREE.Vector3();this.q0=new THREE.Quaternion();this.prevP=new THREE.Vector3();this.prevQ=new THREE.Quaternion();this.scale=new THREE.Vector3(1,1,1);this.yAxis=new THREE.Vector3(0,1,0);this.heading=new THREE.Quaternion();this.aimMatrix=new THREE.Matrix4();this.aimTranslate=new THREE.Matrix4().makeTranslation(0,-1.15,0);this.muzzle=new THREE.Vector3();
@@ -44,7 +46,8 @@ export class InfantryCrowd {
     s.fireTimer-=dt;s.burstTimer-=dt;
     if(s.ammo===0){s.reloadTime=this.duration('Reload');desired='Reload';this.transition(s,'Reload');}
     else{
-     if(s.fireTimer<=0&&s.burst===0){s.burst=3;s.burstTimer=0;s.fireTimer=1.7+this.random()*1.5;}
+     if(this.requireTarget&&!s.aimTarget)s.burst=0;
+     if(s.fireTimer<=0&&s.burst===0&&(!this.requireTarget||s.aimTarget)){s.burst=3;s.burstTimer=0;s.fireTimer=1.7+this.random()*1.5;}
      if(s.burst>0&&s.burstTimer<=0){s.burst--;s.ammo--;s.burstTimer=.14;s.firingTime=this.duration('Fire');desired=crouched?'CrouchFire':'Fire';this.transition(s,desired,true);s.pendingShot=true;}
      if(s.firingTime>0)desired=crouched?'CrouchFire':'Fire';
     }

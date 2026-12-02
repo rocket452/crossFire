@@ -1,5 +1,5 @@
 import {Vector3,MathUtils,RingGeometry,MeshBasicMaterial,Mesh,DoubleSide} from './vendor/three.module.js';
-import {ManualHeroControls} from './manual-hero-controls.js?v=524';
+import {ManualHeroControls} from './manual-hero-controls.js?v=lux6';
 import {segmentBoxFraction} from './combat-collision.js?v=robot-experiments-108';
 
 const UP=new Vector3(0,1,0);
@@ -101,6 +101,15 @@ export class RiftPlayer extends ManualHeroControls {
   point.y=MathUtils.clamp(point.y,this.terrain(point.x,point.z)+.1,126);
   return point;
  }
+ freeFromGeometry(position){
+  const probe=new Vector3(.06,0,0),open=p=>!this.sweep(p,p.clone().add(probe))&&!this.sweep(p,p.clone().sub(probe));
+  if(open(position))return false;
+  for(const lift of [0,1.2,2.6,4.5])for(const radius of [1.1,2.2,3.4])for(let i=0;i<12;i++){
+   const angle=i/12*Math.PI*2,candidate=this.clamp(position.clone().add(new Vector3(Math.cos(angle)*radius,lift,Math.sin(angle)*radius)));
+   if(open(candidate)){position.copy(candidate);this.vertical=0;this.grounded=false;this.platform=null;return true;}
+  }
+  return false;
+ }
  sweep(from,to){
   const lift=new Vector3(0,1.35,0);
   return this.blocked(from.clone().add(lift),to.clone().add(lift),.95);
@@ -135,6 +144,10 @@ export class RiftPlayer extends ManualHeroControls {
    if(this.walking&&this.grounded&&this.vertical<=0){const step=this.roofBelow(position.x,position.z,position.y-.08+RIFT_STEP_HEIGHT,position.y-.08+.03);if(step&&step.point.y>position.y-.08)position.y=step.point.y+.08;}
   }
   if(this.walking)this.moveYaw=Math.atan2(position.x-startX,position.z-startZ);
+  // Safety: a roof that is destroyed under the hero can leave the capsule inside rubble. Holding a move key while nothing
+  // moves for over half a second frees the hero at the nearest open spot (raised if need be).
+  if(allowInput&&motion.lengthSq()>.04&&!this.walking){this.stuckTime=(this.stuckTime??0)+dt;
+   if(this.stuckTime>.55){this.stuckTime=0;this.freeFromGeometry(position);}}else this.stuckTime=0;
 
   if(allowInput&&this.grounded&&this.taps.has('Space')){this.vertical=RIFT.jumpSpeed;this.platform=null;}
   this.vertical-=24*dt;

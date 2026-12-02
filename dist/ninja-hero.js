@@ -5,7 +5,7 @@ import {HERO_CAMERA} from './hero-camera-config.js?v=shoulder-camera-480';
 import {KageSmoke,guardHeroInSmoke} from './kage-smoke.js?v=390';
 import {KageBombs} from './kage-bombs.js?v=smoke-projectile-219';
 import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=433';
-import {KageAttacks,kageHitPower} from './kage-attacks.js?v=513';
+import {KageAttacks,kageHitPower} from './kage-attacks.js?v=514';
 import {ChargedShuriken} from './charged-shuriken.js?v=435';
 import {ShurikenWorld} from './shuriken-world.js?v=424';
 import {ShurikenEffects} from './shuriken-effects.js?v=441';
@@ -90,7 +90,7 @@ export class NinjaHero {
   Object.assign(this,next);
   this.visual.add(this.character.root);
   this.glitch?.attach(this.character);
-  if(this.attacks)this.character.nodes.B_R_Hand.add(this.attacks.heldKunai);
+  if(this.attacks){this.character.nodes.B_R_Hand.add(this.attacks.heldKunai);this.attacks.fitHeldKunai(this.character);}
   if(this.shuriken)this.pose(0,this.active?this.aim():null);
  }
  buildArt(){

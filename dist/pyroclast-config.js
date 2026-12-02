@@ -12,5 +12,9 @@ export const PYROCLAST=Object.freeze({
  meteors:{windup:1.3,count:16,spawnSeconds:3.4,telegraph:1.7,fall:.85,spread:15,radius:4,startHeight:70,recover:1,riftHeight:58,riftRadius:16,
   finale:{radius:7.5,telegraph:2.3,fall:1.1,scale:2.4,power:2}},
  stunScale:.5,
+ // A hit makes him flinch and flash red at most once per flinchCooldown seconds; a Thunder Punch at or above minCharge (0..1)
+ // knocks him into a ragdoll tumble for about `seconds` (gravity in m/s^2).
+ flinchCooldown:1.4,ragdoll:{minCharge:.75,seconds:1.8,gravity:26},
+
  deathSeconds:2.4
 });

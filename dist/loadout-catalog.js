@@ -140,7 +140,7 @@ export const ABILITIES=Object.freeze([
    v('piercing-light','Piercing Light','Line them up down the street.','Lances pass through up to 3 enemies, losing 30% damage per enemy. Charge 1.8 s.',{pierce:3,falloff:.7,charge:1.8}),
    v('solar-sweep','Solar Sweep','Paint the street with light.','No charge-up: while held, a lance fires every 0.3 s for 35% damage and 2 energy each, wherever you sweep your aim.',{gap:.3,damage:.35,cost:2})
   ]},
- {id:'sunburst',hero:'lux',slot:'basic',name:'Sunburst',keys:'Hold right click or G',touch:'Hold Sunburst',
+ {id:'sunburst',hero:'lux',slot:'basic',name:'Sunburst',keys:'Hold Q or G',touch:'Hold Sunburst',
   cost:'0.5 energy per shot',cooldown:'None',kinds:['spray'],
   description:'A solar machine gun: 19 damage per pellet at a very high rate with a light spread.',
   mechanics:['Hold to fire','Cheap per shot, adds up','Short-range suppression'],
@@ -158,7 +158,7 @@ export const ABILITIES=Object.freeze([
    v('cluster-comet','Cluster Comet','Each impact scatters.','Each comet deals 75% and splits on impact into 3 sparks that hit enemies within 8 m for 45 each.',{damage:.75,sparks:3,radius:8,spark:45}),
    v('focused-comet','Focused Comet','Every lock on one target.','Locks stack on a single enemy (up to 4 on it) and each comet deals 120%, but you can\'t lock a second enemy.',{damage:1.2})
   ]},
- {id:'sunfall',hero:'lux',slot:'ultimate',name:'Sunfall',keys:'Q',touch:'Sunfall',
+ {id:'sunfall',hero:'lux',slot:'ultimate',name:'Sunfall',keys:'V',touch:'Sunfall',
   cost:'35 energy',cooldown:'22 s',kinds:['sunfall'],
   description:'Luxmancer\'s loadout ultimate: after 1 s a pillar of sunlight strikes the aimed ground for 850 within 9 m (50% at the edge).',
   mechanics:['Aim at ground or an enemy','1 s delay','Big burst, big cost'],

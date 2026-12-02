@@ -16,7 +16,7 @@ const make=({units=[],config={},seeing=()=>true}={})=>{let hits=0;const r=new As
  r.spawnPosition={x:0,y:.1,z:0};r.reset();r.spawn();return{r,get hits(){return hits;}};};
 const hero=(x,z)=>({id:'player',kind:'hero',alive:true,entity:{active:true,enabled:true},shapes:[{center:new THREE.Vector3(x,1.5,z)}]});
 const tick=(r,dt=1/60)=>r.update(dt,r.age+dt);
-assert.equal(RONIN.flightEnabled,false,'no flight by default');assert(RONIN.dashRange>=RONIN.range*.99,'dashes at anything he can see');
+assert.equal(RONIN.flightEnabled,false,'no flight by default');assert(RONIN.dashRange>=RONIN.dashDistance&&RONIN.dashRange<=RONIN.dashDistance*1.5,'dashes only once a dash can reach: dashRange '+RONIN.dashRange+' vs dashDistance '+RONIN.dashDistance);
 // ---- far hero: dashes in, never flies, lands hits (30/60/120 Hz)
 const report={};
 for(const dt of [1/30,1/60,1/120]){const p=hero(0,104),s=make({units:[p]}),r=s.r;let flew=false,dashes=0,prev=null,closest=Infinity,firstDash=null,t=0;

@@ -4,7 +4,7 @@ import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-2
 import {HeroRagdoll} from './hero-ragdoll.js?v=516';
 import {LuxEffects} from './luxmancer-effects.js?v=455';
 import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=451';
-import {RiftPlayer} from './rift-player.js?v=524';
+import {RiftPlayer} from './rift-player.js?v=lux6';
 
 const spells={
  lance:{speed:205,life:1.8,damage:350,gap:.85,charge:1.5,length:3,width:.12,color:0xffdc53},
@@ -12,8 +12,8 @@ const spells={
  comet:{speed:33,life:6,damage:115,gap:4,length:1.65,width:.24,color:0xffef90}
 };
 const lockTime=.35;
-// City Liberation Loadout ultimate (Sunfall). Q unless the Solar Disc (feature-flagged off) owns Q.
-export const LUX_ULTIMATE_KEY=LUX_SOLAR_DISC_ENABLED?'KeyV':'KeyQ';
+// City Liberation Loadout ultimate (Sunfall). V (Q is Sunburst).
+export const LUX_ULTIMATE_KEY='KeyV';
 const maxLocks=4;
 const volleyHoldWindow=1.4;
 const targetable=unit=>unit.alive&&unit.shapes.length>0;
@@ -229,11 +229,11 @@ export class Luxmancer {
 }
 export class LuxPlayer extends RiftPlayer {
  constructor(hero,options){
-  super(hero,options,{hint:'WASD move · Space jump · Shift sprint · Hold LMB Sunlance · RMB Sunburst · Hold E Light Volley'+(LUX_SOLAR_DISC_ENABLED?' · Q Solar Disc · Space / Shift altitude':'')+' · X Solar Blink / return · Hold R recharge',
-   actions:[['Jump / Up','Space'],['Hold Sunlance','Fire'],['Sunburst','Shield'],['Lock volley','KeyE'],...(LUX_SOLAR_DISC_ENABLED?[['Disc','KeyQ'],['Down','ShiftLeft']]:[]),['Recharge','KeyR'],['Solar Blink','KeyX'],['Sunfall',LUX_ULTIMATE_KEY]],
+  super(hero,options,{hint:'WASD move · Space jump · Shift sprint · Hold LMB Sunlance · Q Sunburst · Hold RMB zoom · Hold E Light Volley'+(LUX_SOLAR_DISC_ENABLED?' · C Solar Disc · Space / Shift altitude':'')+' · X Solar Blink / return · Hold R recharge',
+   actions:[['Jump / Up','Space'],['Hold Sunlance','Fire'],['Sunburst','KeyQ'],['Lock volley','KeyE'],...(LUX_SOLAR_DISC_ENABLED?[['Disc','KeyC'],['Down','ShiftLeft']]:[]),['Recharge','KeyR'],['Solar Blink','KeyX'],['Sunfall',LUX_ULTIMATE_KEY]],
    roofColor:'#ffdb65',
-   codes:['KeyW','KeyA','KeyS','KeyD','Space','KeyE','KeyF','KeyG',...(LUX_SOLAR_DISC_ENABLED?['KeyQ']:[]),'KeyR','KeyX','ShiftLeft','ShiftRight',LUX_ULTIMATE_KEY]});
-  this.hud.classList.add('lux-player');
+   codes:['KeyW','KeyA','KeyS','KeyD','Space','KeyE','KeyF','KeyG','KeyQ','KeyC','KeyR','KeyX','ShiftLeft','ShiftRight',LUX_ULTIMATE_KEY]});
+  this.rightButton='Zoom';this.hud.classList.add('lux-player');
   const meter=document.createElement('div');
   meter.className='lux-energy';
   meter.innerHTML='<div><strong>Solar Energy</strong><span data-energy-value></span></div><progress aria-label="Solar Energy"></progress>';
@@ -246,7 +246,7 @@ export class LuxPlayer extends RiftPlayer {
  gateLoadout(){if(typeof this.hud?.querySelector!=='function')return;const L=this.hero.liberation?.loadout,signature=L?[...L.equipped].join():'';if(signature===this.loadoutHud)return;this.loadoutHud=signature;
   const hint=this.hud.querySelector('.violet-keys');if(hint){this.baseHint??=hint.textContent;const names=[['Sunlance','sunlance'],['Sunburst','sunburst'],['Light Volley','comet']];
    hint.textContent=this.baseHint.split(' · ').filter(part=>!L||!names.some(([name,id])=>part.includes(name)&&!L.allows(id))).join(' · ')+(L?.allows('sunfall')?' · '+LUX_ULTIMATE_KEY.slice(3)+' Sunfall':'');}
-  for(const [key,ability] of [['Fire','sunlance'],['Shield','sunburst'],['KeyE','comet'],[LUX_ULTIMATE_KEY,'sunfall']]){const button=this.hud.querySelector(`button[data-key="${key}"]`);if(button)button.hidden=L?!L.allows(ability):ability==='sunfall';}}
+  for(const [key,ability] of [['Fire','sunlance'],['KeyQ','sunburst'],['KeyE','comet'],[LUX_ULTIMATE_KEY,'sunfall']]){const button=this.hud.querySelector(`button[data-key="${key}"]`);if(button)button.hidden=L?!L.allows(ability):ability==='sunfall';}}
  enter(intro,respawn=true){
   const energy=this.hero.energy;
   super.enter(intro,respawn);
@@ -340,7 +340,7 @@ export class LuxPlayer extends RiftPlayer {
     h.liberation?.overflow(Math.max(0,h.energy+gain-max));h.energy=Math.min(max,h.energy+gain);h.liberation?.communion(dt-waiting);}
    return true;
   }
-  if(LUX_SOLAR_DISC_ENABLED&&allowInput&&!sprinting&&this.taps.has('KeyQ')){
+  if(LUX_SOLAR_DISC_ENABLED&&allowInput&&!sprinting&&this.taps.has('KeyC')){
    if(h.solarMode==='flight')h.solarMode=this.grounded?null:'landing';
    else if(h.energy>0){h.solarMode='flight';this.platform=null;}
    else h.lowEnergyTime=.65;
@@ -432,7 +432,7 @@ export class LuxPlayer extends RiftPlayer {
   }
   const down=k=>this.keys.has(k)||this.taps.has(k);
   const lanceReady=h.chargeLance(lanceHeld,lanceTime);
-  const spray=(down('Shield')||down('KeyG'))&&h.allows('sunburst');
+  const spray=(down('KeyQ')||down('KeyG'))&&h.allows('sunburst');
   const volleyHeld=this.keys.has('KeyE')&&h.allows('comet');
   const canPayForComet=h.energy+1e-8>=SOLAR_CONFIG.attackCosts.comet;
   const wantsVolley=volleyHeld&&!h.cool.comet&&(canPayForComet||h.charging);

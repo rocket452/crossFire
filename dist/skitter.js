@@ -81,7 +81,7 @@ export class Skitter extends EvacRaider{
  update(dt,time){
   if(!this.spawned)return;this.age+=dt;
   if(this.dead){this.updateDeath(dt,time);return;}
-  dt=Math.min(dt,.1);const c=this.config;this.stunRemaining=Math.max(0,this.stunRemaining-dt);this.flinch=Math.max(0,this.flinch-dt);this.cooldown=Math.max(0,this.cooldown-dt);this.pounceCooldown=Math.max(0,this.pounceCooldown-dt);this.targetGrace=Math.max(0,this.targetGrace-dt);
+  dt=Math.min(dt,.1);const c=this.config;this.stunRemaining=Math.max(0,this.stunRemaining-dt);this.flinchLock=Math.max(0,(this.flinchLock||0)-dt);this.flinch=Math.max(0,this.flinch-dt);this.cooldown=Math.max(0,this.cooldown-dt);this.pounceCooldown=Math.max(0,this.pounceCooldown-dt);this.targetGrace=Math.max(0,this.targetGrace-dt);
   this.selectTarget(this.aimPoint());const feet=this.targetFeet();this.lookAt=this.target?V().copy(this.target.shapes[0].center):null;
   const before=this.root.position.clone();this.clock+=dt;
   if(this.air)this.updateAir(dt);
@@ -181,7 +181,7 @@ export class Skitter extends EvacRaider{
   this.settle();if(this.clock>=c.windup){this.pounceCooldown=c.cooldown;this.launch(this.pounceTarget,this.surface.kind==='roof'?{kind:'roof',box:this.surface.box}:{kind:'ground'},true);}}
  pounceImpact(){const c=this.config.pounce;this.clawHit(this.root.position.clone().add(V(0,1,0)),c.radius,c.damage,c.knock,c.lift);this.slashAge=0;}
  // ---- damage -------------------------------------------------------------------------------------------
- modifyDamage(power,point,part){if(this.dead)return 0;this.flinch=this.config.flinch;return power*(part==='head'?this.config.headMultiplier:1);}
+ modifyDamage(power,point,part){if(this.dead)return 0;if((this.flinchLock||0)<=0){this.flinch=this.config.flinch;this.flinchLock=this.config.flinchCooldown;}return power*(part==='head'?this.config.headMultiplier:1);}
  stun(seconds){if(this.dead)return;this.stunRemaining=Math.max(this.stunRemaining,seconds*this.config.stunScale);if(this.mode==='strike'||this.mode==='pounce')this.setMode('chase');this.ring.visible=this.ringFill.visible=false;}
  cancelBurst(){}
  sync(){this.root.updateMatrixWorld(true);if(!this.combatUnit)return;if(!this.combatUnit.alive){this.combatUnit.shapes=[];return;}

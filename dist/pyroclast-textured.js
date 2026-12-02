@@ -33,6 +33,12 @@ export function applyTexturedPyroclast(model,gltf,height){
  const texturedAt=new Map(moved.map(n=>[n,n.position.clone()]));
  // set(true) wears the textured body; set(false) restores the original rigid parts, joints and hit shapes.
  const set=on=>{for(const [n,p] of (on?texturedAt:originalAt))n.position.copy(p);for(const o of hidden)o.visible=!on;body.visible=on;model.hitShapes=on?HIT:null;model.body.updateWorldMatrix(true,true);};
- model.textured={body,hidden,scale,set};set(true);
+ // Hit flash: tints the body's self-lighting red (f in 0..1) over its normal glow.
+ const baseGlow=body.material.userData.baseGlow??0,mat=body.material;
+ const flash=f=>{if(mat.emissiveMap){mat.emissive.setRGB(baseGlow+(1-baseGlow)*f,baseGlow*(1-f)+.1*f,baseGlow*(1-f)+.06*f);mat.emissiveIntensity=1+1.6*f;}};
+ // The leg poses were authored for the original short legs: the same hip and knee bends fold this body's long legs into a
+ // seated, boots-flat-forward tuck. Compressing them keeps the legs long. Call after PyroclastRig.update each frame.
+ const limitLegs=()=>{for(const k of SIDES){const hip=P['hip'+k],knee=P['knee'+k],ankle=P['ankle'+k];hip.rotation.x*=.6;knee.rotation.x*=.5;ankle.rotation.x*=.7;}};
+ model.textured={body,hidden,scale,set,flash,limitLegs};set(true);
  return model.textured;
 }

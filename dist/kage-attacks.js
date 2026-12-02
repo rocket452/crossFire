@@ -36,11 +36,28 @@ export function kageHitPower(hit,power,kind){
 const forward=new THREE.Vector3(0,0,1);
 const SLASH_VISUAL_SCALE=1.2;
 // Player primary / melee; movement and the teleport shuriken remain independent.
+// Centre of a character's right fist, in the hand bone's own frame: the average of the mesh vertices that belong to the hand
+// and fingers (weighted to them by at least half), taken in the bind pose. Used to seat the held kunai's handle in the fist.
+export function fistCenter(character,side='R'){
+ const mesh=character.meshes?.[0];if(!mesh?.skeleton)return null;
+ const sk=mesh.skeleton,names=sk.bones.map(b=>b.name),hand=names.indexOf('B_'+side+'_Hand');if(hand<0)return null;
+ const g=mesh.geometry,pos=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight;if(!si||!sw)return null;
+ const inverse=sk.boneInverses[hand],v=new THREE.Vector3(),sum=new THREE.Vector3(),prefix='B_'+side+'_Finger';let n=0;
+ for(let i=0;i<pos.count;i++){let best=0;for(let k=1;k<4;k++)if(sw.getComponent(i,k)>sw.getComponent(i,best))best=k;
+  const name=names[si.getComponent(i,best)];if(!(name==='B_'+side+'_Hand'||name.startsWith(prefix))||sw.getComponent(i,best)<.5)continue;
+  v.fromBufferAttribute(pos,i).applyMatrix4(mesh.bindMatrix).applyMatrix4(inverse);sum.add(v);n++;}
+ return n>20?sum.divideScalar(n):null;
+}
+// The held kunai's long axis is its local z (blade at +z, ring at -z) and its handle centre sits about .17 behind its origin.
+export const KUNAI_HANDLE_OFFSET=.17;
 export class KageAttacks {
+ // Seats the held kunai's handle in the middle of the fist for models that bring their own (textured) hand; the original
+ // hand keeps the hand-tuned offset.
+ fitHeldKunai(character){const fist=character?.metadata?.textured?fistCenter(character,'R'):null;this.heldKunai.position.copy(fist?fist.clone().add(new THREE.Vector3(0,0,KUNAI_HANDLE_OFFSET)):new THREE.Vector3(0,.035,.2));}
  constructor(hero,config){
   this.hero=hero;this.config=config;this.group=new THREE.Group();hero.scene.add(this.group);this.dummy=new THREE.Object3D();
   const asset=prepareKunaiModel(hero.kunaiModel),blade=asset.geometry;this.kunaiSource=asset.source;this.kunaiTriangles=(blade.index?.count||blade.attributes.position.count)/3;const flightMaterials=asset.materials?.map(material=>{const m=material.clone();m.emissive.set('#5bd9c3');m.emissiveIntensity=.14;return m;});
-  this.heldKunai=new THREE.Mesh(blade,asset.materials||new THREE.MeshStandardMaterial({color:'#b9dfdf',metalness:.65,roughness:.3}));this.heldKunai.position.set(0,.035,.2);hero.character.nodes.B_R_Hand.add(this.heldKunai);
+  this.heldKunai=new THREE.Mesh(blade,asset.materials||new THREE.MeshStandardMaterial({color:'#b9dfdf',metalness:.65,roughness:.3}));this.heldKunai.position.set(0,.035,.2);hero.character.nodes.B_R_Hand.add(this.heldKunai);this.fitHeldKunai(hero.character);
   this.kunai=new THREE.InstancedMesh(blade,flightMaterials||new THREE.MeshBasicMaterial({color:'#d8fff6',toneMapped:false}),config.kunai.maxProjectiles);this.kunai.frustumCulled=false;this.group.add(this.kunai);
   this.outlines=new THREE.InstancedMesh(blade,new THREE.MeshBasicMaterial({color:'#142334',side:THREE.BackSide,toneMapped:false}),config.kunai.maxProjectiles);this.outlines.frustumCulled=false;this.group.add(this.outlines);
   this.trails=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:'#a6ffe9',transparent:true,opacity:.85,depthWrite:false,toneMapped:false}),config.kunai.maxProjectiles);this.trails.frustumCulled=false;this.group.add(this.trails);
