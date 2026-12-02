@@ -17,6 +17,10 @@ The user supplied three static, textured T-pose GLBs (Google Drive). They stay p
   `--config pyroclast`). At runtime `dist/textured-body.js` re-proportions the Ronin's or Pyroclast's joints to the
   mesh, binds it with the limbs swung to the T-pose and lets the existing procedural animation drive it.
 
+After building `kage-model.glb`, run `python source/add_eye_glow.py --glb kage-model.glb --out kage-model.glb`: it bakes
+an eye-only emissive mask into the GLB so Kage's cyan eyes glow (`dist/humanoid-character.js` raises the emissive
+intensity of models marked `textured`).
+
 Run the scripts with the `bpy` module's Python (bpy 4.2, Python 3.11, numpy, Pillow). Place the three outputs in the
 ignored `dist/city-assets/licensed-characters/` directory for testing and publish them only with the private build.
 Without them the game falls back to the previous looks (Cyber Ninja Kage, ASTRA MK-II Ronin, procedural Pyroclast).

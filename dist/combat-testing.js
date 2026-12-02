@@ -1,6 +1,6 @@
 import {CombatDrone} from './combat-drone.js?v=477';
 import {COMBAT_DRONE} from './combat-drone-config.js?v=397';
-import {AstraRonin} from './astra-ronin.js?v=557';
+import {AstraRonin} from './astra-ronin.js?v=558';
 import {modelOptions} from './model-options.js?v=1';
 import {Mireguard} from './mireguard.js?v=518';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=mireguard-pairs-260';
@@ -9,7 +9,7 @@ import {ExperimentalRobot} from './experimental-robots.js?v=509';
 import * as THREE from './vendor/three.module.js';
 import {SpiderBruiser} from './spider-bruiser.js?v=510';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=hazard-red-355';
-import {Pyroclast} from './pyroclast.js?v=558';
+import {Pyroclast} from './pyroclast.js?v=559';
 import {AssaultSentinel,SentinelFX} from './assault-sentinel.js?v=509';
 import {Skitter} from './skitter.js?v=520';
 import {TitanBoss} from './titan.js?v=511';

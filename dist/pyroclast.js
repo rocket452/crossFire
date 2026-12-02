@@ -1,11 +1,12 @@
 import * as THREE from './vendor/three.module.js';
 import {PYROCLAST} from './pyroclast-config.js?v=461';
-import {buildPyroclast} from './pyroclast-model.js?v=557';
+import {buildPyroclast} from './pyroclast-model.js?v=559';
 import {PyroclastFX,FlameTornado,flame,meteorTail,FIRE} from './pyroclast-fx.js?v=461';
 import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=461';
 import {glowBillboard} from './lightning-kit.js?v=451';
 import {PyroclastRig} from './pyroclast-rig.js?v=459';
 import {applyTexturedPyroclast} from './pyroclast-textured.js?v=2';
+import {createFieryAura} from './pyroclast-aura.js?v=2';
 import {modelOptions} from './model-options.js?v=1';
 
 const UP=new THREE.Vector3(0,1,0);
@@ -20,6 +21,8 @@ export class Pyroclast {
   this.model=buildPyroclast(config.height);
   // The user-supplied textured body (private asset) replaces the rigid parts when it is loaded.
   if(options.texturedModel)try{applyTexturedPyroclast(this.model,options.texturedModel,config.height);this.setModelLook(modelOptions.get('pyroclast'));}catch(e){console.warn('Pyroclast textured body unavailable:',e.message);}
+  // A faint fiery aura wraps the whole body (replacing the small flames that used to burn under his boots).
+  this.fieryAura=createFieryAura(config.height);this.model.root.add(this.fieryAura.group);
   this.rig=new PyroclastRig(this.model);this.root=this.model.root;this.root.visible=false;scene.add(this.root);
   this.fx=new PyroclastFX(scene);this.fx.setEnabled(false);this.meteorFX=new MeteorShowerFX(this.fx);
   this.tornadoPool=Array.from({length:config.tornadoes.count},()=>new FlameTornado(this.fx.group,config.tornadoes));
@@ -349,11 +352,11 @@ export class Pyroclast {
   const cloth=this.rig.update(dt,{t,mode:this.mode,state:s,attack:a,stunned:this.stunRemaining>0&&this.mode==='flying',localVel,look,
    throw:{last:this.lastThrow,next:this.nextHand,untilNext,remaining:a==='fireballs'?fb.count-this.fired:0}});
   this.model.body.position.y=Math.sin(t*1.7)*c.flight.bob;this.model.body.rotation.z=Math.sin(t*.9)*.025;
-  // Fire: crown flares during attacks, veins and rims burn hotter; boot jets push harder when climbing.
+  // Fire: crown flares during attacks, veins and rims burn hotter and the aura flares with them.
   const fury=this.mode==='flying'?(s.name==='windup'||s.name==='attack'?1.25:1):Math.max(0,1-this.deathTime/c.deathSeconds);
   this.model.update(t,{heat:fury*(this.stunRemaining>0?.55:1),flow:cloth.flow,sway:cloth.sway,rim:.8+.4*fury});
   for(const f of this.model.flames){f.material.uniforms.time.value=t;f.material.uniforms.intensity.value=fury;}
-  for(const k of ['L','R']){const j=P['jet'+k];j.scale.y=-(.75+.25*Math.sin(t*23+(k==='L'?0:1))+Math.max(0,this.velocity.y)*.05+(a==='tornadoes'&&s.name==='windup'?.4:0));}
+  this.fieryAura.update(t,fury*(this.stunRemaining>0?.55:1),(a==='tornadoes'&&s.name==='windup'?.35:0)+Math.min(.4,this.velocity.length()*.02)+(this.flinchClock>0?.3:0));
   const pulse=.75+.25*Math.sin(t*4);
   // Aura glows and rising embers.
   const chest=this.aimPoint(),head=P.head.getWorldPosition(this.tmp);

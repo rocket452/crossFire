@@ -4,7 +4,7 @@ import {readTexturedBody,placeJoint,stretchJoint,bindTexturedBody,texturedMateri
 // skinned to the rig joints of pyroclast-model.js (source/build_textured_procedural.py --config pyroclast).
 // The joints take the mesh's proportions (it is scaled to the boss's height), the mesh is bound with its arms and legs
 // swung to its T-pose, and PyroclastRig then drives it exactly as it drove the rigid parts. The rigid parts, cloth and
-// crown flames hide (the mesh has its own coat and flame hair); the boot jets and drifting flame flecks stay.
+// crown flames hide (the mesh has its own coat and flame hair); the drifting flame flecks stay. The boot jets are gone (the aura replaces them).
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const SIDES=['L','R'];
 // Hit shapes for the new proportions (design units, see Pyroclast.syncShapes): [part, joint, offset, half size].

@@ -264,7 +264,6 @@ export function buildPyroclast(height=4.4){
   add(ankle,profile([[.1,-.06],[.21,-.075],[.225,-.1],[.16,-.105],[.09,-.09]],.145,.008),M.lilac);
   glow(ankle,new THREE.OctahedronGeometry(.024,0),M.trim,[0,.0,.085],[0,0,0],[1,1.3,.6]);
   glow(ankle,lineTube([[-.072,-.125,-.08],[-.074,-.128,.17],[0,-.13,.215],[.074,-.128,.17],[.072,-.125,-.08]],.0075),M.trim);
-  const jet=celFlame(.22,-.55,{seed:side*3.1,speed:2.2,tongues:0});jet.position.set(0,-.13,.02);ankle.add(jet);flames.push(jet);keep.add(jet);parts['jet'+key]=jet;
  }
 
  // ---- back cape: knee-length red cloth with a glowing flame emblem and a burning toothed hem -----

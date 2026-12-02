@@ -15,7 +15,7 @@ import {traceImpact} from './combat-collision.js?v=robot-experiments-108';
 import {HeroHurt} from './hero-hurt.js?v=hero-hurt-118';
 import {HeroRagdoll} from './hero-ragdoll.js?v=516';
 import * as THREE from './vendor/three.module.js';
-import {HumanoidCharacter} from './humanoid-character.js?v=kage-armor-323';
+import {HumanoidCharacter} from './humanoid-character.js?v=kage-eyes-558';
 import {NinjaMotion,NINJA} from './ninja-motion.js?v=509';
 import {terrainHeight} from './runner-motion.js?v=424';
 import {TouchStick} from './touch-stick.js?v=twin-stick-22';

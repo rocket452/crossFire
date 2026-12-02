@@ -28,7 +28,7 @@ function fixture({protectedHero=false,dt=1/60}={}){
  assert.deepEqual(pyro.combatUnit.shapes.map(s=>s.part),['head','torso','legs']);
  assert(pyro.id.startsWith('evac-raider'),'own projectiles skip the boss');
  assert(pyro.root.visible&&pyro.fx.enabled!==false&&pyro.aura.visible&&pyro.headGlow.visible);
- assert(pyro.model.flames.length>=8,'persistent head/body flames');assert(pyro.model.capes.length>=3,'burning cape panels');
+ assert(pyro.model.flames.length>=7,'persistent head/body flames');assert(!pyro.model.parts.jetL&&!pyro.model.parts.jetR,'no boot jets');assert(pyro.fieryAura&&pyro.fieryAura.shells.length===2&&pyro.model.root.children.includes(pyro.fieryAura.group),'fiery aura wraps the body');assert(pyro.model.capes.length>=3,'burning cape panels');
  assert.equal(PYROCLAST.fireballs.speed,60);assert.equal(pyro.modifyDamage(100,null,'head'),150);assert.equal(pyro.modifyDamage(100,null,'torso'),100);
  const head=pyro.combatUnit.shapes[0].center,legs=pyro.combatUnit.shapes[2].center;assert(head.y>legs.y+1.5,'upright hit boxes');
  console.log('PASS spawn: one boss unit, 3 hit shapes, head ×1.5, persistent flames');

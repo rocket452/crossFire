@@ -34,6 +34,17 @@ export function mission1CityBuildings(original){
  })));
 }
 
+// Mission 1's northern lane (where the Astra Ronin and the second force arrive) is lined with buildings: an inner row of
+// mid-rises close beside the road and a taller outer row behind it, staggered so the street reads as a canyon. The
+// centre of the lane stays clear (the inner row's edge is 22 m from the road's centre line).
+export function mission1LaneBuildings(){
+ const tints=['#9ba7b4','#898ea5','#b6a093','#a29d8c'],out=[];
+ const inner=[-84,-114,-144,-174,-204,-234,-264,-292],outer=[-99,-159,-219,-279];
+ inner.forEach((z,i)=>{for(const side of [-1,1])out.push({id:'MISSION-1-LANE-IN-'+(side<0?'W':'E')+(i+1),x:side*27,z,floors:3+(i+(side<0?0:2))%4,tint:tints[(i+(side<0?0:1))%tints.length],name:'Lane building'});});
+ outer.forEach((z,i)=>{for(const side of [-1,1])out.push({id:'MISSION-1-LANE-OUT-'+(side<0?'W':'E')+(i+1),x:side*51,z,floors:8+(i*2+(side<0?0:3))%5,tint:tints[(i+(side<0?2:3))%tints.length],name:'Lane tower'});});
+ return out;
+}
+
 // Only new road segments; the original city grid and approach remain in place.
 const roads=[],put=(x,z,width,depth)=>roads.push(Object.freeze({x,z,width,depth}));
 const {minX,maxX,minZ,maxZ}=ESCORT_APPROACH;

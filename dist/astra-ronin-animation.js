@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {CHANNELS,READY,POSES,EASE,blend,track,sweepKeys,overheadKeys,waveKeys,DEATH_KEYS} from './astra-ronin-poses.js?v=472';
+import {CHANNELS,READY,POSES,EASE,blend,track,sweepKeys,overheadKeys,waveKeys,DEATH_KEYS} from './astra-ronin-poses.js?v=558';
 import {RoninUalSword} from './astra-ronin-ual.js?v=502';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=THREE.MathUtils.clamp,smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 const RIBBON=22,TRAIL_LIFE=.17;
@@ -63,10 +63,14 @@ export class RoninAnimation{
   // ---- base layer: heroic idle stance blended into the walking carriage, gait cycle on top.
   const T=blend(READY,POSES.WALK,this.moveBlend,this.target),mb=this.moveBlend,idle=1-mb;
   const cycle=this.phase*Math.PI*2,stride=Math.sin(cycle)*mb,pump=Math.cos(cycle)*mb;
-  T.frameP[1]+=Math.cos(cycle*2)*.075*mb+Math.sin(time*1.55)*.035*idle;T.frameP[0]+=Math.sin(cycle)*.1*mb+Math.sin(time*.41)*.08*idle;
-  T.frameR[2]-=stride*.035;T.frameR[1]+=Math.sin(time*.41)*.05*idle;T.hips[1]+=stride*.16;T.hips[2]+=stride*.04;
-  T.torso[1]-=stride*.15;T.torso[2]+=stride*.03;T.torso[0]+=Math.sin(time*1.55+.8)*.02*idle;T.head[1]+=stride*.06;
-  T['right-upper-arm'][0]-=pump*.46;T['left-upper-arm'][0]+=pump*.22;T['right-lower-arm'][0]-=Math.max(0,-pump)*.25;T['left-lower-arm'][0]-=Math.max(0,pump)*.12;
+  // The body drops into each footfall and rises over the planted leg (the cycle's footfalls are at 0 and .5), shifts its weight
+  // onto the stance leg and leans into the walk.
+  T.frameP[1]+=-Math.cos(cycle*2)*.11*mb+Math.sin(time*1.55)*.035*idle;T.frameP[0]+=Math.sin(cycle)*.13*mb+Math.sin(time*.41)*.08*idle;
+  T.frameR[2]-=stride*.06;T.frameR[1]+=Math.sin(time*.41)*.05*idle;T.hips[1]+=stride*.2;T.hips[2]+=stride*.07;
+  T.torso[0]+=.07*mb;T.torso[1]-=stride*.2;T.torso[2]+=stride*.05;T.torso[0]+=Math.sin(time*1.55+.8)*.02*idle;T.head[1]+=stride*.06;
+  // The sword arm only swings a little (a long blade at the end of it) and the blade rides up and down with the stride; the
+  // shield arm counter-swings against the legs.
+  T['right-upper-arm'][0]-=pump*.2;T['left-upper-arm'][0]+=pump*.34;T['right-lower-arm'][0]-=Math.max(0,-pump)*.2;T['left-lower-arm'][0]-=Math.max(0,pump)*.2;T.sword[0]+=stride*.06;
   T.wings[2]=mb*.5;
   // ---- action layer
   let snap=0,lock=.85,tremble=0;
@@ -206,7 +210,7 @@ export class RoninAnimation{
    if(!f)f=this.feet[i]=this.footState(ideal);
    if(moving){const swingPhase=phase>=stanceFrac;f.step=null;
     if(swingPhase&&!f.swing){f.from.copy(f.anchor);f.swingStart=phase;f.fromPitch=f.pitch;f.to.copy(root.localToWorld(V(sign*.8,m.ankleHeight??.37,1.05+strideLength*(1-phase)/root.scale.z)));}
-    if(swingPhase){const t=(phase-f.swingStart)/(1-f.swingStart);f.anchor.lerpVectors(f.from,f.to,smooth(t));f.anchor.y+=Math.sin(t*Math.PI)**2*.7*root.scale.y;f.pitch=THREE.MathUtils.lerp(f.fromPitch,-.12,smooth(t));}
+    if(swingPhase){const t=(phase-f.swingStart)/(1-f.swingStart);f.anchor.lerpVectors(f.from,f.to,smooth(t));f.anchor.y+=Math.sin(Math.PI*Math.pow(t,.7))**1.6*.52*root.scale.y;f.pitch=THREE.MathUtils.lerp(f.fromPitch,-.12,smooth(t));}
     else{if(f.swing){f.anchor.copy(f.to);this.stomp(.6);}const t=phase/stanceFrac;f.pitch=t<.2?-.12*(1-smooth(t/.2)):.22*smooth((t-.75)/.25);}
     f.swing=swingPhase;
    }else{
