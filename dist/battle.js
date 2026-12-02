@@ -10,6 +10,7 @@ import {ASSET_CITY} from './asset-city-config.js?v=311';
 import {AssetCity} from './asset-city.js?v=475';
 import {modelOptions} from './model-options.js?v=1';
 import {ModelStrip} from './model-strip.js?v=1';
+import {HeroGuide} from './hero-guide.js?v=2';
 import {RUNNER_BEAM} from './runner-beam.js?v=510';
 import {WELDING_BEAM,weldStun} from './runner-welder.js?v=451';
 import {VOLT_STORM} from './runner-storm.js?v=510';
@@ -176,6 +177,16 @@ for(const [root,heroIds,note] of [[$('hero-model-options'),()=>roster.draft,''],
 const refreshModelStrips=()=>{for(const strip of modelStrips)strip.refresh();};
 {const refreshCards=roster.refresh;roster.refresh=()=>{refreshCards();refreshModelStrips();};}
 for(const id of ['test-enemy-preset','test-hero'])$(id)?.addEventListener('change',refreshModelStrips);
+// Mission 1: F1 opens a pause-and-read guide for the hero being played (any key resumes); a small reminder shows the hotkey.
+let guidePause=false,guideLocked=false;
+const heroGuide=armyMission?new HeroGuide({
+ getHeroId:()=>{const current=controlledHero();const id=current?[[lux,'lux'],[runner,'volt'],[hero,'violet'],[portalHero,'rift'],[mochi,'mochi'],[ninja,'ninja'],[prism,'prism'],[ember,'ember']].find(([h])=>h===current)?.[1]:null;return id||roster.active[0];},
+ canOpen:()=>loaded&&!document.querySelector('dialog[open]'),
+ onOpen:()=>{guideLocked=!!document.pointerLockElement;guidePause=paused;paused=true;keys.clear();heightInput=0;document.exitPointerLock?.();$('pause').textContent='▶';$('pause').setAttribute('aria-label','Resume simulation');},
+ onClose:()=>{paused=guidePause;$('pause').textContent=paused?'▶':'Ⅱ';$('pause').setAttribute('aria-label',paused?'Resume simulation':'Pause simulation');
+  // The closing key is a user gesture, so the mouse can be re-locked straight away.
+  if(guideLocked)try{renderer.domElement.requestPointerLock?.()?.catch?.(()=>{});}catch{}}
+}):null;
 // Enemy looks apply to the running actor; hero looks load with the battle (the strip offers the reload).
 modelOptions.onChange(({id,value,apply})=>{if(apply!=='live')return;const actor=activeRaiders()?.[id];if(id==='ronin')actor?.setModelVariant?.(value);else if(id==='pyroclast')actor?.setModelLook?.(value);});
 const viewer=document.querySelector('.viewer');

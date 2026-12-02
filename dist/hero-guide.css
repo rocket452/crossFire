@@ -1,0 +1,21 @@
+.guide-hint{position:fixed;left:12px;bottom:12px;z-index:30;display:flex;align-items:center;gap:7px;min-height:30px;padding:4px 10px 4px 5px;border:1px solid #7ba7aa66;border-radius:6px;background:#0f2429cc;color:#c7e0df;font:500 11px 'DM Sans',sans-serif;letter-spacing:.3px;cursor:pointer;backdrop-filter:blur(4px)}
+.guide-hint:hover{background:#1d3b43e6}
+.guide-hint[hidden]{display:none}
+@media(pointer:coarse){.guide-hint{display:none}}
+body:has(dialog[open]) .guide-hint{display:none}
+.guide-overlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:18px;background:#05141bd6;backdrop-filter:blur(6px);cursor:pointer}
+.guide-overlay[hidden]{display:none}
+.guide-card{width:min(640px,100%);max-height:calc(100dvh - 36px);overflow:auto;padding:26px 30px 22px;border:1px solid #7aa4a0;border-radius:14px;background:#132a30;color:#e1f0e9;box-shadow:0 24px 100px #031e26aa;cursor:default}
+.guide-eyebrow{margin:0 0 8px;font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:#9ab8b8}
+.guide-card h2{margin:0 0 10px;font:500 34px 'Playfair Display',Georgia,serif;letter-spacing:-.7px}
+.guide-goal{margin:0 0 16px;font-size:13px;line-height:1.6;color:#b8cfcb}
+.guide-controls{display:grid;gap:7px;margin-bottom:14px}
+.guide-row{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:center;font-size:12px;line-height:1.45;color:#d4e6e2}
+.guide-keys{display:flex;flex-wrap:wrap;gap:4px}
+.guide-card kbd,.guide-hint kbd{display:inline-block;min-width:22px;padding:3px 7px;border:1px solid #88b2b566;border-bottom-width:2px;border-radius:5px;background:#1d3b43;color:#e8f6f2;font:600 10px 'DM Sans',sans-serif;text-align:center}
+.guide-hint kbd{padding:2px 6px}
+.guide-tips{margin:0 0 16px;padding-left:18px;font-size:12px;line-height:1.6;color:#a5bfc1}
+.guide-close{margin:0;padding-top:14px;border-top:1px solid #88b2b52b;font-size:11px;letter-spacing:.4px;color:#8faeb0}
+.guide-close b{color:#afe5e6}
+@media(max-width:700px){.guide-card{padding:20px 18px}.guide-card h2{font-size:26px}.guide-row{grid-template-columns:1fr;gap:3px}}
+.guide-or{align-self:center;font-size:10px;color:#8faeb0}
