@@ -8,9 +8,9 @@ const R='right-upper-arm',RF='right-lower-arm',RW='right-wrist',L='left-upper-ar
 export const CHANNELS=['frameP','frameR','hips','torso','neck','head',R,RF,RW,'sword',L,LF,LW,'wings','thrusters','shield'];
 const ZERO=[0,0,0];
 
-// Heroic ready stance: shield side leads, knees loaded, blade held forward and slightly raised (about 30 degrees above level).
+// Heroic ready stance: shield side leads, knees loaded, blade held low and forward.
 export const READY={frameP:[0,-.32,0],frameR:[0,.18,0],hips:[0,0,0],torso:[.08,.12,-.02],neck:[0,0,0],head:[-.04,-.25,0],
- [R]:[-.3,-.15,.32],[RF]:[-.55,0,0],[RW]:[0,0,0],sword:[.2,0,0],
+ [R]:[-.3,-.15,.32],[RF]:[-.55,0,0],[RW]:[0,0,0],sword:[.55,.1,0],
  [L]:[-.55,0,-.2],[LF]:[-1.4,0,0],[LW]:[0,0,0],wings:[0,0,0],thrusters:[0,0,0],shield:[.85,.4,-.05],
  feet:{left:[-.95,.75],right:[.9,-.55]}};
 

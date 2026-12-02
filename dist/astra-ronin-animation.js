@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {CHANNELS,READY,POSES,EASE,blend,track,sweepKeys,overheadKeys,waveKeys,DEATH_KEYS} from './astra-ronin-poses.js?v=559';
+import {CHANNELS,READY,POSES,EASE,blend,track,sweepKeys,overheadKeys,waveKeys,DEATH_KEYS} from './astra-ronin-poses.js?v=560';
 import {RoninUalSword} from './astra-ronin-ual.js?v=502';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=THREE.MathUtils.clamp,smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 const RIBBON=22,TRAIL_LIFE=.17;
@@ -121,6 +121,7 @@ export class RoninAnimation{
    for(const side of['left','right']){const t=T.legs[side],pos=this.legSprings[side].step(t,dt,11,.7),pitch=this.legPitch[side].step([t[3],0,0],dt,9,.7);this.solveLeg(side,V(pos[0],pos[1],pos[2]),pitch[0]);}
   }else{if(this.glide){this.glide=false;this.plantFeet();}this.updateFeet(dt,moving,T.feet,attack||guarding>0?.17:.24);}
   root.updateWorldMatrix(true,true);
+  if(m.textured?.enabled){m.textured.retargetArms();root.updateWorldMatrix(true,true);}
   this.articulateSegments(e);this.followArmor();root.updateWorldMatrix(true,true);
   this.orientShield(x.shield,smooth(guarding));m.updateShieldVisual(e);
   m.energy.emissiveIntensity=dash&&stage==='windup'?2.8+Math.pow(clock/(e.dashWindupDuration||c.dashWindup),2)*(2.4+Math.sin(time*35)):attack&&!e.waveAttack&&(e.swordAge||0)<c.swordWindup?2.6+Math.pow((e.swordAge||0)/c.swordWindup,2)*(2+Math.sin(time*30)*.8):flight?3.2:2.6;

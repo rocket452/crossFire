@@ -52,6 +52,35 @@ export class RoninTextured{
   if(this.enabled)this.apply();else if(was){for(const [p,v] of this.proportions.original)this.model.bind.get(p).p.copy(v);this.model.ankleHeight=.37;for(const [p,b] of this.model.bind)p.position.copy(b.p);this.model.syncLooks();}}
  apply(){for(const [p,v] of this.proportions.textured)this.model.bind.get(p).p.copy(v);this.model.ankleHeight=this.ankle;this.model.setTheme?.(null);
   for(const [p,b] of this.model.bind)p.position.copy(b.p);this.model.syncLooks();}
+ // The textured arms are longer than the procedural ones the animation was authored for, so the same joint angles would hold
+ // the sword farther from the body. Each frame, after the pose is applied, find where the original proportions would put
+ // each hand (and the sword's grip) relative to the torso, then bend the textured arm to reach that spot with the same hand
+ // orientation and elbow side. The sword and shield sit where the original animation placed them, in every move.
+ retargetArms(){
+  const model=this.model,root=model.root,P=model.parts,orig=this.proportions.original,sc=root.scale.y,torso=P.torso,sword=model.sword;
+  const Q=THREE.Quaternion,clamp=THREE.MathUtils.clamp;root.updateWorldMatrix(true,true);
+  const turn=(node,from,to)=>{const dq=new Q().setFromUnitVectors(from,to),wq=node.getWorldQuaternion(new Q()),pq=node.parent.getWorldQuaternion(new Q());node.quaternion.copy(pq.invert().multiply(dq).multiply(wq));node.updateWorldMatrix(false,true);};
+  for(const side of SIDES){
+   const U=P[side+'-upper-arm'],L=P[side+'-lower-arm'],W=P[side+'-wrist'],H=P[side+'-hand'],holds=sword.parent===H;
+   const keep=[U.position.clone(),L.position.clone(),W.position.clone(),sword.position.clone()];
+   // 1. Forward kinematics with the original arm lengths (the same joint angles).
+   U.position.copy(orig.get(U));L.position.copy(orig.get(L));W.position.copy(orig.get(W));if(holds)sword.position.copy(orig.get(sword));
+   U.updateWorldMatrix(true,true);
+   const Qo=H.getWorldQuaternion(new Q()),handO=(holds?sword:H).getWorldPosition(V()),elbowO=L.getWorldPosition(V());
+   const target=torso.localToWorld(torso.worldToLocal(handO.clone())),pole=torso.localToWorld(torso.worldToLocal(elbowO.clone()));
+   U.position.copy(keep[0]);L.position.copy(keep[1]);W.position.copy(keep[2]);sword.position.copy(keep[3]);U.updateWorldMatrix(true,true);
+   // The hand node sits a fixed grip offset back from the sword's origin.
+   if(holds)target.sub(keep[3].clone().multiplyScalar(sc).applyQuaternion(Qo));
+   // 2. Two-bone solve with the textured lengths.
+   const S=U.getWorldPosition(V()),l1=keep[1].length()*sc,l2=keep[2].length()*sc,delta=target.clone().sub(S),d=clamp(delta.length(),Math.abs(l1-l2)+.02,l1+l2-.02),dir=delta.normalize();
+   const pv=pole.sub(S);pv.addScaledVector(dir,-pv.dot(dir));if(pv.lengthSq()<1e-6)pv.copy(L.getWorldPosition(V()).sub(S)).addScaledVector(dir,-1);if(pv.lengthSq()<1e-9)continue;pv.normalize();
+   const along=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-along*along)),elbow=S.clone().addScaledVector(dir,along).addScaledVector(pv,h),reach=S.clone().addScaledVector(dir,d);
+   turn(U,L.getWorldPosition(V()).sub(S).normalize(),elbow.clone().sub(S).normalize());
+   turn(L,W.getWorldPosition(V()).sub(L.getWorldPosition(V())).normalize(),reach.clone().sub(elbow).normalize());
+   // 3. The hand keeps the orientation it has in the original animation, so the blade points where it did.
+   W.quaternion.copy(L.getWorldQuaternion(new Q()).invert().multiply(Qo.clone().multiply(H.quaternion.clone().invert())));W.updateWorldMatrix(false,true);
+  }
+ }
  sync(){for(const o of this.original)o.mesh.visible=this.enabled?false:o.visible;this.body.visible=this.enabled;}
  setGlow(k){const m=this.body.material;if(m.emissiveMap)m.emissive.setScalar(m.userData.baseGlow*k);}
  diagnostics(){return{selected:this.mode,available:true,model:'textured',meshes:1,triangles:this.body.geometry.index.count/3,scale:+this.scale.toFixed(3)};}
