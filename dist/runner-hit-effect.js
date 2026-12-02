@@ -20,18 +20,20 @@ export class RunnerHitEffect {
    s={unit:hit.unit,local:new THREE.Vector3(),point:new THREE.Vector3(),normal:new THREE.Vector3(),cooldown:0,age:0,damage:0};this.targets.set(hit.unit.id,s);
   }
   const point=new THREE.Vector3().copy(hit.point);s.anchor=hit.anchor||this.anchor(hit.unit,point);s.local.copy(s.anchor.worldToLocal(point.clone()));s.point.copy(point);s.normal.copy(from).sub(point).normalize();s.radius=hit.weakPoint?LIGHTNING_HIT.weakPointRadius:hit.unit.maxHealth>5000?LIGHTNING_HIT.bossRadius:LIGHTNING_HIT.smallRadius;s.life=LIGHTNING_HIT.lifetime;s.damage+=hit.damage;
-  if(s.cooldown<=1e-8){s.cooldown=LIGHTNING_HIT.burstInterval;s.burstAge=0;this.bursts++;const rotation=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1),s.normal);for(let i=0;i<LIGHTNING_HIT.sparksPerBurst;i++){if(this.sparks.length>=LIGHTNING_HIT.sparks)this.sparks.shift();const angle=i*Math.PI*2/LIGHTNING_HIT.sparksPerBurst+this.bursts*1.7,speed=7+(i%4)*2.2,v=new THREE.Vector3(Math.sin(angle)*speed,Math.cos(angle)*speed,5+(i%3)*2).applyQuaternion(rotation);this.sparks.push({p:point.clone().addScaledVector(s.normal,.18),v,life:LIGHTNING_HIT.sparkLifetime,max:LIGHTNING_HIT.sparkLifetime});}}
+  if(s.cooldown<=1e-8){s.cooldown=LIGHTNING_HIT.burstInterval;s.burstAge=0;this.bursts++;const rotation=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1),s.normal);const k=this.scale??1,count=Math.max(5,Math.round(LIGHTNING_HIT.sparksPerBurst*Math.min(1.4,.35+.65*k)));for(let i=0;i<count;i++){if(this.sparks.length>=LIGHTNING_HIT.sparks)this.sparks.shift();const angle=i*Math.PI*2/count+this.bursts*1.7,speed=(7+(i%4)*2.2)*(.6+.4*k),v=new THREE.Vector3(Math.sin(angle)*speed,Math.cos(angle)*speed,5+(i%3)*2).applyQuaternion(rotation);this.sparks.push({p:point.clone().addScaledVector(s.normal,.18),v,life:LIGHTNING_HIT.sparkLifetime,max:LIGHTNING_HIT.sparkLifetime});}}
 
  }
  instance(mesh,index,p,scale,fade=1,q=this.identity){this.dummy.position.copy(p);this.dummy.quaternion.copy(q);this.dummy.scale.copy(scale);this.dummy.updateMatrix();mesh.setMatrixAt(index,this.dummy.matrix);this.color.setRGB(fade,fade,fade);mesh.setColorAt(index,this.color);}
- update(dt,time,hits=[],from=null){
+ // scale (from the beam's energy, see impactScale) sizes the whole burst: flash, halo, rings, lightning branches and sparks.
+ update(dt,time,hits=[],from=null,scale=1){
+  this.scale=scale;
   for(const s of this.targets.values()){s.life-=dt;s.age+=dt;s.burstAge=(s.burstAge||0)+dt;s.cooldown=Math.max(0,s.cooldown-dt);}
   for(const hit of hits)if(from)this.notify(hit,from);
   let index=0,ringIndex=0,segment=0;
   for(const[id,s]of this.targets){
    if(s.life<=0){this.targets.delete(id);continue;}
    s.anchor.updateWorldMatrix(true,false);s.point.copy(s.local);s.anchor.localToWorld(s.point);const fade=Math.min(1,s.life/.12),pulse=.6+.4*Math.exp(-s.burstAge*22);
-   const p=s.point.clone().addScaledVector(s.normal,.12),q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1),s.normal),r=s.radius;
+   const p=s.point.clone().addScaledVector(s.normal,.12),q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1),s.normal),r=s.radius*(this.scale??1);
    this.instance(this.flash,index,p,new THREE.Vector3().setScalar(r*(.22+.09*pulse)),fade);this.instance(this.halo,index,p,new THREE.Vector3().setScalar(r*(.85+.2*pulse)),fade*.8);for(let ring=0;ring<2;ring++){const t=(s.age*4+ring*.5)%1;this.instance(this.rings,ringIndex++,p,new THREE.Vector3().setScalar(r*(.35+t*1.05)),fade*(1-t)*.95,q);}index++;
    for(let branch=0;branch<6;branch++){let previous=p.clone();for(let step=1;step<=4;step++){const a=branch*Math.PI/3+Math.sin(time*24+step)*.22,t=step/4,local=new THREE.Vector3(Math.cos(a)*r*t,Math.sin(a)*r*t,.12+Math.sin(step*8+time*42+branch)*.12).applyQuaternion(q),next=p.clone().add(local);this.axis.copy(next).sub(previous);const length=this.axis.length(),rotation=new THREE.Quaternion().setFromUnitVectors(this.up,this.axis.normalize()),middle=previous.clone().add(next).multiplyScalar(.5);if(segment<LIGHTNING_HIT.segments){this.instance(this.core,segment,middle,new THREE.Vector3(.042,length,.042),fade*pulse,rotation);this.instance(this.glow,segment,middle,new THREE.Vector3(.17,length,.17),fade*pulse,rotation);segment++;}previous=next;}}
   }

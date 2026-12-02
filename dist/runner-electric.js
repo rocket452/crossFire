@@ -1,7 +1,7 @@
-import {RunnerHitEffect} from './runner-hit-effect.js?v=lightning-impact-174';
+import {RunnerHitEffect} from './runner-hit-effect.js?v=lightning-impact-175';
 import {RunnerWave} from './runner-wave.js?v=wave-dash-62';
 import * as THREE from './vendor/three.module.js';
-import {beamLook} from './runner-beam.js?v=510';
+import {beamLook,impactScale} from './runner-beam.js?v=511';
 export class RunnerElectric {
  constructor(scene){
   this.root=new THREE.Group();scene.add(this.root);this.trails=[];this.previous=null;this.timer=0;this.dummy=new THREE.Object3D();this.up=new THREE.Vector3(0,1,0);this.direction=new THREE.Vector3();
@@ -25,7 +25,7 @@ export class RunnerElectric {
   for(let i=this.trails.length-1;i>=0;i--){this.trails[i].life-=dt;if(this.trails[i].life<=0)this.trails.splice(i,1);}
   this.energyTimer-=dt;if(energy>.05&&this.energyTimer<=0){const a=position.clone().addScaledVector(normal,.6),b=position.clone().addScaledVector(normal,1.95);this.addArc(a,b,time+5,.15,.006+.01*energy,.12+.12*energy);this.energyTimer=.18-.09*energy;}
   const segments=this.trails.map(s=>({...s,fade:Math.pow(s.life/s.max,.65)}));segments.push(...this.wave.update(dt,time,{position,normal,direction:wave?.direction,active:!!wave?.active,carried:wave?.carried||0,events:phaseEvents}));
-  this.damageEffect.update(dt,time,beam?.enemyHits||[],beam?.from);
+  this.damageEffect.update(dt,time,beam?.enemyHits||[],beam?.from,impactScale(energy));
   this.firing=!!beam;this.charging=!!charge;this.chargeProgress=charge?.progress||0;this.chargeBall.visible=!!charge;
   if(charge){
    const p=charge.progress;this.chargeBall.position.copy(charge.from);this.chargeBall.scale.setScalar(.08+.38*p*p);this.chargeCore.rotation.set(time*9,time*12,time*7);this.chargeRings.forEach((ring,i)=>{ring.rotation.set(time*(7+i*3),time*(5-i*2),time*9+i);ring.scale.setScalar(1.6+.3*Math.sin(time*22+i));});
@@ -45,7 +45,7 @@ export class RunnerElectric {
      previous=point;
     }
    }
-   this.flash.visible=this.impact.visible=true;this.flash.position.copy(beam.from);this.flash.scale.setScalar(.17*(.6+.9*look.p));this.impact.position.copy(beam.end);this.impact.scale.setScalar(((beam.enemyHits?.length ? .42 : .3)+.06*Math.sin(time*31))*(.7+.8*look.p));this.light.position.copy(beam.enemyHits?.length?beam.end:beam.from);this.light.intensity=(beam.enemyHits?.length?65:25)*(.5+.9*look.p);
+   this.flash.visible=this.impact.visible=true;this.flash.position.copy(beam.from);this.flash.scale.setScalar(.17*(.6+.9*look.p));this.impact.position.copy(beam.end);this.impact.scale.setScalar(((beam.enemyHits?.length ? .42 : .3)+.06*Math.sin(time*31))*impactScale(energy));this.light.position.copy(beam.enemyHits?.length?beam.end:beam.from);this.light.intensity=(beam.enemyHits?.length?65:25)*(.35+.9*impactScale(energy));
   }else{this.flash.visible=this.impact.visible=false;if(!charge){this.light.position.copy(foot);this.light.intensity=(speed>18?7:0)+energy*3;}}
   this.trailExtent=this.trails.reduce((max,s)=>Math.max(max,position.distanceTo(s.a)),0);let count=0;const color=new THREE.Color();for(const s of segments.slice(-500)){this.direction.copy(s.b).sub(s.a);const l=this.direction.length();if(l<.002)continue;this.dummy.position.copy(s.a).add(s.b).multiplyScalar(.5);this.dummy.quaternion.setFromUnitVectors(this.up,this.direction.divideScalar(l));this.dummy.scale.set(s.width,l,s.width);this.dummy.updateMatrix();this.core.setMatrixAt(count,this.dummy.matrix);this.dummy.scale.set(s.width*3.6,l,s.width*3.6);this.dummy.updateMatrix();this.glow.setMatrixAt(count,this.dummy.matrix);color.setRGB(s.fade,s.fade,s.fade);this.core.setColorAt(count,color);this.glow.setColorAt(count,color);count++;}
   for(const m of [this.core,this.glow]){m.count=count;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}this.segmentCount=count;

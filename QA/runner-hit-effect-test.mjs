@@ -13,3 +13,17 @@ for(const dt of[1/30,1/60,1/120]){
  console.log('PASS',dt,'confirmed-only feedback, rate-limited sustained bursts, moving contact attachment, preserved materials/reactor, expiry/reset');
 }
 for(let i=0;i<30;i++)fx.update(.01,i*.01,[{unit:enemy('unit-'+i),damage:1,point}],from);const d=fx.diagnostics();assert(d.targets<=LIGHTNING_HIT.targets&&d.sparks<=LIGHTNING_HIT.sparks&&d.segments<=LIGHTNING_HIT.segments);assert(d.draws<=6);fx.clear();assert.equal(fx.diagnostics().targets,0);assert(scene.children.filter(x=>x.name==='Volt confirmed lightning impacts').length===1);console.log('PASS target/spark/segment/draw bounds under rapid target switching');
+// The burst scales with the beam's energy (impactScale): bigger flash and halo, more and faster sparks at high energy.
+{
+ const {impactScale,beamLook}=await import('../dist/runner-beam.js');
+ assert(impactScale(0)<impactScale(.5)&&impactScale(.5)<impactScale(1),'impact grows with energy');
+ assert(Math.abs(impactScale(0)-.45)<1e-9&&Math.abs(impactScale(1)-1.6)<1e-9);
+ assert(beamLook(1).width/beamLook(0).width>5,'the beam width scales over a wide range, as the impact now does too');
+ const radius=scale=>{const f=new RunnerHitEffect(new THREE.Scene()),u=enemy('scale-'+scale),m=new THREE.Matrix4(),s=new THREE.Vector3();
+  f.update(1/60,0,[{unit:u,damage:5,point}],from,scale);f.flash.getMatrixAt(0,m);s.setFromMatrixScale(m);return{flash:s.x,sparks:f.diagnostics().sparks};};
+ const low=radius(impactScale(0)),mid=radius(impactScale(.5)),high=radius(impactScale(1));
+ assert(low.flash<mid.flash&&mid.flash<high.flash,'flash grows with energy: '+[low.flash,mid.flash,high.flash]);
+ assert(high.flash/low.flash>3,'about 3.5x between empty and full');
+ assert(low.sparks<high.sparks,'fewer sparks at low energy: '+[low.sparks,high.sparks]);
+ console.log('PASS impact effect scales with energy:',JSON.stringify({low,mid,high}));
+}

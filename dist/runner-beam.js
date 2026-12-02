@@ -3,6 +3,10 @@ export const RUNNER_BEAM=Object.freeze({range:55,drainPerSecond:RUNNER_ENERGY.be
 // The beam follows Volt's stored energy (0..1 of the tank): a heavy, thick beam when full, thinning to a weak thread when nearly
 // empty. width multiplies the drawn thickness, damage multiplies what it deals (set both ends of damage to 1 for a purely visual change).
 export const BEAM_SCALE=Object.freeze({minWidth:.3,maxWidth:3.2,minDamage:.6,maxDamage:1.25,curve:1.35});
+// The primary-fire impact (the contact sphere and light, plus the lightning burst on a hit robot) grows with the same energy
+// curve as the beam's width: about 0.45x at a trickle of energy up to about 1.6x at full charge.
+export const IMPACT_SCALE=Object.freeze({min:.45,max:1.6});
+export const impactScale=(level,c=BEAM_SCALE,s=IMPACT_SCALE)=>s.min+(s.max-s.min)*Math.pow(Math.min(1,Math.max(0,level)),c.curve);
 export function beamLook(level,c=BEAM_SCALE){
  const p=Math.pow(Math.min(1,Math.max(0,level)),c.curve),lerp=(a,b)=>a+(b-a)*p;
  return{p,width:lerp(c.minWidth,c.maxWidth),damage:lerp(c.minDamage,c.maxDamage)};
