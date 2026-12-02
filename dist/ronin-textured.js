@@ -30,7 +30,10 @@ export class RoninTextured{
    // The toe keeps its rest height above the sole and reaches the mesh's toe.
    const ankle=root.worldToLocal(parts[s+'-ankle'].getWorldPosition(V()));placeJoint(root,parts[s+'-toe'],V(ankle.x,J[s+'-toe'].y,J[s+'-toe'].z));
   }
-  const textured=new Map([...model.bind].map(([p])=>[p,p.position.clone()]));for(const [p,v] of textured)model.bind.get(p).p.copy(v);rest();
+  const textured=new Map([...model.bind].map(([p])=>[p,p.position.clone()]));
+  // The blade's grip sits in the middle of this mesh's fist (the original offset floats beside it).
+  if(model.bind.has(model.sword))textured.set(model.sword,V(0,-.09*scale,-.025*scale));
+  for(const [p,v] of textured)model.bind.get(p).p.copy(v);rest();
   const swing=SIDES.flatMap(s=>[[s+'-upper-arm',s+'-lower-arm',s+'-upper-arm',s+'-lower-arm'],[s+'-lower-arm',s+'-wrist',s+'-lower-arm',s+'-hand'],
    [s+'-upper-leg',s+'-lower-leg',s+'-upper-leg',s+'-lower-leg'],[s+'-lower-leg',s+'-ankle',s+'-lower-leg',s+'-foot']]);
   const body=bindTexturedBody({root,parts,mesh,points:J,scale,swing,material:texturedMaterial(mesh.material)});body.name='Astra Ronin textured body';body.visible=false;

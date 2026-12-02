@@ -8,19 +8,19 @@ const R='right-upper-arm',RF='right-lower-arm',RW='right-wrist',L='left-upper-ar
 export const CHANNELS=['frameP','frameR','hips','torso','neck','head',R,RF,RW,'sword',L,LF,LW,'wings','thrusters','shield'];
 const ZERO=[0,0,0];
 
-// Heroic ready stance: shield side leads, knees loaded, blade held low and forward.
+// Heroic ready stance: shield side leads, knees loaded, blade held forward and slightly raised (about 30 degrees above level).
 export const READY={frameP:[0,-.32,0],frameR:[0,.18,0],hips:[0,0,0],torso:[.08,.12,-.02],neck:[0,0,0],head:[-.04,-.25,0],
- [R]:[-.3,-.15,.32],[RF]:[-.55,0,0],[RW]:[0,0,0],sword:[.55,.1,0],
+ [R]:[-.3,-.15,.32],[RF]:[-.55,0,0],[RW]:[0,0,0],sword:[.2,0,0],
  [L]:[-.55,0,-.2],[LF]:[-1.4,0,0],[LW]:[0,0,0],wings:[0,0,0],thrusters:[0,0,0],shield:[.85,.4,-.05],
  feet:{left:[-.95,.75],right:[.9,-.55]}};
 
 export const POSES={READY};
 const pose=(name,p)=>{POSES[name]=p;return p;};
 
-// Walking carriage: squarer to the path, blade carried up and forward at the ready (not trailing on the road); the gait
-// layer adds the cycle on top.
+// Walking carriage: squarer to the path, blade carried up and forward (about 55 degrees, pointing ahead rather than
+// across the body or trailing on the road); the gait layer adds the cycle on top.
 pose('WALK',{shield:[.7,.3,0],frameP:[0,-.2,0],frameR:[0,.05,0],torso:[.14,.04,0],head:[-.1,-.04,0],
- [R]:[-.5,-.1,.3],[RF]:[-.7,0,0],sword:[-.2,.08,0],[L]:[-.6,.15,-.32],[LF]:[-.95,.1,.2]});
+ [R]:[-.5,-.1,.5],[RF]:[-.5,0,0],sword:[0,.4,0],[L]:[-.6,.15,-.32],[LF]:[-.95,.1,.2]});
 
 // ---- diagonal sweep (kesa-giri): coil the blade high on the sword side, cut down through the front, hold zanshin.
 pose('SWEEP_GATHER',{shield:[.8,.5,0],frameP:[0,-.55,-.1],frameR:[0,.35,0],torso:[.05,.45,-.05],head:[-.02,-.5,0],
