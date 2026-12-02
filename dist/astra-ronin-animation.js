@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {CHANNELS,READY,POSES,EASE,blend,track,sweepKeys,overheadKeys,waveKeys,DEATH_KEYS} from './astra-ronin-poses.js?v=560';
+import {CHANNELS,READY,POSES,EASE,blend,track,sweepKeys,overheadKeys,waveKeys,DEATH_KEYS} from './astra-ronin-poses.js?v=561';
 import {RoninUalSword} from './astra-ronin-ual.js?v=502';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=THREE.MathUtils.clamp,smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 const RIBBON=22,TRAIL_LIFE=.17;
@@ -118,7 +118,7 @@ export class RoninAnimation{
   // ---- legs: planted stance with steps on the ground, sprung leg targets while boosting or flying.
   const glide=!!flight||dash&&(stage==='dash'||stage==='slash');
   if(glide&&T.legs){if(!this.glide){this.glide=true;this.feet=[];for(const side of['left','right']){const foot=root.worldToLocal(p[side+'-foot'].getWorldPosition(V()));this.legSprings[side].set([foot.x,foot.y,foot.z]);this.legPitch[side].set([0,0,0]);}}
-   for(const side of['left','right']){const t=T.legs[side],pos=this.legSprings[side].step(t,dt,11,.7),pitch=this.legPitch[side].step([t[3],0,0],dt,9,.7);this.solveLeg(side,V(pos[0],pos[1],pos[2]),pitch[0]);}
+   for(const side of['left','right']){const t=T.legs[side],pos=this.legSprings[side].step([t[0]*this.hipScale(side),t[1],t[2],t[3]],dt,11,.7),pitch=this.legPitch[side].step([t[3],0,0],dt,9,.7);this.solveLeg(side,V(pos[0],pos[1],pos[2]),pitch[0]);}
   }else{if(this.glide){this.glide=false;this.plantFeet();}this.updateFeet(dt,moving,T.feet,attack||guarding>0?.17:.24);}
   root.updateWorldMatrix(true,true);
   if(m.textured?.enabled){m.textured.retargetArms();root.updateWorldMatrix(true,true);}
@@ -202,15 +202,17 @@ export class RoninAnimation{
   const T=track(DEATH_KEYS,t,this.target),x={};for(const id of CHANNELS){const [w,z]=TUNE[id];x[id]=this.springs[id].step(T[id],dt,w*1.2,z);}
   this.applyChannels(x,0);root.updateWorldMatrix(true,true);if(this.glide){this.glide=false;this.plantFeet();}this.updateFeet(dt,false,T.feet,.3,true);
   this.articulateSegments();this.followArmor();root.updateWorldMatrix(true,true);this.orientShield(x.shield);m.energy.emissiveIntensity=2.6*(1-t);m.neon.emissiveIntensity=3.4*(1-t)*(Math.sin(t*90)>-.3?1:.2);m.sheath.uniforms.uPower.value=.4*(1-t);m.propulsion.clear();}
+ hipScale(side){return Math.abs(this.m.parts[side+'-upper-leg'].position.x)/.82;}
  plantFeet(){const m=this.m,root=m.root;root.updateWorldMatrix(true,true);const ground=root.localToWorld(V(0,m.ankleHeight??.37,0)).y;
   this.feet=['left','right'].map(side=>{const point=m.parts[side+'-foot'].getWorldPosition(V());point.y=ground;return this.footState(point);});}
  footState(point){return{anchor:point.clone(),point:point.clone(),from:point.clone(),to:point.clone(),swing:false,step:null,settle:0,pitch:0,contact:point.clone(),solvedContact:point.clone()};}
  updateFeet(dt,moving,stance=READY.feet,stepTime=.24,planted=false){const m=this.m,root=m.root,stanceFrac=.6,strideLength=7.4,scale=root.scale.y;
   for(const [i,side]of ['left','right'].entries()){
-   const sign=i?1:-1,phase=(this.phase+i*.5)%1,goal=stance?.[side]||READY.feet[side],ideal=root.localToWorld(V(goal[0],m.ankleHeight??.37,goal[1]));let f=this.feet[i];
+   // Foot placement was authored for the original hips (+-.82); wider hips (the textured body) widen the stance to match.
+   const sign=i?1:-1,hs=this.hipScale(side),phase=(this.phase+i*.5)%1,goal=stance?.[side]||READY.feet[side],ideal=root.localToWorld(V(goal[0]*hs,m.ankleHeight??.37,goal[1]));let f=this.feet[i];
    if(!f)f=this.feet[i]=this.footState(ideal);
    if(moving){const swingPhase=phase>=stanceFrac;f.step=null;
-    if(swingPhase&&!f.swing){f.from.copy(f.anchor);f.swingStart=phase;f.fromPitch=f.pitch;f.to.copy(root.localToWorld(V(sign*.8,m.ankleHeight??.37,1.05+strideLength*(1-phase)/root.scale.z)));}
+    if(swingPhase&&!f.swing){f.from.copy(f.anchor);f.swingStart=phase;f.fromPitch=f.pitch;f.to.copy(root.localToWorld(V(sign*.8*hs,m.ankleHeight??.37,1.05+strideLength*(1-phase)/root.scale.z)));}
     if(swingPhase){const t=(phase-f.swingStart)/(1-f.swingStart);f.anchor.lerpVectors(f.from,f.to,smooth(t));f.anchor.y+=Math.sin(Math.PI*Math.pow(t,.7))**1.6*.52*root.scale.y;f.pitch=THREE.MathUtils.lerp(f.fromPitch,-.12,smooth(t));}
     else{if(f.swing){f.anchor.copy(f.to);this.stomp(.6);}const t=phase/stanceFrac;f.pitch=t<.2?-.12*(1-smooth(t/.2)):.22*smooth((t-.75)/.25);}
     f.swing=swingPhase;

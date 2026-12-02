@@ -19,7 +19,7 @@ const pose=(name,p)=>{POSES[name]=p;return p;};
 
 // Walking carriage: squarer to the path, blade carried up and forward (about 55 degrees, pointing ahead rather than
 // across the body or trailing on the road); the gait layer adds the cycle on top.
-pose('WALK',{shield:[.7,.3,0],frameP:[0,-.2,0],frameR:[0,.05,0],torso:[.14,.04,0],head:[-.1,-.04,0],
+pose('WALK',{shield:[.7,.3,0],frameP:[0,-.08,0],frameR:[0,.05,0],torso:[.14,.04,0],head:[-.1,-.04,0],
  [R]:[-.5,-.1,.5],[RF]:[-.5,0,0],sword:[0,.4,0],[L]:[-.6,.15,-.32],[LF]:[-.95,.1,.2]});
 
 // ---- diagonal sweep (kesa-giri): coil the blade high on the sword side, cut down through the front, hold zanshin.
