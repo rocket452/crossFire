@@ -3,7 +3,7 @@ import {MissionEnemyWaves} from './mission-enemy-waves.js?v=510';
 import {EvacRaiderSquad} from './evac-raider-squad.js?v=510';
 import {CombatDrone} from './combat-drone.js?v=477';
 import {COMBAT_DRONE} from './combat-drone-config.js?v=397';
-import {AstraRonin} from './astra-ronin.js?v=523';
+import {AstraRonin} from './astra-ronin.js?v=557';
 import {Skitter} from './skitter.js?v=520';
 import {SKITTER} from './skitter-config.js?v=520';
 import {mission1MovementBounds} from './evac-city-map.js?v=mission1-map-3';
@@ -69,7 +69,7 @@ export class Mission1Battle extends MissionEnemyWaves {
   this.reinforcementDrones=Array.from({length:R.drones},(_,i)=>new CombatDrone(scene,damage,{
    ...options.drone,id:'combat-drone-mission-reinforcement-'+i,bounds:mission1MovementBounds(4),onEvent:options.onEvent
   }));
-  this.ronin=new AstraRonin(scene,damage,{...options.bruiser,id:'mission-astra-ronin',hunter:true,heroPriority:true,rallyPoint:new THREE.Vector3(0,.1,30),vanguardModel:options.vanguardModel,config:MISSION1.ronin,
+  this.ronin=new AstraRonin(scene,damage,{...options.bruiser,id:'mission-astra-ronin',hunter:true,heroPriority:true,rallyPoint:new THREE.Vector3(0,.1,30),vanguardModel:options.vanguardModel,texturedModel:options.roninTexturedModel,config:MISSION1.ronin,
    getTargets:options.getTargets,getBuildings:()=>options.buildings||[],onBuildingStrike:options.onRoninBuildingStrike,isMireguardPathClear:options.roninPathClear,
    energyEffects:this.bruisers.energyEffects,arena:{movementBounds:bounds,dashBounds:bounds},
    navigationNodes:streetX.flatMap(x=>streetZ.map(z=>({x,z}))),onEvent:()=>{}});

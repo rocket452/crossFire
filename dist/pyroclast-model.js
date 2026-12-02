@@ -289,5 +289,5 @@ export function buildPyroclast(height=4.4){
   for(const f of flecks){const a=time*(.9+f.phase*.1)+f.phase,r=f.radius,y=f.height+((time*.35+f.phase*.2)%1)*.3;
    f.mesh.position.set(Math.cos(a)*r,y,Math.sin(a)*r*.7-.05);const life=(time*.35+f.phase*.2)%1;f.mesh.scale.set(.07*(1-life*.6),.1*(1-life*.6),1);}
  };
- return {root,body,parts,flames,capes,glows,trims,materials:M,uniforms:U,update,scale:S};
+ return {root,body,parts,flames,crowns:[crown,crownBack],capes,glows,trims,materials:M,uniforms:U,update,scale:S};
 }

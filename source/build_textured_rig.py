@@ -214,7 +214,7 @@ def matrix_quat(m):
 
 # ---------------------------------------------------------------------------------------------------------------------
 # 2. Weights in Blender
-def skin_in_blender(model_path, joint_world, joint_names, children, triangles):
+def skin_in_blender(model_path, joint_world, joint_names, children, triangles, tails=None):
     import bpy
     import bmesh
     from mathutils import Vector
@@ -261,7 +261,9 @@ def skin_in_blender(model_path, joint_world, joint_names, children, triangles):
         b = arm_data.edit_bones.new(name)
         head = to_b(joint_world[j])
         kids = [c for c in children.get(j, []) if c in joint_names]
-        if kids:
+        if tails and j in tails:
+            tail = to_b(tails[j])
+        elif kids:
             tail = sum((to_b(joint_world[c]) for c in kids), Vector()) / len(kids)
         else:
             tail = head + Vector((0, 0, .06))
@@ -350,7 +352,7 @@ def textures_from(model_path, sizes):
     return out, mat.get('doubleSided', False)
 
 
-def write_output(gltf, binary, skinned, images, double_sided, path, cfg):
+def write_output(gltf, binary, skinned, images, double_sided, path, cfg, extras=None):
     def push(data, target=None):
         binary.extend(b'\0' * (-len(binary) % 4))
         start = len(binary)
@@ -394,7 +396,7 @@ def write_output(gltf, binary, skinned, images, double_sided, path, cfg):
             node['mesh'] = 0
             node['name'] = cfg['name']
     gltf.pop('extensionsUsed', None)
-    gltf['scenes'][0]['extras'] = {'character': {'source': cfg['name'] + ' / Explosive LLC animation rig',
+    gltf['scenes'][0]['extras'] = extras or {'character': {'source': cfg['name'] + ' / Explosive LLC animation rig',
                                                  'nominalHeight': NOMINAL_HEIGHT, 'preserveMaterials': True, 'textured': True}}
     binary.extend(b'\0' * (-len(binary) % 4))
     gltf['buffers'] = [{'byteLength': len(binary)}]

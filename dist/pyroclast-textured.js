@@ -1,0 +1,33 @@
+import * as THREE from './vendor/three.module.js';
+import {readTexturedBody,placeJoint,stretchJoint,bindTexturedBody,texturedMaterial} from './textured-body.js?v=1';
+// Textured Pyroclast (private asset, city-assets/licensed-characters/pyroclast-model.glb): a single textured mesh
+// skinned to the rig joints of pyroclast-model.js (source/build_textured_procedural.py --config pyroclast).
+// The joints take the mesh's proportions (it is scaled to the boss's height), the mesh is bound with its arms and legs
+// swung to its T-pose, and PyroclastRig then drives it exactly as it drove the rigid parts. The rigid parts, cloth and
+// crown flames hide (the mesh has its own coat and flame hair); the boot jets and drifting flame flecks stay.
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+const SIDES=['L','R'];
+// Hit shapes for the new proportions (design units, see Pyroclast.syncShapes): [part, joint, offset, half size].
+const HIT=[['head','head',[0,.3,0],[.26,.33,.26]],['torso','torso',[0,.17,0],[.25,.2,.18]],['legs','pelvis',[0,-.5,0],[.2,.55,.16]]];
+
+export function applyTexturedPyroclast(model,gltf,height){
+ const {mesh,joints}=readTexturedBody(gltf),P=model.parts,root=model.root;
+ const need=['pelvis','torso','head',...SIDES.flatMap(s=>['shoulder','elbow','hand','hip','knee','ankle'].map(j=>j+s))];
+ const missing=need.filter(j=>!joints[j]||!P[j]);if(missing.length)throw Error('Textured Pyroclast is missing '+missing.join(', '));
+ root.updateWorldMatrix(true,true);
+ const scale=height/1.86,J={};for(const [k,v] of Object.entries(joints))J[k]=v.clone().multiplyScalar(scale);
+ const bob=model.body.position.y;model.body.position.y=0;root.updateWorldMatrix(true,true);
+ placeJoint(root,P.pelvis,J.pelvis);placeJoint(root,P.torso,J.torso);placeJoint(root,P.head,J.head);
+ for(const s of SIDES){
+  placeJoint(root,P['shoulder'+s],J['shoulder'+s]);stretchJoint(P['elbow'+s],J['elbow'+s].distanceTo(J['shoulder'+s]));stretchJoint(P['hand'+s],J['hand'+s].distanceTo(J['elbow'+s]));
+  placeJoint(root,P['hip'+s],J['hip'+s]);stretchJoint(P['knee'+s],J['knee'+s].distanceTo(J['hip'+s]));stretchJoint(P['ankle'+s],J['ankle'+s].distanceTo(J['knee'+s]));
+  // Pauldrons and coat flaps (hidden) keep riding their joints.
+  if(P['pauldron'+s])P['pauldron'+s].position.copy(P['shoulder'+s].position).add(V(0,.03,0));
+ }
+ const swing=SIDES.flatMap(s=>[['shoulder'+s,'elbow'+s,'shoulder'+s,'elbow'+s],['elbow'+s,'hand'+s,'elbow'+s,'hand'+s],['hip'+s,'knee'+s,'hip'+s,'knee'+s],['knee'+s,'ankle'+s,'knee'+s,'ankle'+s]]);
+ const keep=new Set();for(const f of model.flames)if(!model.crowns?.includes(f))keep.add(f);
+ const hidden=[];model.body.traverse(o=>{if(o.isMesh&&!keep.has(o)){hidden.push(o);o.visible=false;}});
+ const body=bindTexturedBody({root,parts:P,mesh,points:J,scale,swing,material:texturedMaterial(mesh.material,{glow:.5})});body.name='Pyroclast textured body';
+ model.body.position.y=bob;model.hitShapes=HIT;model.textured={body,hidden,scale};
+ return model.textured;
+}

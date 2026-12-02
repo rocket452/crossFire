@@ -4,6 +4,23 @@ The user supplied `ExplosiveLLC.zip` from the RPG Character Mecanim Animation Pa
 
 Public GitHub repository: https://github.com/rocket452/crossFire . The pack and derived standalone geometry/animation are not included there. The Sites audience remains owner-private. Do not change either audience automatically.
 
+## Revision 557: textured Kage, Astra Ronin and Pyroclast models
+
+The user supplied three static, textured T-pose GLBs (Google Drive). They stay private, as do their generated bodies:
+
+- `kage-model.glb` (now Kage's default model) skins the Kage mesh onto the licensed humanoid rig and its 17 clips
+  (re-proportioned joints, Blender automatic weights, the `B_KageScarf` bone). It embeds the licensed animation data:
+  `python source/build_textured_rig.py --rig humanoid.glb --model kage.glb --out kage-model.glb --config kage`.
+- `ronin-model.glb` and `pyroclast-model.glb` skin the other two meshes onto bones named after the game's own
+  procedural joints (no licensed rig data, but the meshes and textures are the user's upload):
+  `python source/build_textured_procedural.py --model ronin.glb --out ronin-model.glb --config ronin` (and
+  `--config pyroclast`). At runtime `dist/textured-body.js` re-proportions the Ronin's or Pyroclast's joints to the
+  mesh, binds it with the limbs swung to the T-pose and lets the existing procedural animation drive it.
+
+Run the scripts with the `bpy` module's Python (bpy 4.2, Python 3.11, numpy, Pillow). Place the three outputs in the
+ignored `dist/city-assets/licensed-characters/` directory for testing and publish them only with the private build.
+Without them the game falls back to the previous looks (Cyber Ninja Kage, ASTRA MK-II Ronin, procedural Pyroclast).
+
 ## Revision 443: Cyber Ninja Kage
 
 `kage-cyber.glb` is the default Kage model ("Cyber Ninja" in the Kage model picker). It is built from the

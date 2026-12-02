@@ -1,10 +1,11 @@
 import * as THREE from './vendor/three.module.js';
 import {PYROCLAST} from './pyroclast-config.js?v=461';
-import {buildPyroclast} from './pyroclast-model.js?v=461';
+import {buildPyroclast} from './pyroclast-model.js?v=557';
 import {PyroclastFX,FlameTornado,flame,meteorTail,FIRE} from './pyroclast-fx.js?v=461';
 import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=461';
 import {glowBillboard} from './lightning-kit.js?v=451';
 import {PyroclastRig} from './pyroclast-rig.js?v=459';
+import {applyTexturedPyroclast} from './pyroclast-textured.js?v=1';
 
 const UP=new THREE.Vector3(0,1,0);
 const ease=t=>t*t*(3-2*t);
@@ -15,7 +16,10 @@ const ARENA_BOUNDS=Object.freeze({minX:-105,maxX:105,minZ:-105,maxZ:105});
 export class Pyroclast {
  constructor(scene,damage,options={},config=PYROCLAST){
   Object.assign(this,{scene,damage,options,config,id:'evac-raider-pyroclast',type:'pyroclast',evac:true});
-  this.model=buildPyroclast(config.height);this.rig=new PyroclastRig(this.model);this.root=this.model.root;this.root.visible=false;scene.add(this.root);
+  this.model=buildPyroclast(config.height);
+  // The user-supplied textured body (private asset) replaces the rigid parts when it is loaded.
+  if(options.texturedModel)try{applyTexturedPyroclast(this.model,options.texturedModel,config.height);}catch(e){console.warn('Pyroclast textured body unavailable:',e.message);}
+  this.rig=new PyroclastRig(this.model);this.root=this.model.root;this.root.visible=false;scene.add(this.root);
   this.fx=new PyroclastFX(scene);this.fx.setEnabled(false);this.meteorFX=new MeteorShowerFX(this.fx);
   this.tornadoPool=Array.from({length:config.tornadoes.count},()=>new FlameTornado(this.fx.group,config.tornadoes));
   // Fireball art pool: hot core, halo and a burning trail.
@@ -77,7 +81,7 @@ export class Pyroclast {
   if(!this.combatUnit.alive){this.combatUnit.shapes=[];return;}
   const S=this.model.scale,P=this.model.parts,q=this.root.quaternion.clone(),old=this.combatUnit.shapes;
   const shape=(part,node,offset,half)=>{const center=node.localToWorld(new THREE.Vector3(...offset));return {part,center,half:new THREE.Vector3(...half).multiplyScalar(S),rotation:q.clone(),previousCenter:old.find(s=>s.part===part)?.center||center};};
-  this.combatUnit.shapes=[shape('head',P.head,[0,.08,0],[.17,.2,.17]),shape('torso',P.torso,[0,.22,0],[.3,.34,.2]),shape('legs',P.pelvis,[0,-.45,0],[.2,.5,.15])];
+  const H=this.model.hitShapes;this.combatUnit.shapes=H?H.map(([part,joint,offset,half])=>shape(part,P[joint],offset,half)):[shape('head',P.head,[0,.08,0],[.17,.2,.17]),shape('torso',P.torso,[0,.22,0],[.3,.34,.2]),shape('legs',P.pelvis,[0,-.45,0],[.2,.5,.15])];
  }
  // ---- helpers ----------------------------------------------------------
  targets(){return (this.options.getTargets?.()||[]).filter(u=>u.alive&&u.shapes?.length);}

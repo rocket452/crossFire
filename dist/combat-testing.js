@@ -1,6 +1,6 @@
 import {CombatDrone} from './combat-drone.js?v=477';
 import {COMBAT_DRONE} from './combat-drone-config.js?v=397';
-import {AstraRonin} from './astra-ronin.js?v=523';
+import {AstraRonin} from './astra-ronin.js?v=557';
 import {Mireguard} from './mireguard.js?v=518';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=mireguard-pairs-260';
 import {BastionTesting} from './bastion-testing.js?v=521';
@@ -8,7 +8,7 @@ import {ExperimentalRobot} from './experimental-robots.js?v=509';
 import * as THREE from './vendor/three.module.js';
 import {SpiderBruiser} from './spider-bruiser.js?v=510';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=hazard-red-355';
-import {Pyroclast} from './pyroclast.js?v=476';
+import {Pyroclast} from './pyroclast.js?v=557';
 import {AssaultSentinel,SentinelFX} from './assault-sentinel.js?v=509';
 import {Skitter} from './skitter.js?v=520';
 import {TitanBoss} from './titan.js?v=511';
@@ -20,7 +20,7 @@ export class CombatTesting {
    ...options.drone,id:'combat-drone-'+i,bounds:COMBAT_ARENA.movementBounds,onEvent:options.onEvent
   })):[];this.getHeroes=getHeroes;this.readConfig=readConfig;this.targets=new Map();this.energyEffects=new RaiderEnergyEffects(scene);
   this.basic=Array.from({length:7},(_,i)=>new SpiderBruiser(scene,damage,{...options,id:'evac-raider-test-'+i,spawnPosition:{x:COMBAT_ARENA.enemyCorner.x+(i-3)*7*COMBAT_ARENA.formationScale,y:.1,z:COMBAT_ARENA.enemyCorner.z+14*COMBAT_ARENA.formationScale},getTargets:()=>this.heroUnits(),initialCooldown:3+i*.2,energyEffects:this.energyEffects,onEvent:()=>{}}));
-  this.experimental=['aegis','scythe'].flatMap((type,row)=>Array.from({length:3},(_,i)=>new ExperimentalRobot(scene,damage,{...options,type,id:'evac-raider-'+type+'-'+i,spawnPosition:{x:COMBAT_ARENA.enemyCorner.x+(i-1)*7*COMBAT_ARENA.formationScale,y:.1,z:COMBAT_ARENA.enemyCorner.z+(14+row*8)*COMBAT_ARENA.formationScale},getTargets:()=>this.heroUnits(),initialCooldown:1+i*.7,energyEffects:this.energyEffects,onEvent:()=>{}})));this.mireguards=Array.from({length:COMBAT_ARENA.mireguardSquads.length*COMBAT_ARENA.mireguardSquadSize},(_,i)=>new Mireguard(scene,damage,{...options,id:'evac-raider-mireguard-'+i,getTargets:()=>this.heroUnits(),energyEffects:this.energyEffects}));this.ronin=new AstraRonin(scene,damage,{...options,id:"evac-raider-ronin",onBuildingStrike:options.onRoninBuildingStrike,getTargets:()=>this.heroUnits(),energyEffects:this.energyEffects});this.sentinelFX=new SentinelFX(scene);this.sentinels=Array.from({length:3},(_,i)=>new AssaultSentinel(scene,damage,{...options,id:'evac-raider-sentinel-test-'+i,spawnPosition:{x:(i-1)*9,y:.1,z:-4},getTargets:()=>this.heroUnits(),initialCooldown:1.2+i*.5,energyEffects:this.energyEffects,fx:this.sentinelFX,sound:options.sound,onSlam:options.onSentinelSlam,blockers:()=>this.members,onEvent:()=>{}}));// Skitters need the private quadruped asset; without it the preset spawns nothing.
+  this.experimental=['aegis','scythe'].flatMap((type,row)=>Array.from({length:3},(_,i)=>new ExperimentalRobot(scene,damage,{...options,type,id:'evac-raider-'+type+'-'+i,spawnPosition:{x:COMBAT_ARENA.enemyCorner.x+(i-1)*7*COMBAT_ARENA.formationScale,y:.1,z:COMBAT_ARENA.enemyCorner.z+(14+row*8)*COMBAT_ARENA.formationScale},getTargets:()=>this.heroUnits(),initialCooldown:1+i*.7,energyEffects:this.energyEffects,onEvent:()=>{}})));this.mireguards=Array.from({length:COMBAT_ARENA.mireguardSquads.length*COMBAT_ARENA.mireguardSquadSize},(_,i)=>new Mireguard(scene,damage,{...options,id:'evac-raider-mireguard-'+i,getTargets:()=>this.heroUnits(),energyEffects:this.energyEffects}));this.ronin=new AstraRonin(scene,damage,{...options,id:"evac-raider-ronin",texturedModel:options.roninTexturedModel,onBuildingStrike:options.onRoninBuildingStrike,getTargets:()=>this.heroUnits(),energyEffects:this.energyEffects});this.sentinelFX=new SentinelFX(scene);this.sentinels=Array.from({length:3},(_,i)=>new AssaultSentinel(scene,damage,{...options,id:'evac-raider-sentinel-test-'+i,spawnPosition:{x:(i-1)*9,y:.1,z:-4},getTargets:()=>this.heroUnits(),initialCooldown:1.2+i*.5,energyEffects:this.energyEffects,fx:this.sentinelFX,sound:options.sound,onSlam:options.onSentinelSlam,blockers:()=>this.members,onEvent:()=>{}}));// Skitters need the private quadruped asset; without it the preset spawns nothing.
   this.skitters=Array.from({length:3},(_,i)=>new Skitter(scene,damage,{...options,id:'evac-raider-skitter-'+i,getTargets:()=>this.heroUnits(),energyEffects:this.energyEffects,peers:()=>this.skitters,onEvent:()=>{}}));
   this.members=[this.ronin,...this.basic,...this.experimental,...this.mireguards,...this.sentinels,...this.skitters];
   // TITAN-06 (FORGE super robot) boss: its model is loaded by battle.js in Combat Testing only.
@@ -32,10 +32,10 @@ export class CombatTesting {
   this.flightDrones.push(...this.carrierDrones);
   this.dreadnought=options.dreadnoughtModel?new Dreadnought(scene,damage,options.dreadnoughtModel,{getTargets:()=>this.heroUnits(),trace:(a,b,owner,r)=>options.trace?.(a,b,owner,r),redirect:options.redirect,visible:options.visible,
    groundHeight:options.groundHeight,rainLanding:options.rainLanding,getBuildingBoxes:options.getBuildingBoxes,bounds:COMBAT_ARENA.movementBounds,drones:this.carrierDrones,onImpact:options.onDreadnoughtImpact,onDeath:options.onDeath,onEvent:options.onEvent}):null;
-  this.pyroclast=new Pyroclast(scene,damage,{getTargets:()=>this.heroUnits(),trace:(a,b,owner,r)=>options.trace?.(a,b,owner,r),visible:options.visible,rainLanding:options.rainLanding,onImpact:options.onPyroclastImpact,onDeath:options.onDeath,onEvent:options.onEvent});
+  this.pyroclast=new Pyroclast(scene,damage,{texturedModel:options.pyroclastTexturedModel,getTargets:()=>this.heroUnits(),trace:(a,b,owner,r)=>options.trace?.(a,b,owner,r),visible:options.visible,rainLanding:options.rainLanding,onImpact:options.onPyroclastImpact,onDeath:options.onDeath,onEvent:options.onEvent});
  }
  heroUnits(){return this.getHeroes().map((h,i)=>{let u=this.targets.get(i);if(!u){u={id:'hero-target-'+i,kind:'hero',entity:h};this.targets.set(i,u);}u.alive=!!h?.enabled;u.dashPhased=!!(h?.dash?.active||h?.motion?.dash);u.shapes=u.alive?[{center:h.root.position.clone().add(new THREE.Vector3(0,1.4,0)),half:{x:.5,y:1,z:.5},rotation:h.root.quaternion.clone()}]:[];return u;}).filter(u=>u.alive&&!u.dashPhased);}
- reset(){const config=this.readConfig();this.walkerEnabled=!!config.walker&&config.preset!=='bastion';this.bastion.reset(config.preset==='bastion');this.preset=config.preset||'basic';this.ronin.setModelVariant(config.roninModel||'vanguard');this.count=Math.max(0,Math.min(7,Number(config.drones)||0));for(const r of this.members)r.reset();for(const drone of this.flightDrones)drone.reset();this.pyroclast.reset();if(this.preset==='pyroclast')this.pyroclast.spawn();
+ reset(){const config=this.readConfig();this.walkerEnabled=!!config.walker&&config.preset!=='bastion';this.bastion.reset(config.preset==='bastion');this.preset=config.preset||'basic';this.ronin.setModelVariant(config.roninModel||'textured');this.count=Math.max(0,Math.min(7,Number(config.drones)||0));for(const r of this.members)r.reset();for(const drone of this.flightDrones)drone.reset();this.pyroclast.reset();if(this.preset==='pyroclast')this.pyroclast.spawn();
   this.dreadnought?.reset();if(this.preset==='dreadnought'&&this.dreadnought){const c=COMBAT_ARENA.enemyCorner,h=COMBAT_ARENA.heroStart;this.dreadnought.spawn({x:c.x,z:c.z-20},Math.atan2(h.x-c.x,h.z-c.z),{intro:'descend'});}
   this.titan?.reset();if(this.preset==='titan-06'&&this.titan){const c=COMBAT_ARENA.enemyCorner,h=COMBAT_ARENA.heroStart;this.titan.spawn(c,Math.atan2(h.x-c.x,h.z-c.z),{intro:'drop'});}
   if(this.preset==='drone'||this.preset==='drone-pair'){

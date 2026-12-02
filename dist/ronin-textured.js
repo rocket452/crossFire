@@ -1,0 +1,57 @@
+import * as THREE from './vendor/three.module.js';
+import {RoninShogun} from './ronin-shogun.js?v=310';
+import {readTexturedBody,placeJoint,stretchJoint,bindTexturedBody,texturedMaterial} from './textured-body.js?v=1';
+// Textured Astra Ronin (private asset, city-assets/licensed-characters/ronin-model.glb): a single textured mesh skinned
+// to the Ronin's own combat joints (source/build_textured_procedural.py --config ronin).
+//  - While this look is selected the joints take the mesh's proportions (hips, waist, neck, head, shoulders, hips,
+//    every limb length and the ankle height); the procedural animation reads limb lengths live, so its gait, IK,
+//    sword swings, dash and flight drive the new body.
+//  - The mesh is bound with the arms swung out to its T-pose and the legs to its stance, then the limbs return to rest.
+//  - The Ronin's energy sword stays in the hand and the hard-light ward still rises on guard; the procedural armour
+//    and shield plates hide. Its painted cyan and magenta lines match the original neon theme.
+//  - Wreck snapshots come from RoninShogun (the bones are Ronin joints), so defeat breaks up the textured body.
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+const SIDES=['left','right'];
+
+export class RoninTextured{
+ static build(model,gltf){
+  const {mesh,joints}=readTexturedBody(gltf),parts=model.parts,root=model.root;
+  const need=['hips','torso','neck','head',...SIDES.flatMap(s=>['upper-arm','lower-arm','hand','upper-leg','lower-leg','foot','toe'].map(j=>s+'-'+j))];
+  const missing=need.filter(j=>!joints[j]||!parts[j]);if(missing.length)throw Error('Textured Ronin is missing '+missing.join(', '));
+  const rest=()=>{for(const [p,b] of model.bind){p.position.copy(b.p);p.quaternion.copy(b.q);}root.updateWorldMatrix(true,true);};
+  rest();
+  // Scaled so the head joint sits where the Ronin's does.
+  const scale=root.worldToLocal(parts.head.getWorldPosition(V())).y/joints.head.y,J={};for(const [k,v] of Object.entries(joints))J[k]=v.clone().multiplyScalar(scale);
+  const original=new Map([...model.bind].map(([p,b])=>[p,b.p.clone()]));
+  placeJoint(root,model.frame,J.hips.clone().add(V(0,.05,0)));placeJoint(root,parts.hips,J.hips);placeJoint(root,parts.torso,J.torso);placeJoint(root,parts.neck,J.neck);placeJoint(root,parts.head,J.head);
+  for(const s of SIDES){
+   placeJoint(root,parts[s+'-upper-arm'],J[s+'-upper-arm']);stretchJoint(parts[s+'-lower-arm'],J[s+'-lower-arm'].distanceTo(J[s+'-upper-arm']));stretchJoint(parts[s+'-wrist'],J[s+'-hand'].distanceTo(J[s+'-lower-arm']));
+   placeJoint(root,parts[s+'-upper-leg'],J[s+'-upper-leg']);stretchJoint(parts[s+'-lower-leg'],J[s+'-lower-leg'].distanceTo(J[s+'-upper-leg']));stretchJoint(parts[s+'-ankle'],J[s+'-foot'].distanceTo(J[s+'-lower-leg']));
+   // The toe keeps its rest height above the sole and reaches the mesh's toe.
+   const ankle=root.worldToLocal(parts[s+'-ankle'].getWorldPosition(V()));placeJoint(root,parts[s+'-toe'],V(ankle.x,J[s+'-toe'].y,J[s+'-toe'].z));
+  }
+  const textured=new Map([...model.bind].map(([p])=>[p,p.position.clone()]));for(const [p,v] of textured)model.bind.get(p).p.copy(v);rest();
+  const swing=SIDES.flatMap(s=>[[s+'-upper-arm',s+'-lower-arm',s+'-upper-arm',s+'-lower-arm'],[s+'-lower-arm',s+'-wrist',s+'-lower-arm',s+'-hand'],
+   [s+'-upper-leg',s+'-lower-leg',s+'-upper-leg',s+'-lower-leg'],[s+'-lower-leg',s+'-ankle',s+'-lower-leg',s+'-foot']]);
+  const body=bindTexturedBody({root,parts,mesh,points:J,scale,swing,material:texturedMaterial(mesh.material)});body.name='Astra Ronin textured body';body.visible=false;
+  const look=new RoninTextured(model,body,{original,textured,ankle:J['right-foot'].y,scale});
+  for(const [p,v] of original)model.bind.get(p).p.copy(v);rest();
+  return look;
+ }
+ constructor(model,body,{original,textured,ankle,scale}){
+  this.model=model;this.meshes=[body];this.body=body;this.enabled=false;Object.assign(this,{proportions:{original,textured},ankle,scale,mode:'original'});
+  const sword=new Set();model.sword.traverse(o=>sword.add(o));
+  // Hide the procedural armour and shield plates; keep the sword, the hard-light ward and additive effects.
+  this.original=[];model.frame.traverse(o=>{if(!o.isMesh||o===body||sword.has(o)||o===model.holoFace)return;const m=[].concat(o.material)[0];if(m?.blending===THREE.AdditiveBlending||m?.transparent)return;this.original.push({mesh:o,visible:o.visible});});
+ }
+ // Picks the look; leaving it restores the original proportions (another look may then apply its own).
+ select(value){const was=this.enabled;this.mode=value==='textured'?'textured':'original';this.enabled=this.mode==='textured';
+  if(this.enabled)this.apply();else if(was){for(const [p,v] of this.proportions.original)this.model.bind.get(p).p.copy(v);this.model.ankleHeight=.37;for(const [p,b] of this.model.bind)p.position.copy(b.p);this.model.syncLooks();}}
+ apply(){for(const [p,v] of this.proportions.textured)this.model.bind.get(p).p.copy(v);this.model.ankleHeight=this.ankle;this.model.setTheme?.(null);
+  for(const [p,b] of this.model.bind)p.position.copy(b.p);this.model.syncLooks();}
+ sync(){for(const o of this.original)o.mesh.visible=this.enabled?false:o.visible;this.body.visible=this.enabled;}
+ setGlow(k){const m=this.body.material;if(m.emissiveMap)m.emissive.setScalar(m.userData.baseGlow*k);}
+ diagnostics(){return{selected:this.mode,available:true,model:'textured',meshes:1,triangles:this.body.geometry.index.count/3,scale:+this.scale.toFixed(3)};}
+}
+// Defeat breaks the deformed body into wreck parts the same way as the other skinned looks.
+RoninTextured.prototype.wreck=RoninShogun.prototype.wreck;
