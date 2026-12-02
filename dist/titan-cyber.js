@@ -2,8 +2,8 @@ import * as THREE from './vendor/three.module.js';
 
 // TITAN-06 cyberpunk skin v3 ("iconic"), after the user's concept sheet. It is applied at load to the Star Fox build;
 // the GLB is unchanged. The aim is a clean silhouette, minimal detail, bold colour blocks and clear readability.
-//  1. Palette: near-black navy armour with darker panels and slate mid-tones, a hot magenta V-chest, ice-white horns
-//     and trim, magenta eyes and an ice-cyan chest lens.
+//  1. Palette (simplified): dark slate armour with darker panels and lighter slate mid-tones, one muted crimson accent
+//     (V-chest, shoulder tops, knee caps, toe caps, eye, antenna tip and neon lines) and soft grey-white horns and trim.
 //  2. Colour blocks, painted per face. Each face is classed by its bone, its bind-space normal and where it sits
 //     within the part: magenta shoulder tops, elbow trim, knee caps, hip plates and toe caps; plum hip skirts.
 //  3. Neon lines: a few long cyan strips, ray-projected onto the armour in one draw call. There is one down each
@@ -13,9 +13,11 @@ import * as THREE from './vendor/three.module.js';
 //     target and scans side to side when it has none (look()).
 // Shading is flat and matte with a soft violet-magenta rim light. Overdrive heats every glow to red and hits flash.
 export const TITAN_CYBER=Object.freeze({
- colors:{armor:'#25274b',black:'#16172e',socket:'#090a14',steel:'#363a5e',plum:'#3d1a45',magenta:'#e3187c',ice:'#bff4ff',white:'#eef0f8',eye:'#ff2a9a',lens:'#a6f8ff',tip:'#ff2a9a',neon:'#4ff0ff'},
- glow:{eye:1.9,lens:1.7,tip:2.2,magenta:.1,ice:.16},
- neonBoost:2.1,heatColor:'#ff2a3c',rim:{strength:.22,power:3,a:'#7a3cff',b:'#ff2a9a'}
+ // Simple palette: dark slate armour, one muted crimson accent (also the eye, antenna tip and neon strips) and soft grey-white
+ // trim. 'plum' is only the reactor/hip colour and now sits in the armour family. Glows and rim light are kept low.
+ colors:{armor:'#2c313f',black:'#191c26',socket:'#0b0d13',steel:'#444b5d',plum:'#262a37',magenta:'#b3264f',ice:'#cfd8e6',white:'#e6e9f0',eye:'#ff4b78',lens:'#dfe8f5',tip:'#ff4b78',neon:'#ff6b8e'},
+ glow:{eye:1.7,lens:1.2,tip:1.9,magenta:.04,ice:.06},
+ neonBoost:1.5,heatColor:'#ff2a3c',rim:{strength:.16,power:3,a:'#8a94ab',b:'#b3264f'}
 });
 const C=hex=>new THREE.Color(hex),V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 // Role of a Star Fox palette colour (sRGB 0..1).
@@ -33,11 +35,8 @@ function role(r,g,b){
 function block(name,c,n,side){
  const up=n.y,out=n.x*side,front=n.z;
  if(name.startsWith('upper_arm'))return up>.5||(c.y>.3&&up>.3&&out>.3)?'magenta':null;
- if(name.startsWith('forearm'))return c.y>.55&&up>.3?'magenta':null;
  if(name.startsWith('shin'))return c.y>.1&&front>.6?'magenta':null;
  if(name.startsWith('foot'))return c.z>.45&&(front>.45||up>.45)?'magenta':null;
- if(name.startsWith('thigh'))return c.y>.35&&out>.6&&up>-.2?'magenta':null;
- if(name==='pelvis')return Math.abs(n.x)>.6?'plum':null;
  return null;
 }
 
@@ -56,7 +55,7 @@ function armourMaterial(u,P){
  outgoingLight+=mix(mix(uRimA,uRimB,smoothstep(-.6,.6,rimWorld.x*.8+rimWorld.z*.45)),uHeatColor,uHeat*.6)*pow(rimFacing,uRim.y)*uRim.x;}
 #include <opaque_fragment>`);
  };
- material.customProgramCacheKey=()=>'titan-cyber-armour-v3';
+ material.customProgramCacheKey=()=>'titan-cyber-armour-v4';
  return material;
 }
 
