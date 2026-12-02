@@ -12,7 +12,7 @@ import {EVACUATION_LANDING as center} from './evacuation-config.js?v=compact-eva
 // Mission 1 — an EDF-style city battle. The Siege Walker stands in the middle of the district with Bruisers and
 // Combat Drones, already fighting an allied force of tanks, soldiers and helicopters. The player joins from far away.
 // Phase 1: defeat the Walker, the Bruisers and the Drones. Phase 2: an Astra Ronin with more Bruisers, Drones and
-// Skitters comes straight for the player while the allies keep fighting. Defeat that force to win.
+// The Skitters no longer come; two lines of Bruisers come straight for the player while the allies keep fighting. Defeat that force to win.
 export const MISSION1=Object.freeze({
  message:'Robots are attacking! We need help!',dialogueSeconds:5.5,
  // Seconds the field must stay clear before the next phase starts (so a last wreck does not flicker the state).
@@ -23,7 +23,7 @@ export const MISSION1=Object.freeze({
  bruisers:[[-24,-24],[24,-24],[-24,0],[24,0],[0,-36]],
  drones:[[-24,-42,34],[24,-42,38],[0,-60,44],[-36,-30,40]],
  // Phase 2 arrives from the far northern edge of the map (see `corridor`).
- reinforcements:{bruisers:4,drones:4,skitters:5,minDistance:120,maxDistance:250,standoff:16,
+ reinforcements:{bruisers:8,drones:4,skitters:0,minDistance:120,maxDistance:250,standoff:16,
   // The march from the north edge is ~460 m, so the Bruisers move at near the Ronin's speed (8 m/s) instead of the 3.2 m/s boulevard march.
   bruiserSpeed:7.5},
  // The second force spawns at the north edge of the map (z = bounds.minZ + edgeInset), on the clear lane through the middle of the city.
@@ -166,7 +166,7 @@ export class Mission1Battle extends MissionEnemyWaves {
  // The player's camera swings round to the edge where he appears (he is outlined through the buildings).
  this.options.onRoninSpawn?.(new THREE.Vector3(edge.x,2.5,edge.z));
  this.secondSpawned=true;
-  this.onEvent('Reinforcements! An Astra Ronin, Bruisers, Drones and Skitters are coming for you.');
+  this.onEvent('Reinforcements! An Astra Ronin, two lines of Bruisers and Drones are coming for you.');
   this.showDialogue('Astra Ronin spotted! He is coming in from the north, behind the Walker\'s street — with more of them!');
  }
  firstAlive(){
