@@ -4,7 +4,7 @@ import {AstraRonin} from './astra-ronin.js?v=561';
 import {modelOptions} from './model-options.js?v=1';
 import {Mireguard} from './mireguard.js?v=518';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=mireguard-pairs-260';
-import {BastionTesting} from './bastion-testing.js?v=521';
+import {BastionTesting} from './bastion-testing.js?v=522';
 import {ExperimentalRobot} from './experimental-robots.js?v=509';
 import * as THREE from './vendor/three.module.js';
 import {SpiderBruiser} from './spider-bruiser.js?v=510';

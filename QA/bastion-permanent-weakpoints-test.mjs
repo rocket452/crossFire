@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';import fs from 'node:fs';import * as THREE from '../dist/vendor/three.module.js';import{Bastion}from'../dist/bastion.js';import{UnitDamage}from'../dist/combat-collision.js';
 const config=JSON.parse(fs.readFileSync('dist/bastion-config.json')),b=new Bastion(new THREE.Scene(),new UnitDamage(),config),hit=(part,power)=>b.applyHit({unit:b.combatUnit,part,point:b.model.weakPointPosition(part==='chest'?'chest':part.startsWith('arm-')?part:'chest')},power,'test-'+Math.random());
 assert.equal(b.model.plates.length,0);assert.equal(b.model.weakPoints.length,3);
-for(const phase of['reset','windup','pulse','barrage']){b.state.phase=phase;const hp=b.combatUnit.health;assert(hit('chest',10)>0);assert(b.combatUnit.health<hp);assert.equal(hit('core',50),0);assert.equal(hit('armour',50),0);b.paint(0);assert(b.model.weakPoints.every(p=>p.group.visible));}
+for(const phase of['reset','windup','pulse','barrage']){b.state.phase=phase;const hp=b.combatUnit.health;assert(hit('chest',10)>0);assert(b.combatUnit.health<hp);assert(hit('core',50)>0);assert(hit('armour',50)>0);b.paint(0);assert(b.model.weakPoints.every(p=>p.group.visible));}
 b.reset();for(const id of['arm-left','arm-right','chest']){const p=b.model.weakPointPosition(id),direction=1,from=p.clone().add(new THREE.Vector3(0,0,direction*12)),to=p.clone().add(new THREE.Vector3(0,0,-direction));assert.equal(b.trace(from,to).part,id,'normal trace reaches '+id);}
 assert(!b.combatUnit.shapes.some(s=>s.part==='back'),'rear weak-point collider removed');
 const chest=b.model.weakPointPosition('chest'),rear=chest.clone().setZ(-20);assert.equal(b.trace(rear,rear.clone().setZ(0)).part,'launcher-'+config.beamWalls.module,'back-mounted wall emitter is targetable');
