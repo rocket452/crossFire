@@ -17,6 +17,7 @@ export function applyTexturedPyroclast(model,gltf,height){
  root.updateWorldMatrix(true,true);
  const scale=height/1.86,J={};for(const [k,v] of Object.entries(joints))J[k]=v.clone().multiplyScalar(scale);
  const bob=model.body.position.y;model.body.position.y=0;root.updateWorldMatrix(true,true);
+ const moved=[P.pelvis,P.torso,P.head,...SIDES.flatMap(s=>['shoulder','elbow','hand','hip','knee','ankle','pauldron'].map(j=>P[j+s]).filter(Boolean))],originalAt=new Map(moved.map(n=>[n,n.position.clone()]));
  placeJoint(root,P.pelvis,J.pelvis);placeJoint(root,P.torso,J.torso);placeJoint(root,P.head,J.head);
  for(const s of SIDES){
   placeJoint(root,P['shoulder'+s],J['shoulder'+s]);stretchJoint(P['elbow'+s],J['elbow'+s].distanceTo(J['shoulder'+s]));stretchJoint(P['hand'+s],J['hand'+s].distanceTo(J['elbow'+s]));
@@ -28,6 +29,10 @@ export function applyTexturedPyroclast(model,gltf,height){
  const keep=new Set();for(const f of model.flames)if(!model.crowns?.includes(f))keep.add(f);
  const hidden=[];model.body.traverse(o=>{if(o.isMesh&&!keep.has(o)){hidden.push(o);o.visible=false;}});
  const body=bindTexturedBody({root,parts:P,mesh,points:J,scale,swing,material:texturedMaterial(mesh.material,{glow:.5})});body.name='Pyroclast textured body';
- model.body.position.y=bob;model.hitShapes=HIT;model.textured={body,hidden,scale};
+ model.body.position.y=bob;
+ const texturedAt=new Map(moved.map(n=>[n,n.position.clone()]));
+ // set(true) wears the textured body; set(false) restores the original rigid parts, joints and hit shapes.
+ const set=on=>{for(const [n,p] of (on?texturedAt:originalAt))n.position.copy(p);for(const o of hidden)o.visible=!on;body.visible=on;model.hitShapes=on?HIT:null;model.body.updateWorldMatrix(true,true);};
+ model.textured={body,hidden,scale,set};set(true);
  return model.textured;
 }

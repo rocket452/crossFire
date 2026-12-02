@@ -51,6 +51,16 @@ RONIN_RIGHT = {
     'right-foot': ('right-lower-leg', (.26, .15, -.08)),
     'right-toe': ('right-foot', (.27, .05, .15), (.27, .04, .28)),
 }
+# Second Ronin mesh (horned helm, broad shoulder pauldrons, long hip skirts): arms at y 1.35, wrist at x 1.0.
+RONIN2_RIGHT = {
+    'right-upper-arm': ('torso', (.25, 1.35, 0)),
+    'right-lower-arm': ('right-upper-arm', (.62, 1.35, 0)),
+    'right-hand': ('right-lower-arm', (1.0, 1.35, 0), (1.15, 1.35, 0)),
+    'right-upper-leg': ('hips', (.14, .80, 0)),
+    'right-lower-leg': ('right-upper-leg', (.18, .44, 0)),
+    'right-foot': ('right-lower-leg', (.20, .13, -.03)),
+    'right-toe': ('right-foot', (.20, .05, .15), (.20, .04, .28)),
+}
 PYRO_LEFT = {
     'shoulderL': ('torso', (.13, 1.21, .10)),
     'elbowL': ('shoulderL', (.36, 1.21, .10)),
@@ -60,8 +70,21 @@ PYRO_LEFT = {
     'ankleL': ('kneeL', (.20, .14, .02), (.20, .04, .22)),
 }
 CONFIGS = {
-    # Astra Ronin (dist/astra-ronin-model.js joint names). The Ronin's "right" side is +x.
+    # Astra Ronin, second supplied mesh. The Ronin's "right" side is +x.
     'ronin': {
+        'name': 'Astra Ronin (textured)',
+        'joints': {
+            'hips': (None, (0, .84, 0)),
+            'torso': ('hips', (0, 1.02, 0)),
+            'neck': ('torso', (0, 1.40, 0)),
+            'head': ('neck', (0, 1.47, .01), (0, 1.86, .01)),
+            **RONIN2_RIGHT,
+            **mirrored(RONIN2_RIGHT, lambda n: n.startswith('right-'), lambda n: n.replace('right-', 'left-')),
+        },
+        'triangles': 18000,
+    },
+    # Astra Ronin, first supplied mesh (kept for rebuilding it).
+    'ronin-v1': {
         'name': 'Astra Ronin (textured)',
         'joints': {
             'hips': (None, (0, 1.06, -.02)),

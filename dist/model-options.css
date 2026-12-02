@@ -1,0 +1,13 @@
+.model-strip{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0;padding:11px 28px;border-top:1px solid #749d9d44;background:#0f2429;color:#c7e0df;flex:none}
+.model-strip[hidden]{display:none}
+.model-strip-title{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:#afe5e6}
+.model-strip-rows{display:flex;flex-wrap:wrap;gap:8px 14px;flex:1;min-width:0}
+.model-row{display:flex;align-items:center;gap:8px;font-size:11px;min-width:0}
+.model-row>span{display:flex;flex-direction:column;line-height:1.25}
+.model-row em{font-style:normal;font-size:8px;letter-spacing:1px;text-transform:uppercase;color:#8faeb0}
+.model-row.hero em{color:#9fd8b5}.model-row.enemy em{color:#e9a08d}
+.model-row select{min-height:36px;max-width:230px;border:1px solid #7ba7aa66;border-radius:5px;background:#1d3b43;color:#e1f0e9;font-size:11px;padding:0 8px}
+.model-strip-note{flex-basis:100%;margin:0;font-size:10px;color:#8faeb0}
+.model-strip-note button{margin-left:8px;min-height:30px;border:1px solid #b3e8e8;border-radius:5px;background:#b3e8e8;color:#173b43;font-size:10px;font-weight:600;padding:0 10px}
+#test-controls .model-strip{padding:8px 0;border:0;background:none;color:inherit}
+@media(max-width:700px){.model-strip{padding:10px 16px}.model-row select{max-width:160px}}

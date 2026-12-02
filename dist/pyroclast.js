@@ -5,7 +5,8 @@ import {PyroclastFX,FlameTornado,flame,meteorTail,FIRE} from './pyroclast-fx.js?
 import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=461';
 import {glowBillboard} from './lightning-kit.js?v=451';
 import {PyroclastRig} from './pyroclast-rig.js?v=459';
-import {applyTexturedPyroclast} from './pyroclast-textured.js?v=1';
+import {applyTexturedPyroclast} from './pyroclast-textured.js?v=2';
+import {modelOptions} from './model-options.js?v=1';
 
 const UP=new THREE.Vector3(0,1,0);
 const ease=t=>t*t*(3-2*t);
@@ -18,7 +19,7 @@ export class Pyroclast {
   Object.assign(this,{scene,damage,options,config,id:'evac-raider-pyroclast',type:'pyroclast',evac:true});
   this.model=buildPyroclast(config.height);
   // The user-supplied textured body (private asset) replaces the rigid parts when it is loaded.
-  if(options.texturedModel)try{applyTexturedPyroclast(this.model,options.texturedModel,config.height);}catch(e){console.warn('Pyroclast textured body unavailable:',e.message);}
+  if(options.texturedModel)try{applyTexturedPyroclast(this.model,options.texturedModel,config.height);this.setModelLook(modelOptions.get('pyroclast'));}catch(e){console.warn('Pyroclast textured body unavailable:',e.message);}
   this.rig=new PyroclastRig(this.model);this.root=this.model.root;this.root.visible=false;scene.add(this.root);
   this.fx=new PyroclastFX(scene);this.fx.setEnabled(false);this.meteorFX=new MeteorShowerFX(this.fx);
   this.tornadoPool=Array.from({length:config.tornadoes.count},()=>new FlameTornado(this.fx.group,config.tornadoes));
@@ -83,6 +84,9 @@ export class Pyroclast {
   const shape=(part,node,offset,half)=>{const center=node.localToWorld(new THREE.Vector3(...offset));return {part,center,half:new THREE.Vector3(...half).multiplyScalar(S),rotation:q.clone(),previousCenter:old.find(s=>s.part===part)?.center||center};};
   const H=this.model.hitShapes;this.combatUnit.shapes=H?H.map(([part,joint,offset,half])=>shape(part,P[joint],offset,half)):[shape('head',P.head,[0,.08,0],[.17,.2,.17]),shape('torso',P.torso,[0,.22,0],[.3,.34,.2]),shape('legs',P.pelvis,[0,-.45,0],[.2,.5,.15])];
  }
+ // Looks: 'textured' (the supplied body, when it loaded) or 'original' (the rigid-part model).
+ setModelLook(value){const t=this.model.textured;if(!t)return 'original';t.set(value!=='original');return value==='original'?'original':'textured';}
+ get texturedAvailable(){return !!this.model.textured;}
  // ---- helpers ----------------------------------------------------------
  targets(){return (this.options.getTargets?.()||[]).filter(u=>u.alive&&u.shapes?.length);}
  heroPosition(u){return u.shapes[0].center;}

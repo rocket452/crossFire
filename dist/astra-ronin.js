@@ -2,6 +2,7 @@ import {RoninFlight} from './astra-ronin-flight.js?v=515';
 import * as THREE from './vendor/three.module.js';
 import {Mireguard} from './mireguard.js?v=518';
 import {AstraRoninModel} from './astra-ronin-model.js?v=557';
+import {modelOptions} from './model-options.js?v=1';
 import {RoninWaves} from './astra-ronin-waves.js?v=507';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=mireguard-pairs-260';
 export const RONIN={height:15,health:2400,headHealth:999999,segmentHealth:999999,walkSpeed:8,preferredRange:9,range:220,turnRate:1.8,initialDelay:2,swordWindup:.95,swordSwing:.32,swordRecovery:1.1,swordCooldown:1.4,swordRange:12,swordBuildingDamage:26,swordBuildingHeight:10,buildingEdgeMultiplier:.5,swordDamage:35,overheadDamage:55,bodyRadius:3.5,collapseDuration:1.05,
@@ -39,7 +40,7 @@ export class AstraRonin extends Mireguard{
   // standing off against soldiers; rallyPoint is where he heads when there is no hero to hunt (the middle of the battlefield).
   this.heroPriority=!!options.heroPriority;this.rallyPoint=options.rallyPoint||null;this.pickingTarget=false;
   if(this.heroPriority){const all=this.getTargets;this.getTargets=origin=>{const list=all(origin);if(!this.pickingTarget)return list;const heroes=list.filter(u=>u.kind==='hero'&&u.alive);return heroes.length?heroes:list;};}
-  this.root.clear();this.model=new AstraRoninModel(this.root,this.config,options.shogunModel,options.vanguardModel,options.texturedModel);this.waves=new RoninWaves(scene,this.config);this.parts=this.model.parts;this.flightController=new RoninFlight(this);this.type='ronin';this.onBuildingStrike=options.onBuildingStrike||(()=>{});this.root.name='Astra Ronin · sword duelist';if(this.model.textured||this.model.vanguard)this.setModelVariant(options.roninLook||(this.model.textured?'textured':'vanguard'));this.reset();}
+  this.root.clear();this.model=new AstraRoninModel(this.root,this.config,options.shogunModel,options.vanguardModel,options.texturedModel);this.waves=new RoninWaves(scene,this.config);this.parts=this.model.parts;this.flightController=new RoninFlight(this);this.type='ronin';this.onBuildingStrike=options.onBuildingStrike||(()=>{});this.root.name='Astra Ronin · sword duelist';if(this.model.textured||this.model.vanguard)this.setModelVariant(options.roninLook||modelOptions.get('ronin'));this.reset();}
  sensesHero(unit){return this.hunter||super.sensesHero(unit);}
  disposeWreck(w){super.disposeWreck(w);w.group.traverse(o=>{if(o.isMesh&&o.geometry.userData.shogunWreck)o.geometry.dispose();});}
  // Looks: 'textured' (the user-supplied textured body, the default when loaded), 'vanguard' (VANGUARD-07), 'shogun' (private asset) or 'original'. The Vanguard is
