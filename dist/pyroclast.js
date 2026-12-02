@@ -7,6 +7,7 @@ import {glowBillboard} from './lightning-kit.js?v=451';
 import {PyroclastRig} from './pyroclast-rig.js?v=459';
 import {applyTexturedPyroclast} from './pyroclast-textured.js?v=2';
 import {createFieryAura} from './pyroclast-aura.js?v=2';
+import {FireTrail} from './pyroclast-trail.js?v=2';
 import {modelOptions} from './model-options.js?v=1';
 
 const UP=new THREE.Vector3(0,1,0);
@@ -24,7 +25,7 @@ export class Pyroclast {
   // A faint fiery aura wraps the whole body (replacing the small flames that used to burn under his boots).
   this.fieryAura=createFieryAura(config.height);this.model.root.add(this.fieryAura.group);
   this.rig=new PyroclastRig(this.model);this.root=this.model.root;this.root.visible=false;scene.add(this.root);
-  this.fx=new PyroclastFX(scene);this.fx.setEnabled(false);this.meteorFX=new MeteorShowerFX(this.fx);
+  this.fx=new PyroclastFX(scene);this.fx.setEnabled(false);this.fireTrail=new FireTrail(scene);this.meteorFX=new MeteorShowerFX(this.fx);
   this.tornadoPool=Array.from({length:config.tornadoes.count},()=>new FlameTornado(this.fx.group,config.tornadoes));
   // Fireball art pool: hot core, halo and a burning trail.
   this.fireballArt=Array.from({length:config.fireballs.count+1},()=>{
@@ -49,7 +50,7 @@ export class Pyroclast {
  // ---- lifecycle --------------------------------------------------------
  reset(){
   this.damage.units=this.damage.units.filter(u=>u.entity!==this);this.combatUnit=null;
-  this.spawned=false;this.mode='inactive';this.root.visible=false;this.fx.clear();this.fx.setEnabled(false);
+  this.spawned=false;this.mode='inactive';this.root.visible=false;this.fx.clear();this.fx.setEnabled(false);this.fireTrail?.clear();
   for(const t of this.tornadoPool)t.root.visible=false;for(const a of [...this.fireballArt,this.charge,...this.meteorArt])a.group.visible=false;
   this.aura.visible=this.headGlow.visible=false;this.meteorFX?.clear();
   this.fireballs=[];this.tornadoes=[];this.meteors=[];this.pendingMeteors=[];this.hitClock=new Map();this.tornadoWarns=[];this.tornadoSpots=null;this.tornadoFocus=null;
@@ -332,7 +333,7 @@ export class Pyroclast {
   const g=this.ground(p.x,p.z);
   if(this.deathTime>=this.config.deathSeconds||p.y<=g+.3){
    this.fx.explosion(p.clone().setY(g),9);this.options.onDeath?.(p.clone().setY(g+1.5),{large:true});
-   this.root.visible=false;this.aura.visible=this.headGlow.visible=false;this.mode='dead';this.fx.baseLight=0;
+   this.root.visible=false;this.fireTrail.clear();this.aura.visible=this.headGlow.visible=false;this.mode='dead';this.fx.baseLight=0;
    for(const t of this.tornadoes)t.art.root.visible=false;this.tornadoes=[];
    this.options.onEvent?.('Pyroclast defeated.');
   }
@@ -361,6 +362,8 @@ export class Pyroclast {
   // Aura glows and rising embers.
   const chest=this.aimPoint(),head=P.head.getWorldPosition(this.tmp);
   this.aura.position.copy(chest);this.aura.scale.setScalar(c.height*1.25*(.9+.1*pulse));this.aura.material.uniforms.opacity.value=.2*fury;
+  // Fiery trail: starts at his back and streams behind wherever he flies.
+  {const yaw=this.root.rotation.y,back=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)).multiplyScalar(c.height*.14);this.fireTrail.update(dt,chest.clone().add(back),this.velocity.length(),fury,this.mode==='flying');}
   this.headGlow.position.copy(head).y+=.8;this.headGlow.scale.setScalar(c.height*.7*(.9+.15*Math.sin(t*9)));this.headGlow.material.uniforms.opacity.value=.42*fury;
   if(this.mode==='flying'){this.fx.kit.spark(head.clone().add(new THREE.Vector3(0,.6,0)),2,1.2,3,{life:.9,size:.09,sizeSpread:.1,gravity:-3,spread:.7});
    this.fx.kit.spark(this.handPosition('L'),1,.6,1,{life:.6,size:.06,gravity:-2});this.fx.kit.spark(this.handPosition('R'),1,.6,1,{life:.6,size:.06,gravity:-2});
