@@ -17,7 +17,7 @@ import {HeroHurt} from './hero-hurt.js?v=hero-hurt-118';
 import {HeroRagdoll} from './hero-ragdoll.js?v=face1';
 import * as THREE from './vendor/three.module.js';
 import {HumanoidCharacter} from './humanoid-character.js?v=kage-eyes-558';
-import {useKageSprint} from './kage-sprint.js?v=2';
+import {useKageSprint} from './kage-sprint.js?v=r7x';
 import {NinjaMotion,NINJA} from './ninja-motion.js?v=509';
 import {terrainHeight} from './runner-motion.js?v=424';
 import {TouchStick} from './touch-stick.js?v=twin-stick-22';

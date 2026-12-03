@@ -18,6 +18,8 @@ export const KAGE_SPRINT_MAP=Object.freeze({
 // End bones with no child take their parent's rest swing.
 const INHERIT={Head:'neck_01',ball_l:'foot_l',ball_r:'foot_r'};
 const done=new WeakMap();
+// The sprint pitches the pelvis far forward, which hunches Kage; only this share of its rotation is kept.
+export const PELVIS_KEEP=.3;
 // Returns an AnimationClip named `name` for the rig in `scene`, or null when the rig is not a Kage rig.
 export function buildKageSprint(scene,{name='Run',duration=.8}={}){
  const find=n=>scene.getObjectByName(n);
@@ -53,7 +55,8 @@ export function buildKageSprint(scene,{name='Run',duration=.8}={}){
    const parentWorld=o.parent&&world.has(o.parent)?world.get(o.parent):restWorldParent.get(o);
    const s=bySource.get(o);let w;
    if(s){const k=UAL1_SPRINT_BONES.indexOf(s),src=Q(row.slice(3+k*4,7+k*4)),delta=src.multiply(Q(R[s].q).invert());
-    w=face.clone().multiply(delta).multiply(faceInv).multiply(swing[s]).multiply(targetRest[s]);}
+    w=face.clone().multiply(delta).multiply(faceInv).multiply(swing[s]).multiply(targetRest[s]);
+    if(s==='pelvis')w=targetRest[s].clone().slerp(w,PELVIS_KEEP);}
    else w=parentWorld.clone().multiply(restLocal.get(o));
    world.set(o,w);
    if(s){const local=parentWorld.clone().invert().multiply(w).normalize();let list=quats.get(o);if(!list)quats.set(o,list=[]);
@@ -69,10 +72,10 @@ export function buildKageSprint(scene,{name='Run',duration=.8}={}){
  return new THREE.AnimationClip(name,duration,list);
 }
 // Swaps the gltf's forward run clip for the retargeted sprint (once per gltf). Returns true when it was applied.
-// The retargeted arms read badly on Kage's heavy shoulders (elbows flung out, forearms not folding), so the arms keep
-// the rig's own authored run tracks; the retarget drives the legs, spine and head. Shifted by `ARM_PHASE` of a cycle
+// The retargeted arms read badly on Kage's heavy shoulders (elbows flung out, forearms not folding), so the upper body (arms, spine, neck, head: the retargeted sprint hunches Kage forward) keeps
+// the rig's own authored run tracks; the retarget drives the legs and pelvis. Shifted by `ARM_PHASE` of a cycle
 // so the arms counter-swing the retargeted legs.
-const ARM=/^B_[LR]_(Clavicle|UpperArm|Forearm|Hand|Finger|Thumb|Index|Middle|Ring|Pinky)/;
+const ARM=/^(B_[LR]_(Clavicle|UpperArm|Forearm|Hand|Finger|Thumb|Index|Middle|Ring|Pinky)|B_(Spine\d?|Neck\d?|Head))/;
 export const ARM_PHASE=0.75;
 function ownArms(old,clip){
  if(!old)return;
