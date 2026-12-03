@@ -43,7 +43,7 @@ export const DREADNOUGHT=Object.freeze({
  // `above` m over it (within `range`): its barrels wind up slowly over `spin` s (whining faster and faster), then it
  // hoses the deck for `fire` s at `rate` rounds a second and cools down. Each round knocks the hero outward, off the
  // ship. The gun has its own health.
- gatlings:{health:500,range:48,above:30,rearZ:1.2,spin:2.2,spinRate:32,fire:2.2,cooldown:1.4,rate:12,speed:120,spread:.045,power:.12,knock:9,lift:4,radius:.18,life:.6,turnRate:3.2,pitchMin:-.4,pitchMax:1.35},
+ gatlings:{health:500,range:48,above:30,rearZ:1.2,spin:2.2,spinRate:32,fire:2.2,cooldown:1.4,rate:12,speed:120,spread:.045,power:.12,knock:16,lift:5,radius:.22,life:.6,turnRate:3.2,pitchMin:-.4,pitchMax:1.35},
  // Main attacks, one at a time, chosen in turn after `rest` seconds.
  rest:[3.2,5],overdriveRest:[2,3.2],
  // Dorsal VLS: hatches open, a ripple of micro-missiles climbs, then dives on marked points around the target.

@@ -142,6 +142,8 @@ export class EvacuationBriefing {
   if(next)next.onclick=()=>this.show('choose');
   for(const card of this.dialog.querySelectorAll('[data-hero]'))card.onclick=()=>{
    this.hero=card.dataset.hero;
+   // Heroes with a loadout screen skip the How-to-play step: the guide sits beside the loadout.
+   if(this.heroLoadout&&this.hasLoadout(this.hero)&&this.pending){this.pending=false;this.dialog.close();this.unsubscribe?.();this.unsubscribe=null;this.dialog.remove();this.heroLoadout.open(this.hero);return;}
    this.show('tutorial');
   };
   const start=this.dialog.querySelector('[data-start]');

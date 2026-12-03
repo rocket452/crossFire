@@ -6,7 +6,7 @@ import {buildCyberMissileModel} from './cyber-missile-model.js?v=338';
 // core, charge bloom, sight line) for the keel ion cannon; this adds magenta turret bolts, VLS micro-missiles
 // with exhaust glows, photon torpedoes (glowing orbs that shed a sparkling trail) and gatling tracers.
 const UP=new THREE.Vector3(0,1,0);
-export const DREADNOUGHT_FX=Object.freeze({bolt:'#ffc2e6',boltGlow:'#ff2a9a',exhaust:'#ff5ab4',beam:'#ff3fd8',torpedo:'#fff0fa',torpedoGlow:'#ff2a9a',torpedoHalo:'#b31aff',tracer:'#ffe7a3'});
+export const DREADNOUGHT_FX=Object.freeze({bolt:'#ffc2e6',boltGlow:'#ff2a9a',exhaust:'#ff5ab4',beam:'#ff3fd8',torpedo:'#fff0fa',torpedoGlow:'#ff2a9a',torpedoHalo:'#b31aff',tracer:'#ff2a2a'});
 export class DreadnoughtFX {
  constructor(scene){
   this.base=new TitanFX(scene);this.kit=this.base.kit;this.group=this.base.group;this.time=0;
@@ -18,7 +18,7 @@ export class DreadnoughtFX {
    body.frustumCulled=false;g.add(body,glow,halo);this.group.add(g);return{group:g,body,glow,halo,trailAt:0};
   });
   // Gatling tracers: thin bright streaks.
-  this.tracers=Array.from({length:48},()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,1.6,4),new THREE.MeshBasicMaterial({color:DREADNOUGHT_FX.tracer,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));
+  this.tracers=Array.from({length:48},()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,2.4,6),new THREE.MeshBasicMaterial({color:DREADNOUGHT_FX.tracer,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));
    m.visible=false;m.frustumCulled=false;this.group.add(m);return m;});
   this.missiles=Array.from({length:14},()=>{
    const g=new THREE.Group();g.visible=false;const model=buildCyberMissileModel();model.scale.setScalar(1.25);g.add(model);

@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
-import {DREADNOUGHT} from './dreadnought-config.js?v=r2x';
+import {DREADNOUGHT} from './dreadnought-config.js?v=r3x';
 import {DreadnoughtModel} from './dreadnought-model.js?v=r2x';
-import {DreadnoughtFX} from './dreadnought-fx.js?v=506';
+import {DreadnoughtFX} from './dreadnought-fx.js?v=r3x';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
 // battery at once: four ventral turrets launch slow photon torpedoes with a wide blast, two dorsal gatling deck
@@ -400,7 +400,11 @@ export class Dreadnought {
     let best=null;for(const s of this.combatUnit.shapes){const f=segmentBoxFraction(from,to,s.center,s.half,s.rotation,C.radius);if(f!==null&&(!best||f<best.t))best={t:f,part:s.part};}
     if(best){const p=from.clone().lerp(to,best.t);this.stats.redirectHits++;this.damage.hurt(this.combatUnit,180,p,best.part);this.fx.explosion(p,C.blast,{ground:false});this.removeRound(r);continue;}
    }
-   const hit=this.options.trace?.(from,to,r.redirected?'dreadnought-redirected':this.id,C.radius);
+   let hit=this.options.trace?.(from,to,r.redirected?'dreadnought-redirected':this.id,C.radius);
+   // Torpedoes never hurt other enemy robots (no friendly fire), but they do burst against them instead of flying through.
+   if(!r.redirected){let best=null;for(const u of this.damage.units){if(u===this.combatUnit||!u.alive||u.kind!=='robot'||!u.shapes?.length)continue;
+     for(const sh of u.shapes){const f=segmentBoxFraction(from,to,sh.center,sh.half,sh.rotation,C.radius);if(f!==null&&(best===null||f<best))best=f;}}
+    if(best!==null&&(!hit||best<(hit.t??1)))hit={kind:'ally-robot',point:from.clone().lerp(to,best),t:best};}
    if(hit){
     const p=new THREE.Vector3().copy(hit.point),direct=hit.kind==='unit'&&hit.unit?.kind==='hero'?hit.unit:null;
     if(direct)this.hurtHero(direct,p,C.power,{knock:C.knock,lift:C.lift,from,attack:'turret'});

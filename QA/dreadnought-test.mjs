@@ -310,4 +310,14 @@ const height=S=>S.root.position.y;
  S.reset();S.spawn({x:0,z:0},0,{intro:'none'});assert(!S.sys.cannon.dead&&!S.sys.hangar.dead&&S.sys.vls.every(x=>!x.dead),'reset revives every system');
  report.systems='ok';
 }
+// ---- torpedoes burst against another enemy robot without hurting it -------------------------------------------------------------
+{
+ const A=await arena({heroes:[hero('a',0,60)]}),S=A.ship;S.spawn({x:0,z:0},0,{intro:'none'});S.state.duration=1e9;A.step(.1);
+ const t=S.turrets[0],muzzle=S.ship.muzzle(t.art,0),dir=new THREE.Vector3(0,0,1);
+ const other=A.damage.add('other-robot','robot',{},1000);other.shapes=[{part:'hull',center:muzzle.clone().addScaledVector(dir,12),half:{x:4,y:4,z:4},rotation:new THREE.Quaternion()}];
+ S.fireRound(t,muzzle.clone().addScaledVector(dir,40));assert(S.rounds.length===1,'torpedo launched');
+ const before=A.impacts.length,hp=other.health;let burst=false;for(let i=0;i<120&&S.rounds.length;i++){A.step(1/60,1/60);}
+ assert(S.rounds.length===0,'the torpedo burst');assert(other.health===hp,'no friendly fire on the other robot');
+ report.torpedoAlly='ok';
+}
 console.log('PASS DREADNOUGHT battleship:',JSON.stringify(report));
