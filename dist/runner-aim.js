@@ -1,4 +1,4 @@
-import {RUNNER_BEAM} from './runner-beam.js?v=511';
+import {RUNNER_BEAM} from './runner-beam.js?v=bst1';
 import * as THREE from './vendor/three.module.js';
 export const RUNNER_AIM=Object.freeze({robotConeDegrees:1.25,missileConeDegrees:1.5,maxRange:RUNNER_BEAM.range,armorInset:.15,stickiness:.08});
 // Correct only a small near-miss. Bounds let large armor assist at its silhouette,

@@ -1,15 +1,17 @@
-export const RUNNER_ENERGY=Object.freeze({capacity:100,attackCost:17.5,beamDrainPerSecond:17.5,perMetre:100/(46*6)});
+export const RUNNER_ENERGY=Object.freeze({capacity:100,attackCost:17.5,beamDrainPerSecond:17.5,perMetre:100/(46*6),
+ // Shift boost (Volt's dash) earns charge this much faster per metre than plain running.
+ boostEarnRate:1.1});
 export class RunnerEnergy {
  constructor(){this.reset();}
  reset(){this.amount=0;this.gained=0;this.spent=0;this.discharges=0;this.beamSpent=0;}
  get beamReady(){return this.amount>1e-8;}
  get ready(){return this.amount>=RUNNER_ENERGY.attackCost-1e-8;}
- earn(distance,dt,{surface=true,moving=true,dashing=false,dashMultiplier=0}={}){
+ earn(distance,dt,{surface=true,moving=true,dashing=false,dashMultiplier=0,boost=false}={}){
   // Count real surface travel; reject teleports, passive falls and wall pushing.
   if(!surface||dt<=0||!Number.isFinite(distance)||distance<=0)return 0;
   if(dashing?dashMultiplier<=0:!moving||distance>48*dt+.02)return 0;
-  const scale=this.liberation?.earnScale?.()??1;let next=Math.min(RUNNER_ENERGY.capacity,this.amount+distance*RUNNER_ENERGY.perMetre*(dashing?dashMultiplier:1)*scale);if(RUNNER_ENERGY.capacity-next<1e-8)next=RUNNER_ENERGY.capacity;const gain=next-this.amount;
-  this.liberation?.overflow(distance*RUNNER_ENERGY.perMetre*(dashing?dashMultiplier:1)-gain);
+  const scale=this.liberation?.earnScale?.()??1;let next=Math.min(RUNNER_ENERGY.capacity,this.amount+distance*RUNNER_ENERGY.perMetre*(dashing?dashMultiplier:boost?RUNNER_ENERGY.boostEarnRate:1)*scale);if(RUNNER_ENERGY.capacity-next<1e-8)next=RUNNER_ENERGY.capacity;const gain=next-this.amount;
+  this.liberation?.overflow(distance*RUNNER_ENERGY.perMetre*(dashing?dashMultiplier:boost?RUNNER_ENERGY.boostEarnRate:1)-gain);
   this.amount=next;this.gained+=gain;return gain;
  }
  // City Liberation Loadout passives: costFactor(cost) is the share of a cost actually taken from the tank (cheaper
