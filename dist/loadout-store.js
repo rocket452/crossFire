@@ -1,13 +1,14 @@
-import {HEROES,ABILITIES,PASSIVES,DEFAULT_LOADOUTS,LOADOUT_SLOTS,STATS,abilityById,passiveById,heroAbilities,heroPassives,masteryTiers} from './loadout-catalog.js?v=lux6';
+import {HEROES,ABILITIES,PASSIVES,DEFAULT_LOADOUTS,STARTER_PASSIVES,LOADOUT_SLOTS,STATS,abilityById,passiveById,heroAbilities,heroPassives,masteryTiers} from './loadout-catalog.js?v=psv1';
 // Persistent City Liberation Loadout progression: selected loadouts, per-ability mastery and per-hero mission stats.
 // Stored under its own key, separate from City Liberation's run (which keeps nothing between missions).
 export const LOADOUT_STORAGE_KEY='crossfire.cityLiberationLoadout';
-export const STORE_VERSION=1;
+// 2: passives unlock at random with mission points (version 1 unlocked them from mission stats).
+export const STORE_VERSION=2;
 // Share of the average mastery earned by an equipped ability that every unequipped ability of the hero receives
 // when a mission ends, so experimenting never means grinding from zero.
 export const CATCH_UP=.25;
-// Mission points (earned from mission report scores) buy locked variants and passive perks on the loadout screen.
-// A variant costs `variant` points per mastery tier it sits above the default; a passive perk costs `passive`.
+// Mission points (earned from mission report scores) are spent on the loadout screen. A locked variant costs `variant`
+// points per mastery tier it sits above the default; `passive` points unlock one random still-locked passive for good.
 export const POINT_PRICES=Object.freeze({variant:2000,passive:3000});
 
 function memoryStorage(){const map=new Map();return{getItem:k=>map.has(k)?map.get(k):null,setItem:(k,v)=>map.set(k,String(v)),removeItem:k=>map.delete(k)};}
@@ -35,6 +36,8 @@ export class LoadoutStore{
    for(const key of Object.keys(STATS))stats[key]=finite(record.stats?.[key]);
    const bought={variants:uniq((record.bought?.variants||[]).filter(key=>{const [a,v]=String(key).split(':'),ability=abilityById(a);return ability?.hero===id&&ability.variants.some(x=>x.id===v);})),
     passives:uniq((record.bought?.passives||[]).filter(p=>passiveById(p)?.hero===id))};
+   // Passives earned from mission stats in a version 1 save stay unlocked.
+   if(!(raw.version>=2))for(const x of heroPassives(id))if(x.unlock&&stats[x.unlock.stat]>=x.unlock.count&&!bought.passives.includes(x.id))bought.passives.push(x.id);
    data.heroes[id]={loadout:record.loadout&&typeof record.loadout==='object'?record.loadout:null,mastery,stats,bought};
   }
   return data;
@@ -51,15 +54,19 @@ export class LoadoutStore{
  buyVariant(hero,abilityId,variantId){const a=abilityById(abilityId);if(a?.hero!==hero||!a.variants.some(v=>v.id===variantId))return{ok:false,reason:'unknown'};
   if(this.variantUnlocked(hero,abilityId,variantId))return{ok:false,reason:'owned'};
   return this.buy(this.variantPrice(abilityId,variantId),()=>this.record(hero).bought.variants.push(abilityId+':'+variantId));}
- buyPassive(hero,passiveId){if(passiveById(passiveId)?.hero!==hero)return{ok:false,reason:'unknown'};if(this.passiveUnlocked(hero,passiveId))return{ok:false,reason:'owned'};
-  return this.buy(this.passivePrice(passiveId),()=>this.record(hero).bought.passives.push(passiveId));}
+ lockedPassives(hero){return heroPassives(hero).filter(x=>!this.passiveUnlocked(hero,x.id));}
+ // Spends `passive` points and permanently unlocks one of the hero's still-locked passives, chosen at random.
+ unlockRandomPassive(hero,random=Math.random){if(!HEROES[hero])return{ok:false,reason:'unknown'};const pool=this.lockedPassives(hero);
+  if(!pool.length)return{ok:false,reason:'all'};
+  const pick=pool[Math.min(pool.length-1,Math.floor(random()*pool.length))];
+  const r=this.buy(this.passivePrice(),()=>this.record(hero).bought.passives.push(pick.id));return r.ok?{...r,id:pick.id,name:pick.name}:r;}
  mastery(hero,ability){return this.data.heroes[hero]?.mastery?.[ability]||0;}
  stat(hero,key){return this.data.heroes[hero]?.stats?.[key]||0;}
  // Highest variant index the ability's mastery has unlocked (0 = only the default).
  tier(hero,abilityId){const a=abilityById(abilityId);if(!a)return 0;const points=this.mastery(hero,abilityId),t=masteryTiers(a);let tier=0;for(let i=0;i<t.length;i++)if(points>=t[i])tier=i;return tier;}
  variantUnlocked(hero,abilityId,variantId){const a=abilityById(abilityId);const index=a?.variants.findIndex(v=>v.id===variantId)??-1;return index>=0&&(index<=this.tier(hero,abilityId)||this.bought(hero).variants.includes(abilityId+':'+variantId));}
  variantRequirement(abilityId,variantId){const a=abilityById(abilityId),i=a?.variants.findIndex(v=>v.id===variantId)??-1;return i>0?masteryTiers(a)[i]:0;}
- passiveUnlocked(hero,passiveId){const x=passiveById(passiveId);if(!x||x.hero!==hero)return false;return !x.unlock||this.stat(hero,x.unlock.stat)>=x.unlock.count||this.bought(hero).passives.includes(passiveId);}
+ passiveUnlocked(hero,passiveId){const x=passiveById(passiveId);if(!x||x.hero!==hero)return false;return STARTER_PASSIVES[hero].includes(passiveId)||this.bought(hero).passives.includes(passiveId);}
  loadout(hero){return validateLoadout(hero,this.record(hero).loadout,this).loadout;}
  setLoadout(hero,loadout){const result=validateLoadout(hero,loadout,this);this.record(hero).loadout=result.loadout;this.data.lastHero=hero;this.save();return result;}
  // Ends a mission for `hero`: adds its stats, the mastery its abilities earned (plus catch-up for the abilities it
@@ -83,7 +90,7 @@ export class LoadoutStore{
 }
 
 // Repairs a saved or in-progress loadout into a valid one: exactly 2 basics, 1 ultimate, an unlocked variant for
-// each selected ability (the default where the choice is missing or locked) and exactly 2 unlocked passives.
+// each selected ability (the default where the choice is missing or locked) and exactly 1 unlocked passive.
 // Remembered variant choices for unselected abilities are kept if they are still unlocked. Returns the loadout and
 // the issues that were repaired.
 export function validateLoadout(hero,loadout,store){

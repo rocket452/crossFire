@@ -1,6 +1,6 @@
 import {LiberationUI,roundClock} from './liberation-ui.js?v=508';
-import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,ARCHETYPES,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=lux6';
-import {validateLoadout,loadoutComplete} from './loadout-store.js?v=pts1';
+import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,ARCHETYPES,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=psv1';
+import {validateLoadout,loadoutComplete} from './loadout-store.js?v=psv1';
 import {HEROES as ROSTER} from './hero-roster.js?v=441';
 // City Liberation Loadout screens: the pre-deployment loadout builder and the in-mission HUD (no XP, credits, shop
 // or upgrade drafts; the build, passive states and the mission's mastery instead).
@@ -30,28 +30,36 @@ export class LoadoutScreen{
   this.render();}
  setUltimate(id){const d=this.draft();d.ultimate=id;d.variants[id]??=this.defaultVariant(id);this.notice='';this.render();}
  setVariant(ability,variant){if(!this.store.variantUnlocked(this.hero,ability,variant)){if(this.canBuy())this.offer({type:'variant',ability,id:variant});return;}this.pendingBuy=null;this.draft().variants[ability]=variant;this.render();}
- // ---- mission points: a locked variant or passive can be bought (click once to see the price, again to confirm)
+ // ---- mission points: a locked variant can be bought (click once to see the price, again to confirm)
  canBuy(){return !this.testing&&typeof this.store.buyVariant==='function';}
- price(item){return item.type==='variant'?this.store.variantPrice(item.ability,item.id):this.store.passivePrice(item.id);}
- itemName(item){return item.type==='variant'?abilityById(item.ability).variants.find(v=>v.id===item.id).name+' ('+abilityById(item.ability).name+')':passiveById(item.id).name;}
+ price(item){return this.store.variantPrice(item.ability,item.id);}
+ itemName(item){return abilityById(item.ability).variants.find(v=>v.id===item.id).name+' ('+abilityById(item.ability).name+')';}
  offer(item){const key=item.type+':'+(item.ability||'')+':'+item.id,price=this.price(item),name=this.itemName(item),points=this.store.points;
   if(this.pendingBuy===key){
-   const r=item.type==='variant'?this.store.buyVariant(this.hero,item.ability,item.id):this.store.buyPassive(this.hero,item.id);this.pendingBuy=null;
-   if(r.ok){this.notice='Unlocked '+name+' for '+price.toLocaleString()+' points.';
-    if(item.type==='variant')this.draft().variants[item.ability]=item.id;
-    else{const d=this.draft();if(d.passives.length<LOADOUT_SLOTS.passives&&!d.passives.includes(item.id))d.passives.push(item.id);}}
+   const r=this.store.buyVariant(this.hero,item.ability,item.id);this.pendingBuy=null;
+   if(r.ok){this.notice='Unlocked '+name+' for '+price.toLocaleString()+' points.';this.draft().variants[item.ability]=item.id;}
    else this.notice=r.reason==='points'?name+' costs '+price.toLocaleString()+' points — you have '+r.points.toLocaleString()+'.':'That is already unlocked.';
   }else if(points<price){this.pendingBuy=null;this.notice=name+' costs '+price.toLocaleString()+' mission points — you have '+points.toLocaleString()+'. Complete missions to earn more.';}
   else{this.pendingBuy=key;this.notice='Unlock '+name+' for '+price.toLocaleString()+' of your '+points.toLocaleString()+' points? Click it again to confirm.';}
   this.render();}
  buyTag(item,open){if(open||!this.canBuy())return '';const key=item.type+':'+(item.ability||'')+':'+item.id,price=this.price(item),afford=this.store.points>=price;
   return `<small class="loadout-price${afford?'':' is-short'}">${this.pendingBuy===key?'Click again to unlock · ':'Unlock now · '}${price.toLocaleString()} points</small>`;}
- togglePassive(id){const d=this.draft();this.notice='';
-  if(!this.store.passiveUnlocked(this.hero,id)){if(this.canBuy())this.offer({type:'passive',id});return;}this.pendingBuy=null;
-  if(d.passives.includes(id))d.passives=d.passives.filter(x=>x!==id);
-  else if(d.passives.length>=LOADOUT_SLOTS.passives)this.notice='Two passive perks at most. Remove one first.';
-  else d.passives.push(id);
+ // The passive slot holds one unlocked passive: choosing another swaps it in.
+ togglePassive(id){const d=this.draft();this.notice='';this.pendingBuy=null;
+  if(!this.store.passiveUnlocked(this.hero,id)){this.notice='Locked. Spend mission points on a random unlock to add passives to this hero.';this.render();return;}
+  if(!d.passives.includes(id))d.passives=[...d.passives,id].slice(-LOADOUT_SLOTS.passives);
   this.render();}
+ // Mission points -> one random locked passive, permanently (click once for the price, again to confirm).
+ randomPassive(){const price=this.store.passivePrice(),points=this.store.points,left=this.store.lockedPassives(this.hero).length,name=HEROES[this.hero].name;
+  if(!left){this.pendingBuy=null;this.notice='Every '+name+' passive is already unlocked.';}
+  else if(this.pendingBuy==='random-passive'){this.pendingBuy=null;const r=this.store.unlockRandomPassive(this.hero);
+   if(r.ok){this.notice='Unlocked '+r.name+' for '+price.toLocaleString()+' points! Choose it below to equip it.';this.revealed=r.id;}
+   else this.notice=r.reason==='points'?'A random passive costs '+price.toLocaleString()+' points — you have '+r.points.toLocaleString()+'.':'Every '+name+' passive is already unlocked.';}
+  else if(points<price){this.pendingBuy=null;this.notice='A random passive costs '+price.toLocaleString()+' mission points — you have '+points.toLocaleString()+'. Complete missions to earn more.';}
+  else{this.pendingBuy='random-passive';this.notice='Spend '+price.toLocaleString()+' of your '+points.toLocaleString()+' points to unlock one of '+name+'\'s '+left+' locked passives at random? Click again to confirm.';}
+  this.render();}
+ randomPassiveButton(){if(!this.canBuy())return '';const price=this.store.passivePrice(),left=this.store.lockedPassives(this.hero).length,afford=this.store.points>=price;
+  return `<button type="button" class="loadout-random${afford&&left?'':' is-short'}" data-random-passive ${left?'':'disabled aria-disabled="true"'}>${!left?'All passives unlocked':this.pendingBuy==='random-passive'?'Click again to unlock':'Unlock a random passive'}${left?` <small>${price.toLocaleString()} points · ${left} locked</small>`:''}</button>`;}
  defaultVariant(id){const a=abilityById(id),saved=this.store.record(this.hero).loadout?.variants?.[id];return saved&&this.store.variantUnlocked(this.hero,id,saved)?saved:a.variants[0].id;}
  complete(){return loadoutComplete(this.hero,this.draft(),this.store);}
  missing(){const d=this.draft(),out=[];
@@ -61,7 +69,7 @@ export class LoadoutScreen{
   return out;}
  deploy(){if(!this.complete()){this.notice=this.missing().join(' · ')||'This build is not valid.';this.render();return;}
   const {loadout}=this.store.setLoadout(this.hero,this.draft());this.close();this.onDeploy(this.hero,loadout);}
- switchHero(id){this.pendingBuy=null;if(this.complete())this.store.setLoadout(this.hero,this.draft());this.hero=id;this.notice='';this.render();}
+ switchHero(id){this.pendingBuy=null;this.revealed=null;if(this.complete())this.store.setLoadout(this.hero,this.draft());this.hero=id;this.notice='';this.render();}
  // ---- rendering
  render(){
   const hero=HEROES[this.hero],d=this.draft(),desktop=this.inputMode?.desktop!==false,roster=ROSTER.find(h=>h.id===this.hero);
@@ -84,7 +92,8 @@ export class LoadoutScreen{
     <div class="loadout-grid">${heroAbilities(this.hero,'ultimate').map(a=>this.abilityCard(a,d.ultimate===a.id,desktop,'ultimate')).join('')}</div></section>
    <section class="loadout-section"><h3>Variants <span class="loadout-sub">one per selected ability · unlocked by that ability's mastery</span></h3>
     ${[...d.basics,d.ultimate].filter(Boolean).map(id=>this.variantRow(abilityById(id),d.variants[id])).join('')||'<p class="loadout-empty">Select abilities to choose their variants.</p>'}</section>
-   <section class="loadout-section"><h3>Passive perks <span class="loadout-count" data-count="passives">${d.passives.length} / ${LOADOUT_SLOTS.passives}</span></h3>
+   <section class="loadout-section"><h3>Passive slot <span class="loadout-count" data-count="passives">${d.passives.length} / ${LOADOUT_SLOTS.passives}</span> <span class="loadout-sub">equip one unlocked passive${this.canBuy()?' · unlock more at random with mission points':''}</span></h3>
+    ${this.randomPassiveButton()}
     <div class="loadout-grid loadout-passives">${heroPassives(this.hero).map(x=>this.passiveCard(x,d.passives.includes(x.id))).join('')}</div></section>
    <footer class="loadout-foot"><div class="loadout-summary" aria-live="polite">${this.summary()}</div>
     ${this.notice?`<p class="loadout-notice" role="alert">${esc(this.notice)}</p>`:''}
@@ -96,6 +105,7 @@ export class LoadoutScreen{
   q('[data-ultimate]').forEach(b=>b.onclick=()=>this.setUltimate(b.dataset.ultimate));
   q('[data-variant]').forEach(b=>b.onclick=()=>this.setVariant(b.dataset.ability,b.dataset.variant));
   q('[data-passive]').forEach(b=>b.onclick=()=>this.togglePassive(b.dataset.passive));
+  const random=this.dialog.querySelector('[data-random-passive]');if(random)random.onclick=()=>this.randomPassive();
   this.dialog.querySelector('[data-back]').onclick=()=>this.back();
   this.dialog.querySelector('[data-deploy]').onclick=()=>this.deploy();
  }
@@ -117,11 +127,11 @@ export class LoadoutScreen{
     <span class="loadout-desc">${esc(x.summary)}</span><span class="loadout-change">${esc(x.change)}</span>
     ${open?'':`<small class="loadout-requirement">Unlocks at ${t[i]} ${esc(a.name)} mastery · ${Math.floor(points)} / ${t[i]}</small><div class="loadout-mastery"><span style="width:${Math.min(100,points/t[i]*100).toFixed(1)}%"></span></div>`}${this.buyTag({type:'variant',ability:a.id,id:x.id},open)}
    </button>`;}).join('')}</div></div>`;}
- passiveCard(x,selected){const open=this.store.passiveUnlocked(this.hero,x.id),u=x.unlock,have=u?this.store.stat(this.hero,u.stat):0;
-  return `<button type="button" class="loadout-card loadout-passive${open?'':' is-locked'}" data-passive="${x.id}" aria-pressed="${selected}" ${open||this.canBuy()?'':'disabled aria-disabled="true"'}>
-   <span class="loadout-card-top"><strong>${esc(x.name)}</strong>${selected?'<i>Equipped</i>':''}${open?'':'<i class="lock">Locked</i>'}</span>
+ passiveCard(x,selected){const open=this.store.passiveUnlocked(this.hero,x.id),fresh=this.revealed===x.id;
+  return `<button type="button" class="loadout-card loadout-passive${open?'':' is-locked'}${fresh?' is-new':''}" data-passive="${x.id}" aria-pressed="${selected}" ${open?'':'disabled aria-disabled="true"'}>
+   <span class="loadout-card-top"><strong>${esc(x.name)}</strong>${fresh?'<em>New</em>':''}${selected?'<i>Equipped</i>':''}${open?'':'<i class="lock">Locked</i>'}</span>
    <span class="loadout-desc">${esc(x.summary)}</span><span class="loadout-change">${esc(x.detail)}</span><span class="loadout-impact">${esc(x.impact)}</span>
-   ${u&&!open?`<small class="loadout-requirement">Unlock: ${u.count} ${esc(STATS[u.stat].label)} as ${esc(HEROES[this.hero].name)} · ${Math.floor(have)} / ${u.count}</small>`:''}${this.buyTag({type:'passive',id:x.id},open)}</button>`;}
+   ${open?'':`<small class="loadout-requirement">${this.testing?'':'Unlocked at random with mission points'}</small>`}</button>`;}
  summary(){const d=this.draft(),name=id=>abilityById(id)?.name,vname=id=>{const a=abilityById(id);return a?.variants.find(v=>v.id===d.variants[id])?.name;};
   const part=(label,list)=>`<div><dt>${label}</dt><dd>${list.length?list.map(esc).join(' · '):'—'}</dd></div>`;
   return `<dl>${part('Basics',d.basics.map(id=>name(id)+' ('+vname(id)+')'))}${part('Ultimate',d.ultimate?[name(d.ultimate)+' ('+vname(d.ultimate)+')']:[])}${part('Passives',d.passives.map(id=>passiveById(id).name))}</dl>`;}

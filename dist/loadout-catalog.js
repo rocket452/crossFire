@@ -3,7 +3,8 @@
 // A build is 2 basic abilities + 1 ultimate + 1 variant per selected ability + 2 passives.
 // Variant unlocks: index 0 is free, index 1 and 2 unlock at the ability's mastery thresholds.
 // Passive unlocks: `unlock` names a persistent per-hero mission stat and the count needed (null = available at start).
-export const LOADOUT_SLOTS=Object.freeze({basics:2,ultimates:1,passives:2});
+// One passive slot: equip one passive the hero has unlocked.
+export const LOADOUT_SLOTS=Object.freeze({basics:2,ultimates:1,passives:1});
 export const MASTERY_TIERS=Object.freeze({basic:[0,350,1000],ultimate:[0,250,700]});
 // Mission stats tracked per hero (see loadout-store.js), with the wording the UI uses for unlock requirements.
 export const STATS=Object.freeze({
@@ -201,10 +202,17 @@ export const PASSIVES=Object.freeze([
  p('last-light','lux','Last Light','A second chance at the bottom of the tank.','Falling under 15 energy triggers Last Light: +25 energy and a 6 m flash that staggers ordinary enemies for 1 s. Then Communion is 20% slower for 10 s. 90 s cooldown.','Recovers a mistake without erasing it.',{stat:'miniBosses',count:3})
 ]);
 
+// Each hero starts with two passives unlocked. Every other passive is unlocked permanently, one at a time and at
+// random, by spending mission points on the loadout screen.
+export const STARTER_PASSIVES=Object.freeze({
+ volt:Object.freeze(['momentum-engine','kinetic-recovery']),
+ ninja:Object.freeze(['aerial-master','shadow-rhythm']),
+ lux:Object.freeze(['solar-reserve','solar-efficiency'])
+});
 export const DEFAULT_LOADOUTS=Object.freeze({
- volt:{basics:['lightning-beam','welding-beam'],ultimate:'sky-strike',passives:['momentum-engine','kinetic-recovery']},
- ninja:{basics:['kunai','shadow-strike'],ultimate:'shadow-arrival',passives:['aerial-master','shadow-rhythm']},
- lux:{basics:['sunlance','sunburst'],ultimate:'sunfall',passives:['solar-reserve','solar-efficiency']}
+ volt:{basics:['lightning-beam','welding-beam'],ultimate:'sky-strike',passives:['momentum-engine']},
+ ninja:{basics:['kunai','shadow-strike'],ultimate:'shadow-arrival',passives:['aerial-master']},
+ lux:{basics:['sunlance','sunburst'],ultimate:'sunfall',passives:['solar-reserve']}
 });
 // Recognisable build archetypes (shown on the loadout screen as suggestions).
 export const ARCHETYPES=Object.freeze({

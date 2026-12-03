@@ -65,7 +65,7 @@ function volt(){const hero={root:new THREE.Group(),motion:new RunnerMotion(),ene
  hero.root.position.set(0,.08,96);hero.motion.position={x:0,y:.08,z:96};
  hero.storm=new RunnerStorm({getUnits:()=>hero.units(),getSections:()=>[],onHit:(h,p,k)=>hero.route(h,p,k)});
  return hero;}
-const voltBuild=(basics,ult,variants={},passives=DEFAULT_LOADOUTS.volt.passives)=>({basics,ultimate:ult,variants,passives});
+const voltBuild=(basics,ult,variants={},passives=['momentum-engine','kinetic-recovery'])=>({basics,ultimate:ult,variants,passives});
 // Unlock every variant and passive for one hero in a store (the tests check behaviour, not unlock rules).
 function openStore(hero){const store=new LoadoutStore(memory());const r=store.record(hero);for(const k of Object.keys(r.stats))r.stats[k]=999;
  for(const a of ['lightning-beam','welding-beam','ball-lightning','sky-strike','thunder-punch','kunai','laser-star','shadow-strike','slash','shadow-arrival','sunlance','sunburst','comet','sunfall'])r.mastery[a]=5000;return store;}

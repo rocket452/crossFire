@@ -126,3 +126,10 @@
 .loadout-price { display: block; margin-top: .45rem; font-weight: 600; color: #ffd166; }
 .loadout-price.is-short { color: inherit; opacity: .55; font-weight: 400; }
 .loadout-card.is-locked:not([disabled]) { cursor: pointer; }
+/* Random passive unlock (mission points) and the newly revealed passive. */
+.loadout-screen .loadout-random { display: flex; align-items: baseline; gap: .6rem; margin: 0 0 .75rem; padding: .6rem 1rem; border: 1px solid #ffd166; border-radius: 8px; background: rgba(255,209,102,.12); color: #ffd166; font-weight: 700; cursor: pointer; }
+.loadout-screen .loadout-random small { font-weight: 400; opacity: .85; }
+.loadout-screen .loadout-random.is-short { border-color: currentColor; color: inherit; background: transparent; opacity: .6; }
+.loadout-screen .loadout-random:disabled { cursor: default; }
+.loadout-screen .loadout-passive.is-new { box-shadow: 0 0 0 2px #ffd166, 0 0 18px rgba(255,209,102,.45); }
+.loadout-screen .loadout-passive.is-new em { color: #ffd166; }

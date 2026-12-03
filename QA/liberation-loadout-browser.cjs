@@ -59,13 +59,15 @@ window.loadoutHit=(power,kind)=>{const unit=missionRaiders.actors.map(a=>a.comba
   // Variant rows: one per selected ability; mastery II/III locked with their requirement and progress.
   assert.equal(await screen.locator('.loadout-variants').count(),3);
   const locked=screen.locator('[data-ability="lightning-beam"].is-locked');assert.equal(await locked.count(),2);
-  assert(await locked.first().isDisabled());assert.match(await locked.first().locator('.loadout-requirement').textContent(),/Unlocks at 350 Lightning Beam mastery · 0 \/ 350/);
-  // Passives: 8 for Volt, starters open, the rest locked behind mission stats.
-  assert.equal(await screen.locator('[data-passive]').count(),8);
+  assert.match(await locked.first().locator('.loadout-requirement').textContent(),/Unlocks at 350 Lightning Beam mastery · 0 \/ 350/);
+  // Passive slot: 8 for Volt, the two starters open, the rest locked until a random mission-point unlock.
+  assert.equal(await screen.locator('[data-passive]').count(),8);assert.match(await screen.locator('[data-count="passives"]').textContent(),/1 \/ 1/);
   const lockedPassive=screen.locator('[data-passive="afterimage"]');assert(await lockedPassive.isDisabled());
-  assert.match(await lockedPassive.locator('.loadout-requirement').textContent(),/Unlock: \d+ .* as Volt Rush · 0 \/ \d+/);
-  await screen.locator('[data-passive][aria-pressed="false"]:not([disabled])').first().click();
-  assert.match(await screen.locator('.loadout-notice').textContent(),/Two passive perks at most/);
+  assert.match(await lockedPassive.locator('.loadout-requirement').textContent(),/at random with mission points/);
+  assert.match(await screen.locator('[data-random-passive]').textContent(),/Unlock a random passive.*3,000 points · 6 locked/);
+  await screen.locator('[data-passive="kinetic-recovery"]').click();
+  assert.equal(await screen.locator('[data-passive="kinetic-recovery"]').getAttribute('aria-pressed'),'true','choosing a passive swaps it into the slot');
+  assert.equal(await screen.locator('[data-passive="momentum-engine"]').getAttribute('aria-pressed'),'false');
   await shot('builder');
   console.log('loadout screen: slot limits, deploy validation, locked variants and passives');
 

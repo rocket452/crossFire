@@ -11,8 +11,14 @@ assert.equal(store.variantPrice(ability.id,tier1.id),POINT_PRICES.variant);asser
 let r=store.buyVariant('volt',ability.id,tier1.id);assert.ok(r.ok);assert.equal(store.points,5200-POINT_PRICES.variant);assert.ok(store.variantUnlocked('volt',ability.id,tier1.id),'bought variant unlocks');
 r=store.buyVariant('volt',ability.id,tier1.id);assert.equal(r.reason,'owned','cannot buy twice');
 r=store.buyVariant('volt',ability.id,tier2.id);assert.equal(r.ok,false);assert.equal(r.reason,'points','needs enough points');assert.equal(store.points,5200-POINT_PRICES.variant,'nothing spent on a failed buy');
-const passive=heroPassives('volt').find(p=>!store.passiveUnlocked('volt',p.id));
-assert.ok(passive,'volt has a locked passive');r=store.buyPassive('volt',passive.id);assert.ok(r.ok);assert.ok(store.passiveUnlocked('volt',passive.id));
+// Random passive: points buy one still-locked passive, chosen at random, for good.
+const lockedBefore=store.lockedPassives('volt').map(p=>p.id);assert.equal(lockedBefore.length,heroPassives('volt').length-2,'all but the two starters start locked');
+r=store.unlockRandomPassive('volt',()=>.5);assert.ok(r.ok);const passive={id:r.id};assert.ok(lockedBefore.includes(r.id),'unlocks a locked one');assert.ok(store.passiveUnlocked('volt',r.id));
+assert.equal(store.points,5200-POINT_PRICES.variant-POINT_PRICES.passive);
+assert.equal(store.unlockRandomPassive('volt').reason,'points','needs enough points');
+store.awardPoints(POINT_PRICES.passive*10);const seen=new Set([r.id]);for(let i=0;i<10;i++){const x=store.unlockRandomPassive('volt');if(x.ok){assert.ok(!seen.has(x.id),'never repeats');seen.add(x.id);}else assert.equal(x.reason,'all');}
+assert.equal(store.lockedPassives('volt').length,0);assert.equal(seen.size,lockedBefore.length,'every locked passive eventually unlocks');
+assert.equal(store.lockedPassives('ninja').length,6,'unlocks are per hero');
 assert.equal(store.buyVariant('ninja',ability.id,tier1.id).reason,'unknown','abilities belong to their hero');
 // Saved and reloaded.
 const again=new LoadoutStore(storage);assert.equal(again.points,store.points);assert.ok(again.variantUnlocked('volt',ability.id,tier1.id));assert.ok(again.passiveUnlocked('volt',passive.id));
@@ -22,4 +28,6 @@ draft.variants[ability.id]=tier1.id;assert.equal(again.setLoadout('volt',draft).
 // Old saves without points load cleanly; junk purchases are dropped.
 const old=mem();old.setItem('crossfire.cityLiberationLoadout',JSON.stringify({version:1,lastHero:'lux',heroes:{volt:{mastery:{},stats:{},bought:{variants:['nope:x',ability.id+':'+tier2.id],passives:['bogus']}}}}));
 const migrated=new LoadoutStore(old);assert.equal(migrated.points,0);assert.deepEqual(migrated.bought('volt').variants,[ability.id+':'+tier2.id]);assert.deepEqual(migrated.bought('volt').passives,[]);
-console.log('PASS mission points: awarded, spent on variants and passives, saved, validated and migrated');
+// The slot equips one unlocked passive.
+const pick=again.loadout('volt');pick.passives=[passive.id];assert.deepEqual(again.setLoadout('volt',pick).loadout.passives,[passive.id],'an unlocked passive can be equipped');
+console.log('PASS mission points: awarded, spent on variants and random passives, saved, validated and migrated');
