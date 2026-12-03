@@ -1,15 +1,15 @@
 import * as THREE from './vendor/three.module.js';
 import {CombatDrone} from './combat-drone.js?v=477';
 import {Dreadnought} from './dreadnought.js?v=nogun1';
-import {Mission1Battle} from './mission1-battle.js?v=hp1';
-import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=edge1';
+import {Mission1Battle} from './mission1-battle.js?v=walk1';
+import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=wide1';
 // Mission 2 — Dreadnought fleet. Four DREADNOUGHT battleships cruise in from the open ground north of the city in
 // formation. Each one joins the fight (its full boss AI) when it crosses its engagement line; the mission is won when
 // all four are down.
 export const MISSION2=Object.freeze({
  // Formation: [x, start z, engage z]. Widely spread across the front and staggered in depth, so they engage one by one.
- ships:[[-40,-290,-205],[44,-310,-228],[-108,-322,-246],[112,-300,-218]],
- cruiseSpeed:7,health:6000,drones:2,
+ ships:[[-58,-380,-214],[64,-410,-240],[-152,-440,-266],[158,-395,-226]],
+ cruiseSpeed:10,health:6000,drones:2,
  openingLine:"We can't let them reach the city!",
  revealLine:'Dreadnoughts — four of them, heading straight for us!',
  intro:{dialogue:.3,turnAt:2.2,reveal:4.4,seconds:10.5},
@@ -51,8 +51,8 @@ export class Mission2Intro{
   const fleetEye=new THREE.Vector3(2,12,z-16),fleetLook=fleet.clone().add(new THREE.Vector3(0,14,0)); // ships sit below the dialogue box
   if(t<I.turnAt)return {eye:soldiersEye,look:soldiersLook};
   // Once turned, the camera rises and pushes out over the rocks toward the ships so they read through the haze.
-  const k=ease(Math.min(1,(t-I.turnAt)/3.2)),push=Math.max(0,t-I.turnAt-1.6)*7;
-  const eye=soldiersEye.clone().lerp(fleetEye,k);eye.z-=push;eye.y+=push*.12;
+  const k=ease(Math.min(1,(t-I.turnAt)/3.2)),push=Math.max(0,t-I.turnAt-1.6)*12;
+  const eye=soldiersEye.clone().lerp(fleetEye,k);eye.z-=push;eye.y+=push*.1;
   return {eye,look:soldiersLook.clone().lerp(fleetLook,k)};
  }
  frame(camera,dt){

@@ -1,6 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import {CHANNELS,READY,POSES,EASE,blend,track,sweepKeys,overheadKeys,waveKeys,DEATH_KEYS} from './astra-ronin-poses.js?v=561';
 import {RoninUalSword} from './astra-ronin-ual.js?v=502';
+import {UAL1_WALK,UAL1_WALK_JOINTS,UAL1_WALK_GAIT as GAIT} from './astra-ronin-ual1-walk.js?v=1';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=THREE.MathUtils.clamp,smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 const RIBBON=22,TRAIL_LIFE=.17;
 // Mecha weight comes from damped springs on every channel: [angular frequency, damping ratio].
@@ -18,6 +19,19 @@ class Spring{
   for(let k=0;k<n;k++)for(let i=0;i<3;i++){v[i]+=(w*w*(t[i]-x[i])-2*z*w*v[i])*h;x[i]+=v[i]*h;}return x;}
 }
 const euler=new THREE.Euler(),quat=new THREE.Quaternion();
+// ---- Walk: the Quaternius UAL1 "Walk_Loop" cycle (astra-ronin-ual1-walk.js), sampled by gait phase (0 = left heel strike).
+// The upper body takes the clip's rotations and pelvis bob/sway; the feet keep the planted IK but follow the clip's
+// timing, stride, foot paths and heel-to-toe roll.
+const WALK_N=UAL1_WALK.length,WALK_FEET=3+UAL1_WALK_JOINTS.length*4,wq0=new THREE.Quaternion(),wq1=new THREE.Quaternion();
+const WALK_ARM=new Set(['right-upper-arm','right-lower-arm','right-wrist']);
+// Samples the cycle at `phase` into out: {p:[3], q:{node:Quaternion}, feet:{left:{y,z,pitch},right:{...}}} (lengths in legs).
+export function sampleWalk(phase,out={p:[0,0,0],q:Object.fromEntries(UAL1_WALK_JOINTS.map(id=>[id,new THREE.Quaternion()])),feet:{left:{},right:{}}}){
+ const x=((phase%1)+1)%1*WALK_N,i=Math.floor(x)%WALK_N,j=(i+1)%WALK_N,k=x-Math.floor(x),a=UAL1_WALK[i],b=UAL1_WALK[j],lerp=n=>a[n]+(b[n]-a[n])*k;
+ for(let n=0;n<3;n++)out.p[n]=lerp(n);
+ UAL1_WALK_JOINTS.forEach((id,n)=>{const o=3+n*4;wq0.set(a[o],a[o+1],a[o+2],a[o+3]);wq1.set(b[o],b[o+1],b[o+2],b[o+3]);if(wq0.dot(wq1)<0)wq1.set(-wq1.x,-wq1.y,-wq1.z,-wq1.w);out.q[id].copy(wq0).slerp(wq1,k).normalize();});
+ for(const [side,o] of [['left',WALK_FEET],['right',WALK_FEET+3]]){const f=out.feet[side];f.y=lerp(o);f.z=lerp(o+1);f.pitch=lerp(o+2);}
+ return out;
+}
 export class RoninAnimation{
  constructor(model){this.m=model;this.feet=[];this.history=[];
   const geometry=new THREE.BufferGeometry();this.vertices=new Float32Array(RIBBON*6*3);this.colors=new Float32Array(RIBBON*6*3);
@@ -34,7 +48,7 @@ export class RoninAnimation{
   // Sword motion: Quaternius UAL2 clips laid over the sprung keyed pose during attacks (default), or 'keyed' alone.
   this.ual=c.swordMotion!=='keyed'?new RoninUalSword(c):null;
   this.springs=Object.fromEntries(CHANNELS.map(id=>[id,new Spring()]));this.legSprings={left:new Spring(),right:new Spring()};this.legPitch={left:new Spring(),right:new Spring()};
-  this.target={};this.reset();}
+  this.target={};this.walkPose=sampleWalk(0);this.reset();}
  // Effect colours from the model's theme: the sword ribbon, the dash impact ring and the speed streaks.
  setTheme(theme){this.ribbonColor=theme.ribbon;this.ribbon.material.opacity=theme.ribbonOpacity??.9;this.areaImpact.material.color.set(theme.impact);for(const s of this.streaks)s.material.color.set(theme.streak);}
  reset(){this.m.propulsion?.clear();this.feet=[];this.phase=.25;this.lastPosition=null;this.lastYaw=null;this.yawRate=0;this.moveBlend=0;this.history.length=0;this.ribbon.visible=false;this.attackWasActive=false;this.glide=false;
@@ -59,7 +73,7 @@ export class RoninAnimation{
   const attack=!!e.swordState,dash=attack&&e.dashAttack,stage=e.dashStage,clock=e.dashClock||0,flight=e.flight,stunned=e.stunRemaining>0,guarding=!attack&&!flight?e.guardWeight||0:0;
   const traveled=this.lastPosition?root.position.distanceTo(this.lastPosition):0;this.lastPosition=root.position.clone();
   const yaw=root.rotation.y;if(this.lastYaw!==null&&dt>0){const d=Math.atan2(Math.sin(yaw-this.lastYaw),Math.cos(yaw-this.lastYaw));this.yawRate=THREE.MathUtils.damp(this.yawRate,d/dt,6,dt);}this.lastYaw=yaw;
-  const moving=e.moving&&!attack&&!stunned&&!flight;this.moveBlend=THREE.MathUtils.damp(this.moveBlend,moving?1:0,7,dt);if(moving)this.phase+=Math.min(traveled,.9)/7.4;
+  const moving=e.moving&&!attack&&!stunned&&!flight;this.moveBlend=THREE.MathUtils.damp(this.moveBlend,moving?1:0,7,dt);if(moving)this.phase+=Math.min(traveled,.9)/this.strideWorld();
   // ---- base layer: heroic idle stance blended into the walking carriage, gait cycle on top.
   const T=blend(READY,POSES.WALK,this.moveBlend,this.target),mb=this.moveBlend,idle=1-mb;
   const cycle=this.phase*Math.PI*2,stride=Math.sin(cycle)*mb,pump=Math.cos(cycle)*mb;
@@ -109,6 +123,8 @@ export class RoninAnimation{
   const x={};for(const id of CHANNELS){const [w,z]=TUNE[id],k=SNAP.has(id)?1+snap*1.5:1;x[id]=this.springs[id].step(T[id],dt,w*k,z);}
   if(tremble>0||stunned){const a=stunned?.02:.012*tremble,f=stunned?23:41;x.frameP=[x.frameP[0]+Math.sin(time*f)*a,x.frameP[1]+Math.sin(time*f*1.3)*a,x.frameP[2]];x.torso=[x.torso[0]+Math.sin(time*f*1.1+1)*a*1.5,x.torso[1]+Math.sin(time*f*.9)*a,x.torso[2]];x.sword=[x.sword[0]+Math.sin(time*f*1.2+2)*a*2,x.sword[1],x.sword[2]];}
   this.applyChannels(x,time);
+  // ---- UAL1 walk cycle over the sprung pose while he walks (fades with the walk blend).
+  this.applyWalk(this.moveBlend);
   // ---- UAL2 sword motion over the sprung pose (body, both arms, pelvis height); the head keeps its lock on.
   this.ualWeight=this.ual?this.ual.apply(m,e,dt,time,attack&&!stunned&&!e.dead):0;
   if(this.ualWeight>0&&lock>0&&e.lastSeen)this.aimHead(e.lastSeen,lock*this.ualWeight);
@@ -202,19 +218,29 @@ export class RoninAnimation{
   const T=track(DEATH_KEYS,t,this.target),x={};for(const id of CHANNELS){const [w,z]=TUNE[id];x[id]=this.springs[id].step(T[id],dt,w*1.2,z);}
   this.applyChannels(x,0);root.updateWorldMatrix(true,true);if(this.glide){this.glide=false;this.plantFeet();}this.updateFeet(dt,false,T.feet,.3,true);
   this.articulateSegments();this.followArmor();root.updateWorldMatrix(true,true);this.orientShield(x.shield);m.energy.emissiveIntensity=2.6*(1-t);m.neon.emissiveIntensity=3.4*(1-t)*(Math.sin(t*90)>-.3?1:.2);m.sheath.uniforms.uPower.value=.4*(1-t);m.propulsion.clear();}
+ // Hip-to-ankle length in the model's local units, and the clip's stride per gait cycle in world metres.
+ legLength(){const p=this.m.parts;return p['left-lower-leg'].position.length()+p['left-ankle'].position.length();}
+ strideWorld(){return GAIT.stride*this.legLength()*this.m.root.scale.y;}
+ applyWalk(weight){const w=clamp(weight,0,1);if(w<=1e-3)return;const m=this.m,W=sampleWalk(this.phase,this.walkPose),frame=m.frame,bind=m.bind.get(frame);
+  frame.quaternion.slerp(quat.copy(bind.q).multiply(W.q.frameR),w);frame.position.lerp(V(bind.p.x+W.p[0],bind.p.y+W.p[1],bind.p.z+W.p[2]),w);
+  for(const id of UAL1_WALK_JOINTS){if(id==='frameR')continue;const node=m.parts[id];if(node)node.quaternion.slerp(quat.copy(m.bind.get(node).q).multiply(W.q[id]),WALK_ARM.has(id)?w*.75:w);}
+ }
  hipScale(side){return Math.abs(this.m.parts[side+'-upper-leg'].position.x)/.82;}
  plantFeet(){const m=this.m,root=m.root;root.updateWorldMatrix(true,true);const ground=root.localToWorld(V(0,m.ankleHeight??.37,0)).y;
   this.feet=['left','right'].map(side=>{const point=m.parts[side+'-foot'].getWorldPosition(V());point.y=ground;return this.footState(point);});}
  footState(point){return{anchor:point.clone(),point:point.clone(),from:point.clone(),to:point.clone(),swing:false,step:null,settle:0,pitch:0,contact:point.clone(),solvedContact:point.clone()};}
- updateFeet(dt,moving,stance=READY.feet,stepTime=.24,planted=false){const m=this.m,root=m.root,stanceFrac=.6,strideLength=7.4,scale=root.scale.y;
+ updateFeet(dt,moving,stance=READY.feet,stepTime=.24,planted=false){const m=this.m,root=m.root,stanceFrac=GAIT.stance,strideLength=this.strideWorld(),scale=root.scale.y,leg=this.legLength(),clip=sampleWalk(this.phase,this.walkPose).feet;
   for(const [i,side]of ['left','right'].entries()){
    // Foot placement was authored for the original hips (+-.82); wider hips (the textured body) widen the stance to match.
    const sign=i?1:-1,hs=this.hipScale(side),phase=(this.phase+i*.5)%1,goal=stance?.[side]||READY.feet[side],ideal=root.localToWorld(V(goal[0]*hs,m.ankleHeight??.37,goal[1]));let f=this.feet[i];
    if(!f)f=this.feet[i]=this.footState(ideal);
    if(moving){const swingPhase=phase>=stanceFrac;f.step=null;
-    if(swingPhase&&!f.swing){f.from.copy(f.anchor);f.swingStart=phase;f.fromPitch=f.pitch;f.to.copy(root.localToWorld(V(sign*.8*hs,m.ankleHeight??.37,1.05+strideLength*(1-phase)/root.scale.z)));}
-    if(swingPhase){const t=(phase-f.swingStart)/(1-f.swingStart);f.anchor.lerpVectors(f.from,f.to,smooth(t));f.anchor.y+=Math.sin(Math.PI*Math.pow(t,.7))**1.6*.52*root.scale.y;f.pitch=THREE.MathUtils.lerp(f.fromPitch,-.12,smooth(t));}
-    else{if(f.swing){f.anchor.copy(f.to);this.stomp(.6);}const t=phase/stanceFrac;f.pitch=t<.2?-.12*(1-smooth(t/.2)):.22*smooth((t-.75)/.25);}
+    // Clip foot for this side: swing progress from its fore-aft travel (toe-off -> heel strike), lift above the toe-off
+    // height, and the heel-strike / toe-roll pitch (eased into from wherever the foot was).
+    const cf=clip[side],progress=clamp((cf.z-GAIT.toeOff)/(GAIT.land-GAIT.toeOff),0,1),clipPitch=clamp(cf.pitch*.8,-.42,.7);
+    if(swingPhase&&!f.swing){f.from.copy(f.anchor);f.swingStart=phase;f.fromPitch=f.pitch;f.liftBase=cf.y;f.to.copy(root.localToWorld(V(sign*.8*hs,m.ankleHeight??.37,GAIT.land*leg+strideLength*(1-phase)/root.scale.z)));}
+    if(swingPhase){const t=(phase-f.swingStart)/(1-f.swingStart);f.anchor.lerpVectors(f.from,f.to,progress);f.anchor.y+=Math.max(0,cf.y-(f.liftBase??0)*(1-progress))*leg*root.scale.y;f.pitch=THREE.MathUtils.lerp(f.fromPitch,clipPitch,smooth(Math.min(1,t*3)));}
+    else{if(f.swing){f.anchor.copy(f.to);this.stomp(.6);}f.pitch=clipPitch;}
     f.swing=swingPhase;
    }else{
     // Interrupted strides finish as a step; otherwise one foot at a time steps into the action's stance.

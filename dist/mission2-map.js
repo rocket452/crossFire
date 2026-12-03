@@ -2,7 +2,7 @@ import * as THREE from './vendor/three.module.js';
 // Mission 2 — the city's northern edge. The last row of the city stands at the south end (z > -60); everything north of
 // it is open, flat ground broken only by tall rock spires and large flat-topped rocks. The Dreadnought fleet comes in
 // from the north (-z) towards the city.
-export const MISSION2_MAP=Object.freeze({minX:-130,maxX:130,minZ:-400,maxZ:10});
+export const MISSION2_MAP=Object.freeze({minX:-180,maxX:180,minZ:-470,maxZ:10});
 // The city stops at MISSION2_CITY_EDGE: a few blocks of it stand south of the line, rural ground runs north of it.
 export const MISSION2_CITY_EDGE=-46;
 // The player and the allied line start right on that edge, facing north, with the city at their backs.

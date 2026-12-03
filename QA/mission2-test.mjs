@@ -16,7 +16,8 @@ assert.ok(mission2Solids().filter(s=>s.kind==='spire').some(s=>s.y+s.sy/2>25),'s
  assert.ok(MISSION2_HERO_START.z<MISSION2_CITY_EDGE&&MISSION2_CITY_EDGE-MISSION2_HERO_START.z<15,'player starts on the edge');
  assert.ok(MISSION2_ALLY_Z<MISSION2_CITY_EDGE&&MISSION2_CITY_EDGE-MISSION2_ALLY_Z<8,'soldiers line the edge');}
 // The fleet is spread wide across the front.
-{const xs=MISSION2.ships.map(s=>s[0]).sort((a,b)=>a-b);assert.ok(xs[3]-xs[0]>=200&&xs.every((x,i)=>!i||x-xs[i-1]>=60),'ships well spread');
+{const xs=MISSION2.ships.map(s=>s[0]).sort((a,b)=>a-b);assert.ok(xs[3]-xs[0]>=300&&xs.every((x,i)=>!i||x-xs[i-1]>=90),'ships well spread');
+ assert.ok(MISSION2.ships.every(s=>MISSION2_HERO_START.z-s[1]>=320&&Math.abs(s[0])<MISSION2_MAP.maxX-15),'the fleet starts far out, inside the board');
  assert.ok(MISSION2.intro.turnAt<3,'camera pans to the fleet right after the opening line');}
 // Fleet flow with stand-in ships.
 const fake=()=>({root:new THREE.Object3D(),ship:{setThrust(){},update(){}},mode:'inactive',combatUnit:null,reset(){this.mode='inactive';},stationHeight:()=>46,
