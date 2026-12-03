@@ -67,7 +67,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {damageRoninBuildings} from './ronin-building-damage.js?v=307';
-import {DestructionWorld} from './destruction.js?v=484';
+import {DestructionWorld} from './destruction.js?v=485';
 import {InfantryCrowd} from './infantry.js?v=perf-4';
 import {HelicopterPilot,HELICOPTER_PILOT_ENABLED} from './helicopter-pilot.js?v=560';
 import {traceImpact,UnitDamage} from './combat-collision.js?v=evac-performance-233';

@@ -56,7 +56,11 @@ export class DestructionWorld {
   const limit=urgent==='beam'?this.maxDynamic-Math.ceil(this.playerReserve/2):urgent?this.maxDynamic:this.maxDynamic-this.playerReserve;
   if(this.dynamic.length>=limit){const resting=this.dynamic.find(d=>d.body.sleepState===CANNON.Body.SLEEPING||(this.clock-d.born>2&&d.body.velocity.length()<.3));if(resting)this.freeze(resting);else return false;}
   c.state='dynamic';c.born=this.clock;c.body.type=CANNON.Body.DYNAMIC;c.body.mass=c.size[0]*c.size[1]*c.size[2]*(c.type==='slab'?2200:1600);this.resizeCollider(c,.485);c.body.updateMassProperties();c.body.wakeUp();c.body.aabbNeedsUpdate=true;
-  const delta=new CANNON.Vec3(c.body.position.x-origin.x,c.body.position.y-origin.y,c.body.position.z-origin.z);if(delta.length()<.01)delta.set(.5,.4,.3);delta.normalize();const speed=Math.min(7,strength*2.0);c.body.applyImpulse(new CANNON.Vec3(delta.x*speed*c.body.mass,(Math.max(-.1,delta.y)*speed+1.3)*c.body.mass,delta.z*speed*c.body.mass));c.body.angularVelocity.set(delta.z*.7,.23,-delta.x*.7);c.body.linearDamping=.12;c.body.angularDamping=.3;c.body.sleepSpeedLimit=.25;c.body.sleepTimeLimit=1.5;this.dynamic.push(c);this.queryGrid.release(c);if(!c.hasDetached){this.detached++;c.hasDetached=true;}this.world.broadphase.markStaticsDirty();this.onDetach(c);this.recordDestroyed(c);return true;
+  const delta=new CANNON.Vec3(c.body.position.x-origin.x,c.body.position.y-origin.y,c.body.position.z-origin.z);if(delta.length()<.01)delta.set(.5,.4,.3);delta.normalize();// Ordinary hits keep the old gentle tumble (speed capped at 7). Power hits (strength above 3.5, e.g. the Solar Cannon) launch
+  // pieces outward and upward at up to 26 m/s with scatter and spin so they really fly; no extra bodies, so it costs nothing.
+  const power=strength>3.5,speed=power?Math.min(26,7+(strength-3.5)*2.4)*(.7+Math.random()*.45):Math.min(7,strength*2.0),lift=power?speed*.38:0;
+  c.body.applyImpulse(new CANNON.Vec3(delta.x*speed*c.body.mass,(Math.max(-.1,delta.y)*speed+1.3+lift)*c.body.mass,delta.z*speed*c.body.mass));
+  if(power){const spin=Math.min(9,speed*.3);c.body.angularVelocity.set(delta.z*spin+(Math.random()-.5)*spin,(Math.random()-.5)*spin,-delta.x*spin+(Math.random()-.5)*spin);}else c.body.angularVelocity.set(delta.z*.7,.23,-delta.x*.7);c.body.linearDamping=.12;c.body.angularDamping=.3;c.body.sleepSpeedLimit=.25;c.body.sleepTimeLimit=1.5;this.dynamic.push(c);this.queryGrid.release(c);if(!c.hasDetached){this.detached++;c.hasDetached=true;}this.world.broadphase.markStaticsDirty();this.onDetach(c);this.recordDestroyed(c);return true;
  }
  freeze(c){const i=this.dynamic.indexOf(c);if(i>=0)this.dynamic.splice(i,1);this.falling.delete(c);c.state='settled';c.body.type=CANNON.Body.STATIC;c.body.mass=0;c.body.velocity.setZero();c.body.angularVelocity.setZero();c.body.updateMassProperties();this.world.broadphase.markStaticsDirty();this.onFreeze(c);}
  // Process terrain contacts after Cannon finishes stepping; keep the landed mesh in place.
@@ -71,7 +75,13 @@ export class DestructionWorld {
   for(const c of b.chunks){this.pending.delete(c);this.groundContacts.delete(c);if(c.collisionDisabled)continue;
    c.collisionDisabled=true;c.body.collisionFilterMask=0;c.body.collisionResponse=false;this.collisionlessFragments++;
    if(!c.hasDetached){c.hasDetached=true;this.detached++;this.onDetach(c);}
-   if(c.state!=='dynamic'){const angle=c.body.id*2.399963;c.body.velocity.set(Math.sin(angle)*.65,-.3,Math.cos(angle)*.65);c.body.angularVelocity.set(Math.cos(angle)*.45,.12,Math.sin(angle)*.45);}
+   if(c.state!=='dynamic'){const angle=c.body.id*2.399963,blast=this.lastBlast&&this.clock-this.lastBlast.t<.75?this.lastBlast:null;
+    if(blast){// A power hit: the released pieces inherit the blast and fly outward and upward (cheap ballistic motion, no rigid bodies).
+     const dx=c.body.position.x-blast.x,dy=c.body.position.y-blast.y,dz=c.body.position.z-blast.z,d=Math.hypot(dx,dy,dz)||1,fall=Math.max(.3,1-d/(blast.radius*3+10)),
+      speed=Math.min(26,7+(blast.power*.14-3.5)*2.4)*fall*(.7+(Math.sin(c.body.id*12.9898)*.5+.5)*.45),spin=Math.min(9,speed*.3);
+     c.body.velocity.set(dx/d*speed,Math.max(-.1,dy/d)*speed+speed*.38+1.3,dz/d*speed);c.body.angularVelocity.set(Math.cos(angle)*spin,Math.sin(angle*3)*spin,Math.sin(angle)*spin);
+    }else{c.body.velocity.set(Math.sin(angle)*.65,-.3,Math.cos(angle)*.65);c.body.angularVelocity.set(Math.cos(angle)*.45,.12,Math.sin(angle)*.45);}
+   }
    c.state='falling';c.body.type=CANNON.Body.STATIC;c.body.mass=0;c.body.updateMassProperties();this.falling.add(c);
   }
   this.world.broadphase.markStaticsDirty();
@@ -127,6 +137,7 @@ export class DestructionWorld {
   if(scorch>c.scorch){c.scorch=scorch;this.onDamage(c);}if(c.hp<=0)this.recordDestroyed(c);
  }
  impact(point,power=8,radius=3.5,direct=null,{player=false,beam=false,source=null}={}){
+  if(power>25)this.lastBlast={x:point.x,y:point.y,z:point.z,power,radius,t:this.clock};
   if(direct?.collisionDisabled)direct=null;this.impacts++;const affected=new Set(),priority=player?true:beam?'beam':false;
   if(direct){
    this.damageChunk(direct,power,{source});affected.add(direct.building);
