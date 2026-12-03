@@ -11,6 +11,15 @@ export const CATCH_UP=.25;
 // points whatever its tier; `passive` points unlock one random still-locked passive for good. Every unlock for every hero
 // costs the same (about one typical mission-clear score: a B-grade run banks ~4000), so one clear buys about one unlock.
 export const UNLOCK_PRICE=4000;
+// DEBUG MODE (current default): every variant and passive is unlocked in the browser, so any build can be tried.
+// Add ?release=1 to the page URL (or set localStorage 'crossfire.release' to '1') to play with normal unlocks, or set
+// DEBUG_UNLOCK_ALL to false here when public testing starts. Node tests (no `location`) always use the real rules.
+export const DEBUG_UNLOCK_ALL=true;
+export function debugUnlocked(){
+ if(!DEBUG_UNLOCK_ALL||typeof location==='undefined')return false;
+ try{if(new URLSearchParams(location.search).has('release'))return false;if(globalThis.localStorage?.getItem('crossfire.release')==='1')return false;}catch{}
+ return true;
+}
 export const POINT_PRICES=Object.freeze({variant:UNLOCK_PRICE,passive:UNLOCK_PRICE});
 
 function memoryStorage(){const map=new Map();return{getItem:k=>map.has(k)?map.get(k):null,setItem:(k,v)=>map.set(k,String(v)),removeItem:k=>map.delete(k)};}
@@ -66,9 +75,9 @@ export class LoadoutStore{
  stat(hero,key){return this.data.heroes[hero]?.stats?.[key]||0;}
  // Highest variant index the ability's mastery has unlocked (0 = only the default).
  tier(hero,abilityId){const a=abilityById(abilityId);if(!a)return 0;const points=this.mastery(hero,abilityId),t=masteryTiers(a);let tier=0;for(let i=0;i<t.length;i++)if(points>=t[i])tier=i;return tier;}
- variantUnlocked(hero,abilityId,variantId){const a=abilityById(abilityId);const index=a?.variants.findIndex(v=>v.id===variantId)??-1;return index>=0&&(index<=this.tier(hero,abilityId)||this.bought(hero).variants.includes(abilityId+':'+variantId));}
+ variantUnlocked(hero,abilityId,variantId){const a=abilityById(abilityId);const index=a?.variants.findIndex(v=>v.id===variantId)??-1;return index>=0&&(debugUnlocked()&&a.hero===hero||index<=this.tier(hero,abilityId)||this.bought(hero).variants.includes(abilityId+':'+variantId));}
  variantRequirement(abilityId,variantId){const a=abilityById(abilityId),i=a?.variants.findIndex(v=>v.id===variantId)??-1;return i>0?masteryTiers(a)[i]:0;}
- passiveUnlocked(hero,passiveId){const x=passiveById(passiveId);if(!x||x.hero!==hero)return false;return STARTER_PASSIVES[hero].includes(passiveId)||this.bought(hero).passives.includes(passiveId);}
+ passiveUnlocked(hero,passiveId){const x=passiveById(passiveId);if(!x||x.hero!==hero)return false;return debugUnlocked()||STARTER_PASSIVES[hero].includes(passiveId)||this.bought(hero).passives.includes(passiveId);}
  loadout(hero){return validateLoadout(hero,this.record(hero).loadout,this).loadout;}
  setLoadout(hero,loadout){const result=validateLoadout(hero,loadout,this);this.record(hero).loadout=result.loadout;this.data.lastHero=hero;this.save();return result;}
  // Ends a mission for `hero`: adds its stats, the mastery its abilities earned (plus catch-up for the abilities it
