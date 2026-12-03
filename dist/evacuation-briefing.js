@@ -67,8 +67,6 @@ if(KAGE_BOMB_ABILITIES_ENABLED)training.ninja.controls.push(['Explosive bomb / p
 export const MISSIONS=[
  {id:'city-battle',name:'Mission 1 — City Battle',icon:'⚔',color:'#58b8ff',blurb:'Join the allied force against a Siege Walker, Bruisers and Combat Drones, then the Astra Ronin and the Bastion.',scene:'mission-1',select:true},
  {id:'dreadnought-fleet',name:'Mission 2 — Dreadnought Fleet',icon:'✈',color:'#ff5fa8',blurb:'Hold the open ground at the city\u2019s edge and bring down four Dreadnought battleships before they reach the city.',scene:'mission-2',select:true},
- {id:'evacuation',name:'Civilian Evacuation',icon:'✚',color:'#6fe08f',blurb:'Get civilians to the Chinook before the robots reach them.',scene:'evacuation',select:true},
- {id:'convoy',name:'Convoy Defense',icon:'⛟',color:'#ffb454',blurb:'Escort the convoy through the city and protect it from attack.',scene:'convoy'}
 ];
 
 export function evacuationTeam(lead,current){
