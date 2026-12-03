@@ -5,6 +5,9 @@
 // Passive unlocks: `unlock` names a persistent per-hero mission stat and the count needed (null = available at start).
 // One passive slot: equip one passive the hero has unlocked.
 export const LOADOUT_SLOTS=Object.freeze({basics:2,ultimates:1,passives:1});
+// Basic (primary) ability slots per hero: Kage carries three.
+export const BASIC_SLOTS=Object.freeze({ninja:3});
+export const basicSlots=hero=>BASIC_SLOTS[hero]??LOADOUT_SLOTS.basics;
 export const MASTERY_TIERS=Object.freeze({basic:[0,350,1000],ultimate:[0,250,700]});
 // Mission stats tracked per hero (see loadout-store.js), with the wording the UI uses for unlock requirements.
 export const STATS=Object.freeze({
@@ -203,7 +206,7 @@ export const PASSIVES=Object.freeze([
 export const STARTER_PASSIVES=Object.freeze({volt:Object.freeze([]),ninja:Object.freeze([]),lux:Object.freeze([])});
 export const DEFAULT_LOADOUTS=Object.freeze({
  volt:{basics:['lightning-beam','welding-beam'],ultimate:'sky-strike',passives:[]},
- ninja:{basics:['kunai','shadow-strike'],ultimate:'laser-star',passives:[]},
+ ninja:{basics:['kunai','shadow-strike','slash'],ultimate:'laser-star',passives:[]},
  lux:{basics:['sunlance','sunburst'],ultimate:'sunfall',passives:[]}
 });
 // Recognisable build archetypes (shown on the loadout screen as suggestions).

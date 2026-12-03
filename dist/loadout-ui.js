@@ -1,6 +1,6 @@
 import {LiberationUI,roundClock} from './liberation-ui.js?v=508';
-import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,ARCHETYPES,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=r2x';
-import {validateLoadout,loadoutComplete} from './loadout-store.js?v=r2x';
+import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,ARCHETYPES,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=r6x';
+import {validateLoadout,loadoutComplete} from './loadout-store.js?v=r6x';
 import {HEROES as ROSTER} from './hero-roster.js?v=441';
 import {guideFor} from './hero-guide.js?v=bomb3';
 // City Liberation Loadout screens: the pre-deployment loadout builder and the in-mission HUD (no XP, credits, shop
@@ -26,7 +26,7 @@ export class LoadoutScreen{
  // ---- selection rules (the UI never produces an invalid build; validateLoadout still guards deploy)
  toggleBasic(id){const d=this.draft();this.notice='';
   if(d.basics.includes(id)){d.basics=d.basics.filter(x=>x!==id);}
-  else if(d.basics.length>=LOADOUT_SLOTS.basics){this.notice='Two basic abilities at most. Remove one first.';}
+  else if(d.basics.length>=basicSlots(this.hero)){this.notice=['','One','Two','Three'][basicSlots(this.hero)]+' basic abilities at most. Remove one first.';}
   else{d.basics.push(id);d.variants[id]??=this.defaultVariant(id);}
   this.render();}
  setUltimate(id){const d=this.draft();d.ultimate=id;d.variants[id]??=this.defaultVariant(id);this.notice='';this.render();}
@@ -64,7 +64,7 @@ export class LoadoutScreen{
  defaultVariant(id){const a=abilityById(id),saved=this.store.record(this.hero).loadout?.variants?.[id];return saved&&this.store.variantUnlocked(this.hero,id,saved)?saved:a.variants[0].id;}
  complete(){return loadoutComplete(this.hero,this.draft(),this.store);}
  missing(){const d=this.draft(),out=[];
-  if(d.basics.length<LOADOUT_SLOTS.basics)out.push(`Pick ${LOADOUT_SLOTS.basics-d.basics.length} more basic abilit${LOADOUT_SLOTS.basics-d.basics.length>1?'ies':'y'}`);
+  if(d.basics.length<basicSlots(this.hero))out.push(`Pick ${basicSlots(this.hero)-d.basics.length} more basic abilit${basicSlots(this.hero)-d.basics.length>1?'ies':'y'}`);
   if(!d.ultimate)out.push('Pick an ultimate');
   const open=heroPassives(this.hero).filter(x=>this.store.passiveUnlocked(this.hero,x.id)).length;
   if(d.passives.length<Math.min(LOADOUT_SLOTS.passives,open))out.push(`Equip ${LOADOUT_SLOTS.passives-d.passives.length} more passive perk${LOADOUT_SLOTS.passives-d.passives.length>1?'s':''}`);
@@ -91,7 +91,7 @@ export class LoadoutScreen{
    </section>
    ${this.guideHtml()}
    </aside><div class="loadout-main">
-   <section class="loadout-section"><h3>Basic abilities <span class="loadout-count" data-count="basics">${d.basics.length} / ${LOADOUT_SLOTS.basics}</span></h3>
+   <section class="loadout-section"><h3>Basic abilities <span class="loadout-count" data-count="basics">${d.basics.length} / ${basicSlots(this.hero)}</span></h3>
     <div class="loadout-grid">${heroAbilities(this.hero,'basic').map(a=>this.abilityCard(a,d.basics.includes(a.id),desktop,'basic')).join('')}</div></section>
    <section class="loadout-section"><h3>Ultimate <span class="loadout-count">${d.ultimate?1:0} / ${LOADOUT_SLOTS.ultimates}</span></h3>
     <div class="loadout-grid">${heroAbilities(this.hero,'ultimate').map(a=>this.abilityCard(a,d.ultimate===a.id,desktop,'ultimate')).join('')}</div></section>

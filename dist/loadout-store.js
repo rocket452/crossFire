@@ -1,4 +1,4 @@
-import {HEROES,ABILITIES,PASSIVES,DEFAULT_LOADOUTS,STARTER_PASSIVES,LOADOUT_SLOTS,STATS,abilityById,passiveById,heroAbilities,heroPassives,masteryTiers} from './loadout-catalog.js?v=r2x';
+import {HEROES,ABILITIES,PASSIVES,DEFAULT_LOADOUTS,STARTER_PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,abilityById,passiveById,heroAbilities,heroPassives,masteryTiers} from './loadout-catalog.js?v=r6x';
 // Persistent City Liberation Loadout progression: selected loadouts, per-ability mastery and per-hero mission stats.
 // Stored under its own key, separate from City Liberation's run (which keeps nothing between missions).
 export const LOADOUT_STORAGE_KEY='crossfire.cityLiberationLoadout';
@@ -109,9 +109,9 @@ export function validateLoadout(hero,loadout,store){
  const issues=[],def=DEFAULT_LOADOUTS[hero],src=loadout&&typeof loadout==='object'?loadout:{};
  if(!loadout)issues.push('missing');
  const basics=heroAbilities(hero,'basic').map(a=>a.id),ultimates=heroAbilities(hero,'ultimate').map(a=>a.id);
- let picked=uniq((Array.isArray(src.basics)?src.basics:[]).filter(id=>basics.includes(id))).slice(0,LOADOUT_SLOTS.basics);
- if(picked.length!==(Array.isArray(src.basics)?src.basics.length:0)||picked.length<LOADOUT_SLOTS.basics)issues.push('basics');
- for(const id of [...def.basics,...basics])if(picked.length<LOADOUT_SLOTS.basics&&!picked.includes(id))picked.push(id);
+ let picked=uniq((Array.isArray(src.basics)?src.basics:[]).filter(id=>basics.includes(id))).slice(0,basicSlots(hero));
+ if(picked.length!==(Array.isArray(src.basics)?src.basics.length:0)||picked.length<basicSlots(hero))issues.push('basics');
+ for(const id of [...def.basics,...basics])if(picked.length<basicSlots(hero)&&!picked.includes(id))picked.push(id);
  let ultimate=ultimates.includes(src.ultimate)?src.ultimate:null;if(!ultimate){issues.push('ultimate');ultimate=def.ultimate;}
  const variants={};
  for(const a of heroAbilities(hero)){
