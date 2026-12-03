@@ -114,9 +114,8 @@ export const ABILITIES=Object.freeze([
   description:'A 90° sword cut out to 9 m for 440. Aim down from the air for a Falling Cut.',
   mechanics:['Aimed cone','Falling Cut from above','Short cooldown'],
   variants:[
-   v('focused-slash','Focused Slash','The aimed 90° cut.','A 90° cone out to 9 m for 440. Aim down from the air for a Falling Cut.'),
-   v('sweeping-cut','Sweeping Cut','Cut the whole circle in front.','A 200° arc out to 10 m at 60% damage per target. Made for standing in a crowd.',{cone:200,range:10,damage:.6}),
-   v('precision-cut','Precision Cut','A narrow, lethal line.','A 40° cone at 150% damage. Hits on weak points (weapons, engines, components) deal double and stagger ordinary enemies for 0.4 s.',{cone:40,damage:1.5,weak:2,stagger:.4})
+   v('thrust','Piercing Thrust','A narrow stab, not a sweep.','The sword thrusts in a 14° line out to 12 m instead of a 90° cut out to 9 m, for 200% damage (880). Aim down from the air for a Falling Cut.',{cone:14,range:12,damage:2}),
+   v('flurry','Flurry','Hold the key for rapid strikes.','Hold R to keep slashing: a cut every 0.25 s instead of every second, each for 35% damage (154) in the normal 90° cone.',{cooldown:.25,damage:.35,hold:true})
   ]},
  {id:'shadow-arrival',hero:'ninja',slot:'ultimate',name:'Shadow Arrival',keys:'Q (with a 3-mark target)',touch:'Teleport',
   cost:'Three marks on one enemy',cooldown:'Marks',kinds:['arrival-strike'],
