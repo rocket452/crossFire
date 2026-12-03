@@ -1,5 +1,5 @@
 import {Vector3} from './vendor/three.module.js';
-import {SOLAR_CONFIG} from './lux-solar.js?v=451';
+import {SOLAR_CONFIG} from './lux-solar.js?v=452';
 // Luxmancer in City Liberation Loadout: the Sunfall ultimate, the selected ability variants and passive perks on the
 // run's LoadoutCombat. Energy costs, charge/lock/recharge times and lock rules are retuned through the hero's hooks.
 const vec=p=>new Vector3().copy(p);
@@ -19,8 +19,10 @@ export function installLux(combat,hero){
  // ---------------- costs, reserve and tuning
  combat.loadoutCost=(cost,kind)=>{
   if(kind==='lance'&&L.is('sunlance','solar-sweep'))cost=P('sunlance','cost',cost);
+  if(kind==='blink'&&L.has('unbound-blink'))cost*=2;
   const paid=cost*costScale();if(kind)state.lastCost[kind]=paid;return paid;
  };
+ combat.noBlinkCooldown=()=>L.has('unbound-blink');
  combat.drawReserve=need=>{if(!L.has('solar-reserve'))return 0;const drawn=Math.min(state.reserve,need);state.reserve-=drawn;state.stats.reserveDrawn+=drawn;return drawn;};
  combat.tune=(key,base)=>{
   let v=base;

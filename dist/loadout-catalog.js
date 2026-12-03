@@ -194,7 +194,8 @@ export const PASSIVES=Object.freeze([
  p('light-absorption','lux','Light Absorption','Commit to the sun.','Communion recharges 35% faster, and every full second of uninterrupted Communion heals 3 health (up to 30 per channel).','Rewards committed, well-timed recharges.',{stat:'kills',count:120}),
  p('radiant-positioning','lux','Radiant Positioning','A good spot, then a new one.','Staying within 4 m of one spot builds Station over 2 s: up to 20% more damage. After 10 s on one spot it fades to nothing until she moves 12 m to a new one.','Rewards choosing positions, discourages camping.'),
  p('thermal-feedback','lux','Thermal Feedback','Hits build heat.','Each hit builds Heat (rapid hits less). At 20 Heat she runs hot for 5 s: charge and lock times halve and costs drop 25%. Heat drains after 3 s without a hit.','Efficient, accurate firing snowballs briefly.',{stat:'kills',count:300}),
- p('last-light','lux','Last Light','A second chance at the bottom of the tank.','Falling under 15 energy triggers Last Light: +25 energy and a 6 m flash that staggers ordinary enemies for 1 s. Then Communion is 20% slower for 10 s. 90 s cooldown.','Recovers a mistake without erasing it.',{stat:'miniBosses',count:3})
+ p('last-light','lux','Last Light','A second chance at the bottom of the tank.','Falling under 15 energy triggers Last Light: +25 energy and a 6 m flash that staggers ordinary enemies for 1 s. Then Communion is 20% slower for 10 s. 90 s cooldown.','Recovers a mistake without erasing it.',{stat:'miniBosses',count:3}),
+ p('unbound-blink','lux','Unbound Blink','No waiting, double the light.','Solar Blink costs double (50 energy instead of 25) but has no cooldown: blink, return and blink again as fast as you can aim.','Mobility paid for in energy.',{stat:'districts',count:1})
 ]);
 
 // Heroes start with no passives unlocked (the passive slot may stay empty). Each passive is unlocked permanently,

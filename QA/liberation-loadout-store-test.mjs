@@ -19,7 +19,7 @@ const memory=()=>{const m=new Map();return{getItem:k=>m.has(k)?m.get(k):null,set
 for(const hero of Object.keys(HEROES)){
  const basics=heroAbilities(hero,'basic'),ults=heroAbilities(hero,'ultimate'),passives=heroPassives(hero);
  assert(basics.length>=LOADOUT_SLOTS.basics+(hero==='volt'?0:1),hero+': a real choice of basics ('+basics.length+')');
- assert(ults.length>=1,hero+' has an ultimate');assert.equal(passives.length,8,hero+' has 8 passives');
+ assert(ults.length>=1,hero+' has an ultimate');assert.equal(passives.length,hero==='lux'?9:8,hero+' has 8 passives');
  for(const a of [...basics,...ults]){
   assert.equal(a.variants.length,['ball-lightning','sky-strike','kunai','laser-star','slash'].includes(a.id)?2:3,a.id+' variant count');assert.equal(new Set(a.variants.map(v=>v.id)).size,a.variants.length);
   for(const v of a.variants){assert(v.summary&&v.change&&v.change.length>20,a.id+'/'+v.id+' explains how it changes the ability');}

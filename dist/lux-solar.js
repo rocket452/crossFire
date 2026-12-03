@@ -11,7 +11,7 @@ export const SOLAR_CONFIG=Object.freeze({
  landingSpeed:8,
  windup:.75,
  recharge:25,
- attackCosts:Object.freeze({lance:5,spray:.5,comet:3})
+ attackCosts:Object.freeze({lance:5,spray:.5,comet:3,blink:25})
 });
 
 export const LUX_UPGRADES=Object.freeze({

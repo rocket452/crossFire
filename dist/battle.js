@@ -1,5 +1,5 @@
 import {alertEnemiesToAttacker,inFrontOfEnemy} from './enemy-alert.js?v=421';
-import {Luxmancer,LuxPlayer} from './luxmancer.js?v=face1';
+import {Luxmancer,LuxPlayer} from './luxmancer.js?v=face2';
 import {RiftPlayer} from './rift-player.js?v=zoom1';
 import {VioletPlayer} from './violet-player.js?v=zoom1';
 import {MissionStats,MissionReport} from './mission-report.js?v=pts1';
@@ -11,7 +11,7 @@ import {ASSET_CITY} from './asset-city-config.js?v=311';
 import {AssetCity} from './asset-city.js?v=475';
 import {modelOptions} from './model-options.js?v=1';
 import {ModelStrip} from './model-strip.js?v=1';
-import {HeroGuide} from './hero-guide.js?v=bomb2';
+import {HeroGuide} from './hero-guide.js?v=bomb3';
 import {RUNNER_BEAM} from './runner-beam.js?v=bst1';
 import {WELDING_BEAM,weldStun} from './runner-welder.js?v=452';
 import {VOLT_STORM} from './runner-storm.js?v=bst3';
@@ -116,7 +116,7 @@ const {LoadoutStore}=loadoutMode||armyMission?await import('./loadout-store.js?v
 const loadoutStore=loadoutMode?new LoadoutStore():null;
 // Missions: after the hero is chosen, the hero's loadout (saved progress, mission points) is picked and applied in the
 // field through the same wrapper Combat Testing uses.
-const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission?await Promise.all([import('./testing-loadout.js?v=bst1'),import('./loadout-ui.js?v=psv2'),import('./loadout-catalog.js?v=psv7')]):[];
+const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission?await Promise.all([import('./testing-loadout.js?v=bst1'),import('./loadout-ui.js?v=psv2'),import('./loadout-catalog.js?v=psv8')]):[];
 // The two towers on the sightline between the player's start (0, 96) and the Walker (0, 0) that are farthest from the player.
 // B02 and B03 stand directly behind the Walker's street: with them gone a 60 m wide lane runs from the Walker north to the map edge, where the second force arrives.
 const MISSION1_CLEARED_TOWERS=['EVAC-ROUTE-TOWER-1','EVAC-ROUTE-TOWER-2','B02','B03'];
