@@ -120,3 +120,9 @@
 .test-loadout { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; }
 .test-loadout small { flex-basis: 100%; line-height: 1.4; }
 .loadout-screen.is-testing .loadout-eyebrow { color: #ffd27a; }
+
+.loadout-points { margin: .35rem 0 0; font-size: .95rem; color: #ffd166; }
+.loadout-points b { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.loadout-price { display: block; margin-top: .45rem; font-weight: 600; color: #ffd166; }
+.loadout-price.is-short { color: inherit; opacity: .55; font-weight: 400; }
+.loadout-card.is-locked:not([disabled]) { cursor: pointer; }

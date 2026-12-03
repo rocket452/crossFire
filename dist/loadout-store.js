@@ -6,6 +6,9 @@ export const STORE_VERSION=1;
 // Share of the average mastery earned by an equipped ability that every unequipped ability of the hero receives
 // when a mission ends, so experimenting never means grinding from zero.
 export const CATCH_UP=.25;
+// Mission points (earned from mission report scores) buy locked variants and passive perks on the loadout screen.
+// A variant costs `variant` points per mastery tier it sits above the default; a passive perk costs `passive`.
+export const POINT_PRICES=Object.freeze({variant:2000,passive:3000});
 
 function memoryStorage(){const map=new Map();return{getItem:k=>map.has(k)?map.get(k):null,setItem:(k,v)=>map.set(k,String(v)),removeItem:k=>map.delete(k)};}
 export function safeStorage(){try{const s=globalThis.localStorage;const probe='__crossfire_probe__';s.setItem(probe,'1');s.removeItem(probe);return s;}catch{return memoryStorage();}}
@@ -14,7 +17,7 @@ const uniq=list=>[...new Set(list)];
 
 export class LoadoutStore{
  constructor(storage=safeStorage(),key=LOADOUT_STORAGE_KEY){this.storage=storage;this.key=key;this.data=this.load();}
- static empty(){return{version:STORE_VERSION,lastHero:'volt',heroes:{}};}
+ static empty(){return{version:STORE_VERSION,lastHero:'volt',points:0,heroes:{}};}
  load(){
   let raw=null;try{raw=JSON.parse(this.storage.getItem(this.key)||'null');}catch{raw=null;}
   return LoadoutStore.migrate(raw);
@@ -24,24 +27,39 @@ export class LoadoutStore{
  static migrate(raw){
   const data=LoadoutStore.empty();if(!raw||typeof raw!=='object')return data;
   if(HEROES[raw.lastHero])data.lastHero=raw.lastHero;
+  data.points=Math.floor(finite(raw.points));
   for(const [id,record] of Object.entries(raw.heroes||{})){
    if(!HEROES[id]||!record||typeof record!=='object')continue;
    const mastery={},stats={};
    for(const [ability,points] of Object.entries(record.mastery||{}))if(abilityById(ability)?.hero===id)mastery[ability]=finite(points);
    for(const key of Object.keys(STATS))stats[key]=finite(record.stats?.[key]);
-   data.heroes[id]={loadout:record.loadout&&typeof record.loadout==='object'?record.loadout:null,mastery,stats};
+   const bought={variants:uniq((record.bought?.variants||[]).filter(key=>{const [a,v]=String(key).split(':'),ability=abilityById(a);return ability?.hero===id&&ability.variants.some(x=>x.id===v);})),
+    passives:uniq((record.bought?.passives||[]).filter(p=>passiveById(p)?.hero===id))};
+   data.heroes[id]={loadout:record.loadout&&typeof record.loadout==='object'?record.loadout:null,mastery,stats,bought};
   }
   return data;
  }
  save(){try{this.storage.setItem(this.key,JSON.stringify(this.data));return true;}catch{return false;}}
- record(hero){if(!HEROES[hero])throw Error('Unknown hero '+hero);return this.data.heroes[hero]??={loadout:null,mastery:{},stats:Object.fromEntries(Object.keys(STATS).map(k=>[k,0]))};}
+ record(hero){if(!HEROES[hero])throw Error('Unknown hero '+hero);const r=this.data.heroes[hero]??={loadout:null,mastery:{},stats:Object.fromEntries(Object.keys(STATS).map(k=>[k,0]))};r.bought??={variants:[],passives:[]};return r;}
+ bought(hero){return this.data.heroes[hero]?.bought||{variants:[],passives:[]};}
+ // ---- mission points
+ get points(){return this.data.points||0;}
+ awardPoints(amount){const n=Math.floor(finite(amount));if(n>0){this.data.points=this.points+n;this.save();}return this.points;}
+ variantPrice(abilityId,variantId){const a=abilityById(abilityId),i=a?.variants.findIndex(v=>v.id===variantId)??-1;return i>0?i*POINT_PRICES.variant:0;}
+ passivePrice(){return POINT_PRICES.passive;}
+ buy(price,apply){if(this.points<price)return{ok:false,reason:'points',price,points:this.points};this.data.points=this.points-price;apply();this.save();return{ok:true,price,points:this.points};}
+ buyVariant(hero,abilityId,variantId){const a=abilityById(abilityId);if(a?.hero!==hero||!a.variants.some(v=>v.id===variantId))return{ok:false,reason:'unknown'};
+  if(this.variantUnlocked(hero,abilityId,variantId))return{ok:false,reason:'owned'};
+  return this.buy(this.variantPrice(abilityId,variantId),()=>this.record(hero).bought.variants.push(abilityId+':'+variantId));}
+ buyPassive(hero,passiveId){if(passiveById(passiveId)?.hero!==hero)return{ok:false,reason:'unknown'};if(this.passiveUnlocked(hero,passiveId))return{ok:false,reason:'owned'};
+  return this.buy(this.passivePrice(passiveId),()=>this.record(hero).bought.passives.push(passiveId));}
  mastery(hero,ability){return this.data.heroes[hero]?.mastery?.[ability]||0;}
  stat(hero,key){return this.data.heroes[hero]?.stats?.[key]||0;}
  // Highest variant index the ability's mastery has unlocked (0 = only the default).
  tier(hero,abilityId){const a=abilityById(abilityId);if(!a)return 0;const points=this.mastery(hero,abilityId),t=masteryTiers(a);let tier=0;for(let i=0;i<t.length;i++)if(points>=t[i])tier=i;return tier;}
- variantUnlocked(hero,abilityId,variantId){const a=abilityById(abilityId);const index=a?.variants.findIndex(v=>v.id===variantId)??-1;return index>=0&&index<=this.tier(hero,abilityId);}
+ variantUnlocked(hero,abilityId,variantId){const a=abilityById(abilityId);const index=a?.variants.findIndex(v=>v.id===variantId)??-1;return index>=0&&(index<=this.tier(hero,abilityId)||this.bought(hero).variants.includes(abilityId+':'+variantId));}
  variantRequirement(abilityId,variantId){const a=abilityById(abilityId),i=a?.variants.findIndex(v=>v.id===variantId)??-1;return i>0?masteryTiers(a)[i]:0;}
- passiveUnlocked(hero,passiveId){const x=passiveById(passiveId);if(!x||x.hero!==hero)return false;return !x.unlock||this.stat(hero,x.unlock.stat)>=x.unlock.count;}
+ passiveUnlocked(hero,passiveId){const x=passiveById(passiveId);if(!x||x.hero!==hero)return false;return !x.unlock||this.stat(hero,x.unlock.stat)>=x.unlock.count||this.bought(hero).passives.includes(passiveId);}
  loadout(hero){return validateLoadout(hero,this.record(hero).loadout,this).loadout;}
  setLoadout(hero,loadout){const result=validateLoadout(hero,loadout,this);this.record(hero).loadout=result.loadout;this.data.lastHero=hero;this.save();return result;}
  // Ends a mission for `hero`: adds its stats, the mastery its abilities earned (plus catch-up for the abilities it

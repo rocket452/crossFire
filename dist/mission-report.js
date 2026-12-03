@@ -45,6 +45,7 @@ export class MissionReport{
     ${row('Damage taken',r.damageTaken.toLocaleString()+' <small>(less is better)</small>',r.points.care)}
     ${row('Damage dealt',r.damageDealt.toLocaleString())}
    </tbody></table>
+   ${r.wallet!=null?`<p class="mission-report-bank"><b>+${r.banked.toLocaleString()}</b> mission points banked · ${r.wallet.toLocaleString()} total. Spend them to unlock variants and perks on the <a href="?scene=city-liberation-loadout">City Liberation Loadout</a> screen.</p>`:''}
    <footer><a href="${this.exitHref}">Exit to City Battle</a><button type="button" data-continue>Back to missions</button></footer></div>`;
   d.addEventListener('cancel',e=>e.preventDefault());
   d.querySelector('[data-continue]').onclick=()=>this.onContinue?.();

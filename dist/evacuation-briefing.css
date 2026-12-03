@@ -68,3 +68,6 @@
 .mission-report-table td:last-child { color: #7fe0a4; min-width: 5rem; font-variant-numeric: tabular-nums; }
 .mission-report-table tr + tr { border-top: 1px solid rgba(255,255,255,.12); }
 .mission-report-table small { opacity: .6; }
+.mission-report-bank { margin: 0 0 1rem; padding: .6rem .75rem; border-radius: .5rem; background: rgba(255,209,102,.1); }
+.mission-report-bank b { color: #ffd166; }
+.mission-report-bank a { color: #ffd166; }
