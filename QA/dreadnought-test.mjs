@@ -130,7 +130,26 @@ const height=S=>S.root.position.y;
 {
  const {landOnPlatform,platformAttachment,carryPlatform}=await import('../dist/moving-platform.js');
  const street=hero('street',0,60),A=await arena({heroes:[street]}),S=A.ship;S.spawn({x:0,z:0},0,{intro:'none'});S.lastAttack='x';S.state.duration=1e9;A.step(.2);
- const decks=S.walkableDecks();assert.equal(decks.length,3,'three deck slabs');
+ const decks=S.walkableDecks();assert.equal(decks.length,DREADNOUGHT.deck.slabs.length,'deck slabs');
+ // The walkable spine is continuous from the nose to the stern: a hero anywhere on it has a deck under their feet
+ // (no gaps to fall through), and walking straight along any lane never meets a drop or rise bigger than a step,
+ // except the raised bridge block in the middle lane.
+ const deckTop=(x,z)=>{const hit=traceImpact(S.ship.point([x,4,z]),S.ship.point([x,0,z]),{sections:decks,radius:0,ground:false});return hit?S.ship.hull.worldToLocal(new THREE.Vector3().copy(hit.point)).y:null;};
+ const holes=[];let worstStep=0;
+ for(const x of[-2.2,-1.8,-1.4,1.4,1.8,2.2,0]){let prev=null;for(let z=10.3;z>=-6.6;z-=.1){const y=deckTop(x,z);if(y==null){holes.push([x,+z.toFixed(1)]);prev=null;continue;}
+  if(prev!=null&&x!==0)worstStep=Math.max(worstStep,Math.abs(y-prev)*DREADNOUGHT.scale);prev=y;}}
+ assert.equal(holes.length,0,'no holes in the deck: '+JSON.stringify(holes.slice(0,8)));
+ assert(worstStep<.46,'side lanes have no step over 0.46 m: '+worstStep.toFixed(2));
+ // A real runner walks the whole length of each side lane on the flying ship without falling through.
+ const {RunnerMotion}=await import('../dist/runner-motion.js');
+ for(const lane of[-1.8,1.8]){
+  const r=new RunnerMotion();r.bounds={minX:-1e4,maxX:1e4,minZ:-1e4,maxZ:1e4};r.getPlatforms=()=>decks;
+  const start=S.ship.point([lane,1.25,9.5]);r.reset({x:start.x,y:start.y,z:start.z});r.support=decks[0];r.platform=platformAttachment(decks[0],start);
+  let local=null,fell=false;
+  A.step(6,1/60,dt=>{if(fell||local&&local.z<-6.3)return;const a=S.ship.point([lane,1.2,9]),b=S.ship.point([lane,1.2,-6]);r.yaw=Math.atan2(b.x-a.x,b.z-a.z);
+   r.step({forward:1,player:true},1/60,[]);local=S.ship.hull.worldToLocal(new THREE.Vector3(r.position.x,r.position.y,r.position.z));if(local.y<.9)fell=true;});
+  assert(!fell&&local.z<-6,'runner walks the '+(lane<0?'port':'starboard')+' lane nose to stern: reached z '+local.z.toFixed(1)+' y '+local.y.toFixed(2));
+ }
  // A hero dropping onto the foredeck lands on its top surface.
  const fore=decks[0],top=S.ship.point([0,1.25,5.4]),drop=top.clone().add(new THREE.Vector3(0,4,0)),land=landOnPlatform(drop,top.clone().add(new THREE.Vector3(0,-1,0)),decks);
  assert(land&&land.section===fore&&Math.abs(land.point.y-top.y)<.05,'lands on the foredeck');
@@ -143,9 +162,20 @@ const height=S=>S.root.position.y;
  const deckHero=hero('deck',rider.x,rider.z,{y:rider.y});const B=await arena({heroes:[deckHero]}),T=B.ship;T.spawn({x:0,z:0},0,{intro:'none'});T.lastAttack='x';T.state.duration=1e9;B.step(.1);
  const spot=T.ship.point([1.5,1.25,3]);deckHero.root.position.copy(spot);
  B.step(DREADNOUGHT.gatlings.spin+1.2,1/60,()=>{const p=T.ship.point([1.5,1.25,3]);if(!deckHero.knocks.length)deckHero.root.position.copy(p);});
- // The topside carries no guns: nothing fires on a hero standing on the deck, and there are no deck-gun hit boxes.
- assert.equal(T.gatlings.length,0,'no dorsal deck guns');assert.equal(T.stats.gatlingShots,0,'nothing fires on the deck hero');
- assert(!T.combatUnit.shapes.some(s=>/gatling/.test(s.part||'')),'no deck gun hit boxes');
+ // One rear deck gun, which leaves the fore deck alone.
+ assert.equal(T.gatlings.length,1,'one rear deck gun');assert.equal(T.stats.gatlingShots,0,'fore deck hero not engaged');
+ // On the back of the ship it winds up slowly (barrels accelerating, no rounds yet), then hoses the hero off.
+ const rear=()=>T.ship.point([1.2,1.15,-4.6]),g=T.gatlings[0];deckHero.root.position.copy(rear());
+ const spins=[];B.step(DREADNOUGHT.gatlings.spin*.8,1/60,()=>{deckHero.root.position.copy(rear());spins.push(g.spin);});
+ assert.equal(T.stats.gatlingShots,0,'no rounds during the wind-up');assert(g.state==='spin','winding up');
+ const q=Math.floor(spins.length/4);assert(spins[q]<spins[q*3]*.6&&spins[q*3]>3,'barrels accelerate gradually: '+spins[q].toFixed(1)+' -> '+spins[q*3].toFixed(1));
+ let atKnock=null;B.step(DREADNOUGHT.gatlings.spin*.2+1.2,1/60,()=>{if(!deckHero.knocks.length)deckHero.root.position.copy(rear());else atKnock??=deckHero.root.position.clone().sub(T.root.position);});
+ assert(T.stats.gatlingShots>5&&T.stats.heroHits.gatling>0,'rear gun hoses the hero: '+T.stats.gatlingShots+' rounds, '+T.stats.heroHits.gatling+' hits');
+ const k=deckHero.knocks[0],out=new THREE.Vector3(atKnock.x,0,atKnock.z).normalize();
+ assert(k&&new THREE.Vector3(k.x,0,k.z).normalize().dot(out)>.3&&k.y>0,'knocked outward, off the deck '+JSON.stringify(k)+' '+JSON.stringify(out));
+ assert(B.events.some(e=>/Deck guns firing/.test(e)),'deck gun announced');
+ const box=T.combatUnit.shapes.find(s=>s.part===g.id);assert(box,'deck gun hit box');
+ B.damage.hurt(T.combatUnit,DREADNOUGHT.gatlings.health+5,box.center,g.id);assert(g.dead&&!T.combatUnit.shapes.some(s=>s.part===g.id),'deck gun destroyed');
  // Aim assist from above picks the deck hardware, from below the underside.
  assert(T.aimPoint(spot.clone().add(new THREE.Vector3(0,3,0))).y>T.root.position.y&&T.aimPoint(new THREE.Vector3(0,0,60)).y<T.root.position.y,'aim points by side');
  S.destroy();assert.equal(S.walkableDecks().length,0,'no deck once it is going down');

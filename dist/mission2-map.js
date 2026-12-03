@@ -13,11 +13,11 @@ export function mission2CityBuildings(list,map=MISSION2_MAP){
  return list.filter(b=>b.z-6>=MISSION2_CITY_EDGE+4&&b.z+6<=map.maxZ&&b.x-6>=map.minX&&b.x+6<=map.maxX);
 }
 export const mission2MovementBounds=(inset=4)=>({minX:MISSION2_MAP.minX+inset,maxX:MISSION2_MAP.maxX-inset,minZ:MISSION2_MAP.minZ+inset,maxZ:MISSION2_MAP.maxZ-inset});
-// Spires: [x, z, base width, height]. Flat rocks: [x, z, width, depth, height]. Kept off the approach road (|x| < 14)
+// Spires: [x, z, base width, height], stepped tiers ending in a flat top. Flat rocks (mesas): [x, z, width, depth, height]. Kept off the approach road (|x| < 14)
 // and clear of the hero start and the allied line.
 export const MISSION2_FEATURES=Object.freeze({
  spires:[[-86,-94,8,30],[96,-82,7,26],[-62,-130,9,38],[54,-158,8,44],[-96,-214,10,34],[88,-246,9,40],[-30,-276,7,30],[34,-322,10,46],[-78,-338,8,36],[108,-120,7,28],[-118,-290,9,42]],
- rocks:[[-48,-80,22,14,2.4],[54,-86,20,16,3],[-40,-112,26,18,3.2],[44,-104,22,16,2.6],[-74,-176,30,22,4.2],[34,-206,28,20,3.6],[90,-190,24,30,3],[-44,-238,22,18,2.4],[70,-292,32,22,4.8],[-100,-262,20,26,3.4],[-36,-366,26,18,4],[104,-350,22,18,2.8],[-60,-300,18,14,2.2]]
+ rocks:[[-48,-80,22,14,7.2],[54,-86,20,16,9],[-40,-112,26,18,9.6],[44,-104,22,16,7.8],[-74,-176,30,22,12.6],[34,-206,28,20,10.8],[90,-190,24,30,9],[-44,-238,22,18,7.2],[70,-292,32,22,14.4],[-100,-262,20,26,10.2],[-36,-366,26,18,12],[104,-350,22,18,8.4],[-60,-300,18,14,6.6]]
 });
 // Collision/visual boxes for every feature: {kind, x, y (centre), z, sx, sy, sz}. Spires are tapering stacks;
 // flat rocks are a wide slab with a smaller cap so their tops read as layered stone.
@@ -52,9 +52,6 @@ export class Mission2Terrain{
    list.forEach((s,i)=>{dummy.position.set(s.x,s.y,s.z);dummy.scale.set(s.sx,s.sy,s.sz);dummy.rotation.set(0,0,0);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
    this.group.add(mesh);
   }
-  const tips=mission2Tips(),cone=new THREE.ConeGeometry(1,1,6),tipMesh=new THREE.InstancedMesh(cone,materials.spire,tips.length);tipMesh.castShadow=true;
-  tips.forEach((t,i)=>{dummy.position.set(t.x,t.base+t.height/2,t.z);dummy.scale.set(t.radius,t.height,t.radius);dummy.updateMatrix();tipMesh.setMatrixAt(i,dummy.matrix);});
-  this.group.add(tipMesh);
   // Scattered pebbles and scrub for scale (visual only).
   const pebbles=[],rand=mulberry(7);for(let i=0;i<220;i++){const x=MISSION2_MAP.minX+rand()*(MISSION2_MAP.maxX-MISSION2_MAP.minX),z=MISSION2_MAP.minZ+rand()*(MISSION2_CITY_EDGE-6-MISSION2_MAP.minZ);if(Math.abs(x)<12)continue;pebbles.push([x,z,.4+rand()*1.4]);}
   const pebbleMesh=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),materials.rock,pebbles.length);pebbleMesh.receiveShadow=true;
@@ -66,7 +63,7 @@ export class Mission2Terrain{
    c.bounds=new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(s.x,s.y,s.z),new THREE.Vector3(s.sx,s.sy,s.sz));return c;}):[];
  }
  // Footprints with heights, for the Dreadnoughts' flight avoidance.
- boxes(){return MISSION2_FEATURES.spires.map(([x,z,w,h],i)=>({id:'MISSION-2-SPIRE-'+i,minX:x-w/2,maxX:x+w/2,minZ:z-w/2,maxZ:z+w/2,top:h*1.32}))
+ boxes(){return MISSION2_FEATURES.spires.map(([x,z,w,h],i)=>({id:'MISSION-2-SPIRE-'+i,minX:x-w/2,maxX:x+w/2,minZ:z-w/2,maxZ:z+w/2,top:h}))
   .concat(MISSION2_FEATURES.rocks.map(([x,z,w,d,h],i)=>({id:'MISSION-2-ROCK-'+i,minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2,top:h})));}
 }
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}

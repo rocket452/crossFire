@@ -14,7 +14,9 @@ import * as THREE from './vendor/three.module.js';
 //  - Legs: white faceted thigh, a pointed crimson knee plate, an angular white shin guard (navy calf), crimson
 //    ankle cuff, large white armoured feet with crimson toe caps and navy soles.
 export const ASTRA_DESIGN=Object.freeze({
- colors:{white:['#dfe3ea',0],silver:['#a3aab8',0],crimson:['#b3112d',.05],gold:['#f2a019',.7],navy:['#1d2436',0],black:['#15171d',0],eyes:['#e8001e',1.15],jewel:['#d0142f',.6]},
+ // Painted in the SIEGE WALKER's scheme (the slot names keep the original lacquer roles): light gunmetal plates,
+ // dark gunmetal second plates, orange trim and lights, slate undersuit.
+ colors:{white:['#7d858b',0],silver:['#a0a7ad',0],crimson:['#3e454b',.05],gold:['#f0922a',.7],navy:['#22272c',0],black:['#15171d',0],eyes:['#ff6b17',1.15],jewel:['#ff7a1a',.6]},
 });
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 

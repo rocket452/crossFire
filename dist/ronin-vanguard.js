@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import {RoninShogun} from './ronin-shogun.js?v=310';
 import {neonRim,CYBER_TIME} from './astra-ronin-cyber.js?v=507';
-import {designAstra,katanaGeometry,ASTRA_DESIGN} from './ronin-astra-design.js?v=514';
+import {designAstra,katanaGeometry,ASTRA_DESIGN} from './ronin-astra-design.js?v=rw1';
 // VANGUARD / 07 as the Astra Ronin's default look: Ramon Linares' CC0 FORGE real-robot (rig and armour sections),
 // rebuilt as an ultra-low-poly robot. The Star Fox build (source/forge-mecha/build_starfox.sh vanguard-07
 // 500 40 6 .1) reduces it to about 1,650 flat facets once the rifle is dropped.

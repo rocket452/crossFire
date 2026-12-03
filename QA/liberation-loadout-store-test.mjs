@@ -6,7 +6,8 @@
 // - persistence: save/load round trip, migration of malformed/older saves, independent per-hero records;
 // - mastery: tracked per hero and ability, capped per enemy life, kill credit once, multi-target bonus, unlocks
 //   variants at the thresholds, never reset by changing the loadout; catch-up for unequipped abilities;
-// - passives: 2 starters per hero, the rest unlocked at random with mission points (old stat unlocks migrate).
+// - passives: none unlocked at first (the slot may stay empty until one is), each unlocked at random with mission points
+//   (old stat unlocks migrate).
 // Run: node QA/liberation-loadout-store-test.mjs
 import assert from 'node:assert/strict';
 const {HEROES,ABILITIES,PASSIVES,DEFAULT_LOADOUTS,STARTER_PASSIVES,LOADOUT_SLOTS,MASTERY_TIERS,heroAbilities,heroPassives,abilityForKind}=await import('../dist/loadout-catalog.js');
@@ -27,8 +28,8 @@ for(const hero of Object.keys(HEROES)){
  // Passives never name an ability of their hero.
  const names=heroAbilities(hero).map(a=>a.name.toLowerCase());
  for(const x of passives)for(const n of names)assert(!(x.name+' '+x.summary+' '+x.detail).toLowerCase().includes(n),x.id+' must not name '+n);
- assert.equal(LOADOUT_SLOTS.passives,1,'one passive slot');assert.equal(STARTER_PASSIVES[hero].length,2,hero+': two starter passives to choose between');
- assert(STARTER_PASSIVES[hero].every(id=>passives.some(x=>x.id===id))&&STARTER_PASSIVES[hero].includes(DEFAULT_LOADOUTS[hero].passives[0]));
+ assert.equal(LOADOUT_SLOTS.passives,1,'one passive slot');assert.equal(STARTER_PASSIVES[hero].length,0,hero+': no passive unlocked at first');
+ assert.equal(DEFAULT_LOADOUTS[hero].passives.length,0,hero+': default build has an empty passive slot');
 }
 assert.equal(new Set(ABILITIES.map(a=>a.id)).size,ABILITIES.length);assert.equal(new Set(PASSIVES.map(p=>p.id)).size,PASSIVES.length);
 
@@ -36,19 +37,22 @@ assert.equal(new Set(ABILITIES.map(a=>a.id)).size,ABILITIES.length);assert.equal
 const storage=memory(),store=new LoadoutStore(storage);
 for(const hero of Object.keys(HEROES)){
  const def=store.loadout(hero);assert.deepEqual(def.basics,DEFAULT_LOADOUTS[hero].basics);assert.equal(def.ultimate,DEFAULT_LOADOUTS[hero].ultimate);
- assert.equal(def.passives.length,1);assert(loadoutComplete(hero,def,store),hero+' default loadout is valid');
+ assert.equal(def.passives.length,0);assert(loadoutComplete(hero,def,store),hero+' default loadout (no passive) is valid');
  for(const id of [...def.basics,def.ultimate])assert.equal(def.variants[id],ABILITIES.find(a=>a.id===id).variants[0].id,'default variants');
 }
 const bad=validateLoadout('volt',{basics:['lightning-beam','lightning-beam','kunai','welding-beam','ball-lightning'],ultimate:'sunfall',variants:{'lightning-beam':'voltage-break','welding-beam':'nope'},passives:['afterimage','momentum-engine','momentum-engine','aerial-master']},store);
 assert.deepEqual(bad.loadout.basics,['lightning-beam','welding-beam'],'exactly two distinct basics of the hero');
 assert.equal(bad.loadout.ultimate,'sky-strike','foreign ultimate falls back to the default');
 assert.equal(bad.loadout.variants['lightning-beam'],'focused-conduction','locked variant falls back to the default');
-assert.deepEqual(bad.loadout.passives,['momentum-engine'],'locked/duplicate/foreign passives repaired to one');
+assert.deepEqual(bad.loadout.passives,[],'locked/duplicate/foreign passives are removed');
 assert(bad.issues.includes('basics')&&bad.issues.includes('ultimate')&&bad.issues.includes('passives')&&bad.issues.includes('variant:lightning-beam'));
 assert(!loadoutComplete('volt',{basics:['lightning-beam'],ultimate:'sky-strike',variants:{},passives:['momentum-engine']},store),'one basic is incomplete');
-assert(!loadoutComplete('volt',{basics:['lightning-beam','welding-beam'],ultimate:'sky-strike',variants:{},passives:[]},store),'an empty passive slot is incomplete');
+assert(loadoutComplete('volt',{basics:['lightning-beam','welding-beam'],ultimate:'sky-strike',variants:{},passives:[]},store),'an empty passive slot is fine while nothing is unlocked');
+assert(!loadoutComplete('volt',{basics:['lightning-beam','welding-beam'],ultimate:'sky-strike',variants:{},passives:['momentum-engine']},store),'a locked passive cannot be equipped');
+const unlock=(st,hero,...ids)=>{st.record(hero).bought.passives.push(...ids);};unlock(store,'volt','momentum-engine','kinetic-recovery');unlock(store,'ninja','shadow-rhythm');
+assert(!loadoutComplete('volt',{basics:['lightning-beam','welding-beam'],ultimate:'sky-strike',variants:{},passives:[]},store),'once a passive is unlocked the slot must be filled');
 assert(!loadoutComplete('volt',{basics:['lightning-beam','welding-beam'],ultimate:'sky-strike',variants:{},passives:['momentum-engine','kinetic-recovery']},store),'two passives is too many');
-assert(loadoutComplete('volt',{basics:['lightning-beam','welding-beam'],ultimate:'sky-strike',variants:{},passives:['kinetic-recovery']},store),'either starter can fill the slot');
+assert(loadoutComplete('volt',{basics:['lightning-beam','welding-beam'],ultimate:'sky-strike',variants:{},passives:['kinetic-recovery']},store),'either unlocked passive can fill the slot');
 assert.deepEqual(validateLoadout('ninja',null,store).issues,['missing']);
 assert.throws(()=>validateLoadout('nobody',{},store));
 
@@ -66,7 +70,7 @@ assert.deepEqual(old.loadout('volt').basics,DEFAULT_LOADOUTS.volt.basics,'invali
 const broken={getItem(){throw Error('denied');},setItem(){throw Error('denied');},removeItem(){}};assert.equal(new LoadoutStore(broken).loadout('lux').ultimate,'sunfall');
 
 // ---- mastery: per ability, capped per enemy life, kill credit, unlocks, catch-up
-const s2=memory(),st=new LoadoutStore(s2),session=new LoadoutSession('volt',st.loadout('volt'));
+const s2=memory(),st=new LoadoutStore(s2);st.record('volt').bought.passives.push('momentum-engine','kinetic-recovery');st.save?.();const session=new LoadoutSession('volt',st.loadout('volt'));
 const enemy={maxHealth:400,health:400,alive:true};
 session.masteryHit('lightning-beam',enemy,300,'street');assert.equal(session.mastery['lightning-beam'],300*MASTERY_POINTS.perDamage);
 for(let i=0;i<20;i++)session.masteryHit('lightning-beam',enemy,400,'street');

@@ -47,14 +47,13 @@ export function backdropLayout(kind,bounds,{roadX=null,seed=23}={}){
   if(cityAt(x,z))continue;
   const cx=x+(rand()-.5)*B.wildCell*.8,cz=z+(rand()-.5)*B.wildCell*.8,r=reach(cx,cz),roll=rand();
   if(roll<.38)continue;
-  if(roll<.72){const w=18+rand()*30,d=14+rand()*24,h=4+rand()*6+r*.06;
+  if(roll<.72){const w=18+rand()*30,d=14+rand()*24,h=12+rand()*16+r*.12;
    if(!outside(cx,cz,pad+Math.max(w,d)/2)||r>D||nearRoad(cx,cz,w/2))continue;
    out.blocks.push({side:side(cx,cz),shape:'mesa',x:cx,z:cz,w,d,h});
    out.blocks.push({side:side(cx,cz),shape:'mesa',x:cx+w*.07,z:cz-d*.06,w:w*.74,d:d*.7,h:h*1.45});
   }else{const w=7+rand()*6,h=26+rand()*30+r*.12;
    if(!outside(cx,cz,pad+w)||r>D||nearRoad(cx,cz,w))continue;
    let y=0;for(let i=0;i<3;i++){const th=h*(i===0?.42:i===1?.33:.25),s=w*(1-i*.22);out.blocks.push({side:side(cx,cz),shape:'spire',x:cx+(i%2?.5:-.3),z:cz,w:s,d:s*.9,h:th,y});y+=th;}
-   out.blocks.push({side:side(cx,cz),shape:'tip',x:cx,z:cz,w:w*.36,d:w*.36,h:h*.3,y});
   }
  }
  return out;

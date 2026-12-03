@@ -8,7 +8,9 @@ const openDepth=-60-MISSION2_MAP.minZ,total=MISSION2_MAP.maxZ-MISSION2_MAP.minZ;
 assert.ok(MISSION2_FEATURES.spires.length>=6&&MISSION2_FEATURES.rocks.length>=8);
 for(const s of mission2Solids()){assert.ok(Math.abs(s.x)-s.sx/2>11,'features stay off the approach road');assert.ok(Math.hypot(s.x-MISSION2_HERO_START.x,s.z-MISSION2_HERO_START.z)>20,'clear of the hero start');
  assert.ok(s.x-s.sx/2>MISSION2_MAP.minX&&s.x+s.sx/2<MISSION2_MAP.maxX&&s.z-s.sz/2>MISSION2_MAP.minZ&&s.z+s.sz/2<-60,'inside the open ground');}
-for(const r of mission2Solids().filter(s=>s.kind==='rock'))assert.ok(r.sx>=8&&r.sy<=5,'rocks are large and flat');
+for(const r of mission2Solids().filter(s=>s.kind==='rock'))assert.ok(r.sx>=8&&r.sx>r.sy*1.4,'rocks are broad flat-topped slabs');
+assert.ok(MISSION2_FEATURES.rocks.every(r=>r[4]>=6),'flat rocks stand tall (mesas)');
+{const spires=mission2Solids().filter(s=>s.kind==='spire');assert.ok(spires.every(s=>s.sx>2),'spires end in a flat top tier');}
 assert.ok(mission2Solids().filter(s=>s.kind==='spire').some(s=>s.y+s.sy/2>25),'spires are tall');
 // City edge: only blocks south of the edge stay; the player and the soldiers start right on it.
 {const kept=mission2CityBuildings([{x:0,z:-36},{x:-27,z:-84},{x:60,z:-60},{x:36,z:-12},{x:-60,z:12}]);

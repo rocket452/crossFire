@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
-import {DREADNOUGHT} from './dreadnought-config.js?v=522';
-import {DreadnoughtModel} from './dreadnought-model.js?v=nogun1';
+import {DREADNOUGHT} from './dreadnought-config.js?v=b131';
+import {DreadnoughtModel} from './dreadnought-model.js?v=b131';
 import {DreadnoughtFX} from './dreadnought-fx.js?v=506';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
@@ -148,7 +148,7 @@ export class Dreadnought {
   this.fx.explosion(g.art.yaw.getWorldPosition(new THREE.Vector3()),3,{ground:false});this.options.onEvent?.('Dreadnought deck gun destroyed.');
  }
  // Hull-local (source units) position of a world point, and whether it is on or over the walkable deck.
- overDeck(point){const l=this.ship.hull.worldToLocal(point.clone()),above=this.config.gatlings.above/this.config.scale;return Math.abs(l.x)<4.2&&l.z>-7.2&&l.z<12.2&&l.y>.9&&l.y<2+above;}
+ overDeck(point,{rear=false}={}){const l=this.ship.hull.worldToLocal(point.clone()),G=this.config.gatlings,above=G.above/this.config.scale;return Math.abs(l.x)<4.2&&l.z>-7.2&&l.z<(rear?G.rearZ??12.2:12.2)&&l.y>.9&&l.y<2+above;}
  walkableDecks(){return this.spawned&&this.mode==='active'&&this.state.name!=='intro'?this.decks:[];}
  updateDecks(){const q=this.ship.hull.getWorldQuaternion(new THREE.Quaternion()),down=new THREE.Vector3(0,-1,0).applyQuaternion(q);
   for(const d of this.decks){this.ship.point(d.local,d.body.position).addScaledVector(down,d.size[1]/2);d.body.quaternion.copy(q);}}
@@ -393,11 +393,14 @@ export class Dreadnought {
  // Each gun picks the nearest hero on or over the deck within range, spins up, fires for a while, cools, and repeats
  // while someone is up there. Off-deck heroes are never engaged (the hull hides them).
  updateGatlings(dt,stunned){
-  const G=this.config.gatlings,on=this.targets().filter(u=>this.overDeck(this.heroPosition(u)));
+  const G=this.config.gatlings,on=this.targets().filter(u=>this.overDeck(this.heroPosition(u),{rear:true}));
   for(const g of this.gatlings){
    if(g.dead)continue;const muzzle=g.art.muzzle.getWorldPosition(new THREE.Vector3());
    g.target=on.filter(u=>this.heroPosition(u).distanceTo(muzzle)<=G.range).sort((a,b)=>this.heroPosition(a).distanceTo(muzzle)-this.heroPosition(b).distanceTo(muzzle))[0]||null;
-   const spinning=g.state==='spin'||g.state==='fire';g.spin=THREE.MathUtils.damp(g.spin,spinning?30:0,spinning?4:1.5,dt);g.art.cluster.rotation.z+=g.spin*dt;
+   // Wind-up: during 'spin' the barrels accelerate along an ease-in curve (slow turn -> blur) so the threat reads.
+   const top=G.spinRate??30,want=g.state==='fire'?top:g.state==='spin'?top*Math.pow(THREE.MathUtils.clamp(1-g.clock/G.spin,0,1),1.6):0;
+   g.spin=want>g.spin?Math.min(want,g.spin+top*2*dt):THREE.MathUtils.damp(g.spin,want,1.2,dt);g.art.cluster.rotation.z+=g.spin*dt;
+   if(g.art.glow)g.art.glow.scale.setScalar(1+g.spin/top*.6);
    if(stunned||this.state.name==='intro'){if(g.state==='fire')g.state='cool',g.clock=G.cooldown;continue;}
    if(g.target)this.ship.aimGatling(g.art,this.heroPosition(g.target),dt,G.turnRate,{pitchMin:G.pitchMin,pitchMax:G.pitchMax});
    g.clock-=dt;

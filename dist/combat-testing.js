@@ -1,6 +1,6 @@
 import {CombatDrone} from './combat-drone.js?v=477';
 import {COMBAT_DRONE} from './combat-drone-config.js?v=397';
-import {AstraRonin} from './astra-ronin.js?v=walk1';
+import {AstraRonin} from './astra-ronin.js?v=b131';
 import {modelOptions} from './model-options.js?v=1';
 import {Mireguard} from './mireguard.js?v=518';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=mireguard-pairs-260';
@@ -13,7 +13,7 @@ import {Pyroclast} from './pyroclast.js?v=561';
 import {AssaultSentinel,SentinelFX} from './assault-sentinel.js?v=509';
 import {Skitter} from './skitter.js?v=520';
 import {TitanBoss} from './titan.js?v=513';
-import {Dreadnought} from './dreadnought.js?v=nogun1';
+import {Dreadnought} from './dreadnought.js?v=b131';
 // Reuses the live drone, projectile, damage and wreck systems; no mission spawning.
 export class CombatTesting {
  constructor(scene,damage,{getHeroes,readConfig,bastionConfig,...options}){

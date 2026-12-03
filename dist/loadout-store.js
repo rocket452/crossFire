@@ -1,4 +1,4 @@
-import {HEROES,ABILITIES,PASSIVES,DEFAULT_LOADOUTS,STARTER_PASSIVES,LOADOUT_SLOTS,STATS,abilityById,passiveById,heroAbilities,heroPassives,masteryTiers} from './loadout-catalog.js?v=psv1';
+import {HEROES,ABILITIES,PASSIVES,DEFAULT_LOADOUTS,STARTER_PASSIVES,LOADOUT_SLOTS,STATS,abilityById,passiveById,heroAbilities,heroPassives,masteryTiers} from './loadout-catalog.js?v=psv2';
 // Persistent City Liberation Loadout progression: selected loadouts, per-ability mastery and per-hero mission stats.
 // Stored under its own key, separate from City Liberation's run (which keeps nothing between missions).
 export const LOADOUT_STORAGE_KEY='crossfire.cityLiberationLoadout';
@@ -110,8 +110,10 @@ export function validateLoadout(hero,loadout,store){
  }
  const unlocked=heroPassives(hero).filter(x=>store.passiveUnlocked(hero,x.id)).map(x=>x.id);
  let passives=uniq((Array.isArray(src.passives)?src.passives:[]).filter(id=>unlocked.includes(id))).slice(0,LOADOUT_SLOTS.passives);
- if(passives.length!==(Array.isArray(src.passives)?src.passives.length:0)||passives.length<LOADOUT_SLOTS.passives)issues.push('passives');
- for(const id of [...def.passives,...unlocked])if(passives.length<LOADOUT_SLOTS.passives&&!passives.includes(id))passives.push(id);
+ // The slot is required only once the hero has a passive to put in it.
+ const slots=Math.min(LOADOUT_SLOTS.passives,unlocked.length);
+ if(passives.length!==(Array.isArray(src.passives)?src.passives.length:0)||passives.length<slots)issues.push('passives');
+ for(const id of [...def.passives,...unlocked])if(passives.length<slots&&unlocked.includes(id)&&!passives.includes(id))passives.push(id);
  return{loadout:{basics:picked,ultimate,variants,passives},issues:loadout?issues:['missing']};
 }
 // Whether an in-progress selection is complete and deployable as it stands (no repairs needed).

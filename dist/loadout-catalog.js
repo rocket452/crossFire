@@ -202,17 +202,13 @@ export const PASSIVES=Object.freeze([
  p('last-light','lux','Last Light','A second chance at the bottom of the tank.','Falling under 15 energy triggers Last Light: +25 energy and a 6 m flash that staggers ordinary enemies for 1 s. Then Communion is 20% slower for 10 s. 90 s cooldown.','Recovers a mistake without erasing it.',{stat:'miniBosses',count:3})
 ]);
 
-// Each hero starts with two passives unlocked. Every other passive is unlocked permanently, one at a time and at
-// random, by spending mission points on the loadout screen.
-export const STARTER_PASSIVES=Object.freeze({
- volt:Object.freeze(['momentum-engine','kinetic-recovery']),
- ninja:Object.freeze(['aerial-master','shadow-rhythm']),
- lux:Object.freeze(['solar-reserve','solar-efficiency'])
-});
+// Heroes start with no passives unlocked (the passive slot may stay empty). Each passive is unlocked permanently,
+// one at a time and at random, by spending mission points on the loadout screen.
+export const STARTER_PASSIVES=Object.freeze({volt:Object.freeze([]),ninja:Object.freeze([]),lux:Object.freeze([])});
 export const DEFAULT_LOADOUTS=Object.freeze({
- volt:{basics:['lightning-beam','welding-beam'],ultimate:'sky-strike',passives:['momentum-engine']},
- ninja:{basics:['kunai','shadow-strike'],ultimate:'shadow-arrival',passives:['aerial-master']},
- lux:{basics:['sunlance','sunburst'],ultimate:'sunfall',passives:['solar-reserve']}
+ volt:{basics:['lightning-beam','welding-beam'],ultimate:'sky-strike',passives:[]},
+ ninja:{basics:['kunai','shadow-strike'],ultimate:'shadow-arrival',passives:[]},
+ lux:{basics:['sunlance','sunburst'],ultimate:'sunfall',passives:[]}
 });
 // Recognisable build archetypes (shown on the loadout screen as suggestions).
 export const ARCHETYPES=Object.freeze({

@@ -1,6 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import {RoninShogun} from './ronin-shogun.js?v=310';
 import {readTexturedBody,placeJoint,stretchJoint,bindTexturedBody,texturedMaterial} from './textured-body.js?v=1';
+import {applyRoninWalkerPalette} from './ronin-walker-palette.js?v=1';
 // Textured Astra Ronin (private asset, city-assets/licensed-characters/ronin-model.glb): a single textured mesh skinned
 // to the Ronin's own combat joints (source/build_textured_procedural.py --config ronin).
 //  - While this look is selected the joints take the mesh's proportions (hips, waist, neck, head, shoulders, hips,
@@ -8,7 +9,7 @@ import {readTexturedBody,placeJoint,stretchJoint,bindTexturedBody,texturedMateri
 //    sword swings, dash and flight drive the new body.
 //  - The mesh is bound with the arms swung out to its T-pose and the legs to its stance, then the limbs return to rest.
 //  - The Ronin's energy sword stays in the hand and the hard-light ward still rises on guard; the procedural armour
-//    and shield plates hide. Its painted cyan and magenta lines match the original neon theme.
+//    and shield plates hide. Its paint is recoloured to the SIEGE WALKER's gunmetal and orange (ronin-walker-palette.js).
 //  - Wreck snapshots come from RoninShogun (the bones are Ronin joints), so defeat breaks up the textured body.
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const SIDES=['left','right'];
@@ -36,7 +37,7 @@ export class RoninTextured{
   for(const [p,v] of textured)model.bind.get(p).p.copy(v);rest();
   const swing=SIDES.flatMap(s=>[[s+'-upper-arm',s+'-lower-arm',s+'-upper-arm',s+'-lower-arm'],[s+'-lower-arm',s+'-wrist',s+'-lower-arm',s+'-hand'],
    [s+'-upper-leg',s+'-lower-leg',s+'-upper-leg',s+'-lower-leg'],[s+'-lower-leg',s+'-ankle',s+'-lower-leg',s+'-foot']]);
-  const body=bindTexturedBody({root,parts,mesh,points:J,scale,swing,material:texturedMaterial(mesh.material)});body.name='Astra Ronin textured body';body.visible=false;
+  const body=bindTexturedBody({root,parts,mesh,points:J,scale,swing,material:applyRoninWalkerPalette(texturedMaterial(mesh.material))});body.name='Astra Ronin textured body';body.visible=false;
   const look=new RoninTextured(model,body,{original,textured,ankle:J['right-foot'].y,scale});
   for(const [p,v] of original)model.bind.get(p).p.copy(v);rest();
   return look;

@@ -1,6 +1,6 @@
 import {LiberationUI,roundClock} from './liberation-ui.js?v=508';
-import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,ARCHETYPES,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=psv1';
-import {validateLoadout,loadoutComplete} from './loadout-store.js?v=psv1';
+import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,ARCHETYPES,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=psv2';
+import {validateLoadout,loadoutComplete} from './loadout-store.js?v=psv2';
 import {HEROES as ROSTER} from './hero-roster.js?v=441';
 // City Liberation Loadout screens: the pre-deployment loadout builder and the in-mission HUD (no XP, credits, shop
 // or upgrade drafts; the build, passive states and the mission's mastery instead).
@@ -65,7 +65,8 @@ export class LoadoutScreen{
  missing(){const d=this.draft(),out=[];
   if(d.basics.length<LOADOUT_SLOTS.basics)out.push(`Pick ${LOADOUT_SLOTS.basics-d.basics.length} more basic abilit${LOADOUT_SLOTS.basics-d.basics.length>1?'ies':'y'}`);
   if(!d.ultimate)out.push('Pick an ultimate');
-  if(d.passives.length<LOADOUT_SLOTS.passives)out.push(`Equip ${LOADOUT_SLOTS.passives-d.passives.length} more passive perk${LOADOUT_SLOTS.passives-d.passives.length>1?'s':''}`);
+  const open=heroPassives(this.hero).filter(x=>this.store.passiveUnlocked(this.hero,x.id)).length;
+  if(d.passives.length<Math.min(LOADOUT_SLOTS.passives,open))out.push(`Equip ${LOADOUT_SLOTS.passives-d.passives.length} more passive perk${LOADOUT_SLOTS.passives-d.passives.length>1?'s':''}`);
   return out;}
  deploy(){if(!this.complete()){this.notice=this.missing().join(' · ')||'This build is not valid.';this.render();return;}
   const {loadout}=this.store.setLoadout(this.hero,this.draft());this.close();this.onDeploy(this.hero,loadout);}
@@ -130,7 +131,7 @@ export class LoadoutScreen{
  passiveCard(x,selected){const open=this.store.passiveUnlocked(this.hero,x.id),fresh=this.revealed===x.id;
   return `<button type="button" class="loadout-card loadout-passive${open?'':' is-locked'}${fresh?' is-new':''}" data-passive="${x.id}" aria-pressed="${selected}" ${open?'':'disabled aria-disabled="true"'}>
    <span class="loadout-card-top"><strong>${esc(x.name)}</strong>${fresh?'<em>New</em>':''}${selected?'<i>Equipped</i>':''}${open?'':'<i class="lock">Locked</i>'}</span>
-   <span class="loadout-desc">${esc(x.summary)}</span><span class="loadout-change">${esc(x.detail)}</span><span class="loadout-impact">${esc(x.impact)}</span>
+   ${open?`<span class="loadout-desc">${esc(x.summary)}</span><span class="loadout-change">${esc(x.detail)}</span><span class="loadout-impact">${esc(x.impact)}</span>`:''}
    ${open?'':`<small class="loadout-requirement">${this.testing?'':'Unlocked at random with mission points'}</small>`}</button>`;}
  summary(){const d=this.draft(),name=id=>abilityById(id)?.name,vname=id=>{const a=abilityById(id);return a?.variants.find(v=>v.id===d.variants[id])?.name;};
   const part=(label,list)=>`<div><dt>${label}</dt><dd>${list.length?list.map(esc).join(' · '):'—'}</dd></div>`;
