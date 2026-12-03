@@ -29,3 +29,10 @@ for(let i=0;i<80;i++)c.step(.016);assert.equal(c.orb.visible,false);console.log(
  c.update(.016,{held:true,pressed:false,moving:true,aim});assert.equal(c.phase,'idle');assert.equal(c.interrupt(),false,'moving cancels, no auto-fire');assert.equal(hero.energy,100);
  console.log('PASS Solar Cannon: a hit mid-charge fires it at the built charge; moving still cancels');
 }
+{
+ const blasts=[];hero.onBlast=(p,power,radius,section)=>blasts.push({power,radius,section});
+ h.step(31);hero.energy=100;c.update(.016,{held:true,pressed:true,moving:false,aim});for(let i=0;i<290;i++)c.update(.016,{held:true,pressed:false,moving:false,aim});
+ c.update(.016,{held:false,pressed:false,moving:false,aim});let k=0;while(c.shell&&k++<600)c.step(.016);
+ assert.equal(blasts.length,1,'one building blast');assert(blasts[0].power>=80&&blasts[0].radius>=12,'massive building damage over a wide radius');
+ console.log('PASS Solar Cannon: blast wrecks buildings (power '+blasts[0].power+', radius '+blasts[0].radius.toFixed(1)+')');
+}

@@ -8,7 +8,7 @@ const vec=p=>new Vector3().copy(p);
 const solar='#ffcf55',UP=new Vector3(0,1,0);
 const LUX_KINDS=['lance','spray','comet','sunfall','solar-cannon'];
 // Solar Cannon: hold V standing still to build a huge charge, release to lob it on a tank-cannon arc.
-export const SOLAR_CANNON=Object.freeze({cost:75,charge:4.5,cooldown:30,radius:16,damage:1800,edge:.35,gravity:22,minFlight:1.2,maxFlight:3.4,speed:45,range:150,muzzleHeight:3.3});
+export const SOLAR_CANNON=Object.freeze({cost:75,charge:4.5,cooldown:30,radius:16,damage:1800,edge:.35,gravity:22,minFlight:1.2,maxFlight:3.4,speed:45,range:150,muzzleHeight:3.3,buildingPower:90,buildingReach:.9});
 export const SUNFALL=Object.freeze({cost:35,cooldown:22,delay:1,radius:9,damage:850,edge:.5});
 
 export function installLux(combat,hero){
@@ -155,6 +155,7 @@ export function installLux(combat,hero){
   },
   impact(point,hit,ctx,factor=1){
    cfx.detonate(point,C.radius,hero.player?.camera);
+   hero.onBlast?.(point,C.buildingPower*factor,C.radius*C.buildingReach,hit?.section||null);
    for(const t of combat.targets(point,C.radius)){const d=vec(t.point).setY(point.y).distanceTo(point);combat.damage(t,C.damage*factor*(1-(1-C.edge)*Math.min(1,d/C.radius)),ctx);}
    if(hit?.section)hero.onHit?.(hit,point,C.damage*factor,'solar');
    for(let i=0;i<4;i++)combat.delay(i*.12,()=>run.options.ring?.(point,C.radius*(.35+.22*i),i%2?'#fff3c0':solar));

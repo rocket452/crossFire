@@ -119,7 +119,7 @@ export class DestructionWorld {
  }
  // Every weapon shares health and persistent scorch, including nonlethal hits.
  damageChunk(c,amount,{source=null}={}){
-  amount*=(source==='siege-walker'||source==='bastion'||source==='argus'||source==='astra-ronin')?1:NON_ROBOT_BUILDING_DAMAGE_MULTIPLIER;
+  amount*=(source==='siege-walker'||source==='bastion'||source==='argus'||source==='astra-ronin'||source==='solar-cannon')?1:NON_ROBOT_BUILDING_DAMAGE_MULTIPLIER;
   // Sections flagged indestructible (landmark structures) ignore all damage, detachment and collapse.
   if(!(amount>0)||c.collisionDisabled||c.indestructible)return;
   c.hp=Math.max(0,c.hp-amount);
