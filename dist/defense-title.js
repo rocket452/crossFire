@@ -9,7 +9,7 @@ export class DefenseTitle {
   this.dialog=document.createElement('dialog');
   this.dialog.className='defense-title';
   this.dialog.setAttribute('aria-labelledby','defense-title-heading');
-  this.dialog.innerHTML=`<header><h1 id="defense-title-heading">Zero Hour Heroes</h1><p>${subtitle}</p></header>
+  this.dialog.innerHTML=`<header><h1 id="defense-title-heading">Zero Hour Heroes</h1>${subtitle?`<p>${subtitle}</p>`:''}</header>
    <div class="defense-title-actions">
     <p class="defense-title-orbit-hint">Drag to rotate</p>
     <button type="button" data-title-start>Press Enter to Start</button>

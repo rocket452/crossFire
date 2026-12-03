@@ -7,7 +7,7 @@ const base=process.env.QA_URL||'http://127.0.0.1:8765/';
   const p=await b.newPage({viewport:{width:1280,height:800}});const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(120000);
   await p.goto(base+'?scene=mission-1');
   const start=p.locator('dialog.defense-title[open] [data-title-start]');await start.waitFor({state:'visible'});
-  assert.match(await p.locator('dialog.defense-title').innerText(),/Missions/);
+  assert.doesNotMatch(await p.locator('dialog.defense-title').innerText(),/Missions/);
   await start.click();
   const dialog=p.locator('dialog.evac-briefing[open]');await dialog.waitFor({state:'visible'});
   assert.match(await dialog.locator('h2').innerText(),/Choose a mission/);

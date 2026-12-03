@@ -3,7 +3,7 @@ import {Luxmancer,LuxPlayer} from './luxmancer.js?v=judg1';
 import {RiftPlayer} from './rift-player.js?v=lux6';
 import {VioletPlayer} from './violet-player.js?v=524';
 import {MissionStats,MissionReport} from './mission-report.js?v=1';
-import {DefenseTitle} from './defense-title.js?v=485';
+import {DefenseTitle} from './defense-title.js?v=nosub1';
 import {kageDashCanFinish} from './kage-attacks.js?v=515';
 import {NINJA} from './ninja-motion.js?v=509';
 import {AssetCityLighting} from './asset-city-lighting.js?v=315';
@@ -277,7 +277,7 @@ function setHeroPatrol(stage){
 }
 const setDepotVisible=on=>{const depot=liberationMode?missionRaiders?.options?.ui?.depot:null;if(depot)depot.visible=on;};
 const openingTitle=defenseMode||liberationMode||armyMission?new DefenseTitle({
- openingDelay:TITLE_WALK_SECONDS,subtitle:liberationMode?'City Liberation':armyMission?'Missions':'Wave Defense',
+ openingDelay:TITLE_WALK_SECONDS,subtitle:liberationMode?'City Liberation':armyMission?'':'Wave Defense',
  // Liberation's wide shots look up the avenue from the hero-start side: towers flank the Walker's home, and the
  // arcology stays behind it rather than in front of the camera.
  orbitSpan:liberationMode?.6:null,
