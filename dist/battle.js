@@ -2,6 +2,7 @@ import {alertEnemiesToAttacker,inFrontOfEnemy} from './enemy-alert.js?v=421';
 import {Luxmancer,LuxPlayer} from './luxmancer.js?v=judg1';
 import {RiftPlayer} from './rift-player.js?v=lux6';
 import {VioletPlayer} from './violet-player.js?v=524';
+import {MissionStats,MissionReport} from './mission-report.js?v=1';
 import {DefenseTitle} from './defense-title.js?v=485';
 import {kageDashCanFinish} from './kage-attacks.js?v=515';
 import {NINJA} from './ninja-motion.js?v=509';
@@ -76,7 +77,7 @@ import {EnergyBeamEffect} from './energy-beam.js?v=runner-6';
 import {BeamCombat} from './beam-combat.js?v=394';
 import {VioletHero} from './violet-hero.js?v=485';
 import {Speedster} from './speedster.js?v=bomb1';
-import {Mission1Battle} from './mission1-battle.js?v=17';
+import {Mission1Battle} from './mission1-battle.js?v=report1';
 import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSILE_UNIT_BLAST_RADIUS} from './robot-missiles.js?v=424';
 import {MissileExplosions} from './missile-explosions.js?v=neon-missiles-318';
 import {PortalHero} from './portal-hero.js?v=397';
@@ -230,6 +231,19 @@ document.addEventListener('pointerlockchange',()=>{
   &&controlledHero()&&!runner?.settingsOpen&&!document.querySelector('dialog[open]'))setGameFullscreen(false);
  wasGamePointerLocked=locked;
 });
+// Mission 1 report: kills, damage dealt and taken, and a score for speed and low damage taken.
+const missionStats=armyMission?new MissionStats():null;let pendingMissionReport=null,heroDamageTracked=false;
+const missionReport=armyMission?new MissionReport({host:document.querySelector('.viewer')||document.body,onContinue:()=>location.reload()}):null;
+function trackHeroDamage(){
+ if(heroDamageTracked||!missionStats)return;heroDamageTracked=true;
+ for(const h of [runner,ninja,hero,portalHero,lux,solara,mochi,prism,axo,ember]){
+  if(!h||typeof h.receiveEyeHit!=='function')continue;
+  const original=h.receiveEyeHit.bind(h);
+  h.receiveEyeHit=(point,power,...rest)=>{const protectedNow=h.isDamageProtected?.(),result=original(point,power,...rest);if(result!==false&&!protectedNow&&h.active)missionStats.taken(power);return result;};
+ }
+}
+const missionCompleted=()=>{pendingMissionReport=missionStats?.finish(simTime)||null;};
+const missionReportDue=()=>{if(!pendingMissionReport)return;document.exitPointerLock?.();missionReport.show(pendingMissionReport);pendingMissionReport=null;};
 const loadoutScreen=loadoutMode?new LoadoutScreen({store:loadoutStore,inputMode,onDeploy:()=>{}}):null;
 const evacuationBriefing=districtMode?new EvacuationBriefing({
  inputMode,defenseMode,liberationMode,armyMission,combatOnly:mission1Mode,loadout:loadoutScreen,
@@ -241,7 +255,7 @@ const evacuationBriefing=districtMode?new EvacuationBriefing({
   const player=id==='lux'?lux.player:id==='violet'?hero.player:id==='rift'?portalHero.player:id==='ninja'?ninja:runner;
   player.enter(defenseMode?RELAY_INTRO:id==='lux'?{yaw:Math.PI}:undefined);
   if(liberationMode)missionRaiders.start(id,id==='lux'?lux:player,build);
-  if(armyMission)missionRaiders.start(id,id==='lux'?lux:player);
+  if(armyMission){missionRaiders.start(id,id==='lux'?lux:player);missionStats.start(simTime);trackHeroDamage();missionReport.hide();}
   if(mobileDefense)setGameFullscreen(true);
   else startDesktopPlay();
  }
@@ -457,7 +471,7 @@ function restoreHelicopterParts(h){
  h.rotor.position.set(0,1.25,0);h.rotor.rotation.set(0,0,0);h.tail.position.set(.18,.85,-4.7);h.tail.rotation.set(0,0,Math.PI/2);
 }
 function charUnit(root,restore=false){root.traverse(o=>{if(!o.isMesh)return;if(restore&&o.userData.originalCombatMaterial){o.material.dispose();o.material=o.userData.originalCombatMaterial;delete o.userData.originalCombatMaterial;}else if(!restore&&!o.userData.originalCombatMaterial){o.userData.originalCombatMaterial=o.material;o.material=o.material.clone();o.material.color.multiplyScalar(.25);}});}
-function disableUnit(unit,point){if(unit.entity===evacuationReinforcement?.adapter.boss){unit.entity.defeat();return;}if(argus?.disable(unit)||convoy?.disable(unit)||testingArena?.disable(unit)||evacuation?.disable(unit)||missionRaiders?.disable(unit))return;if(unit.kind==='robot'){robot.destroy();evacuation?.endEvacuation();feed(evacuation?'Siege Walker destroyed · Chinook withdrawing.':liberationMode||defenseMode?'Siege Walker defeated.':mission1Mode?'Siege Walker defeated. Watch for reinforcements.':'Siege Walker weapons destroyed. Both divisions hold fire.');return;}const e=unit.entity;if(unit.kind==='infantry')soldierCrowd.disable(e);else{charUnit(e.root);e.smokeTimer=0;if(unit.kind==='helicopter'){e.returning=null;e.root.visible=true;e.wreck=physics.addWreck({position:e.root.position,quaternion:e.root.quaternion,size:[2.0,1.6,4.2],mass:2800});crashHelicopter(e);}}feed(unit.kind.toUpperCase()+' disabled.');}
+function disableUnit(unit,point){if(missionStats&&(unit.kind==='robot'||unit.entity===evacuationReinforcement?.adapter.boss))missionStats.kill(unit);if(unit.entity===evacuationReinforcement?.adapter.boss){unit.entity.defeat();return;}if(argus?.disable(unit)||convoy?.disable(unit)||testingArena?.disable(unit)||evacuation?.disable(unit)||missionRaiders?.disable(unit))return;if(unit.kind==='robot'){robot.destroy();evacuation?.endEvacuation();feed(evacuation?'Siege Walker destroyed · Chinook withdrawing.':liberationMode||defenseMode?'Siege Walker defeated.':mission1Mode?'Siege Walker defeated. Watch for reinforcements.':'Siege Walker weapons destroyed. Both divisions hold fire.');return;}const e=unit.entity;if(unit.kind==='infantry')soldierCrowd.disable(e);else{charUnit(e.root);e.smokeTimer=0;if(unit.kind==='helicopter'){e.returning=null;e.root.visible=true;e.wreck=physics.addWreck({position:e.root.position,quaternion:e.root.quaternion,size:[2.0,1.6,4.2],mass:2800});crashHelicopter(e);}}feed(unit.kind.toUpperCase()+' disabled.');}
 // Feedback-only hit proxies; hero health/death and movement remain owned by their existing controllers.
 const playerHitProxies=new WeakMap();
 function playerHitTargets(){const h=runner?.active?runner:ninja?.active?ninja:hero?.active?hero:lux?.active?lux:portalHero?.active?portalHero:null;if(!h||h.enabled===false||h.dash?.active||h.motion?.dash)return[];h.root.updateWorldMatrix(true,false);const center=h.root.localToWorld(new THREE.Vector3(0,1.3,0));let u=playerHitProxies.get(h);if(!u){u={id:'controlled-'+(h===runner?'volt':h===hero?'violet':h===lux?'lux':h===portalHero?'rift':'kage'),kind:'hero',entity:h,alive:true,shapes:[],time:-1};playerHitProxies.set(h,u);}const old=u.shapes[0];let previous=old?.previousCenter||center;if(u.time!==simTime){previous=old?.center||center;u.time=simTime;}if(new THREE.Vector3().copy(previous).distanceTo(center)>8)previous=center;u.shapes=[{center,previousCenter:previous,half:{x:.55,y:1.1,z:.5},rotation:h.root.quaternion.clone()}];return[u];}
@@ -705,6 +719,7 @@ function damageRobotHit(hit,power,kind,player=false,team=null){
  const damage=bastionHit
   ?bastion.applyHit(hit,power,kind+'-'+(kind==='electric'?'dash-'+runner.dash.dashes:simTime))
   :unitDamage.hurt(hit.unit,power,hit.point,hit.part);
+ if(player&&missionStats)missionStats.dealt(damage);
  if(player&&(damage>0||droneEngineHealth(hit)<engineHealth))alertAfterPlayerHit(hit.unit,controlledHero());
  if(player&&loadoutRun())loadoutRun().onHit(hit,damage);
  if(!bastionHit)hit.unit.entity.recordHit(kind,team,damage);
@@ -1129,7 +1144,7 @@ const bruiserOptions={spiderModel,isRooftopHero,onDebris:spec=>physics.addWreck(
    // The TITAN-06 mini-boss steers round the buildings and treats the arcology as solid (its decks start at 18 m).
    titanBuildingBoxes:()=>{const A=ARCOLOGY.footprint,h=A.footprint/2;return[...climbableBuildingBoxes(),{id:A.id,minX:A.x-h,maxX:A.x+h,minZ:A.z-h,maxZ:A.z+h}];},onRoninBuildingStrike:spec=>damageRoninBuildings(physics,spec),onRoninSpawn:point=>lookAtPoint(point),hasBastion:true,bastionDefeated:()=>!!evacuationReinforcement?.adapter.enabled&&evacuationReinforcement.adapter.boss.dead,roninPathClear:(a,b)=>[.12,.45,.8].every(f=>!traceImpact(new THREE.Vector3(a.x,a.y+MIREGUARD.height*f,a.z),new THREE.Vector3(b.x,b.y+MIREGUARD.height*f,b.z),{sections:physics.chunks,ground:false,radius:MIREGUARD.bodyRadius})),
    finalBossDefeated:()=>!!evacuationReinforcement?.adapter.enabled&&evacuationReinforcement.adapter.boss.dead,
-   status:defenseStatus,finish:defenseResult,loadoutMode,loadoutStore
+   status:defenseStatus,finish:defenseResult,onMissionComplete:missionCompleted,onMissionReport:missionReportDue,loadoutMode,loadoutStore
   });
   // Bank loadout mastery and milestones if the page is closed mid-mission.
   if(loadoutMode)window.addEventListener('pagehide',()=>missionRaiders?.commitLoadout?.());

@@ -59,3 +59,12 @@
 }
 .evac-briefing-missions { grid-template-columns: 1fr; }
 .evac-briefing-missions .evac-briefing-hero { text-align: left; }
+.mission-report-grade { display: flex; align-items: baseline; gap: 1rem; margin: 1rem 0 .5rem; }
+.mission-report-grade strong { font-size: 4rem; line-height: 1; color: #ffd166; }
+.mission-report-grade span { font-size: 1.2rem; opacity: .9; }
+.mission-report-table { width: 100%; border-collapse: collapse; margin: .5rem 0 1rem; }
+.mission-report-table th { text-align: left; font-weight: 500; padding: .5rem 0; }
+.mission-report-table td { text-align: right; padding: .5rem 0 .5rem .75rem; }
+.mission-report-table td:last-child { color: #7fe0a4; min-width: 5rem; font-variant-numeric: tabular-nums; }
+.mission-report-table tr + tr { border-top: 1px solid rgba(255,255,255,.12); }
+.mission-report-table small { opacity: .6; }

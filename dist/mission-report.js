@@ -1,0 +1,55 @@
+// Mission report: what the player did and a score for how quickly and cleanly they did it.
+export const MISSION_SCORE=Object.freeze({
+ clear:1000,perKill:50,
+ // Speed bonus: full at or under fastSeconds, nothing at or over slowSeconds, linear between.
+ speedMax:3000,fastSeconds:240,slowSeconds:900,
+ // Low-damage bonus: halves for every `damageHalf` damage taken.
+ careMax:3000,damageHalf:2400,
+ grades:[['S',7000],['A',5500],['B',4000],['C',2500],['D',0]]
+});
+export class MissionStats{
+ constructor(){this.reset();}
+ reset(){this.started=false;this.startTime=0;this.endTime=0;this.kills=0;this.damageDealt=0;this.damageTaken=0;this.seen=new Set();this.done=false;}
+ start(time){this.reset();this.started=true;this.startTime=time;}
+ get active(){return this.started&&!this.done;}
+ kill(unit){if(!this.active||!unit||this.seen.has(unit))return;this.seen.add(unit);this.kills++;}
+ dealt(amount){if(this.active&&amount>0)this.damageDealt+=amount;}
+ taken(amount){if(this.active&&amount>0)this.damageTaken+=amount;}
+ finish(time){if(!this.started||this.done)return null;this.done=true;this.endTime=time;return this.report();}
+ get seconds(){return Math.max(0,(this.done?this.endTime:this.endTime||this.startTime)-this.startTime);}
+ report(){return scoreMission({seconds:this.seconds,kills:this.kills,damageDealt:this.damageDealt,damageTaken:this.damageTaken});}
+}
+export function scoreMission({seconds,kills,damageDealt,damageTaken},C=MISSION_SCORE){
+ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+ const speed=Math.round(C.speedMax*clamp(1-(seconds-C.fastSeconds)/(C.slowSeconds-C.fastSeconds),0,1));
+ const care=Math.round(C.careMax*Math.pow(.5,Math.max(0,damageTaken)/C.damageHalf));
+ const killPoints=kills*C.perKill,total=C.clear+killPoints+speed+care;
+ const grade=C.grades.find(([,min])=>total>=min)[0];
+ return {seconds,kills,damageDealt:Math.round(damageDealt),damageTaken:Math.round(damageTaken),points:{clear:C.clear,kills:killPoints,speed,care},total,grade};
+}
+export const formatTime=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+export class MissionReport{
+ constructor({host=document.body,title='Mission Report',onContinue,exitHref='?scene=battle'}={}){
+  this.host=host;this.title=title;this.onContinue=onContinue;this.exitHref=exitHref;this.dialog=null;
+ }
+ show(r){
+  this.hide();
+  const d=document.createElement('dialog');d.className='evac-briefing mission-report';d.setAttribute('aria-labelledby','mission-report-title');
+  const row=(label,value,pts)=>`<tr><th scope="row">${label}</th><td>${value}</td><td>${pts===undefined?'':'+'+pts.toLocaleString()}</td></tr>`;
+  d.innerHTML=`<div class="evac-briefing-inner"><header><p class="evac-briefing-stage">Mission complete</p><h2 id="mission-report-title" tabindex="-1">${this.title}</h2></header>
+   <div class="mission-report-grade" aria-label="Grade ${r.grade}"><strong>${r.grade}</strong><span>${r.total.toLocaleString()} points</span></div>
+   <table class="mission-report-table"><tbody>
+    ${row('Mission cleared','',r.points.clear)}
+    ${row('Enemies defeated',r.kills,r.points.kills)}
+    ${row('Completion time',formatTime(r.seconds)+' <small>(faster is better)</small>',r.points.speed)}
+    ${row('Damage taken',r.damageTaken.toLocaleString()+' <small>(less is better)</small>',r.points.care)}
+    ${row('Damage dealt',r.damageDealt.toLocaleString())}
+   </tbody></table>
+   <footer><a href="${this.exitHref}">Exit to City Battle</a><button type="button" data-continue>Back to missions</button></footer></div>`;
+  d.addEventListener('cancel',e=>e.preventDefault());
+  d.querySelector('[data-continue]').onclick=()=>this.onContinue?.();
+  this.host.append(d);this.dialog=d;d.showModal();d.querySelector('h2').focus();
+  return d;
+ }
+ hide(){if(this.dialog){if(this.dialog.open)this.dialog.close();this.dialog.remove();this.dialog=null;}}
+}
