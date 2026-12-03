@@ -230,7 +230,7 @@ export class NinjaHero {
   const delta=Math.atan2(Math.sin(yaw-this.root.rotation.y),Math.cos(yaw-this.root.rotation.y));this.root.rotation.y+=delta*(dt?1-Math.exp(-18*dt):1);let clip=m.mode==='air'?(m.velocity.y>1?'Jump':'Fall'):moving?'Run':'Idle';if(moving&&m.mode==='ground'){const local=new THREE.Vector3(m.velocity.x,0,m.velocity.z).applyQuaternion(this.root.quaternion.clone().invert());if(local.z< -Math.abs(local.x)*.7)clip='RunBack';else if(Math.abs(local.x)>Math.abs(local.z)*.8)clip=local.x>0?'RunRight':'RunLeft';}
   // Scrub a single airborne pose through takeoff/apex/fall, rather than looping a full jump.
   const airborne=m.mode==='air',duration=this.character.clips.get(clip)?.duration||1,airProgress=clip==='Jump'?Math.min(.58,this.motion.airAge/.32*.58):Math.min(.7,Math.max(0,-m.velocity.y)/NINJA.terminalSpeed*.7);
-  this.character.update(clip,dt,{rate:clip.startsWith('Run')?1.5*NINJA.runSpeed/46:1,loop:!airborne,time:airborne?duration*airProgress:null});const n=this.character.nodes;if(this.active)this.hurt.applyPose();
+  this.character.update(clip,dt,{rate:clip.startsWith('Run')?1.8*NINJA.runSpeed/46:1,loop:!airborne,time:airborne?duration*airProgress:null});const n=this.character.nodes;if(this.active)this.hurt.applyPose();
   if(moving&&m.mode==='ground')n.B_Spine1?.rotateX(-.16);if(this.motion.active){n.B_Spine1?.rotateX(.4);n.B_L_Thigh.rotateX(-.8);n.B_R_Thigh.rotateX(.3);n.B_L_Calf.rotateX(.9);n.B_R_Calf.rotateX(.5);}
   const tuck=this.airTuck>0?Math.sin((1-this.airTuck/.5)*Math.PI):0,land=this.landing>0?Math.sin((1-this.landing/.24)*Math.PI)*this.landingStrength:0;
   if(airborne&&!this.motion.active){n.B_L_Thigh.rotateX(-.35*tuck);n.B_R_Thigh.rotateX(-.2*tuck);n.B_L_Calf.rotateX(.6*tuck);n.B_R_Calf.rotateX(.4*tuck);}

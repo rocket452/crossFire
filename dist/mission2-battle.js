@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import {CombatDrone} from './combat-drone.js?v=477';
-import {Dreadnought} from './dreadnought.js?v=522';
-import {Mission1Battle} from './mission1-battle.js?v=report1';
+import {Dreadnought} from './dreadnought.js?v=allies1';
+import {Mission1Battle} from './mission1-battle.js?v=hp1';
 import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=1';
 // Mission 2 — Dreadnought fleet. Four DREADNOUGHT battleships cruise in from the open ground north of the city in
 // formation. Each one joins the fight (its full boss AI) when it crosses its engagement line; the mission is won when

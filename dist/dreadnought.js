@@ -79,7 +79,8 @@ export class Dreadnought {
  groundAt(x,z){return this.options.groundHeight?.(x,z)??0;}
  impactGround(x,z){const p=this.options.rainLanding?.(x,z);return p?p.y:this.groundAt(x,z);}
  targets(){return (this.options.getTargets?.()||[]).filter(u=>u.alive&&u.shapes?.length);}
- heroPosition(u){return u.shapes[0].center;}
+ // Always a Vector3: allied soldiers (Missions 1 and 2) carry plain {x,y,z} shape centres.
+ heroPosition(u){return new THREE.Vector3().copy(u.shapes[0].center);}
  heroFeet(u){return u.entity?.root?.position.y??this.heroPosition(u).y-1.4;}
  grounded(u,height=1.4){const p=this.heroPosition(u);return this.heroFeet(u)-this.impactGround(p.x,p.z)<height;}
  flatDistance(p){return Math.hypot(p.x-this.root.position.x,p.z-this.root.position.z);}

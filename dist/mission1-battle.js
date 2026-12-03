@@ -3,7 +3,7 @@ import {MissionEnemyWaves} from './mission-enemy-waves.js?v=510';
 import {EvacRaiderSquad} from './evac-raider-squad.js?v=510';
 import {CombatDrone} from './combat-drone.js?v=477';
 import {COMBAT_DRONE} from './combat-drone-config.js?v=397';
-import {AstraRonin} from './astra-ronin.js?v=561';
+import {AstraRonin} from './astra-ronin.js?v=hp1';
 import {Skitter} from './skitter.js?v=520';
 import {SKITTER} from './skitter-config.js?v=520';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
@@ -14,7 +14,7 @@ import {EVACUATION_LANDING as center} from './evacuation-config.js?v=compact-eva
 // Phase 1: defeat the Walker, the Bruisers and the Drones. Phase 2: an Astra Ronin with more Bruisers, Drones and
 // The Skitters no longer come; two lines of Bruisers come straight for the player while the allies keep fighting. Defeat that force to win.
 export const MISSION1=Object.freeze({
- message:'Robots are attacking! We need help!',reportDelay:4,dialogueSeconds:5.5,
+ message:'Robots are attacking! We need help!',reportDelay:4,bastionDelay:6,dialogueSeconds:5.5,
  // Seconds the field must stay clear before the next phase starts (so a last wreck does not flicker the state).
  clearDelay:2.5,openingDelay:.6,
  // Breathing room after the Walker force falls before the second force is spawned.
@@ -28,7 +28,7 @@ export const MISSION1=Object.freeze({
   bruiserSpeed:7.5},
  // The second force spawns at the north edge of the map (z = bounds.minZ + edgeInset), on the clear lane through the middle of the city.
  corridor:{x:0,edgeInset:3,perRow:4,rowSpacing:7,bruiserSpread:9,skitterSpread:8},
- ronin:{health:2600,swordDamage:16,overheadDamage:24,dashDamage:22,waveDamage:12,initialDelay:2.5,guardInitialDelay:6,flightStartRange:90},
+ ronin:{health:3900,swordDamage:16,overheadDamage:24,dashDamage:22,waveDamage:12,initialDelay:2.5,guardInitialDelay:6,flightStartRange:90},
  standoff:16
 });
 
@@ -88,7 +88,7 @@ export class Mission1Battle extends MissionEnemyWaves {
  get started(){return this.flow.phase!=='waiting';}
  reset(){
   super.reset?.();
-  this.flow?.reset();this.taken=[];this.hero=null;this.secondSpawned=false;this.bastionReleased=false;this.announced=false;this.reportIn=0;this.result=null;this.banner?.remove();this.banner=null;
+  this.flow?.reset();this.taken=[];this.hero=null;this.secondSpawned=false;this.bastionReleased=false;this.bastionIn=0;this.announced=false;this.reportIn=0;this.result=null;this.banner?.remove();this.banner=null;
   this.reinforcements?.reset();
   for(const drone of this.reinforcementDrones||[])drone.reset();
   this.ronin?.reset();
@@ -187,6 +187,8 @@ export class Mission1Battle extends MissionEnemyWaves {
   const event=this.flow.step(dt,{firstAlive:this.firstAlive(),secondSpawned:this.secondSpawned,secondAlive:this.secondSpawned&&this.secondAlive()});
   if(event==='reinforce')this.spawnReinforcements();
   else if(event==='complete')this.secondForceDefeated();
+  // A breather after the second force falls, then the Bastion's dropship is called in.
+  if(this.bastionIn>0&&(this.bastionIn-=dt)<=0)this.releaseBastion();
   // The Bastion is the last stage: the mission ends when it falls.
   if(this.bastionReleased&&!this.result&&this.options.bastionDefeated?.())this.complete('The Bastion is destroyed.');
   this.stepDialogue(dt);
@@ -195,11 +197,12 @@ export class Mission1Battle extends MissionEnemyWaves {
  // The second force is down. With a Bastion transport available (the same drop-in cinematic as Wave Defense), it is called
  // in to the Walker's wreck and the mission continues until it is destroyed.
  secondForceDefeated(){
-  if(this.options.hasBastion){
-   this.bastionReleased=true;this.onEvent('Heavy transport inbound · Bastion reinforcement detected.');
-   this.showDialogue('Another signal — a heavy dropship is bringing in a Bastion! Everyone brace!');return;
-  }
+  if(this.options.hasBastion){this.bastionIn=MISSION1.bastionDelay;return;}
   this.complete('The second force is defeated.');
+ }
+ releaseBastion(){
+  this.bastionIn=0;this.bastionReleased=true;this.onEvent('Heavy transport inbound · Bastion reinforcement detected.');
+  this.showDialogue('Another signal — a heavy dropship is bringing in a Bastion! Everyone brace!');
  }
  complete(subtitle='The second force is defeated.'){
   this.result='victory';this.onEvent('Mission complete — the city is secure.');this.options.onMissionComplete?.();this.reportIn=MISSION1.reportDelay;
