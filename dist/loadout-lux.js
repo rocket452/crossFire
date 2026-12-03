@@ -1,15 +1,17 @@
-import {Vector3} from './vendor/three.module.js';
+import {Vector3,Mesh,SphereGeometry,MeshBasicMaterial,AdditiveBlending} from './vendor/three.module.js';
 import {SOLAR_CONFIG} from './lux-solar.js?v=452';
 // Luxmancer in City Liberation Loadout: the Sunfall ultimate, the selected ability variants and passive perks on the
 // run's LoadoutCombat. Energy costs, charge/lock/recharge times and lock rules are retuned through the hero's hooks.
 const vec=p=>new Vector3().copy(p);
 const solar='#ffcf55',UP=new Vector3(0,1,0);
-const LUX_KINDS=['lance','spray','comet','sunfall'];
+const LUX_KINDS=['lance','spray','comet','sunfall','solar-cannon'];
+// Solar Cannon: hold V standing still to build a huge charge, release to lob it on a tank-cannon arc.
+export const SOLAR_CANNON=Object.freeze({cost:75,charge:4.5,cooldown:30,radius:16,damage:1800,edge:.35,gravity:22,minFlight:1.2,maxFlight:3.4,speed:45,range:150,muzzleHeight:3.3});
 export const SUNFALL=Object.freeze({cost:35,cooldown:22,delay:1,radius:9,damage:850,edge:.5});
 
 export function installLux(combat,hero){
  const L=combat.loadout,run=combat.run,P=(a,k,d)=>L.param(a,k,d),state={
-  cooldown:0,lastCost:{},refunded:new Set(),mines:[],sprayGround:0,streak:{unit:null,count:0},
+  cooldown:0,cannonCooldown:0,lastCost:{},refunded:new Set(),mines:[],sprayGround:0,streak:{unit:null,count:0},
   reserve:L.has('solar-reserve')?25:0,overload:0,overloadBlock:0,fullFor:0,channel:0,channelHealed:0,wasChanneling:false,
   station:{anchor:null,time:0,exhausted:null},heat:0,hot:0,lastHit:-9,lastLight:0,slowCommunion:0,
   stats:{sunfalls:0,mines:0,mineBursts:0,novas:0,sparks:0,refunds:0,absorbed:0,overloads:0,healed:0,lastLights:0,reserveDrawn:0,hotStreaks:0}};
@@ -99,12 +101,72 @@ export function installLux(combat,hero){
   return true;
  };
 
+ // ---------------- Solar Cannon (ultimate): stand still to charge, release to fire a ballistic solar shell
+ const C=SOLAR_CANNON,glowMat=(color,opacity)=>new MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,toneMapped:false,blending:AdditiveBlending});
+ const cannon={phase:'idle',t:0,shell:null,blast:null,orb:null,mat:null,
+  ensureOrb(){if(this.orb)return this.orb;this.mat=[glowMat('#fff3c0',.95),glowMat('#ffb43a',.45)];const g=new Mesh(new SphereGeometry(1,20,14),this.mat[0]),h=new Mesh(new SphereGeometry(1.6,20,14),this.mat[1]);g.add(h);g.frustumCulled=false;g.visible=false;hero.scene.add(g);this.orb=g;return g;},
+  muzzle(){return vec(hero.root.position).add(new Vector3(0,C.muzzleHeight,0));},
+  cancel(){this.phase='idle';this.t=0;if(this.orb&&!this.shell)this.orb.visible=false;},
+  // Called every frame by the hero while the ultimate is equipped. Returns a status while the hero must stay in the casting pose.
+  update(dt,{held,pressed,moving,aim}){
+   if(this.phase==='idle'){
+    if(!pressed||moving)return null;
+    if(state.cannonCooldown>0||hero.energy+1e-8<C.cost){hero.lowEnergyTime=.65;return null;}
+    this.phase='charging';this.t=0;
+   }
+   if(moving||hero.energy+1e-8<C.cost){this.cancel();hero.lowEnergyTime=.65;return null;}
+   if(!held){const ready=this.t>=C.charge;if(ready&&aim)this.fire(aim);else this.cancel();return null;}
+   this.t+=dt;const p=Math.min(1,this.t/C.charge),orb=this.ensureOrb();
+   orb.visible=true;orb.position.copy(this.muzzle());orb.scale.setScalar(.15+1.35*p*p+Math.sin(this.t*30)*.05*p);
+   this.mat[0].opacity=.55+.4*p;this.mat[1].opacity=.2+.3*p;
+   hero.shake?.(.12+.55*p*p+(p>=1?.2:0));
+   if(Math.random()<dt*(6+30*p)){const a=new Vector3((Math.random()-.5),(Math.random()-.2),(Math.random()-.5)).normalize().multiplyScalar(2.2+p*2);run.options.arc?.(orb.position.clone().add(a),orb.position.clone(),solar);}
+   return{label:p<1?'Charging '+Math.round(p*100)+'% · stand still':'FULL · release V to fire'};
+  },
+  fire(aim){
+   if(!hero.spend(C.cost,'solar-cannon')){this.cancel();return;}
+   state.cannonCooldown=C.cooldown;state.stats.cannons=(state.stats.cannons||0)+1;
+   const from=this.muzzle(),target=vec(aim);const flat=Math.hypot(target.x-from.x,target.z-from.z);
+   if(flat>C.range){target.x=from.x+(target.x-from.x)/flat*C.range;target.z=from.z+(target.z-from.z)/flat*C.range;}
+   const T=Math.min(C.maxFlight,Math.max(C.minFlight,from.distanceTo(target)/C.speed)),v=target.clone().sub(from).divideScalar(T);v.y+=.5*C.gravity*T;
+   const cast=combat.cast('solar-cannon',C.damage,target);
+   this.shell={p:from.clone(),v,age:0,T,ctx:{...cast,kind:'solar-cannon'}};this.phase='idle';this.t=0;
+   run.options.ring?.(vec(hero.root.position),6,solar);hero.shake?.(1.5);hero.effects?.burst?.('lance',from,v.clone().normalize(),false);
+  },
+  step(dt){
+   const s=this.shell,orb=this.orb;
+   if(s){
+    s.age+=dt;const prev=s.p.clone();s.v.y-=C.gravity*dt;s.p.addScaledVector(s.v,dt);
+    const ground=hero.player?.terrain?.(s.p.x,s.p.z)??0,hit=hero.traceBolt?.(prev,s.p);
+    orb.visible=true;orb.position.copy(s.p);orb.scale.setScalar(1.5);
+    run.options.arc?.(prev,s.p.clone(),solar);
+    if(hit||s.p.y<=ground+.2||s.age>s.T+2){this.impact(hit?.point?vec(hit.point):s.p.clone().setY(Math.max(ground,0)),hit,s.ctx);this.shell=null;}
+   }
+   const b=this.blast;
+   if(b){b.t+=dt;const k=Math.min(1,b.t/.9),e=1-(1-k)*(1-k);orb.visible=true;orb.position.copy(b.at);orb.scale.setScalar(Math.max(.1,C.radius*.95*e));this.mat[0].opacity=.8*(1-k);this.mat[1].opacity=.45*(1-k);if(k>=1){this.blast=null;orb.visible=false;}}
+   else if(!s&&this.phase!=='charging'&&orb)orb.visible=false;
+  },
+  impact(point,hit,ctx){
+   this.ensureOrb();this.blast={at:point.clone(),t:0};this.mat[0].opacity=.8;this.mat[1].opacity=.45;
+   for(const t of combat.targets(point,C.radius)){const d=vec(t.point).setY(point.y).distanceTo(point);combat.damage(t,C.damage*(1-(1-C.edge)*Math.min(1,d/C.radius)),ctx);}
+   if(hit?.section)hero.onHit?.(hit,point,C.damage,'solar');
+   for(let i=0;i<4;i++)combat.delay(i*.12,()=>run.options.ring?.(point,C.radius*(.35+.22*i),i%2?'#fff3c0':solar));
+   for(let i=0;i<6;i++)run.options.arc?.(point.clone().add(new Vector3((Math.random()-.5)*6,60,(Math.random()-.5)*6)),point.clone().add(new Vector3((Math.random()-.5)*C.radius*.4,0,(Math.random()-.5)*C.radius*.4)),solar);
+   hero.effects?.burst?.('lance',point,UP,false);
+   const near=1-Math.min(1,(hero.player?.camera?.position?.distanceTo(point)??0)/160);hero.shake?.(Math.max(.6,2.4*near));
+   state.stats.cannonImpacts=(state.stats.cannonImpacts||0)+1;
+  },
+  dispose(){if(this.orb){this.orb.removeFromParent();this.orb.geometry?.dispose();this.orb.children.forEach(c=>c.geometry?.dispose());this.mat?.forEach(m=>m.dispose());this.orb=null;}this.shell=this.blast=null;}
+ };
+ combat.cannon=cannon;
+
  // ---------------- passives
  run.build.reduction=L.has('radiant-armor')?power=>{if(hero.energy<=60)return power;hero.energy=Math.max(0,hero.energy-4);state.stats.absorbed+=power*.25;return power*.75;}:null;
  function stationBonus(){const s=state.station;if(!s.anchor||s.time>=10)return 0;if(s.exhausted&&s.anchor.distanceTo(s.exhausted)<12)return 0;return Math.min(1,s.time/2)*.2;}
  const handler={
   step(dt){
-   const now=combat.now;for(const k of ['cooldown','overload','overloadBlock','hot','slowCommunion','lastLight'])state[k]=Math.max(0,state[k]-dt);
+   cannon.step(dt);
+   const now=combat.now;for(const k of ['cooldown','cannonCooldown','overload','overloadBlock','hot','slowCommunion','lastLight'])state[k]=Math.max(0,state[k]-dt);
    const channel=communing();
    // Solar Reserve refills only during Communion, once the tank is full.
    if(L.has('solar-reserve')&&channel&&hero.energy>=SOLAR_CONFIG.capacity-1e-6)state.reserve=Math.min(25,state.reserve+hero.solarRecharge*dt);
@@ -126,7 +188,7 @@ export function installLux(combat,hero){
   },
   diagnostics(){return{hero:'lux',ultimateCooldown:+state.cooldown.toFixed(1),reserve:+state.reserve.toFixed(1),heat:+state.heat.toFixed(1),hot:+state.hot.toFixed(1),overload:+state.overload.toFixed(1),
    station:+stationBonus().toFixed(2),mines:state.mines.length,stats:{...state.stats}};},
-  hud(){const out=[state.cooldown>0?'Sunfall '+Math.ceil(state.cooldown)+'s':'Sunfall ready'];
+  hud(){const out=L.allows('solar-cannon')?[cannon.phase==='charging'?'Solar Cannon '+Math.floor(Math.min(1,cannon.t/SOLAR_CANNON.charge)*100)+'%':state.cannonCooldown>0?'Solar Cannon '+Math.ceil(state.cannonCooldown)+'s':'Solar Cannon ready']:[state.cooldown>0?'Sunfall '+Math.ceil(state.cooldown)+'s':'Sunfall ready'];
    if(L.has('solar-reserve'))out.push('Reserve '+Math.floor(state.reserve));
    if(L.has('thermal-feedback'))out.push(state.hot>0?'RUNNING HOT':'Heat '+Math.floor(state.heat)+' / 20');
    if(L.has('solar-overload')&&state.overload>0)out.push('OVERLOAD');
@@ -134,7 +196,7 @@ export function installLux(combat,hero){
    if(L.has('last-light'))out.push(state.lastLight>0?'Last Light '+Math.ceil(state.lastLight)+'s':'Last Light ready');
    if(state.mines.length)out.push('Mines '+state.mines.length);
    return out.join(' · ');},
-  dispose(){run.build.reduction=null;}
+  dispose(){run.build.reduction=null;cannon.dispose();combat.cannon=null;}
  };
  combat.handlers.push(handler);return handler;
 }

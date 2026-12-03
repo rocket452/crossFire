@@ -162,7 +162,15 @@ export const ABILITIES=Object.freeze([
    v('sunfall','Sunfall','One pillar of light.','Aim at the ground: after 1 s a pillar of sunlight hits for 850 within 9 m (50% at the edge).'),
    v('solar-cataclysm','Solar Cataclysm','Set the street on fire.','Costs 45. Leaves a 14 m solar field burning for 5 s, pulsing every 0.5 s for 70 (about 700 to anything that stays in it).',{cost:45,radius:14,seconds:5,interval:.5,damage:70}),
    v('solar-singularity','Solar Singularity','Burn one target out.','Needs an enemy under the reticle (otherwise nothing fires and nothing is spent). A narrow sunbeam locks onto it for 1.5 s for 1,500 in total; enemies within 2.5 m of it take 25%.',{seconds:1.5,damage:1500,splash:.25,radius:2.5})
+  ]} ,
+ {id:'solar-cannon',hero:'lux',slot:'ultimate',name:'Solar Cannon',keys:'Hold V (stand still), release to fire',touch:'Hold Cannon',
+  cost:'75 energy',cooldown:'30 s',kinds:['solar-cannon'],
+  description:'Stand still for 4.5 s to build a huge charge, then release to lob it on a cannon arc. It lands with a 16 m solar explosion for 1,800 (35% at the edge).',
+  mechanics:['Must stay stationary the whole charge','Moving or jumping cancels it (nothing spent)','Shell flies on an arc, up to 150 m','Screen shakes on charge and on impact'],
+  variants:[
+   v('solar-cannon','Solar Cannon','One enormous shell.','Hold V until the charge is full, then release to fire. Energy (75) is spent when it fires; letting go early or moving cancels it for free.')
   ]}
+
 ]);
 
 // Passive perks: hero-specific, never name an ability. `unlock`: {stat,count} or null for a starting passive.

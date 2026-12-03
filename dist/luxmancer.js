@@ -271,8 +271,8 @@ export class LuxPlayer extends RiftPlayer {
  // City Liberation Loadout: buttons of unequipped abilities hide; Sunfall only exists in a loadout.
  gateLoadout(){if(typeof this.hud?.querySelector!=='function')return;const L=this.hero.liberation?.loadout,signature=L?[...L.equipped].join():'';if(signature===this.loadoutHud)return;this.loadoutHud=signature;
   const hint=this.hud.querySelector('.violet-keys');if(hint){this.baseHint??=hint.textContent;const names=[['Sunlance','sunlance'],['Sunburst','sunburst'],['Light Volley','comet'],['Celestial Judgment','judgment']];
-   hint.textContent=this.baseHint.split(' · ').filter(part=>!L||!names.some(([name,id])=>part.includes(name)&&!L.allows(id))).join(' · ')+(L?.allows('sunfall')?' · '+LUX_ULTIMATE_KEY.slice(3)+' Sunfall':'');}
-  for(const [key,ability] of [['Fire','sunlance'],['KeyQ','sunburst'],['KeyE','comet'],['KeyZ','judgment'],[LUX_ULTIMATE_KEY,'sunfall']]){const button=this.hud.querySelector(`button[data-key="${key}"]`);if(button)button.hidden=L?!L.allows(ability):ability==='sunfall';}}
+   hint.textContent=this.baseHint.split(' · ').filter(part=>!L||!names.some(([name,id])=>part.includes(name)&&!L.allows(id))).join(' · ')+(L?.allows('sunfall')?' · '+LUX_ULTIMATE_KEY.slice(3)+' Sunfall':'')+(L?.allows('solar-cannon')?' · Hold '+LUX_ULTIMATE_KEY.slice(3)+' Solar Cannon (75, stand still)':'');}
+  for(const [key,ability] of [['Fire','sunlance'],['KeyQ','sunburst'],['KeyE','comet'],['KeyZ','judgment'],[LUX_ULTIMATE_KEY,'sunfall']]){const button=this.hud.querySelector(`button[data-key="${key}"]`);if(button)button.hidden=L?!(L.allows(ability)||ability==='sunfall'&&L.allows('solar-cannon')):ability==='sunfall';}}
  enter(intro,respawn=true){
   const energy=this.hero.energy;
   super.enter(intro,respawn);
@@ -435,6 +435,19 @@ export class LuxPlayer extends RiftPlayer {
   h.cool.lance=Math.max(0,h.cool.lance-dt);
   h.cool.comet=Math.max(0,h.cool.comet-dt);
   h.castRemaining=Math.max(0,h.castRemaining-dt);
+  // Solar Cannon (loadout ultimate): hold V standing still; moving, sprinting, channelling or flying cancels the charge.
+  if(h.liberation?.cannon&&h.allows('solar-cannon')){
+   const ray=this.camera.getWorldDirection(new T.Vector3()),eye=this.camera.position,end=eye.clone().addScaledVector(ray,380),aim=h.traceBolt(eye,end)?.point||end;
+   const busy=h.liberation.cannon.update(dt,{held:this.keys.has(LUX_ULTIMATE_KEY),pressed:this.taps.has(LUX_ULTIMATE_KEY),aim,
+    moving:sprinting||channeling||this.walking||!this.grounded||h.solarMode==='flight'||h.solarMode==='landing'});
+   if(busy){
+    h.clearLocks();h.clearLance();h.castRemaining=0;
+    this.updateEnergyHud();this.face(dt,true);h.character.update('Idle',dt);
+    const lift=new T.Vector3(0,.55,0);
+    for(const side of ['L','R']){const hand=h.character.world('B_Head').add(lift).addScaledVector(new T.Vector3(side==='L'?-.35:.35,0,0).applyAxisAngle(up,this.yaw),1);h.character.arm(side,h.character.hand(side).lerp(hand,.85));}
+    this.output.textContent='Solar Cannon · '+busy.label;this.taps.clear();return;
+   }
+  }
   if(sprinting){
    h.clearLocks();h.clearLance();
    h.castRemaining=0;h.poseWeight=0;h.effects.cast(null);

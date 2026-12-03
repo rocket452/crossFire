@@ -1,5 +1,5 @@
 import {alertEnemiesToAttacker,inFrontOfEnemy} from './enemy-alert.js?v=421';
-import {Luxmancer,LuxPlayer} from './luxmancer.js?v=face2';
+import {Luxmancer,LuxPlayer} from './luxmancer.js?v=face3';
 import {RiftPlayer} from './rift-player.js?v=zoom1';
 import {VioletPlayer} from './violet-player.js?v=zoom1';
 import {MissionStats,MissionReport} from './mission-report.js?v=pts1';
@@ -116,7 +116,7 @@ const {LoadoutStore}=loadoutMode||armyMission?await import('./loadout-store.js?v
 const loadoutStore=loadoutMode?new LoadoutStore():null;
 // Missions: after the hero is chosen, the hero's loadout (saved progress, mission points) is picked and applied in the
 // field through the same wrapper Combat Testing uses.
-const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission?await Promise.all([import('./testing-loadout.js?v=bst1'),import('./loadout-ui.js?v=psv2'),import('./loadout-catalog.js?v=psv8')]):[];
+const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission?await Promise.all([import('./testing-loadout.js?v=bst1'),import('./loadout-ui.js?v=psv2'),import('./loadout-catalog.js?v=psv9')]):[];
 // The two towers on the sightline between the player's start (0, 96) and the Walker (0, 0) that are farthest from the player.
 // B02 and B03 stand directly behind the Walker's street: with them gone a 60 m wide lane runs from the Walker north to the map edge, where the second force arrives.
 const MISSION1_CLEARED_TOWERS=['EVAC-ROUTE-TOWER-1','EVAC-ROUTE-TOWER-2','B02','B03'];
@@ -1198,7 +1198,7 @@ if(defenseMode||liberationMode||testingMode||armyMission){
  }};
  if(defenseMode)portalHero.player=new RiftPlayer(portalHero,groundOptions);
  const model=await new GLTFLoader().loadAsync('city-assets/licensed-characters/luxmancer.glb?v=416');
- lux=new Luxmancer(scene,model,{hasUpgrade:id=>missionRaiders?.upgrades?.has(id),getUnits:()=>unitDamage.units,visible:districtVisible,
+ lux=new Luxmancer(scene,model,{shake:n=>{droneImpactShake=Math.max(droneImpactShake,Math.min(2.5,n));},hasUpgrade:id=>missionRaiders?.upgrades?.has(id),getUnits:()=>unitDamage.units,visible:districtVisible,
   traceBolt:(a,b,skipUnits)=>traceWorld(a,b,{radius:.10,allied:true,livingOnly:true,skipUnits}),
   onHit:(hit,point,power,kind)=>{
    if(hit.orb||hit.unit?.kind==='robot')return damageRobotHit(hit,power,liberationMode?kind:'solar',true);
