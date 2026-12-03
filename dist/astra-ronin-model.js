@@ -1,6 +1,6 @@
 import {RoninShogun} from './ronin-shogun.js?v=310';
 import {RoninVanguard} from './ronin-vanguard.js?v=rw1';
-import {RoninTextured} from './ronin-textured.js?v=rw1';
+import {RoninTextured} from './ronin-textured.js?v=rw2';
 import {RoninPropulsion} from './astra-ronin-propulsion.js?v=468';
 import * as THREE from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js';

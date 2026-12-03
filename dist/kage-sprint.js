@@ -69,9 +69,23 @@ export function buildKageSprint(scene,{name='Run',duration=.8}={}){
  return new THREE.AnimationClip(name,duration,list);
 }
 // Swaps the gltf's forward run clip for the retargeted sprint (once per gltf). Returns true when it was applied.
+// The retargeted arms read badly on Kage's heavy shoulders (elbows flung out, forearms not folding), so the arms keep
+// the rig's own authored run tracks; the retarget drives the legs, spine and head. Shifted by `ARM_PHASE` of a cycle
+// so the arms counter-swing the retargeted legs.
+const ARM=/^B_[LR]_(Clavicle|UpperArm|Forearm|Hand|Finger|Thumb|Index|Middle|Ring|Pinky)/;
+export const ARM_PHASE=0.75;
+function ownArms(old,clip){
+ if(!old)return;
+ const keep=clip.tracks.filter(t=>!ARM.test(t.name)),arms=old.tracks.filter(t=>ARM.test(t.name)).map(t=>{
+  if(!ARM_PHASE)return t;const n=t.times.length,k=t.getValueSize(),v=new Float32Array(t.values.length),shift=Math.round(ARM_PHASE*(n-1));
+  for(let i=0;i<n;i++){const j=(i+shift)%(n-1||1);for(let c=0;c<k;c++)v[i*k+c]=t.values[j*k+c];}
+  return new t.constructor(t.name,t.times,v);});
+ clip.tracks=keep.concat(arms);
+}
 export function useKageSprint(gltf){
  if(done.has(gltf))return done.get(gltf);
  const old=gltf.animations.find(c=>c.name==='Run'),clip=buildKageSprint(gltf.scene,{duration:old?.duration||.8});
+ if(clip)ownArms(old,clip);
  if(clip)gltf.animations=gltf.animations.filter(c=>c.name!=='Run').concat(clip);
  done.set(gltf,!!clip);return !!clip;
 }

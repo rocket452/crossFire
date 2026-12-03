@@ -37,9 +37,11 @@ export function applyRoninWalkerPalette(material){
    else if(s.b>=s.r)outc=vec3(${lin(P.cloth)})*(.7+.6*l);
   }
   diffuseColor.rgb=outc;
- }`).replace('#include <emissivemap_fragment>','totalEmissiveRadiance*=rwEmit;');
+ }`).replace('#include <emissivemap_fragment>',`// Damage flash: the hit feedback paints a red emissive colour; keep it across the whole body instead of only the glowing texels.
+ float rwFlash=max(0.,totalEmissiveRadiance.r-max(totalEmissiveRadiance.g,totalEmissiveRadiance.b));
+ totalEmissiveRadiance*=rwEmit;totalEmissiveRadiance+=vec3(1.,.14,.24)*rwFlash*.75;`);
  };
- material.customProgramCacheKey=()=>'ronin-walker-palette';
+ material.customProgramCacheKey=()=>'ronin-walker-palette-flash';
  material.needsUpdate=true;
  return material;
 }

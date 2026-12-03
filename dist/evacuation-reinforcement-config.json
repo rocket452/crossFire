@@ -11,8 +11,8 @@
   "approachHeight": 125,
   "cinematic": {
     "duration": 12,
-    "fireStart": 3.3,
-    "fireEnd": 5.7,
+    "fireStart": 6.0,
+    "fireEnd": 8.3,
     "shotInterval": 0.14,
     "shotSpeed": 65,
     "shotRadius": 0.7,
