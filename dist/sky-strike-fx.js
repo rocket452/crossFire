@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {VOLT_STORM as C} from './runner-storm.js?v=bst2';
+import {VOLT_STORM as C} from './runner-storm.js?v=bst3';
 import {LightningKit,WHITE,CYAN} from './lightning-kit.js?v=451';
 export const SKY_STRIKE_ART=Object.freeze({life:1.5,segments:320,sparks:64,boltHeight:C.strikeHeight});
 const UP=new THREE.Vector3(0,1,0);
@@ -66,14 +66,14 @@ export class SkyStrikeFX {
   this.kit.bigArc(top,p,{life:.42,width:7,jag:.05,maxJag:10,flicker:.035,coreWidth:1.6});
   for(let i=0;i<3;i++){const a=i*2.1+Math.random(),h=30+Math.random()*50,from=p.clone().add(new THREE.Vector3(Math.cos(a)*6,h,Math.sin(a)*6)),to=p.clone().add(new THREE.Vector3(Math.cos(a)*(8+Math.random()*6),4+Math.random()*10,Math.sin(a)*(8+Math.random()*6)));
    this.kit.bigArc(from,to,{life:.3,width:2.4,jag:.12,maxJag:6,flicker:.04});}
-  for(let i=0;i<10;i++){const a=i*Math.PI/5+Math.random()*.5,r=C.strikeRadius*(.45+Math.random()*.55);this.kit.arc(p,p.clone().add(new THREE.Vector3(Math.cos(a)*r,.15+Math.random()*.6,Math.sin(a)*r)),{life:.45+Math.random()*.3,width:1.3,jag:.16,maxJag:2,flicker:.05});}
+  for(let i=0;i<10;i++){const a=i*Math.PI/5+Math.random()*.5,r=b.radius*(.45+Math.random()*.55);this.kit.arc(p,p.clone().add(new THREE.Vector3(Math.cos(a)*r,.15+Math.random()*.6,Math.sin(a)*r)),{life:.45+Math.random()*.3,width:1.3,jag:.16,maxJag:2,flicker:.05});}
   this.kit.glow(p.clone().addScaledVector(UP,1.5),{size:8,life:.3,grow:.9,color:WHITE,peak:.85});
   this.kit.glow(p.clone().addScaledVector(UP,3),{size:26,life:.75,grow:.35,peak:.6});
   this.kit.glow(p.clone().addScaledVector(UP,46),{size:34,life:.35,grow:.3,peak:.6});
   this.kit.spark(p,220,20,12,{life:.55,size:.16,sizeSpread:.22,gravity:18});
  }
  segment(mesh,index,a,b,width){const d=b.clone().sub(a),length=d.length();if(length<1e-6)return;this.dummy.position.copy(a).lerp(b,.5);this.dummy.quaternion.setFromUnitVectors(UP,d.multiplyScalar(1/length));this.dummy.scale.set(width,length,width);this.dummy.updateMatrix();mesh.setMatrixAt(index,this.dummy.matrix);}
- update(dt,time,storm){this.hide();for(const b of this.bursts)b.age+=Math.max(0,dt);this.bursts=this.bursts.filter(b=>b.age<SKY_STRIKE_ART.life);for(const e of storm.events)if(e.kind==='strike'&&!this.seen.has(e)){this.seen.add(e);const burst={point:e.point.clone(),age:e.age,seed:time,restruck:false};this.bursts.push(burst);this.fire(burst);if(this.bursts.length>2)this.bursts.shift();}let n=0,particles=0;this.kit.step(Math.max(0,dt));this.lightActive=false;
+ update(dt,time,storm){this.hide();for(const b of this.bursts)b.age+=Math.max(0,dt);this.bursts=this.bursts.filter(b=>b.age<SKY_STRIKE_ART.life);for(const e of storm.events)if(e.kind==='strike'&&!this.seen.has(e)){this.seen.add(e);const burst={radius:e.radius??C.strikeRadius,point:e.point.clone(),age:e.age,seed:time,restruck:false};this.bursts.push(burst);this.fire(burst);if(this.bursts.length>2)this.bursts.shift();}let n=0,particles=0;this.kit.step(Math.max(0,dt));this.lightActive=false;
   const line=(a,b,width)=>{if(n>=SKY_STRIKE_ART.segments)return;this.segment(this.core,n,a,b,width*.45);this.segment(this.glow,n,a,b,width*2.2);n++;},bolt=(a,b,width,seed,steps=14)=>{let last=a.clone();for(let i=1;i<=steps;i++){const f=i/steps,p=a.clone().lerp(b,f);if(i<steps)p.add(new THREE.Vector3(Math.sin(i*13+seed),Math.cos(i*7+seed)*.12,Math.cos(i*17-seed)).multiplyScalar(.45+.65*(1-f)));line(last,p,width);last=p;}};
   const s=storm.strike;
   if(s){
@@ -81,29 +81,29 @@ export class SkyStrikeFX {
    const origin=s.point.clone().add(new THREE.Vector3(0,.12,0));
    this.disc.visible=true;
    this.disc.position.copy(origin);
-   this.disc.scale.setScalar(C.strikeRadius);
+   this.disc.scale.setScalar(s.radius);
    this.disc.material.opacity=.035+progress*.07;
    for(const [i,ring] of this.rings.entries()){
     ring.visible=true;
     ring.position.copy(origin).y+=i*.02;
-    const radius=i===0?C.strikeRadius:i===1?C.strikeRadius*(.93-progress*.78):C.strikeRadius*.3;
+    const radius=i===0?s.radius:i===1?s.radius*(.93-progress*.78):s.radius*.3;
     ring.scale.setScalar(radius);
     ring.material.opacity=(.1+progress*(i===0?.2:.28));
     ring.material.color.set(progress>.82?'#b9b3ff':'#3aa8ff');
    }
    this.vortex.visible=this.timer.visible=true;
-   this.vortex.position.copy(origin).y+=34;this.vortex.scale.setScalar(C.strikeRadius*(1.6+1.2*progress));
+   this.vortex.position.copy(origin).y+=34;this.vortex.scale.setScalar(s.radius*(1.6+1.2*progress));
    this.flicker=Math.max(0,this.flicker-dt*6);
    if(Math.random()<Math.max(0,dt)*(1.5+9*progress)){this.flicker=.6+Math.random()*.4;
-    for(let k=0;k<1+Math.floor(progress*2);k++){const a=Math.random()*Math.PI*2,b=a+1+Math.random()*2,r=C.strikeRadius*(.4+Math.random()*.9);
+    for(let k=0;k<1+Math.floor(progress*2);k++){const a=Math.random()*Math.PI*2,b=a+1+Math.random()*2,r=s.radius*(.4+Math.random()*.9);
      const from=this.vortex.position.clone().add(new THREE.Vector3(Math.cos(a)*r,-1-Math.random()*2,Math.sin(a)*r)),to=this.vortex.position.clone().add(new THREE.Vector3(Math.cos(b)*r*.8,-1-Math.random()*3,Math.sin(b)*r*.8));
      this.kit.arc(from,to,{life:.14,width:2.2,jag:.18,maxJag:3,flicker:.04});}}
    const vu=this.vortex.material.uniforms;vu.time.value=time;vu.progress.value=progress;vu.flicker.value=this.flicker;
    this.guide.visible=true;this.guide.position.copy(origin).y+=17;this.guide.scale.set(.3+.3*progress,34,.3+.3*progress);
    this.guide.material.uniforms.opacity.value=(.05+.22*progress*progress)*(.7+.3*Math.sin(time*(9+25*progress)))+this.flicker*.12;
-   this.timer.position.copy(origin).y+=.05;this.timer.scale.setScalar(C.strikeRadius);
+   this.timer.position.copy(origin).y+=.05;this.timer.scale.setScalar(s.radius);
    const tu=this.timer.material.uniforms;tu.time.value=time;tu.progress.value=progress;
-   if(Math.random()<Math.max(0,dt)*(20+90*progress))this.kit.spark(origin,1+Math.floor(progress*2),.6,3+5*progress,{life:.7,size:.12,sizeSpread:.14,gravity:-7,spread:C.strikeRadius*.95});
+   if(Math.random()<Math.max(0,dt)*(20+90*progress))this.kit.spark(origin,1+Math.floor(progress*2),.6,3+5*progress,{life:.7,size:.12,sizeSpread:.14,gravity:-7,spread:s.radius*.95});
    if(this.light){this.lightActive=true;this.light.position.copy(origin).y+=7;this.light.intensity=(30+220*progress*progress)*(.75+.25*Math.sin(time*(6+20*progress)))+this.flicker*120;}
    this.charge.visible=true;
    this.charge.position.copy(origin).y+=.35;
@@ -119,7 +119,7 @@ export class SkyStrikeFX {
    }
    for(let i=0;i<8;i++){
     const angle=time*(1+progress*4)+i*Math.PI/4;
-    const radius=C.strikeRadius*(.15+.72*(1-progress));
+    const radius=s.radius*(.15+.72*(1-progress));
     const from=origin.clone().add(new THREE.Vector3(Math.cos(angle)*radius,.1,Math.sin(angle)*radius));
     const to=origin.clone().add(new THREE.Vector3(0,.4+progress,0));
     bolt(from,to,.015+progress*.027,i+Math.floor(time*12),4);
@@ -147,18 +147,18 @@ export class SkyStrikeFX {
     }
     this.channel.visible=true;
     this.channel.position.copy(p).y+=SKY_STRIKE_ART.boltHeight*.5;
-    this.channel.scale.set(C.strikeRadius,SKY_STRIKE_ART.boltHeight,C.strikeRadius);
+    this.channel.scale.set(b.radius,SKY_STRIKE_ART.boltHeight,b.radius);
     this.channel.material.opacity=.16*strength;this.channel.material.uniforms.opacity.value=.16*strength;
 
    }
    if(!b.restruck&&age>=.19){b.restruck=true;this.kit.bigArc(p.clone().addScaledVector(UP,SKY_STRIKE_ART.boltHeight),p,{life:.12,width:4.5,jag:.05,maxJag:9,flicker:.03,coreWidth:1.4});this.kit.glow(p.clone().addScaledVector(UP,1.5),{size:12,life:.2,color:WHITE,peak:.8});}
-   this.scorch.visible=age<1.4;this.scorch.position.copy(p).y-=.1;this.scorch.scale.setScalar(C.strikeRadius*.95);
+   this.scorch.visible=age<1.4;this.scorch.position.copy(p).y-=.1;this.scorch.scale.setScalar(b.radius*.95);
    this.scorch.material.uniforms.fade.value=Math.max(0,1-age/1.4);this.scorch.material.uniforms.seed.value=b.seed%6.28;
-   const sr=Math.min(1,age/.5);this.shockRing.visible=sr<1;this.shockRing.position.copy(p).y-=.05;this.shockRing.scale.setScalar(.5+C.strikeRadius*1.45*(1-Math.pow(1-sr,3)));this.shockRing.material.uniforms.opacity.value=1-sr;
+   const sr=Math.min(1,age/.5);this.shockRing.visible=sr<1;this.shockRing.position.copy(p).y-=.05;this.shockRing.scale.setScalar(.5+b.radius*1.45*(1-Math.pow(1-sr,3)));this.shockRing.material.uniforms.opacity.value=1-sr;
    if(this.light){this.lightActive=true;this.light.position.copy(p).y+=9;this.light.intensity=3400*Math.exp(-age*7)+2000*Math.max(0,1-Math.abs(age-.19)/.07);}
-   this.flash.visible=true;this.flash.position.copy(p);const radius=C.strikeRadius*(1-Math.exp(-age*12));this.flash.scale.set(Math.max(.2,radius),Math.max(.15,radius*.45),Math.max(.2,radius));this.flash.material.opacity=.42*Math.exp(-age*7);this.disc.visible=true;this.disc.position.copy(p);this.disc.scale.setScalar(C.strikeRadius*.9);this.disc.material.opacity=.18*fade*fade;
-   for(let i=0;i<3;i++){const t=Math.max(0,age-i*.09),m=this.rings[i],r=Math.min(C.strikeRadius,t*(16+i*2));m.visible=t>0&&age<.9;m.position.copy(p).y+=i*.025;m.scale.setScalar(Math.max(.1,r));m.material.opacity=Math.max(0,1-t/.7)*(.85-i*.15);}
-   for(let i=0;i<10;i++){const a=i*Math.PI/5+b.seed,r=C.strikeRadius*(.25+.65*((i*7%10)/10)),end=p.clone().add(new THREE.Vector3(Math.cos(a)*r,.03,Math.sin(a)*r));if(age<1.1)bolt(p,end,.047*fade,Math.floor(age*16)+i,4);}
+   this.flash.visible=true;this.flash.position.copy(p);const radius=b.radius*(1-Math.exp(-age*12));this.flash.scale.set(Math.max(.2,radius),Math.max(.15,radius*.45),Math.max(.2,radius));this.flash.material.opacity=.42*Math.exp(-age*7);this.disc.visible=true;this.disc.position.copy(p);this.disc.scale.setScalar(b.radius*.9);this.disc.material.opacity=.18*fade*fade;
+   for(let i=0;i<3;i++){const t=Math.max(0,age-i*.09),m=this.rings[i],r=Math.min(b.radius,t*(16+i*2));m.visible=t>0&&age<.9;m.position.copy(p).y+=i*.025;m.scale.setScalar(Math.max(.1,r));m.material.opacity=Math.max(0,1-t/.7)*(.85-i*.15);}
+   for(let i=0;i<10;i++){const a=i*Math.PI/5+b.seed,r=b.radius*(.25+.65*((i*7%10)/10)),end=p.clone().add(new THREE.Vector3(Math.cos(a)*r,.03,Math.sin(a)*r));if(age<1.1)bolt(p,end,.047*fade,Math.floor(age*16)+i,4);}
    for(let i=0;i<SKY_STRIKE_ART.sparks&&particles<SKY_STRIKE_ART.sparks;i++){const t=age-i%5*.015;if(t<0||t>1.2)continue;const a=i*2.39996+b.seed,speed=2+i%7*.75,velocity=new THREE.Vector3(Math.cos(a)*speed,4+i%6,Math.sin(a)*speed),position=p.clone().addScaledVector(velocity,t);position.y-=5*t*t;if(position.y<p.y)continue;const tail=position.clone().addScaledVector(velocity,-.025*(1-t/1.3));this.segment(this.sparks,particles++,tail,position,.025*(1-t/1.3));}
   }
   this.core.count=this.glow.count=n;this.sparks.count=particles;for(const mesh of[this.core,this.glow,this.sparks])mesh.instanceMatrix.needsUpdate=true;

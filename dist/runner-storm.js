@@ -38,7 +38,7 @@ export class RunnerStorm {
  reset(){this.cancelCast();this.orb=null;this.strike=null;this.events=[];this.strikeCooldown=this.ultimateCooldown=this.strikes=this.casts=this.zaps=this.damage=this.recharged=0;this.buildingDamage=this.buildingEnergySpent=this.buildingTicks=0;this.sequence=0;}
  event(e){this.events.push({...e,age:0});if(this.events.length>32)this.events.shift();}
  clear(a,b,radius=0){return !traceImpact(a,b,{sections:this.getSections(),ground:false,radius});}
- callStrike(point,energy){if(this.strike||this.strikeCooldown>1e-8||!point||!energy.spend(VOLT_STORM.strikeCost))return false;this.liberation?.cast('sky-strike',VOLT_STORM.strikeDamage,point);this.strike={point:point.clone(),remaining:VOLT_STORM.strikeDelay};this.strikeCooldown=VOLT_STORM.strikeCooldown;this.onEvent('warning');return true;}
+ callStrike(point,energy){if(this.strike||this.strikeCooldown>1e-8||!point||!energy.spend(VOLT_STORM.strikeCost))return false;this.liberation?.cast('sky-strike',VOLT_STORM.strikeDamage,point);const Lo=this.liberation?.loadout;this.strike={point:point.clone(),remaining:VOLT_STORM.strikeDelay,radius:Lo?.param('sky-strike','radius',VOLT_STORM.strikeRadius)??VOLT_STORM.strikeRadius};this.strikeCooldown=Lo?.param('sky-strike','cooldown',VOLT_STORM.strikeCooldown)??VOLT_STORM.strikeCooldown;this.onEvent('warning');return true;}
  launch(from,direction,energy,paid=false){const c=VOLT_STORM;if(this.ultimateCooldown>1e-8||!paid&&energy.amount<c.ultimateCost-1e-8)return false;const L0=this.liberation?.loadout,wreck=L0?.variant('ball-lightning')==='wrecking-orb',R=wreck?c.orbRadius*L0.param('ball-lightning','scale',1.3):c.orbRadius,dir=direction.clone().normalize(),position=from.clone().addScaledVector(dir,R+1);position.y=Math.max(position.y,this.groundHeight(position.x,position.z)+R+.2);if(!this.clear(from,position,.4)||!this.clear(position,position,R))return false;if(!paid&&!energy.spend(c.ultimateCost))return false;if(this.orb)this.event({kind:'fade',point:this.orb.position.clone()});this.orb={id:++this.sequence,position,direction:dir,energy:c.orbEnergy,age:0,zapClock:0,parked:false,flash:0,buildingClock:0,contacting:false,radius:R};this.shapeOrb(this.orb,from,dir);this.ultimateCooldown=c.ultimateCooldown;this.casts++;this.liberation?.cast('ball-lightning',c.zapDamage,position);this.onEvent('launch');return true;}
  beginCast(from,direction,energy){const c=VOLT_STORM;if(this.cast||this.ultimateCooldown>1e-8)return false;const paid=energy.spend(c.ultimateCost);if(!paid)return false;this.cast={from:from.clone(),direction:direction.clone().normalize(),remaining:c.orbCastSeconds,energy,paid:paid===true?c.ultimateCost:paid};this.onEvent('casting');return true;}
  cancelCast(){if(!this.cast)return;const e=this.cast.energy,paid=this.cast.paid??VOLT_STORM.ultimateCost;e.amount=Math.min(RUNNER_ENERGY.capacity,e.amount+paid);e.spent=Math.max(0,e.spent-paid);e.discharges=Math.max(0,e.discharges-1);this.cast=null;}
@@ -50,17 +50,17 @@ export class RunnerStorm {
   return this.liberation.orbs().map(o=>this.traceOrb(a,b,radius,o)).filter(Boolean).sort((x,y)=>x.t-y.t)[0]||null;
  }
  traceOrb(a,b,radius,o){if(!o)return null;const delta=b.clone().sub(a),m=a.clone().sub(o.position),r=(o.radius??VOLT_STORM.orbRadius)+radius,c=m.lengthSq()-r*r;let t=0;if(c>0){const aa=delta.lengthSq(),bb=m.dot(delta),d=bb*bb-aa*c;if(aa<1e-12||d<0)return null;t=(-bb-Math.sqrt(d))/aa;if(t<0||t>1)return null;}return{kind:'volt-orb',voltOrb:true,energyOrb:o,t,point:a.clone().addScaledVector(delta,t)};}
- strikeNow(point){
+ strikeNow(point,fixedRadius){
   const c=VOLT_STORM,base=point.clone(),top=base.clone().add(new THREE.Vector3(0,c.strikeHeight,0));
-  // A loadout variant (Judgment Bolt) may narrow the column.
-  const radius=this.liberation?.loadout?.param('sky-strike','radius',c.strikeRadius)??c.strikeRadius;
+  // A loadout variant (Focused / Wide Strike) changes the column width.
+  const radius=fixedRadius??c.strikeRadius;
   const power=distance=>c.strikeDamage*(1-(1-c.strikeEdge)*distance/radius);
   this.liberation?.strike(point);this.strikes++;
-  this.event({kind:'strike',point:base.clone()});
+  this.event({kind:'strike',point:base.clone(),radius});
   this.onEvent('strike');
   if(this.orb){
    const axis=base.clone().setY(THREE.MathUtils.clamp(this.orb.position.y,base.y,top.y));
-   const lateral=Math.max(0,Math.hypot(this.orb.position.x-axis.x,this.orb.position.z-axis.z)-c.strikeRadius);
+   const lateral=Math.max(0,Math.hypot(this.orb.position.x-axis.x,this.orb.position.z-axis.z)-radius);
    if(Math.hypot(lateral,this.orb.position.y-axis.y)<=c.orbRadius)this.recharge(c.strikeDamage);
   }
   // Route one hit per robot through its existing part and armor rules.
@@ -74,11 +74,11 @@ export class RunnerStorm {
    if(best)this.damage+=this.onHit({kind:'unit',unit,part:best.part,point:best.point},power(best.distance),'sky-strike')||0;
   }
   const sections=this.getSections(),buildings=new Set();
-  for(const section of sections.querySegment?.(top,base,c.strikeRadius)||sections){
+  for(const section of sections.querySegment?.(top,base,radius)||sections){
    if(!this.buildingSolid(section)||!section.building)continue;
    const [x,y,z]=section.size;
    const contact=columnContact(top,base,{center:section.body?.position||section,
-    half:{x:x/2,y:y/2,z:z/2},rotation:section.body?.quaternion},c.strikeRadius);
+    half:{x:x/2,y:y/2,z:z/2},rotation:section.body?.quaternion},radius);
    if(!contact)continue;
    const dealt=this.onHit({kind:'building',section,point:contact.point},power(contact.distance)*c.strikeBuildingScale,'sky-strike')||0;
    if(dealt>0){this.damage+=dealt;buildings.add(section.building);}
@@ -95,7 +95,7 @@ export class RunnerStorm {
  damageBuildings(dt){const o=this.orb,c=VOLT_STORM;let contacts=this.buildingContacts(o.position);o.contacting=contacts.length>0;if(!contacts.length){o.buildingClock=0;return;}o.buildingClock+=dt;while(o.buildingClock>=c.buildingTickSeconds-1e-9&&o.energy>1e-8){o.buildingClock-=c.buildingTickSeconds;contacts=this.buildingContacts(o.position);if(!contacts.length)break;const spend=Math.min(o.energy,c.buildingDrainPerSecond*c.buildingTickSeconds),fraction=spend/(c.buildingDrainPerSecond*c.buildingTickSeconds),power=c.buildingDamagePerSecond*(o.buildingScale||1)*c.buildingTickSeconds*fraction/contacts.length;let dealt=0;for(const hit of contacts){const damage=this.onHit({kind:'building',section:hit.section,point:hit.point},power,'ball-lightning-contact')||0;dealt+=damage;if(damage>0)this.event({kind:'contact',from:o.position.clone(),point:hit.point.clone()});}if(dealt>0){o.energy=Math.max(0,o.energy-spend);o.flash=Math.max(o.flash,.25);this.buildingEnergySpent+=spend;this.buildingDamage+=dealt;this.damage+=dealt;this.buildingTicks++;}}}
  update(dt){if(!(dt>0))return;const c=VOLT_STORM;dt=Math.max(0,dt);let orbDt=dt;for(const e of this.events)e.age+=dt;this.events=this.events.filter(e=>e.age<(e.kind==='strike'?.65:.25));this.strikeCooldown=Math.max(0,this.strikeCooldown-dt);this.ultimateCooldown=Math.max(0,this.ultimateCooldown-dt);
   if(this.cast){this.cast.remaining-=dt*(1+(this.liberation?.v('Overclock Chip')||0)/100);if(this.cast.remaining<=1e-9){const c=this.cast;if(this.launch(c.from,c.direction,c.energy,true)){orbDt=Math.max(0,-c.remaining);this.cast=null;}else{this.cancelCast();this.onEvent('blocked');}}}
-  if(this.strike){this.strike.remaining-=dt;if(this.strike.remaining<=1e-9){const point=this.strike.point;this.strike=null;this.strikeNow(point);}}
+  if(this.strike){this.strike.remaining-=dt;if(this.strike.remaining<=1e-9){const point=this.strike.point,r=this.strike.radius;this.strike=null;this.strikeNow(point,r);}}
   this.stepOrb(orbDt);
  }
  // City Liberation Loadout orb variants. 'catch-orb': after catchAfter seconds Volt can touch it to catch it (full refund,

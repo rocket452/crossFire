@@ -71,9 +71,8 @@ export const ABILITIES=Object.freeze([
   description:'Marks the ground under you; 3 s later a lightning column hits it for 960 within 10 m. It stuns Volt too if he is still inside.',
   mechanics:['Centred on you, delayed: get out of the column (or pull enemies into it)','Huge single hit','Hits buildings too'],
   variants:[
-   v('sky-strike','Sky Strike','Call it, then make them stand in it.','The delayed strike, centred on you. Lure enemies in, then leave.'),
-   v('stormfront','Stormfront','A spread of strikes.','The main strike deals 80%. Then three secondary bolts hit the toughest enemies within 18 m of the point for 40% each (5 m radius).',{main:.8,bolts:3,radius:18,boltRadius:5,share:.4}),
-   v('judgment-bolt','Judgment Bolt','One bolt for the big one.','Radius 5 m. Deals 60% more to elites, mini-bosses and bosses, and 40% more to electrically exposed targets (Charged, Breached, marked or overloaded); 90% to anything else.',{radius:5,elite:.6,exposed:.4,normal:.9})
+   v('focused-strike','Focused Strike','Smaller blast, faster again.','The column is 6 m wide (instead of 10 m) and the cooldown drops from 8 s to 4 s. Damage is unchanged, so you have to place it more carefully.',{radius:6,cooldown:4}),
+   v('wide-strike','Wide Strike','A bigger blast for less.','The column is 16 m wide (instead of 10 m) but deals 65% damage.',{radius:16,damage:.65})
   ]},
  {id:'thunder-punch',hero:'volt',slot:'ultimate',name:'Thunder Punch',keys:'C',touch:'Hold Punch',
   cost:'25 to start, then drains while held',cooldown:'None',kinds:['thunder-punch'],
@@ -214,7 +213,7 @@ export const ARCHETYPES=Object.freeze({
  volt:[['Conductor','Chain Conduction, Conductive Weld, Rapid Response: jump between packed targets.'],
   ['Breaker','Voltage Break, Thermal Breach, Judgment Bolt, Overclock: pick one target and break it.'],
   ['Storm Runner','Catch, Capacitor Fist, Momentum Engine, Kinetic Recovery: never stop moving.'],
-  ['Trapper','Wrecking Orb, Relay Marks, Stormfront, Living Battery: plan the street and spring it.']],
+  ['Trapper','Wrecking Orb, Relay Marks, Focused Strike, Living Battery: plan the street and spring it.']],
  ninja:[['Sky Assassin','Marked Kunai, Precision Cut, Death Mark, Aerial Master: precise strikes from above.'],
   ['Crowd Cutter','Piercing Kunai, Sweeping Cut, Shadow Ambush, Chain Assassin: chain through groups.'],
   ['Phantom','Phantom Anchor, Phantom Step, Smoke and Mirrors, Ninja Momentum: never where they aim.'],

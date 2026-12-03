@@ -116,13 +116,12 @@ const weldOn=(ctx,target,seconds)=>{for(let t=0;t<seconds;t+=1/60){ctx.route(hit
  assert(w.hero.storm.launch(V(0,2,96),V(0,0,-1),w.hero.energy));const wo=w.hero.storm.orb;assert(Math.abs(wo.radius-VOLT_STORM.orbRadius*1.3)<1e-9&&wo.noZap,'30% larger, no zaps');
  const [near]=enemies(w.ctx,[[0,0,60]]);near.maxHealth=near.health=99999;for(let i=0;i<60*8;i++)w.hero.storm.update(1/60);assert(lost(near)>=500,'orb crushes what it touches ('+lost(near)+')');}
 
-{// Sky Strike: Stormfront adds bolts on the toughest enemies nearby; Judgment Bolt narrows the column.
- const base=voltRun(voltBuild(['lightning-beam','welding-beam'],'sky-strike',{'sky-strike':'sky-strike'})),front=voltRun(voltBuild(['lightning-beam','welding-beam'],'sky-strike',{'sky-strike':'stormfront'})),judge=voltRun(voltBuild(['lightning-beam','welding-beam'],'sky-strike',{'sky-strike':'judgment-bolt'}));
- const out={};
- for(const [name,v] of Object.entries({base,front,judge})){const units=enemies(v.ctx,[[0,0,-20],[11,0,-20],[16,0,-20]]);for(const u of units)u.maxHealth=u.health=99999;v.hero.energy.amount=100;
-  assert(v.hero.storm.callStrike(V(0,.08,76),v.hero.energy));for(let i=0;i<60*3.2;i++){v.hero.storm.update(1/60);v.ctx.run.build.tick(1/60);v.ctx.run.combat.step(1/60);}tick(v.ctx,1);out[name]=units.map(lost);}
- assert(out.front[0]<out.base[0]+VOLT_STORM.strikeDamage*.4*3+1&&out.front[2]>0&&out.base[2]===0,'Stormfront bolts reach enemies the main strike misses');
- assert(out.judge[1]===0&&out.base[1]>0,'Judgment Bolt is a 5 m column');}
+{// Sky Strike: Focused Strike is a 6 m column with half the cooldown; Wide Strike is a 16 m column at 65% damage.
+ const run=id=>{const v=voltRun(voltBuild(['lightning-beam','welding-beam'],'sky-strike',{'sky-strike':id}));const units=enemies(v.ctx,[[0,0,-20],[8,0,-20],[13,0,-20]]);for(const u of units)u.maxHealth=u.health=99999;v.hero.energy.amount=100;
+  assert(v.hero.storm.callStrike(V(0,.08,76),v.hero.energy));const cd=v.hero.storm.strikeCooldown;for(let i=0;i<60*3.2;i++){v.hero.storm.update(1/60);v.ctx.run.build.tick(1/60);v.ctx.run.combat.step(1/60);}tick(v.ctx,1);return{cd,dmg:units.map(lost)};};
+ const base=run('focused-strike'),wide=run('wide-strike');
+ assert.equal(base.cd,4,'Focused Strike cooldown 4 s');assert(base.dmg[0]>0&&base.dmg[1]===0,'Focused Strike is a 6 m column');
+ assert.equal(wide.cd,8);assert(wide.dmg[1]>0&&wide.dmg[2]>0&&wide.dmg[0]<VOLT_STORM.strikeDamage*.7,'Wide Strike reaches farther for reduced damage');}
 {// Thunder Punch: Capacitor Fist spends 50 and hits as 100 at speed.
  const {ctx,hero}=voltRun(voltBuild(['lightning-beam','welding-beam'],'thunder-punch',{'thunder-punch':'capacitor-fist'}));
  hero.motion.speed=0;let o=ctx.run.combat.punchOptions();assert.equal(o.max,50);assert.equal(o.as(50),50);

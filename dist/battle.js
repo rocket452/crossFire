@@ -14,7 +14,7 @@ import {ModelStrip} from './model-strip.js?v=1';
 import {HeroGuide} from './hero-guide.js?v=bomb2';
 import {RUNNER_BEAM} from './runner-beam.js?v=bst1';
 import {WELDING_BEAM,weldStun} from './runner-welder.js?v=452';
-import {VOLT_STORM} from './runner-storm.js?v=bst2';
+import {VOLT_STORM} from './runner-storm.js?v=bst3';
 import {massContacts,CRITICAL_MASS} from './critical-mass.js?v=mass-charge-369';
 import {WALKER_WEAPON_HEALTH_SCALE} from './walker-weapons.js?v=415';
 import {EmbercatHero,EMBERCAT} from './embercat-hero.js?v=firecat-flight-254';
@@ -116,7 +116,7 @@ const {LoadoutStore}=loadoutMode||armyMission?await import('./loadout-store.js?v
 const loadoutStore=loadoutMode?new LoadoutStore():null;
 // Missions: after the hero is chosen, the hero's loadout (saved progress, mission points) is picked and applied in the
 // field through the same wrapper Combat Testing uses.
-const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission?await Promise.all([import('./testing-loadout.js?v=bst1'),import('./loadout-ui.js?v=psv2'),import('./loadout-catalog.js?v=psv4')]):[];
+const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission?await Promise.all([import('./testing-loadout.js?v=bst1'),import('./loadout-ui.js?v=psv2'),import('./loadout-catalog.js?v=psv5')]):[];
 // The two towers on the sightline between the player's start (0, 96) and the Walker (0, 0) that are farthest from the player.
 // B02 and B03 stand directly behind the Walker's street: with them gone a 60 m wide lane runs from the Walker north to the map edge, where the second force arrives.
 const MISSION1_CLEARED_TOWERS=['EVAC-ROUTE-TOWER-1','EVAC-ROUTE-TOWER-2','B02','B03'];

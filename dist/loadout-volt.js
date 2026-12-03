@@ -1,5 +1,5 @@
 import {Vector3} from './vendor/three.module.js';
-import {VOLT_STORM} from './runner-storm.js?v=bst2';
+import {VOLT_STORM} from './runner-storm.js?v=bst3';
 // Volt Rush in City Liberation Loadout: the selected ability variants and passive perks, installed on the run's
 // LoadoutCombat. Controller hooks (energy costs, orb behaviour, punch spend) are set here and
 // removed in dispose(), so nothing leaks into another mode or hero.
@@ -31,8 +31,7 @@ export function installVolt(combat,hero){
    if(kind==='electric'&&L.is('lightning-beam','voltage-break'))f*=P('lightning-beam','damage',1);
    if(kind==='welding'&&L.is('welding-beam','thermal-breach'))f*=P('welding-beam','damage',1);
    if(kind==='welding'&&L.is('welding-beam','conductive-weld'))f*=P('welding-beam','damage',1);
-   if(kind==='sky-strike'&&L.is('sky-strike','stormfront'))f*=P('sky-strike','main',1);
-   if(kind==='sky-strike'&&L.is('sky-strike','judgment-bolt')){const t=combat.tier(unit);f*=t==='elite'||t==='miniboss'||t==='boss'?1+P('sky-strike','elite',0):combat.exposed(unit)?1+P('sky-strike','exposed',0):P('sky-strike','normal',1);}
+   if(kind==='sky-strike'&&L.is('sky-strike','wide-strike'))f*=P('sky-strike','damage',1);
   }
   if(VOLT_KINDS.includes(kind)||e.generated){
    if(combat.flag(unit,'breached'))f*=1+P('welding-beam','bonus',0);
@@ -94,12 +93,6 @@ export function installVolt(combat,hero){
   o.unit=null;o.stacks=0;o.contact=0;
  }
 
- // ---------------- Sky Strike landing (Stormfront secondary bolts)
- combat.onStrike=point=>{
-  if(!L.is('sky-strike','stormfront'))return;
-  const ctx=combat.casts.get('sky-strike'),targets=combat.targets(point,P('sky-strike','radius',18)).sort((a,b)=>b.unit.health-a.unit.health).slice(0,P('sky-strike','bolts',3));
-  targets.forEach((t,i)=>combat.delay(.18*(i+1),()=>{const q=vec(t.point);run.options.arc?.(q.clone().add(new Vector3(0,30,0)),q,electric);combat.area(q,P('sky-strike','boltRadius',5),VOLT_STORM.strikeDamage*P('sky-strike','share',.4),ctx,'stormfront',electric,null,false);state.stats.stormBolts++;}));
- };
  // ---------------- Thunder Punch variants
  combat.punchOptions=()=>{
   if(!L.is('thunder-punch','capacitor-fist'))return undefined;
