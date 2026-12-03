@@ -39,7 +39,7 @@ export class LaserShuriken {
   this.voice.frequency.setTargetAtTime(hz,a.currentTime,.035);
  }
  get power(){return Math.min(1,this.charge/this.c.chargeSeconds);}
- get radius(){return THREE.MathUtils.lerp(this.c.minRadius,this.c.maxRadius,this.power);}
+ get radius(){return THREE.MathUtils.lerp(this.c.minRadius,this.c.maxRadius,this.power)*(this.variant()==='wide-shuriken'?this.param('scale',1.6):1);}
  // Where the star floats while it charges (and where a thrown star starts).
  chargePosition(){
   const character=this.hero.character,position=this.holdPosition(SPAWN_HAND_OFFSET),head=character.world?.('B_Head');
@@ -86,12 +86,10 @@ export class LaserShuriken {
    this.mesh.position.copy(this.host.entity.root.localToWorld(this.local.clone()));
   }
  }
- // City Liberation Loadout variants: 'ricochet-star' bounces from enemy to enemy and cannot be stopped;
- // 'phantom-anchor' keeps a stopped star as a teleport anchor that the recall input jumps Kage to.
+ // City Liberation Loadout variants: 'wide-shuriken' is larger with a cooldown once it is back in hand;
+ // 'ricochet-star' bounces from enemy to enemy and cannot be stopped.
  variant(){return this.hero.liberation?.loadout?.variant('laser-star')||null;}
  param(key,fallback){return this.hero.liberation?.loadout?.param('laser-star',key,fallback)??fallback;}
- anchorJump(){const h=this.hero;if((this.anchorCooldown||0)>0)return false;const from=h.motion.position,to=this.mesh.position.clone();to.y=Math.max(to.y,terrainHeight(to.x,to.z)+.1);
-  h.arrive(to,{preserveVelocity:false,refreshDash:false},false);this.anchorCooldown=this.param('cooldown',8);h.shurikenEffects.event({type:'teleport',from:{...from},to});h.liberation?.teleport(from,to,{anchor:true});this.recall();return true;}
  recall(){this.state='returning';this.groundRange.visible=false;this.seen.clear();this.hero.shurikenEffects.tone(1080,true);}
  // How much of the flight path the trailing tear should cover.
  drive(dt){
@@ -99,12 +97,12 @@ export class LaserShuriken {
   this.look.update(dt,{state:this.state,power:this.power,radius:this.radius,direction:this.direction,camera:this.hero.camera,trail});
  }
  update(dt,held){
-  const c=this.c,h=this.hero,p=this.mesh.position,world=h.shurikenWorld;this.anchorCooldown=Math.max(0,(this.anchorCooldown||0)-dt);
+  const c=this.c,h=this.hero,p=this.mesh.position,world=h.shurikenWorld;this.cd=Math.max(0,(this.cd||0)-dt);
   const pressed=held&&!this.held,released=!held&&this.held;this.held=held;
   if(pressed){
-   if(this.state==='ready'){this.state='charging';this.charge=0;this.mesh.visible=true;}
+   if(this.state==='ready'&&this.cd<=0){this.state='charging';this.charge=0;this.mesh.visible=true;}
    else if(this.state==='flying'){if(this.variant()!=='ricochet-star')this.stop();}
-   else if(this.state==='grinding'){if(this.variant()!=='phantom-anchor'||!this.anchorJump())this.recall();}
+   else if(this.state==='grinding')this.recall();
   }
   if(this.state==='ready'){this.drive(dt);return;}
   if(this.state==='charging'){
@@ -139,7 +137,7 @@ export class LaserShuriken {
     }
    }
    this.travel+=p.distanceTo(end);p.copy(end);
-   if(returning&&p.distanceToSquared(hand)<.0001){this.reset();this.held=held;return;}
+   if(returning&&p.distanceToSquared(hand)<.0001){this.reset();this.held=held;this.cd=this.variant()==='wide-shuriken'?this.param('cooldown',0):0;return;}
    if(!returning&&(wall||this.travel>=c.range-.001)){if(this.variant()==='ricochet-star')this.recall();else this.stop(wall);}
   }
   if(this.state==='grinding'){
@@ -154,7 +152,7 @@ export class LaserShuriken {
      h.hit({kind:'unit',unit,point:near.point,part:near.part},THREE.MathUtils.lerp(c.minDps,c.maxDps,this.power)*c.tickSeconds,'laser-grind');this.look.impact({unit,point:near.point},{grind:true});
     }
    }
-   if(this.age>=c.grindSeconds&&!(this.variant()==='phantom-anchor'&&this.age<this.param('seconds',6)))this.recall();
+   if(this.age>=c.grindSeconds)this.recall();
   }
   this.mesh.rotation.x=-.85;
   this.mesh.rotation.z+=dt*(8+this.power*28);
@@ -162,5 +160,5 @@ export class LaserShuriken {
   this.drive(dt);
   this.sound();
  }
- get label(){return ({ready:'LASER STAR',charging:'RELEASE · '+Math.round(this.power*100)+'%',flying:'STOP STAR',grinding:'RECALL STAR',returning:'RETURNING'})[this.state];}
+ get label(){return ({ready:(this.cd||0)>0?'SHURIKEN '+Math.ceil(this.cd)+'s':'DIGITAL SHURIKEN',charging:'RELEASE · '+Math.round(this.power*100)+'%',flying:'STOP STAR',grinding:'RECALL STAR',returning:'RETURNING'})[this.state];}
 }

@@ -54,7 +54,7 @@ const training={
    ['Move and aim','WASD · Mouse','Left stick · Drag the scene'],
    ['Jump again in air or near a wall','Space','Jump'],
    ['Throw or store kunai','Tap LMB or F to throw · Hold to store','Tap Kunai to throw · Hold to store'],
-   ['Throw, stop and recall laser star','Hold RMB or G, release, then press twice','Hold Laser Star, release, then tap twice'],
+   ['Throw, stop and recall digital shuriken','Hold RMB or G, release, then press twice','Hold Shuriken, release, then tap twice'],
    ['Teleport behind a marked enemy','Land three kunai, aim at the enemy, then press Q','Land three kunai, aim, then tap Teleport'],
    ['Dash / sword slash','Shift / R','Dash / Slash']
   ],

@@ -174,8 +174,8 @@ const kageBuild=(basics,variants={},passives=['aerial-master','shadow-rhythm'])=
  const ra=ctx.route(hitOf(a),100,'ninja-dash'),rb=ctx.route(hitOf(b),100,'ninja-dash');assert(ra>=199&&rb<=76,'Execution doubles damage on the wounded, less on healthy targets');
  assert(ctx.run.combat.dashReset(hitOf(a))&&!ctx.run.combat.dashReset(hitOf(b)),'only executions reset the dash');}
 {const {ctx}=kageRun(kageBuild(['slash','kunai'],{slash:'sweeping-cut'}));const [a]=enemies(ctx,[[0,0,-6]]);a.maxHealth=a.health=99999;const d=ctx.route(hitOf(a),440,'ninja-slash');assert(Math.abs(d-440*.6)<1||d<440,'Sweeping Cut deals less per target');
- const {ctx:p}=kageRun(kageBuild(['slash','kunai'],{slash:'precision-cut',kunai:'piercing-kunai'}));const [x]=enemies(p,[[0,0,-6]]);x.maxHealth=x.health=99999;assert(p.route(hitOf(x),440,'ninja-slash')>=440*1.5-1,'Precision Cut hits harder');
- assert.equal(p.run.session.param('kunai','pierce',0),2);assert.equal(p.run.session.param('slash','cone',90),40,'variant tuning reaches the controllers');}
+ const {ctx:p}=kageRun(kageBuild(['slash','kunai'],{slash:'precision-cut',kunai:'deep-quiver'}));const [x]=enemies(p,[[0,0,-6]]);x.maxHealth=x.health=99999;assert(p.route(hitOf(x),440,'ninja-slash')>=440*1.5-1,'Precision Cut hits harder');
+ assert.equal(p.run.session.param('kunai','max',3),5);assert.equal(p.run.session.param('slash','cone',90),40,'variant tuning reaches the controllers');}
 {const {ctx,hero}=kageRun(kageBuild(['slash','kunai'],{},['hunters-focus','chain-assassin']));const [a,b,c]=enemies(ctx,[[0,0,-6],[2,0,-6],[0,0,-40]]);for(const u of [a,b,c])u.maxHealth=u.health=99999;
  const grouped=ctx.route(hitOf(a),100,'ninja-slash'),alone=ctx.route(hitOf(c),100,'ninja-slash');assert(alone>=124&&grouped<=101,"Hunter's Focus rewards isolated targets");
  a.health=b.health=c.health=50;hero.motion.cooldown=3;ctx.route(hitOf(a),100,'ninja-slash');ctx.route(hitOf(b),100,'ninja-slash');ctx.route(hitOf(c),100,'ninja-slash');

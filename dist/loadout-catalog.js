@@ -86,21 +86,19 @@ export const ABILITIES=Object.freeze([
  // ------------------------------------------------------------------ Kage
  {id:'kunai',hero:'ninja',slot:'basic',name:'Kunai',keys:'Tap left click or F · hold to store',touch:'Tap Kunai · hold to store',
   cost:'None',cooldown:'1 s',kinds:['kunai'],
-  description:'Fast thrown blades (55 each). Hold to store up to three and release them as a volley.',
+  description:'Fast thrown blades (55 each). Hold to store up to three (five with Deep Quiver) and release them as a volley.',
   mechanics:['Store up to 3','Very fast, long range','Places kunai marks'],
   variants:[
-   v('kunai-volley','Kunai Volley','Store, then release.','Tap to throw one, hold to store up to three and release them as a fast volley. Each hit adds a kunai mark.'),
-   v('piercing-kunai','Piercing Kunai','Line them up.','Each kunai passes through up to 2 enemies, losing 30% damage per enemy.',{pierce:2,falloff:.7}),
-   v('marked-kunai','Marked Kunai','A precise hit opens them up.','A kunai that hits from 25 m+ or on a weak point Marks the enemy for 4 s (one at a time). The next hit on it by any other Kage attack deals 60% more and spends the Mark.',{range:25,seconds:4,bonus:.6})
+   v('deep-quiver','Deep Quiver','Hold to store five.','Hold to store up to 5 kunai (instead of 3) and release them as a fast volley. Each hit adds a kunai mark.',{max:5}),
+   v('fan-volley','Fan Volley','All at once, in a fan.','Stored kunai are released in the same instant, spread in a fan 8 degrees apart, instead of one after another.',{angle:8})
   ]},
- {id:'laser-star',hero:'ninja',slot:'basic',name:'Laser Star',keys:'Hold right click or G, release, then press twice',touch:'Hold Laser Star, release, tap twice',
+ {id:'laser-star',hero:'ninja',slot:'basic',name:'Digital Shuriken',keys:'Hold right click or G, release, then press twice',touch:'Hold Shuriken, release, tap twice',
   cost:'None',cooldown:'1.5 s',kinds:['laser-shuriken','laser-grind'],
   description:'Kage\'s shuriken: charge (0.8 s), throw, stop it to grind (50–110 per second for 2 s), recall it for 100.',
   mechanics:['Charge sets its size','Stop it in a lane to grind','Recall cuts on the way back'],
   variants:[
-   v('laser-star','Laser Star','Throw, stop, grind, recall.','The existing shuriken and its grind-and-recall play.'),
-   v('ricochet-star','Ricochet Star','Bounce it through a pack.','On contact the thrown star ricochets to the next enemy within 15 m, up to 3 times, losing 25% each bounce. It can\'t be stopped to grind.',{bounces:3,radius:15,falloff:.75}),
-   v('phantom-anchor','Phantom Anchor','A place to return to.','A stopped star becomes an anchor for 6 s: recalling it teleports Kage to the star instead (8 s cooldown on the jump). Grinding stops when you jump.',{seconds:6,cooldown:8})
+   v('wide-shuriken','Wide Shuriken','A bigger blade, a longer wait.','The shuriken is 60% wider, so its hits and its grind reach a much larger area, but it needs 4 s to come back before it can be thrown again.',{scale:1.6,cooldown:4}),
+   v('ricochet-star','Ricochet Shuriken','Bounce it through a pack.','On contact the thrown shuriken bounces to the next enemy within 15 m, up to 3 times, losing 25% each bounce. It can\'t be stopped to grind.',{bounces:3,radius:15,falloff:.75})
   ]},
  {id:'shadow-strike',hero:'ninja',slot:'basic',name:'Shadow Strike',keys:'Shift',touch:'Dash',
   cost:'None',cooldown:'6 s (resets on a kill)',kinds:['ninja-dash'],

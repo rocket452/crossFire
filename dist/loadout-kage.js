@@ -19,8 +19,6 @@ export function installKage(combat,hero){
  combat.mods.push((hit,e)=>{
   const unit=hit.unit,kind=e.kind;let f=1;if(!KAGE_KINDS.includes(kind)&&!e.generated)return 1;
   if(direct(e)){
-   // Marked Kunai: another attack cashes in the mark.
-   if(kind!=='kunai'&&state.mark?.unit===unit&&state.mark.until>combat.now){f*=1+P('kunai','bonus',.6);state.mark=null;run.options.ring?.(vec(hit.point),1.6,violet);}
    if(kind==='ninja-slash'&&L.allows('slash')){f*=P('slash','damage',1);if(L.is('slash','precision-cut')&&weak(hit))f*=P('slash','weak',2);}
    if(kind==='ninja-dash'&&L.is('shadow-strike','execution')){
     const t=combat.tier(unit),executes=below(unit,P('shadow-strike','threshold',.4))||combat.flag(unit,'staggered');
@@ -41,8 +39,6 @@ export function installKage(combat,hero){
   const unit=hit.unit,kind=e.kind;if(!unit||!direct(e)||!KAGE_KINDS.includes(kind))return;
   // Shadow Arrival: in this mode every Kage hit (kunai mark themselves) places a mark.
   if(L.allows('shadow-arrival')&&kind!=='kunai'&&kind!=='arrival-strike'&&unit.kind==='robot'&&hero.kunaiMarks){hero.kunaiMarks.place(unit);state.stats.marks++;}
-  // Marked Kunai: long-range or weak-point kunai hits mark the enemy.
-  if(kind==='kunai'&&L.is('kunai','marked-kunai')){const from=vec(hero.root.position).distanceTo(hit.point);if(from>=P('kunai','range',25)||weak(hit)){state.mark={unit,until:combat.now+P('kunai','seconds',4)};run.options.ring?.(vec(hit.point),1.2,violet);}}
   if(kind==='ninja-slash'&&L.is('slash','precision-cut')&&weak(hit))combat.stagger(unit,P('slash','stagger',.4));
   // Aerial Master
   if(L.has('aerial-master')&&motion.mode==='air'&&hero.root.position.y>=(unit.shapes[0]?.center.y??0)+4&&!state.airRestored){state.airRestored=true;motion.jumps=Math.max(1,motion.jumps-1);motion.slowFall=Math.max(motion.slowFall||0,.6);state.stats.airRestores++;}

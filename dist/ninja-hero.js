@@ -1,11 +1,11 @@
 import {pitchHeroBoom,heroViewDirection,LookFilter} from './hero-camera.js?v=524';
 import {KunaiMarks,KUNAI_MARKS_REQUIRED} from './kunai-marks.js?v=509';
-import {LaserShuriken} from './laser-shuriken.js?v=515';
+import {LaserShuriken} from './laser-shuriken.js?v=516';
 import {HERO_CAMERA} from './hero-camera-config.js?v=shoulder-camera-480';
 import {KageSmoke,guardHeroInSmoke} from './kage-smoke.js?v=390';
 import {KageBombs} from './kage-bombs.js?v=smoke-projectile-219';
 import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=433';
-import {KageAttacks,kageHitPower} from './kage-attacks.js?v=515';
+import {KageAttacks,kageHitPower} from './kage-attacks.js?v=516';
 import {ChargedShuriken} from './charged-shuriken.js?v=435';
 import {ShurikenWorld} from './shuriken-world.js?v=424';
 import {ShurikenEffects} from './shuriken-effects.js?v=441';
@@ -47,7 +47,7 @@ export class NinjaHero {
   this.kunaiMarks=legacyShuriken?null:new KunaiMarks(this);
   this.laserStar=new LaserShuriken(this,shurikenConfig.laserStar);
   this.attacks=new KageAttacks(this,shurikenConfig);
-  this.attacks.panel.insertAdjacentHTML('beforeend','<span data-laser>LASER STAR · RMB / G</span>');
+  this.attacks.panel.insertAdjacentHTML('beforeend','<span data-laser>DIGITAL SHURIKEN · RMB / G</span>');
   if(KAGE_BOMB_ABILITIES_ENABLED)this.attacks.panel.insertAdjacentHTML('beforeend','<span data-bomb>BOMB READY · C</span><span data-smoke>SMOKE READY · V</span>');
   const projectileOptions={world:this.shurikenWorld,origin:()=>this.character.hand('R'),aim:()=>this.aim(),velocity:()=>this.velocity,redirect};
   this.bombs=new KageBombs(scene,shurikenConfig.bomb,{
@@ -262,7 +262,7 @@ export class NinjaHero {
  // City Liberation Loadout / Combat Testing loadouts: a key for an ability that is not equipped shows why nothing
  // happens (the ability stays gated).
  blockedKey(k){const L=this.liberation?.loadout;if(!L)return;const id={r:'slash',shift:'shadow-strike',f:'kunai',g:'laser-star',[this.shurikenConfig.input.teleportKey]:'shadow-arrival'}[k];
-  if(id&&!L.allows(id))this.showNotice(({slash:'SLASH','shadow-strike':'SHADOW STRIKE',kunai:'KUNAI','laser-star':'LASER STAR','shadow-arrival':'SHADOW ARRIVAL'})[id]+' IS NOT IN YOUR LOADOUT');}
+  if(id&&!L.allows(id))this.showNotice(({slash:'SLASH','shadow-strike':'SHADOW STRIKE',kunai:'KUNAI','laser-star':'DIGITAL SHURIKEN','shadow-arrival':'SHADOW ARRIVAL'})[id]+' IS NOT IN YOUR LOADOUT');}
  showNotice(text){if(!this.active)return;this.dashResetSeconds=1.6;this.notices=(this.notices||0)+1;this.lastNotice=text;this.dashResetNotice.querySelector('span').textContent=text;this.dashResetNotice.hidden=false;}
  clearDashReset(){this.dashResetSeconds=0;this.dashResetNotice.hidden=true;for(const a of this.dashResetNotice.getAnimations())a.cancel();$('ninja-dash').classList.remove('dash-reset');$('ninja-ability-meter').classList.remove('dash-reset');}
  showDashReset(reason){if(!this.active)return;this.dashResetSeconds=1.6;this.dashResetNotices=(this.dashResetNotices||0)+1;this.dashResetNotice.querySelector('span').textContent=reason;this.dashResetNotice.hidden=false;for(const a of this.dashResetNotice.getAnimations())a.cancel();if(!matchMedia('(prefers-reduced-motion:reduce)').matches)this.dashResetNotice.animate([{transform:'translateX(-50%) scale(.8)',opacity:.5},{transform:'translateX(-50%) scale(1.09)',opacity:1,offset:.3},{transform:'translateX(-50%) scale(1)',opacity:1}],{duration:280,easing:'ease-out'});for(const id of ['ninja-dash','ninja-ability-meter']){const node=$(id);node.classList.remove('dash-reset');void node.offsetWidth;node.classList.add('dash-reset');}}
