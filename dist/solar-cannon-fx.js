@@ -6,6 +6,9 @@ import * as THREE from './vendor/three.module.js';
 export const CANNON_FX=Object.freeze({streams:140,startRadius:7,coreStart:1.25,coreEnd:.32,rings:3,embers:120,sparkles:240});
 
 const add=(color,opacity)=>new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,side:THREE.DoubleSide});
+const rayMat=()=>new THREE.ShaderMaterial({uniforms:{opacity:{value:0},seed:{value:Math.random()*6.28}},transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,blending:THREE.AdditiveBlending,
+ vertexShader:'varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'varying vec2 vP;uniform float opacity;uniform float seed;void main(){float r=length(vP),a=atan(vP.y,vP.x);float rays=pow(max(0.,sin(a*8.+seed)),6.)*.7+pow(max(0.,sin(a*13.-seed*1.7)),10.)*.5;float body=smoothstep(1.,.0,r);float core=exp(-r*7.);vec3 c=mix(vec3(1.,.55,.12),vec3(1.,.95,.75),core+rays*.3);gl_FragColor=vec4(c*(rays*body*1.3+core*1.6)*opacity,1.);}'});
 const rnd=(a=1)=>(Math.random()-.5)*2*a;
 let soft=null;const dot=()=>{if(soft||typeof document==='undefined')return soft;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.6)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);soft=new THREE.CanvasTexture(c);return soft;};
 
@@ -61,14 +64,16 @@ export class SolarCannonFx{
   pos3.needsUpdate=true;c.mat.size=.16+.2*p;c.mat.opacity=(.5+.5*p)*keep;c.points.visible=keep>.02;
  }
  stopCharge(){if(!this.charging)return;const c=this.charging;c.g.removeFromParent();c.geo.dispose();c.mat.dispose();for(const m of [c.core,c.corona,c.halo])m.material.dispose();for(const r of c.rings)r.m.material.dispose();this.charging=null;}
- // The big blast: flash, fireball, ground shockwave, rising column, embers and a scorch mark.
+ // The big blast: a giant version of the Sunlance impact plus a lingering sparkle cloud.
  detonate(point,radius,camera=null){
   if(!this.scene)return;const F=CANNON_FX,g=new THREE.Group();g.position.copy(point);g.frustumCulled=false;
   const mk=(geo,color,op)=>{const m=new THREE.Mesh(geo,add(color,op));m.frustumCulled=false;g.add(m);return m;};
-  const b={g,t:0,life:5.5,radius,flash:mk(this.sphere,'#ffffff',1),fire:mk(this.sphere,'#ffa21f',.85),inner:mk(this.sphere,'#fff0b0',.9),
-   ring1:mk(this.ringGeo,'#fff3c0',.95),ring2:mk(this.ringGeo,'#ff9a2a',.8),scorch:mk(this.discGeo,'#ff7a18',.7),column:mk(this.cylGeo,'#ffd780',.55),embers:null};
-  b.glare=this.glareSprite('#fff4c8');b.glare.position.y=radius*.35;g.add(b.glare);b.core=this.glareSprite('#ffffff');b.core.position.y=radius*.35;g.add(b.core);
-  b.scorch.position.y=.1;b.fire.position.y=radius*.35;b.inner.position.y=radius*.35;b.flash.position.y=radius*.3;b.column.visible=false;b.cap=mk(this.sphere,'#ffd27a',.7);b.ring1.position.y=.15;b.ring2.position.y=.18;
+  // A giant Sunlance impact: white-hot flash, gold glow, radiating sunburst rays (flat on the ground and facing the camera), expanding rings and gravity sparks.
+  const b={g,t:0,life:5.5,radius,ring1:mk(this.ringGeo,'#fff3c0',.95),ring2:mk(this.ringGeo,'#ff9a2a',.8),scorch:mk(this.discGeo,'#ff7a18',.5)};
+  b.glare=this.glareSprite('#ffb43a');b.glare.position.y=radius*.3;g.add(b.glare);b.core=this.glareSprite('#fff4d2');b.core.position.y=radius*.3;g.add(b.core);
+  b.rayGeo=new THREE.PlaneGeometry(2,2);b.rayFlat=new THREE.Mesh(b.rayGeo,rayMat());b.rayFlat.rotation.x=-Math.PI/2;b.rayFlat.position.y=.25;b.rayFlat.renderOrder=7;b.rayFlat.frustumCulled=false;g.add(b.rayFlat);
+  b.rayFace=new THREE.Mesh(b.rayGeo,rayMat());b.rayFace.position.y=radius*.3;b.rayFace.renderOrder=7;b.rayFace.frustumCulled=false;g.add(b.rayFace);b.camera=camera;
+  b.scorch.position.y=.1;b.ring1.position.y=.15;b.ring2.position.y=.18;
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(F.embers*3),3));
   b.em=[];for(let i=0;i<F.embers;i++){const a=Math.random()*Math.PI*2,e=.3+Math.random()*1.1;b.em.push({v:new THREE.Vector3(Math.cos(a)*e*radius*.9,(.5+Math.random()*1.4)*radius*1.1,Math.sin(a)*e*radius*.9),p:new THREE.Vector3()});}
   b.pm=new THREE.PointsMaterial({color:'#ffd27a',size:2.2,map:dot(),alphaTest:.01,transparent:true,opacity:1,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,sizeAttenuation:true});
@@ -86,14 +91,13 @@ export class SolarCannonFx{
   if(this.flash>0){this.flash=Math.max(0,this.flash-dt);const v=this.overlay();if(v){const u=this.flash/1.6;v.style.opacity=String(this.flashPeak*Math.min(1,u*2.2)*(u>.85?1:u));}if(this.flash===0){this.flashPeak=0;if(this.veil)this.veil.style.opacity='0';}}
   for(const b of [...this.blasts]){
    b.t+=dt;const t=b.t,R=b.radius,out=u=>1-Math.pow(1-Math.min(1,u),3);
-   const fl=Math.max(0,1-t/.45);b.flash.visible=fl>0;b.flash.scale.setScalar(R*(.4+1.3*out(t/.45)));b.flash.material.opacity=fl;
-   const gk=Math.max(0,1-t/1.3);b.glare.scale.setScalar(R*(3+4*out(t/.5)));b.glare.material.opacity=gk*gk;b.core.scale.setScalar(R*(1.6+1.6*out(t/.3)));b.core.material.opacity=Math.max(0,1-t/.7);
-   const fk=Math.min(1,t/.7),fo=Math.max(0,1-Math.max(0,t-.25)/1.4);b.fire.scale.setScalar(Math.max(.1,R*(.2+.85*out(fk))));b.fire.material.opacity=.85*fo*fo;
-   b.inner.scale.setScalar(Math.max(.1,R*(.12+.6*out(t/.5))));b.inner.material.opacity=.9*Math.max(0,1-t/.8);
+   const hot=Math.max(0,1-t/.55);b.core.scale.setScalar(R*(1.4+2.8*out(t/.25)));b.core.material.opacity=hot*hot;
+   const gold=Math.max(0,1-t/1.5);b.glare.scale.setScalar(R*(3+4.5*out(t/.6)));b.glare.material.opacity=gold*gold*.9;
+   const rk=Math.max(0,1-t/1.1),rs=R*(1.2+1.9*out(t/.5));b.rayFlat.scale.setScalar(rs*1.25);b.rayFlat.material.uniforms.opacity.value=Math.pow(rk,1.5);
+   b.rayFace.scale.setScalar(rs);b.rayFace.material.uniforms.opacity.value=Math.pow(rk,1.5);if(b.camera)b.rayFace.quaternion.copy(b.camera.quaternion);
    const r1=out(t/.9);b.ring1.scale.setScalar(Math.max(.2,R*2.1*r1));b.ring1.material.opacity=.95*Math.max(0,1-t/.9);
    const r2=out(Math.max(0,t-.12)/1.1);b.ring2.scale.setScalar(Math.max(.2,R*1.5*r2));b.ring2.material.opacity=.8*Math.max(0,1-Math.max(0,t-.12)/1.1);
    b.scorch.scale.setScalar(R*(.7+.3*out(t/.6)));b.scorch.material.opacity=.4*Math.max(0,1-t/3);
-   const ck=out(t/1.1);b.cap.position.y=R*(.5+1.5*ck);b.cap.scale.setScalar(Math.max(.1,R*(.25+.45*ck)));b.cap.material.opacity=.7*Math.max(0,1-t/1.3);
    const pos=b.geo.getAttribute('position');
    for(let i=0;i<b.em.length;i++){const e=b.em[i];e.v.y-=R*1.6*dt;e.p.addScaledVector(e.v,dt);if(e.p.y<0){e.p.y=0;e.v.y*=-.25;e.v.x*=.5;e.v.z*=.5;}pos.setXYZ(i,e.p.x,e.p.y,e.p.z);}
    pos.needsUpdate=true;b.pm.opacity=Math.max(0,1-t/2.4);
@@ -103,6 +107,6 @@ export class SolarCannonFx{
    if(t>=b.life)this.removeBlast(b);
   }
  }
- removeBlast(b){b.g.removeFromParent();b.geo.dispose();b.pm.dispose();for(const k of b.sparks){k.sg.dispose();k.sm.dispose();}for(const m of [b.flash,b.fire,b.inner,b.ring1,b.ring2,b.scorch,b.column,b.cap,b.glare,b.core])m.material.dispose();this.blasts=this.blasts.filter(x=>x!==b);}
+ removeBlast(b){b.g.removeFromParent();b.geo.dispose();b.pm.dispose();for(const k of b.sparks){k.sg.dispose();k.sm.dispose();}for(const m of [b.ring1,b.ring2,b.scorch,b.glare,b.core,b.rayFlat,b.rayFace])m.material.dispose();b.rayGeo.dispose();this.blasts=this.blasts.filter(x=>x!==b);}
  dispose(){this.stopCharge();if(this.shellGlare){const c=this.shellGlare.userData.core;for(const x of [this.shellGlare,c]){x.removeFromParent();x.material.dispose();}this.shellGlare=null;}this.veil?.remove();this.veil=null;for(const b of [...this.blasts])this.removeBlast(b);this.sphere.dispose();this.ringGeo.dispose();this.discGeo.dispose();this.cylGeo.dispose();}
 }
