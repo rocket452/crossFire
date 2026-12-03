@@ -248,3 +248,8 @@ body.game-viewport-lock{overflow:hidden}
 .mission-banner{position:absolute;left:50%;top:32%;transform:translateX(-50%);z-index:30;text-align:center;padding:16px 28px;background:#0d2530ee;border:1px solid #8cecff;border-radius:6px;color:#e4fbff;pointer-events:none}
 .mission-banner b{display:block;font-size:26px;letter-spacing:3px}
 .mission-banner span{font-size:13px;color:#8cecff}
+
+/* Thunder Punch charge bar, under the static-charge meter. */
+#runner-punch-meter{position:absolute;left:24px;top:157px;width:165px;padding:6px 9px;background:#102f3edc;border:1px solid #62bdd66b;border-radius:5px;color:#c5f8ff;text-shadow:none;pointer-events:none}#runner-punch-meter>div{display:flex;justify-content:space-between;font-size:7px;letter-spacing:.5px}#runner-punch-meter b{font-weight:500}#runner-punch-meter>i{display:block;position:relative;margin:5px 0 1px;height:6px;border-radius:3px;background:#071e2b;overflow:hidden}#runner-punch-meter>i:before{content:"";position:absolute;left:25%;top:0;bottom:0;width:1px;background:#8fe4ff88;z-index:1}#runner-punch-fill{display:block;width:0;height:100%;background:#ffe27a}#runner-punch-meter.is-charging{border-color:#ffe27acc}#runner-punch-meter.is-full{border-color:#fff3b0;box-shadow:0 0 12px #ffe27a99}#runner-punch-meter.is-full #runner-punch-fill{background:#fff6c4}
+@media(max-width:700px),(pointer:coarse){#runner-punch-meter{left:auto;right:12px;width:130px;top:142px}.viewer.is-running #runner-punch-meter{top:142px}}
+@media(max-height:500px) and (pointer:coarse){.viewer.is-running #runner-punch-meter{top:113px}}
