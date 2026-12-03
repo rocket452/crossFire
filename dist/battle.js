@@ -12,9 +12,9 @@ import {AssetCity} from './asset-city.js?v=475';
 import {modelOptions} from './model-options.js?v=1';
 import {ModelStrip} from './model-strip.js?v=1';
 import {HeroGuide} from './hero-guide.js?v=bomb3';
-import {RUNNER_BEAM} from './runner-beam.js?v=bst7';
+import {RUNNER_BEAM} from './runner-beam.js?v=bst8';
 import {WELDING_BEAM,weldStun} from './runner-welder.js?v=452';
-import {VOLT_STORM} from './runner-storm.js?v=bst7';
+import {VOLT_STORM} from './runner-storm.js?v=bst8';
 import {massContacts,CRITICAL_MASS} from './critical-mass.js?v=mass-charge-369';
 import {WALKER_WEAPON_HEALTH_SCALE} from './walker-weapons.js?v=415';
 import {EmbercatHero,EMBERCAT} from './embercat-hero.js?v=firecat-flight-254';
@@ -76,7 +76,7 @@ import {WalkerBeamImpact} from './walker-beam-impact.js?v=392';
 import {EnergyBeamEffect} from './energy-beam.js?v=runner-6';
 import {BeamCombat} from './beam-combat.js?v=394';
 import {VioletHero} from './violet-hero.js?v=485';
-import {Speedster} from './speedster.js?v=bst7';
+import {Speedster} from './speedster.js?v=bst8';
 import {missionSkyMaterial} from './mission-sky.js?v=1';
 import {MapBackdrop} from './map-backdrop.js?v=b131';
 import {Mission1Battle} from './mission1-battle.js?v=b134';
@@ -103,7 +103,7 @@ const convoyConfig=convoyMode?await fetch('convoy-config.json?v=argus-sustained-
 // roguelike run progression. liberationMode covers both; loadoutMode switches the progression.
 const loadoutMode=new URLSearchParams(location.search).get('scene')==='city-liberation-loadout';
 const liberationMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='city-liberation'||loadoutMode;
-const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=bst7'):{};
+const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=bst8'):{};
 const {LiberationUI}=liberationMode?await import('./liberation-ui.js?v=508'):{};
 const {LoadoutScreen,LoadoutLiberationUI}=loadoutMode?await import('./loadout-ui.js?v=psv2'):{};
 const defenseMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='wave-defense';
@@ -116,7 +116,7 @@ const {LoadoutStore}=loadoutMode||armyMission?await import('./loadout-store.js?v
 const loadoutStore=loadoutMode?new LoadoutStore():null;
 // Missions: after the hero is chosen, the hero's loadout (saved progress, mission points) is picked and applied in the
 // field through the same wrapper Combat Testing uses.
-const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission?await Promise.all([import('./testing-loadout.js?v=bst7'),import('./loadout-ui.js?v=psv2'),import('./loadout-catalog.js?v=psv9')]):[];
+const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission?await Promise.all([import('./testing-loadout.js?v=bst8'),import('./loadout-ui.js?v=psv2'),import('./loadout-catalog.js?v=psv9')]):[];
 // The two towers on the sightline between the player's start (0, 96) and the Walker (0, 0) that are farthest from the player.
 // B02 and B03 stand directly behind the Walker's street: with them gone a 60 m wide lane runs from the Walker north to the map edge, where the second force arrives.
 const MISSION1_CLEARED_TOWERS=['EVAC-ROUTE-TOWER-1','EVAC-ROUTE-TOWER-2','B02','B03'];
@@ -1346,7 +1346,7 @@ function testingEnemies(){const heroes=new Set([runner,ninja,lux,hero,solara,por
 async function openTestingLoadout(){
  const id=$('test-hero').value;if(!TESTING_LOADOUT_HEROES.includes(id))return;
  if(!testingLoadoutScreen){
-  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=bst7'),import('./loadout-ui.js?v=psv2'),import('./liberation-ui.js?v=508')]);
+  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=bst8'),import('./loadout-ui.js?v=psv2'),import('./liberation-ui.js?v=508')]);
   testingLoadoutUI=new EffectsUI(viewer,scene,{release(){},resume(){},restart(){}});testingLoadoutUI.reset();
   testingLoadout=new TestingLoadout({enemies:testingEnemies,damage:unitDamage,applyHit:(hit,power,kind)=>damageRobotHit(hit,power,kind,true),
    visible:(a,b)=>!traceImpact(a,b,{sections:physics.chunks,ground:false}),ring:(p,r,c)=>testingLoadoutUI.ring(p,r,c),arc:(a,b,c)=>testingLoadoutUI.arc(a,b,c),

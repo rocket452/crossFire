@@ -3,7 +3,7 @@ import * as THREE from './vendor/three.module.js';
 // single point, the smaller, whiter and more unstable the core gets (it shrinks, jitters and strobes while the corona
 // strains outward and rings collapse into it). Detonation: a white flash, a fireball, a ground shockwave, a rising
 // column and scattering embers. Everything is unlit additive geometry, so it needs no lights.
-export const CANNON_FX=Object.freeze({streams:140,startRadius:7,coreStart:1.25,coreEnd:.32,rings:3,embers:120});
+export const CANNON_FX=Object.freeze({streams:140,startRadius:7,coreStart:1.25,coreEnd:.32,rings:3,embers:120,sparkles:240});
 
 const add=(color,opacity)=>new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,side:THREE.DoubleSide});
 const rnd=(a=1)=>(Math.random()-.5)*2*a;
@@ -65,7 +65,7 @@ export class SolarCannonFx{
  detonate(point,radius,camera=null){
   if(!this.scene)return;const F=CANNON_FX,g=new THREE.Group();g.position.copy(point);g.frustumCulled=false;
   const mk=(geo,color,op)=>{const m=new THREE.Mesh(geo,add(color,op));m.frustumCulled=false;g.add(m);return m;};
-  const b={g,t:0,life:2.4,radius,flash:mk(this.sphere,'#ffffff',1),fire:mk(this.sphere,'#ffa21f',.85),inner:mk(this.sphere,'#fff0b0',.9),
+  const b={g,t:0,life:5.5,radius,flash:mk(this.sphere,'#ffffff',1),fire:mk(this.sphere,'#ffa21f',.85),inner:mk(this.sphere,'#fff0b0',.9),
    ring1:mk(this.ringGeo,'#fff3c0',.95),ring2:mk(this.ringGeo,'#ff9a2a',.8),scorch:mk(this.discGeo,'#ff7a18',.7),column:mk(this.cylGeo,'#ffd780',.55),embers:null};
   b.glare=this.glareSprite('#fff4c8');b.glare.position.y=radius*.35;g.add(b.glare);b.core=this.glareSprite('#ffffff');b.core.position.y=radius*.35;g.add(b.core);
   b.scorch.position.y=.1;b.fire.position.y=radius*.35;b.inner.position.y=radius*.35;b.flash.position.y=radius*.3;b.column.visible=false;b.cap=mk(this.sphere,'#ffd27a',.7);b.ring1.position.y=.15;b.ring2.position.y=.18;
@@ -73,6 +73,11 @@ export class SolarCannonFx{
   b.em=[];for(let i=0;i<F.embers;i++){const a=Math.random()*Math.PI*2,e=.3+Math.random()*1.1;b.em.push({v:new THREE.Vector3(Math.cos(a)*e*radius*.9,(.5+Math.random()*1.4)*radius*1.1,Math.sin(a)*e*radius*.9),p:new THREE.Vector3()});}
   b.pm=new THREE.PointsMaterial({color:'#ffd27a',size:2.2,map:dot(),alphaTest:.01,transparent:true,opacity:1,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,sizeAttenuation:true});
   b.points=new THREE.Points(geo,b.pm);b.points.frustumCulled=false;g.add(b.points);b.geo=geo;
+  // Residual sparkles: a glittering cloud that lingers over the crater, drifting up and twinkling out (two sets, alternating phase).
+  b.sparks=[];for(let h=0;h<2;h++){const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(F.sparkles*3),3));
+   const sm=new THREE.PointsMaterial({color:h?'#fff6d0':'#ffd36a',size:h?1.9:1.4,map:dot(),alphaTest:.01,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,sizeAttenuation:true});
+   const pts=new THREE.Points(sg,sm);pts.frustumCulled=false;g.add(pts);b.sparks.push({pts,sg,sm,phase:h*Math.PI});}
+  b.sp=[];for(let i=0;i<F.sparkles;i++){const a=Math.random()*Math.PI*2,rr=Math.sqrt(Math.random())*radius*1.05;b.sp.push({x:Math.cos(a)*rr,y:Math.random()*radius*.6,z:Math.sin(a)*rr,v:.5+Math.random()*1.6,sw:Math.random()*6,set:i%2});}
   this.scene.add(g);this.blasts.push(b);
   if(camera){const near=1-Math.min(1,camera.position.distanceTo(point)/Math.max(60,radius*5));this.flashPeak=Math.max(this.flashPeak,.45+.55*near);this.flash=1.6;}
  }
@@ -87,14 +92,17 @@ export class SolarCannonFx{
    b.inner.scale.setScalar(Math.max(.1,R*(.12+.6*out(t/.5))));b.inner.material.opacity=.9*Math.max(0,1-t/.8);
    const r1=out(t/.9);b.ring1.scale.setScalar(Math.max(.2,R*2.1*r1));b.ring1.material.opacity=.95*Math.max(0,1-t/.9);
    const r2=out(Math.max(0,t-.12)/1.1);b.ring2.scale.setScalar(Math.max(.2,R*1.5*r2));b.ring2.material.opacity=.8*Math.max(0,1-Math.max(0,t-.12)/1.1);
-   b.scorch.scale.setScalar(R*(.7+.3*out(t/.6)));b.scorch.material.opacity=.7*Math.max(0,1-t/b.life);
+   b.scorch.scale.setScalar(R*(.7+.3*out(t/.6)));b.scorch.material.opacity=.4*Math.max(0,1-t/3);
    const ck=out(t/1.1);b.cap.position.y=R*(.5+1.5*ck);b.cap.scale.setScalar(Math.max(.1,R*(.25+.45*ck)));b.cap.material.opacity=.7*Math.max(0,1-t/1.3);
    const pos=b.geo.getAttribute('position');
    for(let i=0;i<b.em.length;i++){const e=b.em[i];e.v.y-=R*1.6*dt;e.p.addScaledVector(e.v,dt);if(e.p.y<0){e.p.y=0;e.v.y*=-.25;e.v.x*=.5;e.v.z*=.5;}pos.setXYZ(i,e.p.x,e.p.y,e.p.z);}
-   pos.needsUpdate=true;b.pm.opacity=Math.max(0,1-t/b.life);
+   pos.needsUpdate=true;b.pm.opacity=Math.max(0,1-t/2.4);
+   const sf=Math.min(1,t/.35)*Math.max(0,1-Math.max(0,t-3.8)/(b.life-3.8));
+   for(const k of b.sparks){const pa=k.sg.getAttribute('position');let n=0;for(const q of b.sp){if(q.set!==(k.phase>0?1:0))continue;q.y+=q.v*dt*(.4+.6*Math.max(0,1-t/b.life));pa.setXYZ(n++,q.x+Math.sin(t*1.3+q.sw)*.7,q.y,q.z+Math.cos(t*1.1+q.sw)*.7);}
+    pa.needsUpdate=true;k.sg.setDrawRange(0,n);k.sm.opacity=sf*(.35+.65*(.5+.5*Math.sin(t*(9+k.phase*2)+k.phase)));}
    if(t>=b.life)this.removeBlast(b);
   }
  }
- removeBlast(b){b.g.removeFromParent();b.geo.dispose();b.pm.dispose();for(const m of [b.flash,b.fire,b.inner,b.ring1,b.ring2,b.scorch,b.column,b.cap,b.glare,b.core])m.material.dispose();this.blasts=this.blasts.filter(x=>x!==b);}
+ removeBlast(b){b.g.removeFromParent();b.geo.dispose();b.pm.dispose();for(const k of b.sparks){k.sg.dispose();k.sm.dispose();}for(const m of [b.flash,b.fire,b.inner,b.ring1,b.ring2,b.scorch,b.column,b.cap,b.glare,b.core])m.material.dispose();this.blasts=this.blasts.filter(x=>x!==b);}
  dispose(){this.stopCharge();if(this.shellGlare){const c=this.shellGlare.userData.core;for(const x of [this.shellGlare,c]){x.removeFromParent();x.material.dispose();}this.shellGlare=null;}this.veil?.remove();this.veil=null;for(const b of [...this.blasts])this.removeBlast(b);this.sphere.dispose();this.ringGeo.dispose();this.discGeo.dispose();this.cylGeo.dispose();}
 }
