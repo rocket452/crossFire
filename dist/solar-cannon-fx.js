@@ -94,7 +94,7 @@ export class SolarCannonFx{
    const hot=Math.max(0,1-t/.55);b.core.scale.setScalar(R*(1.4+2.8*out(t/.25)));b.core.material.opacity=hot*hot;
    const gold=Math.max(0,1-t/1.5);b.glare.scale.setScalar(R*(3+4.5*out(t/.6)));b.glare.material.opacity=gold*gold*.9;
    const rk=Math.max(0,1-t/1.1),rs=R*(1.2+1.9*out(t/.5));b.rayFlat.scale.setScalar(rs*1.25);b.rayFlat.material.uniforms.opacity.value=Math.pow(rk,1.5);
-   b.rayFace.scale.setScalar(rs);b.rayFace.material.uniforms.opacity.value=Math.pow(rk,1.5);if(b.camera)b.rayFace.quaternion.copy(b.camera.quaternion);
+   b.rayFace.scale.setScalar(rs);b.rayFace.material.uniforms.opacity.value=Math.pow(rk,1.5);if(b.camera?.quaternion)b.rayFace.quaternion.copy(b.camera.quaternion);
    const r1=out(t/.9);b.ring1.scale.setScalar(Math.max(.2,R*2.1*r1));b.ring1.material.opacity=.95*Math.max(0,1-t/.9);
    const r2=out(Math.max(0,t-.12)/1.1);b.ring2.scale.setScalar(Math.max(.2,R*1.5*r2));b.ring2.material.opacity=.8*Math.max(0,1-Math.max(0,t-.12)/1.1);
    b.scorch.scale.setScalar(R*(.7+.3*out(t/.6)));b.scorch.material.opacity=.4*Math.max(0,1-t/3);
