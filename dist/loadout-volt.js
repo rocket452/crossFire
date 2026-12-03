@@ -62,12 +62,12 @@ export function installVolt(combat,hero){
    o.stacks=Math.min(P('lightning-beam','max',15),Math.floor(o.contact/P('lightning-beam','tick',.1)));
    if(o.stacks>=P('lightning-beam','threshold',10))combat.flag(unit,'overloaded',.6);
   }
-  // Welding Beam · Thermal Breach: heat until the target breaks open.
+  // Shock · Thermal Breach: heat until the target breaks open.
   if(kind==='welding'&&L.is('welding-beam','thermal-breach')&&!combat.flag(unit,'breached')){
    const heat=(state.heat.get(unit)||0)+(e.dealt??e.power);state.heat.set(unit,heat);
    if(heat>=P('welding-beam','heat',900)){state.heat.delete(unit);combat.flag(unit,'breached',P('welding-beam','breach',3));combat.stagger(unit,P('welding-beam','stagger',.5));run.options.ring?.(p,3,hot);state.stats.breaches++;}
   }
-  // Welding Beam · Conductive Weld: charge one target; welding another discharges it.
+  // Shock · Conductive Weld: charge one target; welding another discharges it.
   if(kind==='welding'&&L.is('welding-beam','conductive-weld')){
    const prev=state.charged;
    if(prev&&prev!==unit&&prev.alive&&combat.flag(prev,'charged')){

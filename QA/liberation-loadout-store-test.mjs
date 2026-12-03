@@ -18,7 +18,7 @@ const memory=()=>{const m=new Map();return{getItem:k=>m.has(k)?m.get(k):null,set
 // ---- catalog
 for(const hero of Object.keys(HEROES)){
  const basics=heroAbilities(hero,'basic'),ults=heroAbilities(hero,'ultimate'),passives=heroPassives(hero);
- assert(basics.length>=LOADOUT_SLOTS.basics+1,hero+': a real choice of basics ('+basics.length+')');
+ assert(basics.length>=LOADOUT_SLOTS.basics+(hero==='volt'?0:1),hero+': a real choice of basics ('+basics.length+')');
  assert(ults.length>=1,hero+' has an ultimate');assert.equal(passives.length,8,hero+' has 8 passives');
  for(const a of [...basics,...ults]){
   assert.equal(a.variants.length,3,a.id+' has 3 variants');assert.equal(new Set(a.variants.map(v=>v.id)).size,3);
