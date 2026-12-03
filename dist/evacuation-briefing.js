@@ -63,6 +63,13 @@ const training={
 };
 if(KAGE_BOMB_ABILITIES_ENABLED)training.ninja.controls.push(['Explosive bomb / protective smoke','C / V','Bomb / Smoke']);
 
+// Mission mode's mission list. `scene` is the URL scene a mission runs in (none = this scene).
+export const MISSIONS=[
+ {id:'city-battle',name:'Mission 1 — City Battle',icon:'⚔',color:'#58b8ff',blurb:'Join the allied force against a Siege Walker, Bruisers and Combat Drones, then the Astra Ronin and the Bastion.'},
+ {id:'evacuation',name:'Civilian Evacuation',icon:'✚',color:'#6fe08f',blurb:'Get civilians to the Chinook before the robots reach them.',scene:'evacuation',select:true},
+ {id:'convoy',name:'Convoy Defense',icon:'⛟',color:'#ffb454',blurb:'Escort the convoy through the city and protect it from attack.',scene:'convoy'}
+];
+
 export function evacuationTeam(lead,current){
  const allies=current.filter(id=>id!==lead);
  allies.sort((a,b)=>Number(['volt','ninja'].includes(a))-Number(['volt','ninja'].includes(b)));
@@ -105,17 +112,28 @@ export class EvacuationBriefing {
  deploy(hero,build){if(!this.pending)return;this.pending=false;if(this.dialog.open)this.dialog.close();this.unsubscribe?.();this.unsubscribe=null;this.onStart(hero,build);this.dialog.remove();}
  show(step){
   if(this.loadout&&step==='choose'){this.openLoadout();return;}
+  // Mission mode starts from a mission list (after the opening cinematic) instead of the single-mission briefing.
+  if(step==='objective'&&this.armyMission)step='missions';
   this.step=step;
   const title={
    objective:this.loadout?'City Liberation Loadout':this.liberationMode?'City Liberation':this.defenseMode?'Wave Defense':this.armyMission?'Mission 1 — City Battle':this.combatOnly?'Mission 1':'Civilian Evacuation',
+   missions:'Choose a mission',
    choose:'Choose your hero',
    tutorial:HEROES.find(hero=>hero.id===this.hero)?.name
   }[step];
   this.dialog.innerHTML=`<div class="evac-briefing-inner">
-   <header>${step==='choose'?'':`<p class="evac-briefing-stage">${step==='objective'?'Mission briefing':'How to play'}</p>`}
+   <header>${step==='choose'||step==='missions'?'':`<p class="evac-briefing-stage">${step==='objective'?'Mission briefing':'How to play'}</p>`}
    <h2 id="evac-briefing-title" tabindex="-1">${title}</h2></header>
-   ${step==='objective'?this.objective():step==='choose'?this.choices():this.tutorial()}
+   ${step==='missions'?this.missionList():step==='objective'?this.objective():step==='choose'?this.choices():this.tutorial()}
   </div>`;
+  for(const card of this.dialog.querySelectorAll('[data-mission]'))card.onclick=()=>{
+   const mission=MISSIONS.find(entry=>entry.id===card.dataset.mission);
+   if(!mission?.scene){this.show('choose');return;}
+   // Another mission lives in its own scene: load it, going straight to hero choice where it has one.
+   const url=new URL(location.href);url.searchParams.set('scene',mission.scene);
+   if(mission.select)url.searchParams.set('select','1');else url.searchParams.delete('select');
+   location.assign(url);
+  };
   const back=this.dialog.querySelector('[data-back]');
   if(back)back.onclick=()=>this.show(step==='tutorial'?'choose':'objective');
   const next=this.dialog.querySelector('[data-next]');
@@ -134,6 +152,13 @@ export class EvacuationBriefing {
    this.dialog.remove();
   };
   this.dialog.querySelector('h2').focus();
+ }
+ missionList(){
+  return `<p class="evac-briefing-lead">Pick a mission, then choose your hero.</p>
+   <div class="evac-briefing-heroes evac-briefing-missions">${MISSIONS.map(mission=>`<button type="button" class="evac-briefing-hero" data-mission="${mission.id}" style="--hero-accent:${mission.color}">
+    <span class="evac-hero-icon" aria-hidden="true">${mission.icon}</span><strong>${mission.name}</strong><span>${mission.blurb}</span>
+   </button>`).join('')}</div>
+   <footer><a href="?scene=battle">Exit to City Battle</a></footer>`;
  }
  objective(){
   if(this.loadout)return `<p class="evac-briefing-lead">Clear two occupied districts and defeat the Siege Walker and Bastion — with the build you choose before you deploy.</p>

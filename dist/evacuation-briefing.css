@@ -57,3 +57,5 @@
 @media (max-width: 375px) {
   .evac-briefing-heroes { grid-template-columns: 1fr; }
 }
+.evac-briefing-missions { grid-template-columns: 1fr; }
+.evac-briefing-missions .evac-briefing-hero { text-align: left; }

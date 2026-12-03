@@ -10,7 +10,7 @@ const base=process.env.QA_URL||'http://127.0.0.1:8765/';
    await p.goto(base+start);
    // Wave Defense and City Liberation open on the title cinematic first; start it to reach the briefing.
    const title=p.locator('dialog.defense-title[open] [data-title-start]');
-   if(['','?scene=city-liberation','?scene=wave-defense'].includes(start)){await title.waitFor({state:'visible',timeout:90000});await title.click();}
+   if(['','?scene=city-liberation','?scene=wave-defense','?scene=mission-1'].includes(start)){await title.waitFor({state:'visible',timeout:90000});await title.click();}
    const exit=p.locator('dialog.evac-briefing[open] a',{hasText:'Exit to City Battle'});
    if(!await exit.waitFor({state:'visible',timeout:90000}).then(()=>true,()=>false)){console.log('SKIP',start||'(default)','shows no briefing');await p.close();continue;}
    await Promise.all([p.waitForURL(u=>new URL(u).searchParams.get('scene')==='battle'),exit.click()]);

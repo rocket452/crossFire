@@ -82,7 +82,7 @@ import {MissileExplosions} from './missile-explosions.js?v=neon-missiles-318';
 import {PortalHero} from './portal-hero.js?v=397';
 import {SolaraHero} from './solara-hero.js?v=rainbow-full-solara-290';
 import {HeroRoster} from './hero-roster.js?v=441';
-import {EvacuationBriefing,evacuationTeam} from './evacuation-briefing.js?v=511';
+import {EvacuationBriefing,evacuationTeam} from './evacuation-briefing.js?v=missions1';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
 import {WalkerSniper,WALKER_SNIPER} from './walker-sniper.js?v=416';
 import {RobotEyeBeams} from './robot-eye-beams.js?v=charged-shuriken-130';
@@ -262,8 +262,8 @@ function setHeroPatrol(stage){
  hero.patrolCenter=stage?.patrol||null;runner.ai.route=stage?.runnerRoute||defaultRunnerRoute;runner.ai.index=0;
 }
 const setDepotVisible=on=>{const depot=liberationMode?missionRaiders?.options?.ui?.depot:null;if(depot)depot.visible=on;};
-const openingTitle=defenseMode||liberationMode?new DefenseTitle({
- openingDelay:TITLE_WALK_SECONDS,subtitle:liberationMode?'City Liberation':'Wave Defense',
+const openingTitle=defenseMode||liberationMode||armyMission?new DefenseTitle({
+ openingDelay:TITLE_WALK_SECONDS,subtitle:liberationMode?'City Liberation':armyMission?'Missions':'Wave Defense',
  // Liberation's wide shots look up the avenue from the hero-start side: towers flank the Walker's home, and the
  // arcology stays behind it rather than in front of the camera.
  orbitSpan:liberationMode?.6:null,
@@ -600,7 +600,7 @@ function walkerAware(unit){
  return unit.kind!=='hero'||robot.isAlertedTo(unit.entity)||inFrontOfEnemy(robot.root,unit.shapes[0]?.center);
 }
 function missionWalkerTargets(weapon='beam'){
- if(armyMission&&!missionRaiders?.started)return [];
+ if(armyMission&&!missionRaiders?.started&&!openingTitle?.active)return [];
  const origin=robot.root.position.clone().add(new THREE.Vector3(0,18,0));
  if(openingTitle?.active){
   if(openingTitle.time<TITLE_WALK_SECONDS)return [];
@@ -1191,7 +1191,7 @@ if(districtMode){
 
  if(!liberationMode)evacuationCinematic=new EvacuationBastionCinematic({scene,camera,controls,viewport,transport:evacuationReinforcement,violet:hero,rift:portalHero,getPlayer:()=>controlledHero()||[runner,ninja,solara,mochi,prism,axo,ember].find(h=>h.enabled!==false)||runner,clearInput:()=>{keys.clear();heightInput=0;runner.clearInput();ninja.clearInput();hero.player?.clear();portalHero.player?.clear();lux?.player.clear();pilot?.clearInput();},isSelected:h=>roster.has(h===hero?'violet':'rift'),onComplete:()=>{$('hero-readout').hidden=false;$('portal-readout').hidden=false;feed('Violet Sentinel and Rift Warden join the fight.');if(runner.active)runner.requestMouseLock();if(ninja.active)ninja.requestLock();if(hero.active)hero.player.lock();if(portalHero.active)portalHero.player.lock();if(lux?.active)lux.player.lock();updateStats();}});
 }
-minimap.setWorld({bounds:testingMode?COMBAT_ARENA.bounds:convoyMode?convoyConfig.map.bounds:districtMode?districtBounds:{minX:-60,maxX:60,minZ:-60,maxZ:60},roadLanes:testingMode?COMBAT_ARENA.roadLanes:undefined,roadExtent:testingMode?COMBAT_ARENA.bounds.maxZ:undefined,roadSegments:districtMode?districtRoads:undefined,buildings:liberationMode?[...layout.buildings,ARCOLOGY.footprint]:layout.buildings,subways:evacuationMode?EVACUATION_ENTRANCES:[],landing:evacuation?.landing,route:convoyMode?convoyConfig.map.route:undefined});for(const h of[runner,ninja,hero,solara,portalHero,mochi,prism,axo,ember])guardHeroInSmoke(h,()=>ninja?.smoke);configureHeroes();loaded=true;$('choose-heroes').disabled=false;previewForgeMecha();if(!evacuationBriefing)updateCombat(0);updateStats();setView(convoyMode?'convoy':districtMode?'overview':roster.has('ember')?'ember':roster.has('axo')?'axo':roster.has('prism')?'prism':roster.has('mochi')?'mochi':roster.has('rift')?'portal':roster.has('solara')?'solara':roster.has('violet')?'hero':'overview');$('loading').style.display='none';if(openingTitle)openingTitle.open();else if(evacuationBriefing)evacuationBriefing.open();else feed('Defenders deployed. Choose Heroes to change your team.');}catch(e){console.error(e);$('loading').innerHTML='<b>The district could not load.</b><span>Reload this page to try again.</span>';}}
+minimap.setWorld({bounds:testingMode?COMBAT_ARENA.bounds:convoyMode?convoyConfig.map.bounds:districtMode?districtBounds:{minX:-60,maxX:60,minZ:-60,maxZ:60},roadLanes:testingMode?COMBAT_ARENA.roadLanes:undefined,roadExtent:testingMode?COMBAT_ARENA.bounds.maxZ:undefined,roadSegments:districtMode?districtRoads:undefined,buildings:liberationMode?[...layout.buildings,ARCOLOGY.footprint]:layout.buildings,subways:evacuationMode?EVACUATION_ENTRANCES:[],landing:evacuation?.landing,route:convoyMode?convoyConfig.map.route:undefined});for(const h of[runner,ninja,hero,solara,portalHero,mochi,prism,axo,ember])guardHeroInSmoke(h,()=>ninja?.smoke);configureHeroes();loaded=true;$('choose-heroes').disabled=false;previewForgeMecha();if(!evacuationBriefing)updateCombat(0);updateStats();setView(convoyMode?'convoy':districtMode?'overview':roster.has('ember')?'ember':roster.has('axo')?'axo':roster.has('prism')?'prism':roster.has('mochi')?'mochi':roster.has('rift')?'portal':roster.has('solara')?'solara':roster.has('violet')?'hero':'overview');$('loading').style.display='none';if(openingTitle)openingTitle.open();else if(evacuationBriefing)evacuationBriefing.open(new URLSearchParams(location.search).has('select')?'choose':undefined);else feed('Defenders deployed. Choose Heroes to change your team.');}catch(e){console.error(e);$('loading').innerHTML='<b>The district could not load.</b><span>Reload this page to try again.</span>';}}
 const actorSilhouettes=new ActorSilhouettes();
 function updateActorSilhouettes(){
  if(!loaded)return;
