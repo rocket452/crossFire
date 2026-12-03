@@ -90,9 +90,10 @@ export const ABILITIES=Object.freeze([
   mechanics:['Store up to 3','Very fast, long range','Places kunai marks'],
   variants:[
    v('deep-quiver','Deep Quiver','Hold to store five.','Hold to store up to 5 kunai (instead of 3) and release them as a fast volley. Each hit adds a kunai mark.',{max:5}),
-   v('fan-volley','Fan Volley','All at once, in a fan.','Stored kunai are released in the same instant, spread in a fan 8 degrees apart, instead of one after another.',{angle:8})
+   v('fan-volley','Fan Volley','All at once, in a fan.','Stored kunai are released in the same instant, spread in a fan 8 degrees apart, instead of one after another.',{angle:8}),
+   v('shadow-arrival','Shadow Arrival','Mark, vanish, backstab.','Every Kage hit (not only kunai) places a mark. With three marks on one enemy press Q to teleport behind it, no aiming, and strike for 180 (×2.5 from behind).')
   ]},
- {id:'laser-star',hero:'ninja',slot:'basic',name:'Digital Shuriken',keys:'Hold right click or G, release, then press twice',touch:'Hold Shuriken, release, tap twice',
+ {id:'laser-star',hero:'ninja',slot:'ultimate',name:'Digital Shuriken',keys:'Hold right click or G, release, then press twice',touch:'Hold Shuriken, release, tap twice',
   cost:'None',cooldown:'1.5 s',kinds:['laser-shuriken','laser-grind'],
   description:'Kage\'s shuriken: charge (0.8 s), throw, stop it to grind (50–110 per second for 2 s), recall it for 100.',
   mechanics:['Charge sets its size','Stop it in a lane to grind','Recall cuts on the way back'],
@@ -116,15 +117,6 @@ export const ABILITIES=Object.freeze([
   variants:[
    v('thrust','Piercing Thrust','A narrow stab, not a sweep.','The sword thrusts in a 14° line out to 12 m instead of a 90° cut out to 9 m, for 200% damage (880). Aim down from the air for a Falling Cut.',{cone:14,range:12,damage:2}),
    v('flurry','Flurry','Hold the key for rapid strikes.','Hold R to keep slashing: a cut every 0.25 s instead of every second, each for 35% damage (154) in the normal 90° cone.',{cooldown:.25,damage:.35,hold:true})
-  ]},
- {id:'shadow-arrival',hero:'ninja',slot:'ultimate',name:'Shadow Arrival',keys:'Q (with a 3-mark target)',touch:'Teleport',
-  cost:'Three marks on one enemy',cooldown:'Marks',kinds:['arrival-strike'],
-  description:'Teleport behind an enemy carrying three marks and strike (180, ×2.5 from behind). In this mode every Kage hit places a mark, not only kunai.',
-  mechanics:['Land 3 hits on one enemy','Q: teleport behind it, no aiming','Backstab bonus from behind'],
-  variants:[
-   v('shadow-arrival','Shadow Arrival','Mark, vanish, backstab.','The existing marked-target teleport strike.'),
-   v('shadow-ambush','Shadow Ambush','Arrive in the middle of them.','The arrival strike reaches 8 m and hits every enemy for 70%, staggering ordinary enemies for 0.8 s. The 2 nearest enemies receive a mark.',{radius:8,damage:.7,stagger:.8,spread:2}),
-   v('death-mark','Death Mark','Execute the one that matters.','The arrival hits only the marked enemy: 60% more against elites, mini-bosses, bosses and enemies under 50% health, 80% otherwise. For 1 s after landing, Kage\'s next hit on it deals 50% more.',{bonus:.6,normal:.8,threshold:.5,window:1,follow:.5})
   ]},
  // ------------------------------------------------------------------ Luxmancer
  {id:'sunlance',hero:'lux',slot:'basic',name:'Sunlance',keys:'Hold left click or F',touch:'Hold Sunlance',
@@ -168,7 +160,7 @@ export const ABILITIES=Object.freeze([
   description:'Stand still for 4.5 s to build a huge charge, then release to lob it on a cannon arc. It lands with a 16 m solar explosion for 1,800 (35% at the edge).',
   mechanics:['Must stay stationary the whole charge','Moving or jumping cancels it (nothing spent)','Shell flies on an arc, up to 150 m','Screen shakes on charge and on impact'],
   variants:[
-   v('solar-cannon','Solar Cannon','One enormous shell.','Hold V until the charge is full, then release to fire. Energy (75) is spent when it fires; letting go early or moving cancels it for free.')
+   v('solar-cannon','Solar Cannon','One enormous shell.','Hold V to charge, then release to fire. Damage and building power scale with how long you charged (full at 4.5 s; a release under 0.6 s cancels for free). Moving cancels for free.')
   ]}
 
 ]);
@@ -211,7 +203,7 @@ export const PASSIVES=Object.freeze([
 export const STARTER_PASSIVES=Object.freeze({volt:Object.freeze([]),ninja:Object.freeze([]),lux:Object.freeze([])});
 export const DEFAULT_LOADOUTS=Object.freeze({
  volt:{basics:['lightning-beam','welding-beam'],ultimate:'sky-strike',passives:[]},
- ninja:{basics:['kunai','shadow-strike'],ultimate:'shadow-arrival',passives:[]},
+ ninja:{basics:['kunai','shadow-strike'],ultimate:'laser-star',passives:[]},
  lux:{basics:['sunlance','sunburst'],ultimate:'sunfall',passives:[]}
 });
 // Recognisable build archetypes (shown on the loadout screen as suggestions).
@@ -220,10 +212,10 @@ export const ARCHETYPES=Object.freeze({
   ['Breaker','Voltage Break, Thermal Breach, Judgment Bolt, Overclock: pick one target and break it.'],
   ['Storm Runner','Catch, Capacitor Fist, Momentum Engine, Kinetic Recovery: never stop moving.'],
   ['Trapper','Wrecking Orb, Relay Marks, Focused Strike, Living Battery: plan the street and spring it.']],
- ninja:[['Sky Assassin','Marked Kunai, Precision Cut, Death Mark, Aerial Master: precise strikes from above.'],
-  ['Crowd Cutter','Piercing Kunai, Sweeping Cut, Shadow Ambush, Chain Assassin: chain through groups.'],
+ ninja:[['Sky Assassin','Shadow Arrival Kunai, Precision Cut, Aerial Master, Clean Execution: precise strikes from above.'],
+  ['Crowd Cutter','Piercing Kunai, Sweeping Cut, Fan Volley, Chain Assassin: chain through groups.'],
   ['Phantom','Phantom Anchor, Phantom Step, Smoke and Mirrors, Ninja Momentum: never where they aim.'],
-  ['Executioner','Execution, Ricochet Star, Hunter\'s Focus, Clean Execution: isolate and finish.']],
+  ['Executioner','Execution, Ricochet Shuriken, Hunter\'s Focus, Clean Execution: isolate and finish.']],
  lux:[['Artillery','Piercing Light, Focused Comet, Solar Singularity, Solar Efficiency: careful, heavy shots.'],
   ['Zone Keeper','Solar Mine, Cluster Comet, Solar Cataclysm, Radiant Positioning: hold a street.'],
   ['Sun Sweeper','Solar Sweep, Nova Impact, Thermal Feedback, Solar Overload: sustained, hot output.'],

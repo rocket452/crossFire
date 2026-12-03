@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
-import {DREADNOUGHT} from './dreadnought-config.js?v=b133';
-import {DreadnoughtModel} from './dreadnought-model.js?v=b131';
+import {DREADNOUGHT} from './dreadnought-config.js?v=r2x';
+import {DreadnoughtModel} from './dreadnought-model.js?v=r2x';
 import {DreadnoughtFX} from './dreadnought-fx.js?v=506';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
@@ -50,6 +50,7 @@ export class Dreadnought {
   // fx.clear() above hid every bolt, missile and decal.
   this.rounds=[];this.missiles=[];this.tracers=[];this.hitClock=new Map();this.droneCooldown=0;this.warn=null;this.stationAt=null;this.stationClock=0;this.deathTime=0;this.crashed=false;this.sinkTime=0;
   this.turrets=this.ship.turrets.map((art,i)=>{this.ship.reviveTurret(art);return {art,id:art.id,health:this.config.turrets.health,dead:false,shots:0};});this.battery=this.config.turrets.firstDelay;this.turretTurn=0;
+  this.sys={cannon:{health:this.config.systems.cannon,dead:false},hangar:{health:this.config.systems.hangar,dead:false},vls:this.ship.vls.map((v,i)=>{this.ship.reviveVLS(v);v.id='vls-'+i;return{v,id:v.id,health:this.config.systems.vls,dead:false};})};this.ship.reviveCannon();this.ship.reviveHangar();
   this.gatlings=this.ship.gatlings.map(art=>{this.ship.reviveGatling(art);return {art,id:art.id,health:this.config.gatlings.health,dead:false,state:'idle',clock:0,fireAt:0,spin:0,shots:0,target:null};});
   this.ship.setHatches(0);this.ship.setBay(0);this.ship.setThrust(.5,.25);this.ship.setGlow(1);this.ship.setHeat(0);this.ship.cannon.pitch=.25;this.ship.cannon.yaw=0;this.ship.cannon.pivot.rotation.set(.25,0,0);
   this.stats={attacks:0,cannon:0,missileVolleys:0,missiles:0,launches:0,dronesLaunched:0,turretShots:0,turretsDestroyed:0,gatlingShots:0,gatlingsDestroyed:0,overloads:0,beamTicks:0,
@@ -129,10 +130,14 @@ export class Dreadnought {
  modifyDamage(power,point,part){
   if(this.mode!=='active')return 0;
   const P=this.config.parts,turret=this.turrets.find(t=>t.id===part),gatling=this.gatlings.find(g=>g.id===part);
-  let scale=turret?P.turret:gatling?P.gatling:part==='cannon'?(this.charging?P.cannonCharging:P.cannon):part==='hangar'?(this.ship.bay>.5?P.hangar:P.hull):(P[part]??P.hull);
+  const vls=this.sys.vls.find(x=>x.id===part);
+  let scale=vls?P.vls:turret?P.turret:gatling?P.gatling:part==='cannon'?(this.charging?P.cannonCharging:P.cannon):part==='hangar'?(this.ship.bay>.5?P.hangar:P.hull):(P[part]??P.hull);
   const dealt=power*scale,key=turret?'turret':part||'hull';this.stats.damageByPart[key]=(this.stats.damageByPart[key]||0)+dealt;
   if(turret&&!turret.dead){turret.health-=dealt;if(turret.health<=0)this.killTurret(turret);}
   if(gatling&&!gatling.dead){gatling.health-=dealt;if(gatling.health<=0)this.killGatling(gatling);}
+  if(vls&&!vls.dead){vls.health-=dealt;if(vls.health<=0)this.killVLS(vls);}
+  if(part==='cannon'&&!this.sys.cannon.dead){this.sys.cannon.health-=dealt;if(this.sys.cannon.health<=0)this.killSystem('cannon');}
+  if(part==='hangar'&&!this.sys.hangar.dead&&this.ship.bay>.5){this.sys.hangar.health-=dealt;if(this.sys.hangar.health<=0)this.killSystem('hangar');}
   if(part==='cannon'&&this.charging){this.overload+=dealt;if(this.overload>=this.config.cannon.overloadFraction*this.combatUnit.maxHealth)this.pending??='overload';}
   this.ship.hit(Math.min(1,dealt/160));
   return dealt;
@@ -142,6 +147,22 @@ export class Dreadnought {
   const p=t.art.yaw.getWorldPosition(new THREE.Vector3());this.fx.explosion(p,4,{ground:false});
   const left=this.turrets.filter(x=>!x.dead).length;
   this.options.onEvent?.(left?'Dreadnought turret destroyed: '+left+' left.':'All Dreadnought turrets destroyed!');
+ }
+ // Cannon / hangar / VLS destruction: the weapon is gone for good, and an attack that needs it is called off.
+ killSystem(name){
+  const s=this.sys[name];s.dead=true;this.stats.systemsDestroyed=(this.stats.systemsDestroyed||0)+1;
+  const at=name==='cannon'?this.ship.cannonMuzzle():this.ship.hangarLaunch();
+  if(name==='cannon'){this.ship.killCannon();this.fx.setBeam(null);this.fx.setCharge(null);this.fx.setSight(null);this.charging=false;}else this.ship.killHangar();
+  if(this.combatUnit)this.combatUnit.shapes=this.combatUnit.shapes.filter(x=>x.part!==name);
+  this.fx.explosion(at,5,{ground:false});this.options.onEvent?.(name==='cannon'?'Dreadnought keel ion cannon destroyed!':'Dreadnought hangar destroyed: no more drones!');
+  if(this.attack===(name==='cannon'?'cannon':'drones'))this.toIdle();
+ }
+ killVLS(x){
+  x.dead=true;this.stats.systemsDestroyed=(this.stats.systemsDestroyed||0)+1;this.ship.killVLS(x.v);
+  if(this.combatUnit)this.combatUnit.shapes=this.combatUnit.shapes.filter(s=>s.part!==x.id);
+  this.fx.explosion(this.ship.vlsCell(x.v,0),4,{ground:false});
+  const left=this.sys.vls.filter(y=>!y.dead).length;this.options.onEvent?.(left?'Dreadnought missile block destroyed.':'All Dreadnought missile blocks destroyed!');
+  if(!left&&this.attack==='missiles')this.toIdle();
  }
  killGatling(g){
   g.dead=true;g.state='idle';this.stats.gatlingsDestroyed++;this.ship.killGatling(g.art);if(this.combatUnit)this.combatUnit.shapes=this.combatUnit.shapes.filter(s=>s.part!==g.id);
@@ -219,9 +240,11 @@ export class Dreadnought {
  // ripple in turn (never the same attack twice running).
  chooseAttack(){
   if(this.forced){const f=this.forced;this.forced=null;return f;}
-  const options=ATTACKS.filter(a=>a!==this.lastAttack&&(a!=='drones'||(this.drones.length&&this.droneCooldown<=0&&this.aliveDrones()<this.droneCap()&&this.freeDrone())));
+  const options=ATTACKS.filter(a=>a!==this.lastAttack&&(a!=='cannon'||!this.sys.cannon.dead)&&(a!=='missiles'||this.sys.vls.some(x=>!x.dead))&&(a!=='drones'||(!this.sys.hangar.dead&&this.drones.length&&this.droneCooldown<=0&&this.aliveDrones()<this.droneCap()&&this.freeDrone())));
   if(options.includes('drones'))return 'drones';
-  return options[Math.floor(this.random()*options.length)]||'missiles';
+  if(options.length)return options[Math.floor(this.random()*options.length)];
+  // Only the attack that just ran may be left (everything else destroyed): repeat it, or stand down.
+  return ATTACKS.find(a=>(a==='cannon'&&!this.sys.cannon.dead)||(a==='missiles'&&this.sys.vls.some(x=>!x.dead)))||null;
  }
  beginAttack(name){
   this.attack=name;this.lastAttack=name;this.stats.attacks++;this.setState('attack',Infinity,{phase:'start'});
@@ -480,7 +503,7 @@ export class Dreadnought {
  }
  launchMissile(i){
   const M=this.config.missiles,art=this.fx.missile();if(!art)return;this.stats.missiles++;
-  const vls=this.ship.vls[i%this.ship.vls.length],from=this.ship.vlsCell(vls,Math.floor(i/2)),u=this.target;
+  const live=this.ship.vls.filter(v=>!v.dead);if(!live.length)return;const vls=live[i%live.length],from=this.ship.vlsCell(vls,Math.floor(i/2)),u=this.target;
   let goal=u?this.heroPosition(u).clone():this.root.position.clone().addScaledVector(this.forward(),30);
   if(u&&i===0){const v=u.entity?.motion?.velocity||u.entity?.velocity;if(v)goal.add(new THREE.Vector3(v.x||0,0,v.z||0).multiplyScalar(M.lead*(M.climbSeconds+M.flight)));}
   else if(u){const a=this.random()*Math.PI*2,r=M.spread*(.35+.65*Math.sqrt(this.random()));goal.x+=Math.cos(a)*r;goal.z+=Math.sin(a)*r;}
@@ -542,8 +565,10 @@ export class Dreadnought {
   if(!this.combatUnit)return;
   if(!this.combatUnit.alive){this.combatUnit.shapes=[];return;}
   const old=this.combatUnit.shapes,shapes=[],add=(part,box,i=0)=>{const key=part+':'+i,prev=old.find(s=>s.key===key)?.center||box.center;shapes.push({part,key,...box,previousCenter:prev});};
-  for(const part of ['hull','prow','bridge','engine','cannon'])this.ship.boxes(part).forEach((b,i)=>add(part,b,i));
-  if(this.ship.bay>.5)this.ship.boxes('hangar').forEach((b,i)=>add('hangar',b,i));
+  for(const part of ['hull','prow','bridge','engine'])this.ship.boxes(part).forEach((b,i)=>add(part,b,i));
+  if(!this.sys.cannon.dead)this.ship.boxes('cannon').forEach((b,i)=>add('cannon',b,i));
+  for(const x of this.sys.vls)if(!x.dead)add(x.id,this.ship.vlsBox(x.v));
+  if(!this.sys.hangar.dead&&this.ship.bay>.5)this.ship.boxes('hangar').forEach((b,i)=>add('hangar',b,i));
   for(const t of this.turrets)if(!t.dead)add(t.id,this.ship.turretBox(t.art));
   for(const g of this.gatlings)if(!g.dead)add(g.id,this.ship.gatlingBox(g.art));
   this.combatUnit.shapes=shapes;
@@ -580,7 +605,7 @@ export class Dreadnought {
   return{spawned:this.spawned,mode:this.mode,state:this.state.name,attack:this.attack,phase:this.beam?.phase||this.volley?.phase||this.launch?.phase||null,
    health:Math.round(this.combatUnit?.health??0),maxHealth:this.combatUnit?.maxHealth??this.config.health,overdrive:this.overdrive,stunned:+this.stunRemaining.toFixed(2),
    altitude:+(this.root.position.y-this.groundAt(this.root.position.x,this.root.position.z)).toFixed(1),position:this.root.position.toArray().map(v=>+v.toFixed(2)),yaw:+this.root.rotation.y.toFixed(3),
-   turrets:this.turrets.map(t=>({id:t.id,dead:t.dead,health:Math.round(t.health)})),gatlings:this.gatlings.map(g=>({id:g.id,dead:g.dead,state:g.state,target:g.target?.id??null,shots:g.shots})),hatches:+this.ship.hatch.toFixed(2),bay:+this.ship.bay.toFixed(2),charging:this.charging,
+   turrets:this.turrets.map(t=>({id:t.id,dead:t.dead,health:Math.round(t.health)})),gatlings:this.gatlings.map(g=>({id:g.id,dead:g.dead,state:g.state,target:g.target?.id??null,shots:g.shots})),systems:{cannon:this.sys.cannon.dead,hangar:this.sys.hangar.dead,vls:this.sys.vls.map(x=>x.dead)},hatches:+this.ship.hatch.toFixed(2),bay:+this.ship.bay.toFixed(2),charging:this.charging,
    rounds:this.rounds.length,missiles:this.missiles.length,drones:this.aliveDrones(),stats:JSON.parse(JSON.stringify(this.stats))};
  }
 }

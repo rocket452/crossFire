@@ -133,3 +133,19 @@
 .loadout-screen .loadout-random:disabled { cursor: default; }
 .loadout-screen .loadout-passive.is-new { box-shadow: 0 0 0 2px #ffd166, 0 0 18px rgba(255,209,102,.45); }
 .loadout-screen .loadout-passive.is-new em { color: #ffd166; }
+
+/* Hero guide beside the loadout builder. */
+.loadout-cols { display: grid; gap: 1.1rem; align-items: start; }
+.loadout-main { display: grid; gap: 1.1rem; min-width: 0; }
+.loadout-side { display: grid; gap: 1rem; min-width: 0; }
+.loadout-guide { padding: .8rem 1rem; border: 1px solid #2b445c; border-radius: 10px; background: #102236; }
+.loadout-guide h3 { margin: 0 0 .5rem; font-size: 1rem; }
+.loadout-controls { display: grid; gap: .35rem; font-size: .82rem; line-height: 1.4; color: #c9dcec; }
+.loadout-controls > div { display: grid; grid-template-columns: 6.2rem 1fr; gap: .6rem; align-items: baseline; }
+.loadout-controls kbd { display: inline-block; margin: 0 .15rem .15rem 0; padding: .1rem .4rem; border: 1px solid #4a6a88; border-bottom-width: 2px; border-radius: 4px; background: #1b3149; color: #eaf7ff; font: 600 .72rem 'DM Sans', sans-serif; }
+.loadout-guide ul { margin: .7rem 0 0; padding-left: 1.1rem; font-size: .8rem; line-height: 1.5; color: #a9c3d6; }
+@media (min-width: 1000px) {
+  .loadout-cols { grid-template-columns: minmax(18rem, 25rem) minmax(0, 1fr); }
+  .loadout-side { position: sticky; top: 0; max-height: calc(100dvh - 9rem); overflow: auto; }
+  .loadout-side .loadout-hero { grid-template-columns: 1fr; }
+}

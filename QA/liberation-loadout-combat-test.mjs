@@ -68,7 +68,7 @@ function volt(){const hero={root:new THREE.Group(),motion:new RunnerMotion(),ene
 const voltBuild=(basics,ult,variants={},passives=['momentum-engine','kinetic-recovery'])=>({basics,ultimate:ult,variants,passives});
 // Unlock every variant and passive for one hero in a store (the tests check behaviour, not unlock rules).
 function openStore(hero){const store=new LoadoutStore(memory());const r=store.record(hero);for(const k of Object.keys(r.stats))r.stats[k]=999;
- for(const a of ['lightning-beam','welding-beam','ball-lightning','sky-strike','thunder-punch','kunai','laser-star','shadow-strike','slash','shadow-arrival','sunlance','sunburst','comet','sunfall'])r.mastery[a]=5000;return store;}
+ for(const a of ['lightning-beam','welding-beam','ball-lightning','sky-strike','thunder-punch','kunai','laser-star','shadow-strike','slash','sunlance','sunburst','comet','sunfall'])r.mastery[a]=5000;return store;}
 function voltRun(build){const store=openStore('volt'),hero=volt(),ctx=makeRun('volt',hero,{loadout:build,store});hero.route=ctx.route;hero.units=()=>ctx.damage.units;return{ctx,hero};}
 
 // ---------------------------------------------------------------- mode separation
@@ -161,14 +161,10 @@ const weldOn=(ctx,target,seconds)=>{for(let t=0;t<seconds;t+=1/60){ctx.route(hit
 function kage(){const hero={root:new THREE.Group(),motion:new NinjaMotion(),shuriken:{crosscutTarget:null},attacks:{slashCooldown:0,cooldown:0}};hero.root.position.set(0,.08,96);hero.motion.body.position={x:0,y:.08,z:96};
  const marks=new Map();hero.kunaiMarks={place(u,n=1){marks.set(u,Math.min(3,(marks.get(u)||0)+n));},count:u=>marks.get(u)||0,marked:()=>[...marks.keys()][0]||null,marks};return hero;}
 function kageRun(build){const store=openStore('ninja'),hero=kage(),ctx=makeRun('ninja',hero,{loadout:build,store});hero.hit=(h,p,k)=>ctx.route(h,p,k);return{ctx,hero};}
-const kageBuild=(basics,variants={},passives=['aerial-master','shadow-rhythm'])=>({basics,ultimate:'shadow-arrival',variants,passives});
-{const {ctx,hero}=kageRun(kageBuild(['slash','shadow-strike']));const [a,b]=enemies(ctx,[[0,0,-6],[2,0,-6]]);a.maxHealth=a.health=99999;b.maxHealth=b.health=99999;
+const kageBuild=(basics,variants={},passives=['aerial-master','shadow-rhythm'])=>({basics,ultimate:'laser-star',variants,passives});
+{const {ctx,hero}=kageRun(kageBuild(['kunai','slash'],{kunai:'shadow-arrival'}));const [a,b]=enemies(ctx,[[0,0,-6],[2,0,-6]]);a.maxHealth=a.health=99999;b.maxHealth=b.health=99999;
  for(let i=0;i<3;i++)ctx.route(hitOf(a),10,'ninja-slash');assert.equal(hero.kunaiMarks.count(a),3,'every Kage hit marks for Shadow Arrival in this mode');
  const before=lost(a),b0=lost(b);ctx.run.combat.arrivalStrike(a,at(a),hero.root.position);assert(lost(a)-before>=449,'Shadow Arrival strikes as he lands (450 backstab)');assert(lost(b)>b0,'and cuts what is beside it');}
-{const {ctx,hero}=kageRun(kageBuild(['slash','shadow-strike'],{'shadow-arrival':'shadow-ambush'}));const [a,b,c]=enemies(ctx,[[0,0,-6],[5,0,-6],[0,0,-30]]);for(const u of [a,b,c])u.maxHealth=u.health=99999;
- ctx.run.combat.arrivalStrike(a,at(a),hero.root.position);assert(lost(b)>=300&&b.entity.stunRemaining>0,'Shadow Ambush hits and staggers the group');assert(hero.kunaiMarks.count(c)>=1,'and spreads marks');}
-{const {ctx,hero}=kageRun(kageBuild(['slash','shadow-strike'],{'shadow-arrival':'death-mark'}));const [a,b]=enemies(ctx,[[0,0,-6],[2,0,-6]]);a.maxHealth=4000;a.health=1000;b.maxHealth=b.health=99999;
- ctx.run.combat.arrivalStrike(a,at(a),hero.root.position);assert(lost(b)===0,'Death Mark hits only the target');assert(a.maxHealth-a.health>=1000*0+3000+450*1.6-1,'a wounded target takes the execution bonus');}
 {const {ctx}=kageRun(kageBuild(['slash','shadow-strike'],{'shadow-strike':'execution'}));const [a,b]=enemies(ctx,[[0,0,-6],[4,0,-6]]);
  a.maxHealth=10000;a.health=3000;b.maxHealth=b.health=99999;const b0=lost(b);
  const ra=ctx.route(hitOf(a),100,'ninja-dash'),rb=ctx.route(hitOf(b),100,'ninja-dash');assert(ra>=199&&rb<=76,'Execution doubles damage on the wounded, less on healthy targets');

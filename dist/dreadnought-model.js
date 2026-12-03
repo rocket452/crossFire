@@ -191,7 +191,7 @@ export class DreadnoughtModel {
   const stripe=new THREE.Mesh(new THREE.BoxGeometry(.06,.012,l*.8),this.mat.lens);stripe.position.set(-side*w*.82,.056,0);hinge.add(stripe);
   // Launch points: one per cell (2 x 5 grid).
   const cellsAt=[];for(let i=0;i<10;i++)cellsAt.push(new THREE.Vector3((i%2-.5)*w*.43,h+.05,((Math.floor(i/2)+.5)/5-.5)*l*.92));
-  return {group,hinge,lid,cells,side,cellsAt};
+  return {group,hinge,lid,cells,stripe,side,cellsAt,dead:false};
  }
  // Ventral hangar: an inner bay (lit only when open) behind two bomb-bay doors hinged on their outer edges.
  buildHangar(){
@@ -201,7 +201,7 @@ export class DreadnoughtModel {
   const doors=[-1,1].map(side=>{const hinge=new THREE.Group();hinge.position.set(side*A.x,-.05,0);group.add(hinge);
    const door=new THREE.Mesh(new THREE.BoxGeometry(A.x,.07,len),this.mat.dark);door.position.set(-side*A.x/2,-.035,0);hinge.add(door);
    const chevron=new THREE.Mesh(new THREE.BoxGeometry(.08,.012,len*.86),this.mat.lens);chevron.position.set(-side*A.x*.85,-.075,0);hinge.add(chevron);
-   return {hinge,door,side};});
+   return {hinge,door,chevron,side};});
   const light=glowBillboard(DREADNOUGHT_LOOK.warn,7);light.visible=false;light.position.set(0,-.3,0);group.add(light);
   this.hangar={group,bay,doors,light,launch:new THREE.Vector3(...A.launch)};
  }
@@ -265,7 +265,7 @@ export class DreadnoughtModel {
  hangarLaunch(target=new THREE.Vector3()){return this.hull.localToWorld(target.copy(this.hangar.launch));}
  // 0 closed .. 1 open.
  setHatches(k){this.hatch=k;for(const v of this.vls){v.hinge.rotation.z=v.side*k*1.95;v.cells.material.uniforms.level.value=k;}}
- setBay(k){this.bay=k;for(const d of this.hangar.doors)d.hinge.rotation.z=-d.side*k*1.5;this.hangar.bay.material.uniforms.level.value=k;this.hangar.light.visible=k>.05;}
+ setBay(k){this.bay=k;const e=k*k*(3-2*k);for(const d of this.hangar.doors)d.hinge.rotation.z=d.side*e*1.25;this.hangar.bay.material.uniforms.level.value=k;this.hangar.light.visible=k>.05;}
  setThrust(main,lift){
   this.thrust={main,lift};
   for(const e of this.engines){e.mouth.material.uniforms.level.value=.35+main*.9;e.plume.material.uniforms.level.value=main;e.plume.scale.z=e.length*(.25+main);e.plume.visible=main>.02;}
@@ -275,6 +275,14 @@ export class DreadnoughtModel {
  setHeat(k){this.hullMaterial.userData.uniforms.uHeat.value=k;}
  hit(k){this.hullMaterial.userData.uniforms.uHit.value=Math.max(this.hullMaterial.userData.uniforms.uHit.value,k);}
  killTurret(t){t.dead=true;t.lens.material=this.mat.dark;t.pitch.rotation.x=t.pitchAngle=1.2;t.yaw.rotation.z=.35;}
+ // Destroyed systems: the keel cannon droops dark, a VLS lid is blown off, the hangar doors hang wrecked.
+ killCannon(){const c=this.cannon;c.dead=true;c.coil.material=this.mat.dark;c.pivot.rotation.x=c.pitch=.9;c.yaw=0;}
+ reviveCannon(){const c=this.cannon;c.dead=false;c.coil.material=this.mat.lens;c.pitch=.25;c.yaw=0;c.pivot.rotation.set(.25,0,0);}
+ killVLS(v){v.dead=true;v.lid.visible=false;v.cells.visible=false;v.stripe.visible=false;}
+ reviveVLS(v){v.dead=false;v.lid.visible=true;v.cells.visible=true;v.stripe.visible=true;}
+ killHangar(){this.hangar.dead=true;this.hangar.light.visible=false;this.setBay(0);for(const d of this.hangar.doors){d.door.material=this.mat.dark;d.chevron.visible=false;}}
+ reviveHangar(){this.hangar.dead=false;for(const d of this.hangar.doors){d.door.material=this.mat.dark;d.chevron.visible=true;}}
+ vlsBox(v){const q=this.hull.getWorldQuaternion(new THREE.Quaternion()),S=this.scale,[w,h,l]=HARDPOINTS.vlsSize;return {center:v.group.localToWorld(new THREE.Vector3(0,h/2,0)),half:{x:w/2*S,y:(h/2+.05)*S,z:l/2*S},rotation:q};}
  reviveTurret(t){t.dead=false;t.lens.material=this.mat.lens;t.yaw.rotation.z=0;t.yawAngle=0;t.pitchAngle=.5;t.yaw.rotation.y=0;t.pitch.rotation.x=.5;}
  update(dt){
   this.time+=dt;const u=this.hullMaterial.userData.uniforms;u.uTime.value=this.time;u.uHit.value=Math.max(0,u.uHit.value-dt*5);

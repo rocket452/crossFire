@@ -290,4 +290,24 @@ const height=S=>S.root.position.y;
  S.reset();assert(!S.spawned&&!S.root.visible&&!A.damage.units.some(u=>u.entity===S),'reset clears it');
  report.death={impacts:A.impacts.length};
 }
+// ---- every weapon system can be destroyed one by one: keel cannon, each VLS block, the hangar ---------------------------------
+{
+ const A=await arena({heroes:[hero('a',0,40)]}),S=A.ship;S.spawn({x:0,z:0},0,{intro:'none'});A.step(.1);
+ const parts=new Set(S.combatUnit.shapes.map(s=>s.part));assert(parts.has('vls-0')&&parts.has('vls-1')&&parts.has('cannon'),'weapons have hit boxes');
+ // Doors: they swing open downward (not into the hull) and ease.
+ S.ship.setBay(1);const d=S.ship.hangar.doors[1];const tip=d.door.localToWorld(new THREE.Vector3(-d.side*.65,0,0)),hingeP=d.hinge.getWorldPosition(new THREE.Vector3());assert(tip.y<hingeP.y-.5,'open bay doors hang below the hull');S.ship.setBay(0);
+ S.ship.setBay(1);A.step(.05);assert(S.combatUnit.shapes.some(s=>s.part==='hangar'),'open hangar is a target');
+ A.damage.hurt(S.combatUnit,600,S.root.position.clone(),'hangar');assert(S.sys.hangar.dead,'hangar destroyed');A.step(.05);
+ assert(!S.combatUnit.shapes.some(s=>s.part==='hangar')&&S.ship.bay===0,'a dead hangar is closed and no longer a target');
+ S.lastAttack='x';assert(S.chooseAttack()!=='drones','no more drone launches');
+ A.damage.hurt(S.combatUnit,1500,S.root.position.clone(),'cannon');assert(S.sys.cannon.dead,'cannon destroyed');
+ for(let i=0;i<20;i++){S.lastAttack=null;assert(S.chooseAttack()!=='cannon','the dead cannon never fires');}
+ A.damage.hurt(S.combatUnit,900,S.root.position.clone(),'vls-0');assert(S.sys.vls[0].dead&&!S.sys.vls[1].dead,'one missile block down');
+ S.lastAttack=null;S.beginAttack('missiles');S.launchMissile(0);S.launchMissile(1);assert(S.missiles.length===2,'the other block still fires');
+ A.damage.hurt(S.combatUnit,900,S.root.position.clone(),'vls-1');S.lastAttack=null;S.toIdle();
+ assert(S.chooseAttack()!=='missiles'&&S.chooseAttack()===null,'with every weapon gone it stops attacking big');
+ assert(A.events.some(e=>/keel ion cannon destroyed/.test(e))&&A.events.some(e=>/hangar destroyed/.test(e))&&A.events.some(e=>/missile blocks destroyed/.test(e)),'announced');
+ S.reset();S.spawn({x:0,z:0},0,{intro:'none'});assert(!S.sys.cannon.dead&&!S.sys.hangar.dead&&S.sys.vls.every(x=>!x.dead),'reset revives every system');
+ report.systems='ok';
+}
 console.log('PASS DREADNOUGHT battleship:',JSON.stringify(report));

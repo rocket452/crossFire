@@ -62,9 +62,9 @@ window.testQA={run:()=>testingLoadout,hero:id=>testingLoadoutHero(id),
   assert(await page.evaluate(()=>!testQA.run().active&&!testQA.hero('volt').liberation),'changing hero drops the Volt build');
   await page.locator('#test-loadout').click();await screen.waitFor();
   assert.equal(await screen.locator('[data-hero]').getAttribute('data-hero'),'ninja');assert.equal(await screen.locator('.is-locked').count(),0);
-  await screen.locator('[data-ability="shadow-arrival"][data-variant="death-mark"]').click();await screen.locator('[data-deploy]').click();
+  await screen.locator('[data-ability="kunai"][data-variant="shadow-arrival"]').click();await screen.locator('[data-deploy]').click();
   await page.waitForFunction(()=>testQA.run().active);
-  assert.equal(await page.evaluate(()=>testQA.hero('ninja').liberation?.loadout?.variant('shadow-arrival')),'death-mark');
+  assert.equal(await page.evaluate(()=>testQA.hero('ninja').liberation?.loadout?.variant('kunai')),'shadow-arrival');
   // R with Slash not equipped: no slash, and a notice says why.
   await page.locator('#test-play').click();await page.waitForTimeout(400);
   const slashesBefore=await page.evaluate(()=>testQA.hero('ninja').attacks.slashes);await page.keyboard.press('r');await page.waitForTimeout(250);

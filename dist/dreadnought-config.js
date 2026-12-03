@@ -20,7 +20,7 @@ export const DREADNOUGHT=Object.freeze({
  openingDelay:2.5,
  // Weak points: damage multiplier by hit part. The hangar only takes hits while open; hitting the keel cannon
  // while it charges builds an overload (a fraction of max health) that blows the shot and stuns the ship.
- parts:{hull:.55,prow:.55,bridge:1.4,engine:1.25,turret:1,gatling:1,cannon:1,cannonCharging:2.6,hangar:2.2},
+ parts:{vls:1,hull:.55,prow:.55,bridge:1.4,engine:1.25,turret:1,gatling:1,cannon:1,cannonCharging:2.6,hangar:2.2},
  // Four ventral turrets fire as one battery that keeps running through every other attack (cannon, missiles, drones):
  // one photon torpedo (a fast glowing orb with a large blast; `life` keeps its reach near `range`) every `spacing` s
  // (`overdriveSpacing` at battle stations), the turrets taking turns, so the shots are evenly spaced, never bunched.
@@ -57,6 +57,9 @@ export const DREADNOUGHT=Object.freeze({
  // Hangar: the ship drops to `deploy`, opens the bay and launches up to `perLaunch` drones (never more than
  // `cap` alive), which fly down to the target. The bay then closes and the ship climbs back.
  drones:{cap:3,overdriveCap:4,perLaunch:2,descend:7,open:1,gap:1.1,close:1,ingressAltitude:16,launchSpeed:7,cooldown:14,firstDelay:9},
+ // Each main weapon system has its own health and can be destroyed (a dead system never fires again until reset): the keel ion
+ // cannon, each dorsal VLS block (the ripple needs at least one) and the hangar (hittable while open; no more drones).
+ systems:{cannon:1400,vls:800,hangar:1200},
  overdrive:{at:.4},
  // Death: chain explosions while it noses over and falls, a crash blast where it lands, then it settles and sinks.
  death:{seconds:3.6,fallAccel:9,crashRadius:16,crashPower:3,sinkAfter:7,sinkSeconds:5}

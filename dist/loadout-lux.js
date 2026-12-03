@@ -8,7 +8,7 @@ const vec=p=>new Vector3().copy(p);
 const solar='#ffcf55',UP=new Vector3(0,1,0);
 const LUX_KINDS=['lance','spray','comet','sunfall','solar-cannon'];
 // Solar Cannon: hold V standing still to build a huge charge, release to lob it on a tank-cannon arc.
-export const SOLAR_CANNON=Object.freeze({cost:75,charge:4.5,cooldown:30,radius:16,damage:1800,edge:.35,gravity:22,minFlight:1.2,maxFlight:3.4,speed:45,range:150,muzzleHeight:3.3,buildingPower:90,buildingReach:.9});
+export const SOLAR_CANNON=Object.freeze({cost:75,charge:4.5,cooldown:30,radius:16,damage:1800,edge:.35,gravity:22,minFlight:1.2,maxFlight:3.4,minHold:.6,speed:45,range:150,muzzleHeight:3.3,buildingPower:90,buildingReach:.9});
 export const SUNFALL=Object.freeze({cost:35,cooldown:22,delay:1,radius:9,damage:850,edge:.5});
 
 export function installLux(combat,hero){
@@ -123,14 +123,16 @@ export function installLux(combat,hero){
    }
    this.aim=aim;
    if(moving||hero.energy+1e-8<C.cost){this.cancel();hero.lowEnergyTime=.65;return null;}
-   if(!held){const ready=this.t>=C.charge;if(ready&&aim)this.fire(aim);else this.cancel();return null;}
+   if(!held){if(this.t>=C.minHold&&aim)this.fire(aim,this.factor());else this.cancel();return null;}
    this.t+=dt;const p=Math.min(1,this.t/C.charge);
    cfx.charge(this.muzzle(),p,dt);
    hero.shake?.(.12+.55*p*p+(p>=1?.2:0));
-   return{label:p<1?'Charging '+Math.round(p*100)+'% · stand still':'FULL · release V to fire'};
+   return{label:p<1?'Charging '+Math.round(p*100)+'% · release to fire early':'FULL · release V to fire'};
   },
   // Being hit or knocked down mid-charge releases the shot at whatever charge it has built (the player cancelling by moving does not).
-  interrupt(){if(this.phase!=='charging'||!this.aim||this.t<.2)return false;const f=Math.max(.35,Math.min(1,this.t/C.charge));this.fire(this.aim,f);return this.phase==='idle';},
+  // Damage (and building power) scales with how long the charge was held.
+  factor(){return Math.max(.15,Math.min(1,this.t/C.charge));},
+  interrupt(){if(this.phase!=='charging'||!this.aim||this.t<.2)return false;this.fire(this.aim,this.factor());return this.phase==='idle';},
   fire(aim,factor=1){
    if(!hero.spend(C.cost,'solar-cannon')){this.cancel();return;}
    cfx.stopCharge();this.ensureOrb();

@@ -7,7 +7,7 @@ const ROOF_AIM_MARGIN=1.15,ROOF_EDGE_MARGIN=1.25,ROOF_AIM_HEIGHT=4;
 const ROOF_BLINK_RANGE=112,ROOF_BLINK_HEIGHT=90;
 const facadeDepth=top=>MathUtils.clamp(top*.18,ROOF_AIM_HEIGHT,12);
 const RIFT_STEP_HEIGHT=.46;
-export function riftRoofTarget(feet,from,to,{trace,roofBelow,getBuilding,buildings=[],standingBuilding,isClear,onOutOfRange=()=>{}}){
+export function riftRoofTarget(feet,from,to,{trace,roofBelow,getBuilding,buildings=[],tops=[],standingBuilding,isClear,onOutOfRange=()=>{}}){
  const hit=trace(from,to,0);
  const direct=hit?.section?.state==='intact'&&getBuilding(hit.section.building);
  if(direct&&direct.id!==standingBuilding){
@@ -29,7 +29,36 @@ export function riftRoofTarget(feet,from,to,{trace,roofBelow,getBuilding,buildin
   nearest=t;building=candidate;
   aim=from.clone().lerp(to,t);
  }
+ // Open-terrain structures (desert ruins, spires, mesas) are plain boxes: any flat top can be blinked onto.
+ let topBox=null;
+ for(const t of tops){
+  const top=t.top,depth=Math.min(facadeDepth(top),Math.max(1.5,top));
+  const center={x:(t.minX+t.maxX)/2,y:top+(ROOF_AIM_HEIGHT-depth)/2,z:(t.minZ+t.maxZ)/2};
+  const half={x:(t.maxX-t.minX)/2+ROOF_AIM_MARGIN,y:(depth+ROOF_AIM_HEIGHT)/2,z:(t.maxZ-t.minZ)/2+ROOF_AIM_MARGIN};
+  const f=segmentBoxFraction(from,to,center,half);
+  if(f===null||f<=.005||f>=nearest)continue;
+  nearest=f;topBox=t;building=null;aim=from.clone().lerp(to,f);
+ }
+ if(topBox)return topLanding(topBox,aim,feet,isClear,onOutOfRange);
  return building?roofLanding(building,aim,feet,roofBelow,isClear,onOutOfRange):null;
+}
+function topLanding(t,aim,feet,isClear,onOutOfRange){
+ const sx=t.maxX-t.minX,sz=t.maxZ-t.minZ,cx=(t.minX+t.maxX)/2,cz=(t.minZ+t.maxZ)/2,top=t.top;
+ const ex=Math.max(0,sx/2-Math.min(ROOF_EDGE_MARGIN,sx/2-.5)),ez=Math.max(0,sz/2-Math.min(ROOF_EDGE_MARGIN,sz/2-.5));
+ const nx=MathUtils.clamp(aim.x,cx-ex,cx+ex),nz=MathUtils.clamp(aim.z,cz-ez,cz+ez);
+ let outOfRange=false;
+ for(const [rx,rz] of [[nx,nz],[cx,cz],[cx-ex,cz-ez],[cx-ex,cz+ez],[cx+ex,cz-ez],[cx+ex,cz+ez]]){
+  const landing=new Vector3(rx,top+.08,rz);
+  if(landing.distanceToSquared(feet)<1.8**2||!isClear(landing))continue;
+  const horizontal=Math.hypot(landing.x-feet.x,landing.z-feet.z);
+  if(horizontal<=ROOF_BLINK_RANGE&&Math.abs(landing.y-feet.y)<=ROOF_BLINK_HEIGHT){
+   const squat=Math.max(sx,sz)/Math.min(sx,sz)>1.6;
+   return squat?{landing,x:rx,z:rz,width:Math.max(2,Math.min(sx,sz))}:{landing,x:cx,z:cz,width:Math.max(sx,sz)};
+  }
+  outOfRange=true;
+ }
+ if(outOfRange)onOutOfRange();
+ return null;
 }
 function roofLanding(building,aim,feet,roofBelow,isClear,onOutOfRange){
  const {x,z,floors}=building,top=floors*3,width=building.footprint??10;
@@ -149,7 +178,7 @@ export class RiftPlayer extends ManualHeroControls {
   if(allowInput&&motion.lengthSq()>.04&&!this.walking){this.stuckTime=(this.stuckTime??0)+dt;
    if(this.stuckTime>.55){this.stuckTime=0;this.freeFromGeometry(position);}}else this.stuckTime=0;
 
-  if(allowInput&&this.grounded&&this.taps.has('Space')){this.vertical=RIFT.jumpSpeed;this.platform=null;}
+  if(allowInput&&this.grounded&&this.taps.has('Space')){this.vertical=RIFT.jumpSpeed*(this.jumpHeightScale??1)**.5;this.platform=null;}
   this.vertical-=24*dt;
   const next=this.clamp(position.clone().addScaledVector(UP,this.vertical*dt));
   if(this.vertical<=0&&this.landOnDeck(position,next)){
@@ -196,7 +225,7 @@ export class RiftPlayer extends ManualHeroControls {
   const eye=this.camera.position.clone().addScaledVector(direction,this.camera.near);
   const roof=!this.anchor&&this.blinkCooldown===0&&this.canStartBlink()?riftRoofTarget(this.hero.root.position,eye,
    eye.clone().addScaledVector(direction,Math.hypot(ROOF_BLINK_RANGE,ROOF_BLINK_HEIGHT)+(this.cameraDistance??7)+12),{
-    trace:this.blocked,roofBelow:this.roofBelow,getBuilding:this.getBuilding,buildings:this.buildings,standingBuilding,
+    trace:this.blocked,roofBelow:this.roofBelow,getBuilding:this.getBuilding,buildings:this.buildings,tops:this.blinkTops?.()||[],standingBuilding,
     onOutOfRange:()=>{this.roofOutOfRange=true;},
     isClear:p=>!this.blocked(p.clone().addScaledVector(UP,.49),p.clone().addScaledVector(UP,2),.48)
    }):null;

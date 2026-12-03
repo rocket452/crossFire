@@ -86,6 +86,8 @@ export class Mission2Terrain{
   this.sections=physics?solids.map((s,i)=>{const c=physics.addChunk({type:s.kind==='rock'||s.slab?'slab':'wall',building:'MISSION-2-'+s.kind.toUpperCase()+'-'+i,floor:0,x:s.x,y:s.y,z:s.z,yaw:0,size:[s.sx,s.sy,s.sz],scale:[1,1,1],tint:'#ffffff',indestructible:true,visualKey:'mission2'});
    c.bounds=new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(s.x,s.y,s.z),new THREE.Vector3(s.sx,s.sy,s.sz));return c;}):[];
  }
+ // Flat tops the Luxmancer's Solar Blink can land on: every solid's upper face.
+ tops(){return this._tops??=this.solids.map(s=>({minX:s.x-s.sx/2,maxX:s.x+s.sx/2,minZ:s.z-s.sz/2,maxZ:s.z+s.sz/2,top:s.y+s.sy/2,kind:s.kind}));}
  // Footprints with heights, for the Dreadnoughts' flight avoidance.
  boxes(){return MISSION2_FEATURES.spires.map(([x,z,w,h],i)=>({id:'MISSION-2-SPIRE-'+i,minX:x-w/2,maxX:x+w/2,minZ:z-w/2,maxZ:z+w/2,top:h}))
   .concat(MISSION2_RUINS.map((s,i)=>({id:'MISSION-2-RUIN-'+i,minX:s.x-s.sx/2,maxX:s.x+s.sx/2,minZ:s.z-s.sz/2,maxZ:s.z+s.sz/2,top:s.y+s.sy/2})))

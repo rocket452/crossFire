@@ -127,7 +127,7 @@ window.loadoutHit=(power,kind)=>{const unit=missionRaiders.actors.map(a=>a.comba
   await page.waitForFunction(()=>window.liberationTest?.()?.build?.hero==='ninja'&&liberationTest().elapsed>.15);await enemyReady();await noModal('after Kage deploy');
   const kage=await page.evaluate(()=>{const r=liberationTest();return{basics:r.session.loadout.basics,ult:r.session.loadout.ultimate,laser:r.hero.allows('laser-star'),slash:r.hero.allows('slash'),
    arrival:r.hero.allows('shadow-arrival'),laserButton:document.getElementById('ninja-laser')?.hidden,legend:document.querySelector('.ninja-hotkeys').innerText,hit:loadoutHit(200,'kunai'),m:r.session.mastery.kunai};});
-  assert.deepEqual(kage.basics,['kunai','shadow-strike']);assert.equal(kage.ult,'shadow-arrival');assert.equal(kage.laser,false);assert.equal(kage.slash,false);assert.equal(kage.arrival,true);assert.doesNotMatch(kage.legend,/LASER STAR|SLASH/);assert.match(kage.legend,/KUNAI[\s\S]*DASH[\s\S]*TELEPORT/);
+  assert.deepEqual(kage.basics,['kunai','shadow-strike']);assert.equal(kage.ult,'laser-star');assert.equal(kage.laser,true);assert.equal(kage.slash,false);assert.equal(kage.arrival,false);assert.doesNotMatch(kage.legend,/SLASH|TELEPORT/);assert.match(kage.legend,/KUNAI[\s\S]*LASER STAR[\s\S]*DASH/);
   if(kage.laserButton!==undefined)assert.equal(kage.laserButton,true);assert(kage.hit>0&&kage.m>0,'Kage kunai earns mastery '+JSON.stringify(kage));
   console.log('Kage: default loadout deployed, laser star and slash gated');
 

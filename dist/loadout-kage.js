@@ -24,7 +24,6 @@ export function installKage(combat,hero){
     const t=combat.tier(unit),executes=below(unit,P('shadow-strike','threshold',.4))||combat.flag(unit,'staggered');
     if(executes){f*=t==='elite'||t==='miniboss'||t==='boss'?1+P('shadow-strike','elite',.3):1+P('shadow-strike','bonus',1);state.execution.add(unit);}else{f*=P('shadow-strike','normal',.75);state.execution.delete(unit);}
    }
-   if(state.deathMark?.unit===unit&&state.deathMark.until>combat.now&&kind!=='arrival-strike'){f*=1+P('shadow-arrival','follow',.5);state.deathMark=null;}
   }
   if(L.has('hunters-focus')&&isolated(unit)){const t=combat.tier(unit);f*=t==='elite'||t==='miniboss'||t==='boss'?1.12:1.25;state.stats.focusHits++;}
   if(L.has('ninja-momentum'))f*=1+.06*state.momentum.stacks;
@@ -38,7 +37,7 @@ export function installKage(combat,hero){
  combat.events.on('hit',({hit,e})=>{
   const unit=hit.unit,kind=e.kind;if(!unit||!direct(e)||!KAGE_KINDS.includes(kind))return;
   // Shadow Arrival: in this mode every Kage hit (kunai mark themselves) places a mark.
-  if(L.allows('shadow-arrival')&&kind!=='kunai'&&kind!=='arrival-strike'&&unit.kind==='robot'&&hero.kunaiMarks){hero.kunaiMarks.place(unit);state.stats.marks++;}
+  if(arrivalOn()&&kind!=='kunai'&&kind!=='arrival-strike'&&unit.kind==='robot'&&hero.kunaiMarks){hero.kunaiMarks.place(unit);state.stats.marks++;}
   // Aerial Master
   if(L.has('aerial-master')&&motion.mode==='air'&&hero.root.position.y>=(unit.shapes[0]?.center.y??0)+4&&!state.airRestored){state.airRestored=true;motion.jumps=Math.max(1,motion.jumps-1);motion.slowFall=Math.max(motion.slowFall||0,.6);state.stats.airRestores++;}
   // Shadow Rhythm
@@ -55,21 +54,11 @@ export function installKage(combat,hero){
  function clean(){if(combat.now-state.cleanAt<1.5)return;state.cleanAt=combat.now;combat.reduce(1,false);state.stats.cleans++;}
 
  // ---------------- Shadow Arrival: the strike lands as Kage arrives
+ const arrivalOn=()=>L.is('kunai','shadow-arrival');
  combat.arrivalStrike=(unit,point,from)=>{
   hero.shuriken.crosscutTarget=null;state.stats.arrivals++;
   const strike=(u,power)=>{const shape=u.shapes[0];if(shape)hero.hit({kind:'unit',unit:u,part:shape.part,point:vec(shape.center)},power,'arrival-strike');};
   const full=ARRIVAL.damage*ARRIVAL.backstab;
-  if(L.is('shadow-arrival','shadow-ambush')){
-   const radius=P('shadow-arrival','radius',8),group=[unit,...combat.targets(point,radius,unit.entity).map(t=>t.unit)];
-   for(const u of group){strike(u,full*P('shadow-arrival','damage',.7));combat.stagger(u,P('shadow-arrival','stagger',.8));}
-   for(const t of combat.targets(point,30,unit.entity).slice(0,P('shadow-arrival','spread',2)))hero.kunaiMarks?.place(t.unit);
-   run.options.ring?.(point,radius,violet);state.stats.ambush++;return;
-  }
-  if(L.is('shadow-arrival','death-mark')){
-   const t=combat.tier(unit),valuable=t==='elite'||t==='miniboss'||t==='boss'||below(unit,P('shadow-arrival','threshold',.5));
-   strike(unit,full*(valuable?1+P('shadow-arrival','bonus',.6):P('shadow-arrival','normal',.8)));
-   state.deathMark={unit,until:combat.now+P('shadow-arrival','window',1)};return;
-  }
   strike(unit,full);for(const t of combat.targets(point,ARRIVAL.radius,unit.entity))strike(t.unit,ARRIVAL.damage);
  };
  // Phantom Step: a shadow at the starting point draws street robots.
@@ -105,7 +94,7 @@ export function installKage(combat,hero){
   },
   diagnostics(){return{hero:'ninja',rhythm:state.rhythm.stacks,flow:+state.rhythm.flow.toFixed(2),momentum:state.momentum.stacks,chain:state.chain.count,vertical:state.vertical.charges,mark:!!state.mark,stats:{...state.stats}};},
   hud(){const out=[],marked=hero.kunaiMarks?.marked?.();
-   if(L.allows('shadow-arrival'))out.push(marked&&hero.kunaiMarks.count(marked)>=3?'ARRIVAL READY · Q':'Marks '+(marked?hero.kunaiMarks.count(marked):0)+' / 3');
+   if(arrivalOn())out.push(marked&&hero.kunaiMarks.count(marked)>=3?'ARRIVAL READY · Q':'Marks '+(marked?hero.kunaiMarks.count(marked):0)+' / 3');
    if(L.has('shadow-rhythm'))out.push(state.rhythm.flow>0?'FLOW':'Rhythm '+state.rhythm.stacks+' / 4');
    if(L.has('ninja-momentum'))out.push('Momentum ×'+state.momentum.stacks);
    if(L.has('chain-assassin')&&state.chain.count)out.push('Chain '+state.chain.count);

@@ -11,7 +11,7 @@ const hero={energy:100,lowEnergyTime:0,root:new THREE.Group(),scene,player:{terr
 const h=installLux(combat,hero);const c=combat.cannon;
 const aim=new THREE.Vector3(30,0,-40);
 assert.match(c.update(.016,{held:true,pressed:true,moving:false,aim}).label,/Charging/);
-let t=0;while(t<2){c.update(.016,{held:true,pressed:false,moving:false,aim});t+=.016;}
+let t=0;while(t<.3){c.update(.016,{held:true,pressed:false,moving:false,aim});t+=.016;}
 assert.equal(c.update(.016,{held:false,pressed:false,moving:false,aim}),null);assert.equal(hero.energy,100,'early release is free');assert.equal(c.phase,'idle');
 c.update(.016,{held:true,pressed:true,moving:false,aim});t=0;let last;while(t<4.6){last=c.update(.016,{held:true,pressed:false,moving:false,aim});t+=.016;}
 assert.match(last.label,/FULL/);
@@ -23,7 +23,7 @@ for(let i=0;i<80;i++)c.step(.016);assert.equal(c.orb.visible,false);console.log(
 // Interruption: being hit mid-charge fires at the charge built; the player's own cancel (moving) does not.
 {
   h.step(31);hero.energy=100;dmg.length=0;c.update(.016,{held:true,pressed:true,moving:false,aim});let u=0;while(u<1.5){c.update(.016,{held:true,pressed:false,moving:false,aim});u+=.016;}
- assert.equal(c.interrupt(),true,'a hit mid-charge fires');assert(c.shell,'shell launched');assert.equal(hero.energy,25,'75 energy spent');assert(c.shell.factor<1&&c.shell.factor>=.35,'partial charge scales damage');
+ assert.equal(c.interrupt(),true,'a hit mid-charge fires');assert(c.shell,'shell launched');assert.equal(hero.energy,25,'75 energy spent');assert(c.shell.factor<1&&c.shell.factor>=.15,'partial charge scales damage');
  let k=0;while(c.shell&&k++<600)c.step(.016);assert(dmg.length===1&&dmg[0]>300&&dmg[0]<1800,'partial damage');
   h.step(31);hero.energy=100;c.update(.016,{held:true,pressed:true,moving:false,aim});for(let i=0;i<40;i++)c.update(.016,{held:true,pressed:false,moving:false,aim});
  c.update(.016,{held:true,pressed:false,moving:true,aim});assert.equal(c.phase,'idle');assert.equal(c.interrupt(),false,'moving cancels, no auto-fire');assert.equal(hero.energy,100);
@@ -36,3 +36,9 @@ for(let i=0;i<80;i++)c.step(.016);assert.equal(c.orb.visible,false);console.log(
  assert.equal(blasts.length,1,'one building blast');assert(blasts[0].power>=80&&blasts[0].radius>=12,'massive building damage over a wide radius');
  console.log('PASS Solar Cannon: blast wrecks buildings (power '+blasts[0].power+', radius '+blasts[0].radius.toFixed(1)+')');
 }
+// Damage scales with charge time: a half-charge release fires with about half the factor, a full charge with 1.
+{h.step(31);hero.energy=100;
+ const c2=c;c2.update(.016,{held:true,pressed:true,moving:false,aim});let tt=0;while(tt<2.25){c2.update(.016,{held:true,pressed:false,moving:false,aim});tt+=.016;}
+ const half=c2.factor();c2.update(.016,{held:false,pressed:false,moving:false,aim});
+ assert(c2.shell,'early release fires');assert(Math.abs(c2.shell.factor-half)<.01&&half>.45&&half<.6,'factor tracks charge: '+half);
+ console.log('PASS Solar Cannon: release scales damage with charge ('+half.toFixed(2)+')');}
