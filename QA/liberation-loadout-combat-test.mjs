@@ -107,21 +107,21 @@ const weldOn=(ctx,target,seconds)=>{for(let t=0;t<seconds;t+=1/60){ctx.route(hit
  assert(lost(a)>a0+150&&lost(b)>b0+150,'welding a new target discharges the Charged one into its neighbours');}
 {// Ball Lightning: Catch refunds and resets after 2 s; Wrecking Orb is larger, never zaps and hits hard on touch.
  const m=voltRun(voltBuild(['lightning-beam','welding-beam'],'ball-lightning',{'ball-lightning':'catch-orb'}));
- m.hero.energy.amount=100;assert(m.hero.storm.launch(V(0,2,96),V(0,0,-1),m.hero.energy));assert.equal(m.hero.storm.orb.mode,'catch-orb');
+ m.hero.energy.amount=100;assert(m.hero.storm.launch(V(0,2,50),V(0,0,-1),m.hero.energy));assert.equal(m.hero.storm.orb.mode,'catch-orb');
  const spentTo=m.hero.energy.amount;m.hero.root.position.copy(m.hero.storm.orb.position);
  assert(!m.hero.storm.tryCatch(m.hero.root.position,1.2,m.hero.energy),'cannot be caught in the first 2 s');
  for(let i=0;i<130;i++)m.hero.storm.update(1/60);m.hero.root.position.copy(m.hero.storm.orb.position);
  assert(m.hero.storm.tryCatch(m.hero.root.position,1.2,m.hero.energy),'caught after 2 s');assert.equal(m.hero.storm.orb,null);assert.equal(m.hero.storm.ultimateCooldown,0);assert(m.hero.energy.amount>spentTo+60,'cost refunded');
  const w=voltRun(voltBuild(['lightning-beam','welding-beam'],'ball-lightning',{'ball-lightning':'wrecking-orb'}));w.hero.energy.amount=100;
- assert(w.hero.storm.launch(V(0,2,96),V(0,0,-1),w.hero.energy));const wo=w.hero.storm.orb;assert(Math.abs(wo.radius-VOLT_STORM.orbRadius*1.3)<1e-9&&wo.noZap,'30% larger, no zaps');
- const [near]=enemies(w.ctx,[[0,0,60]]);near.maxHealth=near.health=99999;for(let i=0;i<60*8;i++)w.hero.storm.update(1/60);assert(lost(near)>=500,'orb crushes what it touches ('+lost(near)+')');}
+ assert(w.hero.storm.launch(V(0,2,50),V(0,0,-1),w.hero.energy));const wo=w.hero.storm.orb;assert(Math.abs(wo.radius-VOLT_STORM.orbRadius*1.3)<1e-9&&wo.noZap,'30% larger, no zaps');
+ const [near]=enemies(w.ctx,[[0,0,-66]]);near.maxHealth=near.health=99999;for(let i=0;i<60*8;i++)w.hero.storm.update(1/60);assert(lost(near)>=500,'orb crushes what it touches ('+lost(near)+')');}
 
 {// Sky Strike: Focused Strike is a 6 m column with half the cooldown; Wide Strike is a 16 m column at 65% damage.
- const run=id=>{const v=voltRun(voltBuild(['lightning-beam','welding-beam'],'sky-strike',{'sky-strike':id}));const units=enemies(v.ctx,[[0,0,-20],[8,0,-20],[13,0,-20]]);for(const u of units)u.maxHealth=u.health=99999;v.hero.energy.amount=100;
+ const run=id=>{const v=voltRun(voltBuild(['lightning-beam','welding-beam'],'sky-strike',{'sky-strike':id}));const units=enemies(v.ctx,[[0,0,-20],[11,0,-20],[16,0,-20]]);for(const u of units)u.maxHealth=u.health=99999;v.hero.energy.amount=100;
   assert(v.hero.storm.callStrike(V(0,.08,76),v.hero.energy));const cd=v.hero.storm.strikeCooldown;for(let i=0;i<60*3.2;i++){v.hero.storm.update(1/60);v.ctx.run.build.tick(1/60);v.ctx.run.combat.step(1/60);}tick(v.ctx,1);return{cd,dmg:units.map(lost)};};
  const base=run('focused-strike'),wide=run('wide-strike');
  assert.equal(base.cd,4,'Focused Strike cooldown 4 s');assert(base.dmg[0]>0&&base.dmg[1]===0,'Focused Strike is a 6 m column');
- assert.equal(wide.cd,8);assert(wide.dmg[1]>0&&wide.dmg[2]>0&&wide.dmg[0]<VOLT_STORM.strikeDamage*.7,'Wide Strike reaches farther for reduced damage');}
+ assert.equal(wide.cd,8);assert(wide.dmg[1]>0&&wide.dmg[2]>0&&wide.dmg[0]<base.dmg[0]*.7,'Wide Strike reaches farther for reduced damage');}
 {// Thunder Punch: Capacitor Fist spends 50 and hits as 100 at speed.
  const {ctx,hero}=voltRun(voltBuild(['lightning-beam','welding-beam'],'thunder-punch',{'thunder-punch':'capacitor-fist'}));
  hero.motion.speed=0;let o=ctx.run.combat.punchOptions();assert.equal(o.max,50);assert.equal(o.as(50),50);
@@ -177,9 +177,9 @@ const kageBuild=(basics,variants={},passives=['aerial-master','shadow-rhythm'])=
  assert.equal(ctx.run.session.param('slash','cooldown',1),.25,'Flurry cuts every 0.25 s');
  const {ctx:p}=kageRun(kageBuild(['slash','kunai'],{slash:'thrust',kunai:'deep-quiver'}));const [x]=enemies(p,[[0,0,-6]]);x.maxHealth=x.health=99999;assert(p.route(hitOf(x),440,'ninja-slash')>=440*2-1,'Piercing Thrust hits twice as hard');
  assert.equal(p.run.session.param('kunai','max',3),5);assert.equal(p.run.session.param('slash','cone',90),14,'variant tuning reaches the controllers');}
-{const {ctx,hero}=kageRun(kageBuild(['slash','kunai'],{},['hunters-focus','chain-assassin']));const [a,b,c]=enemies(ctx,[[0,0,-6],[2,0,-6],[0,0,-40]]);for(const u of [a,b,c])u.maxHealth=u.health=99999;
- const grouped=ctx.route(hitOf(a),100,'ninja-slash'),alone=ctx.route(hitOf(c),100,'ninja-slash');assert(alone>=124&&grouped<=101,"Hunter's Focus rewards isolated targets");
- a.health=b.health=c.health=50;hero.motion.cooldown=3;ctx.route(hitOf(a),100,'ninja-slash');ctx.route(hitOf(b),100,'ninja-slash');ctx.route(hitOf(c),100,'ninja-slash');
+{const {ctx,hero}=kageRun(kageBuild(['kunai','shadow-strike'],{},['hunters-focus','chain-assassin']));const [a,b,c]=enemies(ctx,[[0,0,-6],[2,0,-6],[0,0,-40]]);for(const u of [a,b,c])u.maxHealth=u.health=99999;
+ const grouped=ctx.route(hitOf(a),100,'kunai'),alone=ctx.route(hitOf(c),100,'kunai');assert(alone>=124&&grouped<=101,"Hunter's Focus rewards isolated targets");
+ a.health=b.health=c.health=50;hero.motion.cooldown=3;ctx.route(hitOf(a),100,'kunai');ctx.route(hitOf(b),100,'kunai');ctx.route(hitOf(c),100,'kunai');
  assert(Math.abs(hero.motion.cooldown-(3-.8-.6))<1e-6,'Chain Assassin restores diminishing cooldown per link ('+hero.motion.cooldown+')');}
 {const {ctx,hero}=kageRun(kageBuild(['slash','kunai'],{},['smoke-mirrors','shadow-rhythm']));
  assert.equal(ctx.run.build.hurt(10),true,'a hit with no evasive move lands');ctx.run.build.time+=1;

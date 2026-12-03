@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import * as THREE from '../dist/vendor/three.module.js';
+const {installLux}=await import('../dist/loadout-lux.js');
+const dmg=[],rings=[],shakes=[];
+const L={has:()=>false,is:()=>false,param:(a,k,d)=>d,allows:id=>id==='solar-cannon',variant:()=>'solar-cannon'};
+const run={options:{ring:(p,r)=>rings.push(r),arc(){}},build:{}};
+const enemy={unit:{alive:true},point:new THREE.Vector3(30,0,-40)};
+const combat={events:{on(){}},loadout:L,run,mods:[],handlers:[],casts:new Map(),now:0,cast:()=>({seq:1}),targets:(p,r)=>p.distanceTo(enemy.point)<r?[enemy]:[],damage:(t,d)=>dmg.push(d),delay(s,f){f();},area(){}};
+const scene=new THREE.Scene();
+const hero={energy:100,lowEnergyTime:0,root:new THREE.Group(),scene,player:{terrain:()=>0,camera:{position:new THREE.Vector3(0,3,0)}},shake:n=>shakes.push(+n.toFixed(2)),traceBolt:()=>null,spend(c){if(this.energy<c)return false;this.energy-=c;return true;},solarMode:'ground',effects:{burst(){}}};
+const h=installLux(combat,hero);const c=combat.cannon;
+const aim=new THREE.Vector3(30,0,-40);
+assert.match(c.update(.016,{held:true,pressed:true,moving:false,aim}).label,/Charging/);
+let t=0;while(t<2){c.update(.016,{held:true,pressed:false,moving:false,aim});t+=.016;}
+assert.equal(c.update(.016,{held:false,pressed:false,moving:false,aim}),null);assert.equal(hero.energy,100,'early release is free');assert.equal(c.phase,'idle');
+c.update(.016,{held:true,pressed:true,moving:false,aim});t=0;let last;while(t<4.6){last=c.update(.016,{held:true,pressed:false,moving:false,aim});t+=.016;}
+assert.match(last.label,/FULL/);
+assert.equal(c.update(.016,{held:true,pressed:false,moving:true,aim}),null);assert.equal(c.phase,'idle','moving cancels the charge');
+c.update(.016,{held:true,pressed:true,moving:false,aim});t=0;while(t<4.6){c.update(.016,{held:true,pressed:false,moving:false,aim});t+=.016;}
+c.update(.016,{held:false,pressed:false,moving:false,aim});assert.equal(hero.energy,25,'75 energy spent on firing');assert(c.shell);
+let n=0;while(c.shell&&n++<600)c.step(.016);assert(n>40&&n<400,'arc flight');assert(dmg.length===1&&dmg[0]>1000,'massive damage');assert(rings.length>=4);assert(Math.max(...shakes)>1,'screen shake');
+for(let i=0;i<80;i++)c.step(.016);assert.equal(c.orb.visible,false);console.log('PASS Solar Cannon: stationary charge, free cancel, 75 energy on fire, arcing shell, big blast damage and shake');
