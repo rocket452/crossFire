@@ -51,10 +51,10 @@ export const ABILITIES=Object.freeze([
   ]},
  {id:'welding-beam',hero:'volt',slot:'basic',name:'Welding Beam',keys:'Hold R',touch:'Hold Weld',
   cost:'Drains 25 charge per second',cooldown:'None',kinds:['welding'],
-  description:'A 6 m arc welder: 600 damage per second and a short stun on contact.',
-  mechanics:['Close range only (6 m)','Brief stun on each contact','High risk, high reward'],
+  description:'A 6 m cone of crackling electricity: 600 damage per second to every enemy inside it, and a short stun on contact.',
+  mechanics:['Short-range cone (6 m)','Brief stun on each contact','High risk, high reward'],
   variants:[
-   v('arc-welder','Arc Welder','The current close-range torch.','Huge damage and stun as long as you dare stay within 6 m.'),
+   v('arc-welder','Arc Welder','The current close-range torch.','A cone of arcing electricity: huge damage and stun to everything inside it, as long as you dare stay within 6 m.'),
    v('thermal-breach','Thermal Breach','Heat the target until it breaks.','Sustained contact builds Heat (weld damage 85%). At 900 Heat the target is Breached for 3 s: it takes 30% more damage from all of Volt\'s attacks, and ordinary enemies stagger for 0.5 s.',{heat:900,breach:3,bonus:.3,stagger:.5,damage:.85}),
    v('conductive-weld','Conductive Weld','Charge one target, discharge it from another.','Weld hits Charge the target for 5 s (weld damage 90%). Welding a different enemy while one is Charged discharges the first: 240 damage within 7 m of it. Rewards moving between targets.',{seconds:5,discharge:240,radius:7,damage:.9})
   ]},
