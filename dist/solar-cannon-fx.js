@@ -41,22 +41,24 @@ export class SolarCannonFx{
  charge(pos,p,dt){
   const c=this.ensureCharge();if(!c)return;const F=CANNON_FX;this.t+=dt;c.p=p;c.g.position.copy(pos);c.g.visible=true;
   // The core fights to condense: it shrinks as p rises, shaking harder and harder, then strobes near full charge.
-  const strain=p*p,shake=.03+.2*strain,jit=1+rnd(.12*(.3+strain))+Math.sin(this.t*(40+90*p))*.06*p;
+  // Near full charge the extras fall away and it settles into a small, steady sphere.
+  const calm=THREE.MathUtils.smoothstep(p,.8,1),keep=1-calm;
+  const strain=p*p*keep,shake=(.03+.2*strain)*keep,jit=1+rnd(.12*(.3+strain))+Math.sin(this.t*(40+90*p))*.06*p;
   const coreR=THREE.MathUtils.lerp(F.coreStart,F.coreEnd,Math.pow(p,.7))*jit;
   c.core.scale.setScalar(Math.max(.05,coreR));c.core.position.set(rnd(shake),rnd(shake),rnd(shake));
-  const strobe=p>.85?(Math.sin(this.t*70)>0?1:.55):1;
-  c.core.material.opacity=Math.min(1,.55+.5*p)*strobe;
-  c.corona.scale.setScalar(Math.max(.1,coreR*(2-.7*p)*(1+.18*Math.sin(this.t*(18+30*p)))+rnd(.1*strain)));c.corona.position.copy(c.core.position);c.corona.material.opacity=.25+.25*p;
-  c.halo.scale.setScalar(Math.max(.1,(2.6-1.7*p)*(1+.12*Math.sin(this.t*11))));c.halo.material.opacity=.1+.12*p;
+  const strobe=1;
+  c.core.material.opacity=1;
+  c.corona.scale.setScalar(Math.max(.1,coreR*(2-.7*p)*(1+.18*Math.sin(this.t*(18+30*p)))+rnd(.1*strain)));c.corona.position.copy(c.core.position);c.corona.material.opacity=(.25+.25*p)*keep;c.corona.visible=keep>.02;
+  c.halo.scale.setScalar(Math.max(.1,(2.6-1.7*p)*(1+.12*Math.sin(this.t*11))));c.halo.material.opacity=(.1+.12*p)*keep;c.halo.visible=keep>.02;
   // Collapsing rings: they fall toward the core faster as the charge grows.
-  for(const r of c.rings){r.phase=(r.phase+dt*(.45+1.5*p))%1;const k=1-r.phase,rad=Math.max(.1,F.startRadius*.8*k*k);r.m.scale.setScalar(rad);r.m.rotation.set(r.phase*3,r.phase*5,0);r.m.material.opacity=(.15+.7*p)*(1-k*.4)*Math.min(1,r.phase*6);}
+  for(const r of c.rings){r.phase=(r.phase+dt*(.45+1.5*p))%1;const k=1-r.phase,rad=Math.max(.1,F.startRadius*.8*k*k);r.m.scale.setScalar(rad);r.m.rotation.set(r.phase*3,r.phase*5,0);r.m.material.opacity=(.15+.7*p)*(1-k*.4)*Math.min(1,r.phase*6)*keep;r.m.visible=keep>.02;}
   // Inflowing energy: streams spiral into the core, faster and denser as it tightens.
   const pos3=c.geo.getAttribute('position'),spin=(.8+4*p)*dt;
   for(let i=0;i<c.parts.length;i++){const q=c.parts[i];q.r-=dt*(2.5+9*p)*q.speed*(.4+q.r/F.startRadius);
    if(q.r<coreR*.6){q.r=F.startRadius*(.6+.4*Math.random());q.dir.set(rnd(),rnd(),rnd()).normalize();}
    const a=q.swirl*spin;const x=q.dir.x,z=q.dir.z;q.dir.x=x*Math.cos(a)-z*Math.sin(a);q.dir.z=x*Math.sin(a)+z*Math.cos(a);
    pos3.setXYZ(i,q.dir.x*q.r,q.dir.y*q.r,q.dir.z*q.r);}
-  pos3.needsUpdate=true;c.mat.size=.16+.2*p;c.mat.opacity=.5+.5*p;
+  pos3.needsUpdate=true;c.mat.size=.16+.2*p;c.mat.opacity=(.5+.5*p)*keep;c.points.visible=keep>.02;
  }
  stopCharge(){if(!this.charging)return;const c=this.charging;c.g.removeFromParent();c.geo.dispose();c.mat.dispose();for(const m of [c.core,c.corona,c.halo])m.material.dispose();for(const r of c.rings)r.m.material.dispose();this.charging=null;}
  // The big blast: flash, fireball, ground shockwave, rising column, embers and a scorch mark.
