@@ -170,7 +170,8 @@ export class Dreadnought {
  }
  // Hull-local (source units) position of a world point, and whether it is on or over the walkable deck.
  overDeck(point,{rear=false}={}){const l=this.ship.hull.worldToLocal(point.clone()),G=this.config.gatlings,above=G.above/this.config.scale;return Math.abs(l.x)<4.2&&l.z>-7.2&&l.z<(rear?G.rearZ??12.2:12.2)&&l.y>.9&&l.y<2+above;}
- walkableDecks(){return this.spawned&&this.mode==='active'&&this.state.name!=='intro'?this.decks:[];}
+ // A wreck can still be stood on (falling, crashed or sinking) until it has disappeared.
+ walkableDecks(){return this.spawned&&this.root.visible&&(this.mode==='active'?this.state.name!=='intro':this.mode==='dying'||this.mode==='dead')?this.decks:[];}
  updateDecks(){const q=this.ship.hull.getWorldQuaternion(new THREE.Quaternion()),down=new THREE.Vector3(0,-1,0).applyQuaternion(q);
   for(const d of this.decks){this.ship.point(d.local,d.body.position).addScaledVector(down,d.size[1]/2);d.body.quaternion.copy(q);}}
  aimPoint(from){

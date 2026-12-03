@@ -178,7 +178,7 @@ const height=S=>S.root.position.y;
  B.damage.hurt(T.combatUnit,DREADNOUGHT.gatlings.health+5,box.center,g.id);assert(g.dead&&!T.combatUnit.shapes.some(s=>s.part===g.id),'deck gun destroyed');
  // Aim assist from above picks the deck hardware, from below the underside.
  assert(T.aimPoint(spot.clone().add(new THREE.Vector3(0,3,0))).y>T.root.position.y&&T.aimPoint(new THREE.Vector3(0,0,60)).y<T.root.position.y,'aim points by side');
- S.destroy();assert.equal(S.walkableDecks().length,0,'no deck once it is going down');
+ S.destroy();assert(S.walkableDecks().length>0,'a falling wreck can still be stood on');
  report.deck={gatlingRounds:T.stats.gatlingShots,hits:T.stats.heroHits.gatling};
 }
 
@@ -283,10 +283,11 @@ const height=S=>S.root.position.y;
  assert(S.mode==='dying'&&!S.combatUnit.alive&&S.combatUnit.shapes.length===0,'destroyed: no longer a target');
  assert(A.events.some(e=>/going down/.test(e)),'the fall is announced');
  const y0=height(S);A.until(()=>S.mode==='dead',20);
+ assert(S.walkableDecks().length>0,'the wreck can still be stood on');
  assert(S.crashed&&A.deaths.length===1&&height(S)<y0-25,'crashed into the street ('+height(S).toFixed(1)+' m)');
  assert(S.ship.body.rotation.x>.1,'nosed over as it fell');
  assert(A.impacts.length>=3&&A.events.some(e=>/DREADNOUGHT destroyed/.test(e)),'crash blasts the city');
- A.step(DREADNOUGHT.death.sinkAfter+DREADNOUGHT.death.sinkSeconds+.5);assert(!S.root.visible,'the wreck sinks away');
+ A.step(DREADNOUGHT.death.sinkAfter+DREADNOUGHT.death.sinkSeconds+.5);assert(!S.root.visible,'the wreck sinks away');assert(S.walkableDecks().length===0,'and its decks go with it');
  S.reset();assert(!S.spawned&&!S.root.visible&&!A.damage.units.some(u=>u.entity===S),'reset clears it');
  report.death={impacts:A.impacts.length};
 }
