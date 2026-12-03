@@ -40,8 +40,8 @@ export function mission1CityBuildings(original){
 export function mission1LaneBuildings(){
  const tints=['#9ba7b4','#898ea5','#b6a093','#a29d8c'],out=[];
  const inner=[-84,-114,-144,-174,-204,-234,-264,-292],outer=[-99,-159,-219,-279];
- inner.forEach((z,i)=>{for(const side of [-1,1])out.push({id:'MISSION-1-LANE-IN-'+(side<0?'W':'E')+(i+1),x:side*27,z,floors:3+(i+(side<0?0:2))%4,tint:tints[(i+(side<0?0:1))%tints.length],name:'Lane building'});});
- outer.forEach((z,i)=>{for(const side of [-1,1])out.push({id:'MISSION-1-LANE-OUT-'+(side<0?'W':'E')+(i+1),x:side*51,z,floors:8+(i*2+(side<0?0:3))%5,tint:tints[(i+(side<0?2:3))%tints.length],name:'Lane tower'});});
+ inner.forEach((z,i)=>{for(const side of [-1,1])out.push({id:'MISSION-1-LANE-IN-'+(side<0?'W':'E')+(i+1),x:side*27,z,floors:6+(i+(side<0?0:2))%5,tint:tints[(i+(side<0?0:1))%tints.length],name:'Lane building'});});
+ outer.forEach((z,i)=>{for(const side of [-1,1])out.push({id:'MISSION-1-LANE-OUT-'+(side<0?'W':'E')+(i+1),x:side*51,z,floors:14+(i*2+(side<0?0:3))%7,tint:tints[(i+(side<0?2:3))%tints.length],name:'Lane tower'});});
  return out;
 }
 
