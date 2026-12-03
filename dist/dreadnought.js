@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {DREADNOUGHT} from './dreadnought-config.js?v=b131';
+import {DREADNOUGHT} from './dreadnought-config.js?v=b133';
 import {DreadnoughtModel} from './dreadnought-model.js?v=b131';
 import {DreadnoughtFX} from './dreadnought-fx.js?v=506';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
@@ -295,7 +295,7 @@ export class Dreadnought {
   // Safety net only (the look-ahead normally keeps it clear): never sink into a roof under the hull.
   const floor=this.stationHeight(p.x,p.z,true);if(p.y<floor){p.y=floor;this.vel.y=Math.max(this.vel.y,0);}
   // Yaw with angular inertia: the turn rate eases toward what the heading error asks for.
-  const err=wrap(wantYaw-this.root.rotation.y),wantRate=stunned?0:THREE.MathUtils.clamp(err*.6,-M.turn,M.turn);
+  const err=wrap(wantYaw-this.root.rotation.y),wantRate=stunned?0:THREE.MathUtils.clamp(err*.45,-M.turn,M.turn);
   this.yawRate+=THREE.MathUtils.clamp(wantRate-this.yawRate,-M.turnAccel*dt,M.turnAccel*dt);this.root.rotation.y+=this.yawRate*dt;
   // A heavy hull leans into turns and dips its bow as it accelerates, all slowly.
   const fwd=this.forward(),along=this.vel.x*fwd.x+this.vel.z*fwd.z,body=this.ship.body,accel=this.prevAlong===undefined?0:(along-this.prevAlong)/Math.max(dt,1e-4);this.prevAlong=along;
