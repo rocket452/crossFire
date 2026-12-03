@@ -1,0 +1,142 @@
+import * as THREE from './vendor/three.module.js';
+import {CombatDrone} from './combat-drone.js?v=477';
+import {Dreadnought} from './dreadnought.js?v=522';
+import {Mission1Battle} from './mission1-battle.js?v=report1';
+import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=1';
+// Mission 2 — Dreadnought fleet. Four DREADNOUGHT battleships cruise in from the open ground north of the city in
+// formation. Each one joins the fight (its full boss AI) when it crosses its engagement line; the mission is won when
+// all four are down.
+export const MISSION2=Object.freeze({
+ // Formation: [x, start z, engage z]. The lead pair engage first, the trailing pair a little later.
+ ships:[[-24,-380,-232],[24,-380,-232],[-74,-405,-262],[74,-405,-262]],
+ cruiseSpeed:7,health:6000,drones:2,
+ openingLine:"We can't let them reach the city!",
+ revealLine:'Dreadnoughts — four of them, heading straight for us!',
+ intro:{dialogue:.3,turnAt:4.6,reveal:5.4,seconds:12.5},
+ reportDelay:4
+});
+const ease=t=>t*t*(3-2*t);
+// Opening camera: on the soldiers holding the city's edge, then it turns north onto the incoming fleet.
+export class Mission2Intro{
+ constructor({getFleetCenter,onLine=()=>{}}){Object.assign(this,{getFleetCenter,onLine});this.active=false;this.time=0;this.look=new THREE.Vector3();this.eye=new THREE.Vector3();}
+ start(){this.active=true;this.time=0;this.spoke=0;}
+ stop(){this.active=false;}
+ update(dt){
+  if(!this.active)return;const I=MISSION2.intro;this.time+=dt;
+  if(this.spoke===0&&this.time>=I.dialogue){this.spoke=1;this.onLine(MISSION2.openingLine);}
+  if(this.spoke===1&&this.time>=I.reveal){this.spoke=2;this.onLine(MISSION2.revealLine);}
+  if(this.time>=I.seconds)this.active=false;
+ }
+ // Camera pose for time t (also used by tests).
+ pose(t,fleet=this.getFleetCenter()){
+  const I=MISSION2.intro,z=MISSION2_ALLY_Z;
+  const soldiersEye=new THREE.Vector3(9+t*.25,2.3,z-9),soldiersLook=new THREE.Vector3(-2,1.7,z+1);
+  const fleetEye=new THREE.Vector3(2,7.5,z-16),fleetLook=fleet.clone();
+  if(t<I.turnAt)return {eye:soldiersEye,look:soldiersLook};
+  const k=ease(Math.min(1,(t-I.turnAt)/3.2)),push=Math.max(0,t-I.turnAt-3.2)*.9;
+  const eye=soldiersEye.clone().lerp(fleetEye,k);eye.z-=push;
+  return {eye,look:soldiersLook.clone().lerp(fleetLook,k)};
+ }
+ frame(camera,dt){
+  const {eye,look}=this.pose(this.time);
+  camera.position.copy(eye);camera.lookAt(look);
+ }
+}
+export class Mission2Battle{
+ constructor(scene,damage,options){
+  Object.assign(this,{scene,damage,options,onEvent:options.onEvent||(()=>{})});
+  const bounds=MISSION2_MAP;
+  this.carrierDrones=[];
+  // Each ship needs its own copy of the hull scene (DreadnoughtModel adopts and restyles the scene it is given);
+  // copies are taken up front, before the first ship converts the shared materials.
+  const model=options.dreadnoughtModel,models=model?MISSION2.ships.map((_,i)=>i===0?model:{...model,scene:model.scene.clone(true)}):[];
+  this.ships=model?MISSION2.ships.map((spot,i)=>{
+   const drones=options.drone?Array.from({length:MISSION2.drones},(_,k)=>new CombatDrone(scene,damage,{...options.drone,id:'mission2-carrier-drone-'+i+'-'+k,bounds:mission2MovementBounds(4),onEvent:()=>{}})):[];
+   this.carrierDrones.push(...drones);
+   const ship=new Dreadnought(scene,damage,models[i],{getTargets:options.getTargets,trace:options.bruiser?.trace,redirect:options.drone?.redirect,visible:options.visible,
+    groundHeight:options.groundHeight,rainLanding:options.pyroclastGround,getBuildingBoxes:options.mission2BuildingBoxes||options.titanBuildingBoxes,bounds,drones,
+    onImpact:options.onDreadnoughtImpact,onDeath:options.bruiser?.onDeath,onEvent:()=>{}});
+   ship.id='evac-raider-dreadnought-'+(i+1);
+   return {ship,spot,engaged:false};
+  }):[];
+  this.dreadnoughts=this.ships.map(s=>s.ship);
+  this.members=[];this.flightDrones=this.carrierDrones;
+  this.intro=new Mission2Intro({getFleetCenter:()=>this.fleetCenter(),onLine:text=>this.showDialogue(text)});
+  this.reset();
+ }
+ get bolts(){return [];}
+ get started(){return this.phase!=='waiting';}
+ reset(){
+  this.phase='waiting';this.hero=null;this.result=null;this.reportIn=0;this.elapsed=0;
+  this.banner?.remove();this.banner=null;this.dialogue?.remove();this.dialogue=null;this.intro?.stop();
+  const walker=this.options.walker;
+  if(walker){walker.dead=true;walker.root.visible=false;if(walker.combatUnit){walker.combatUnit.alive=false;walker.combatUnit.shapes=[];}}
+  for(const s of this.ships||[]){s.ship.reset();s.engaged=false;this.placeApproach(s,0);s.ship.root.visible=false;}
+  for(const d of this.carrierDrones||[])d.reset();
+ }
+ // Called when the player confirms a character: the fleet appears on the horizon and the opening plays.
+ start(id,hero){
+  this.hero=hero||null;
+  if(this.phase!=='waiting')return false;
+  this.phase='approach';this.elapsed=0;
+  for(const s of this.ships){s.engaged=false;this.placeApproach(s,0);s.ship.root.visible=true;}
+  this.intro.start();
+  this.onEvent('Four Dreadnoughts are approaching the city from the north.');
+  return true;
+ }
+ placeApproach(s,distance){
+  const [x,z0,engage]=s.spot,z=Math.min(engage,z0+distance),ship=s.ship;
+  const y=ship.stationHeight?.(x,z)??46;ship.root.position.set(x,y+Math.sin((this.elapsed||0)*.6+x)*.4,z);ship.root.rotation.set(0,0,0);
+  ship.root.updateMatrixWorld(true);return z>=engage;
+ }
+ fleetCenter(){
+  const live=this.ships.filter(s=>s.ship.root.visible);if(!live.length)return new THREE.Vector3(0,40,-380);
+  const c=new THREE.Vector3();for(const s of live)c.add(s.ship.root.position);return c.multiplyScalar(1/live.length);
+ }
+ update(dt,time){
+  this.time=time;this.intro.update(dt);
+  if(this.phase==='waiting'){this.stepDialogue(dt);return;}
+  this.elapsed+=dt;
+  const targets=this.options.getTargets?.()||[];
+  for(const s of this.ships){
+   if(!s.engaged){
+    const arrived=this.placeApproach(s,this.elapsed*MISSION2.cruiseSpeed);s.ship.ship.setThrust?.(1,.15);s.ship.ship.update?.(dt);
+    if(arrived&&!this.intro.active){
+     s.engaged=true;const p=s.ship.root.position;s.ship.spawn({x:p.x,z:p.z},0,{intro:'none',health:MISSION2.health});
+     if(this.ships.filter(o=>o.engaged).length===1)this.showDialogue('They’re in range — open fire!');
+    }
+   }else s.ship.update(dt,time);
+  }
+  for(const d of this.carrierDrones)if(d.spawned)d.update(dt,targets);
+  if(this.phase==='approach'&&this.ships.every(s=>s.engaged))this.phase='battle';
+  if(!this.result&&this.ships.length&&this.ships.every(s=>s.engaged&&s.ship.mode!=='active'))this.complete();
+  this.stepDialogue(dt);
+  if(this.reportIn>0&&(this.reportIn-=dt)<=0)this.options.onMissionReport?.();
+ }
+ complete(){
+  this.result='victory';this.phase='complete';this.onEvent('Mission complete — the Dreadnought fleet is destroyed.');
+  this.showBanner('MISSION COMPLETE','The Dreadnought fleet is destroyed.');
+  this.options.onMissionComplete?.();this.reportIn=MISSION2.reportDelay;
+ }
+ remaining(){return this.ships.filter(s=>!s.engaged||s.ship.mode==='active').length;}
+ // Combined fleet health for the boss bar.
+ fleetHud(){
+  let health=0,max=0;for(const s of this.ships){const u=s.ship.combatUnit;max+=MISSION2.health;health+=!s.engaged?MISSION2.health:s.ship.mode==='active'&&u?u.health:0;}
+  return {combatUnit:{health,maxHealth:max||1},remaining:this.remaining(),total:this.ships.length};
+ }
+ disable(unit){
+  const s=this.ships.find(o=>o.ship.combatUnit===unit);if(s){s.ship.destroy();return true;}
+  const drone=this.carrierDrones.find(d=>d.combatUnit===unit);if(drone){drone.destroy();return true;}
+  return false;
+ }
+ syncWrecks(){for(const d of this.carrierDrones)d.syncWrecks?.();}
+ waveAlerts(){return [];}
+ getTarget(){return this.ships.find(s=>s.engaged&&s.ship.mode==='active')?.ship||this.carrierDrones.find(d=>d.combatUnit?.alive)||null;}
+ playerUnit(){return Mission1Battle.prototype.playerUnit.call(this);}
+ heroPosition(){const root=this.hero?.root||this.hero?.hero?.root;return root?new THREE.Vector3(root.position.x,0,root.position.z):new THREE.Vector3(MISSION2_HERO_START.x,0,MISSION2_HERO_START.z);}
+ container(){return this.options.viewer||document.getElementById('viewport');}
+ showDialogue(text){return Mission1Battle.prototype.showDialogue.call(this,text);}
+ stepDialogue(dt){return Mission1Battle.prototype.stepDialogue.call(this,dt);}
+ showBanner(title,subtitle){return Mission1Battle.prototype.showBanner.call(this,title,subtitle);}
+ diagnostics(){return {mission:{phase:this.phase,result:this.result,intro:this.intro.active,ships:this.ships.map(s=>({engaged:s.engaged,mode:s.ship.mode,z:+s.ship.root.position.z.toFixed(1),health:s.ship.combatUnit?.health??null}))}};}
+}

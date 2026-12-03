@@ -65,7 +65,8 @@ if(KAGE_BOMB_ABILITIES_ENABLED)training.ninja.controls.push(['Explosive bomb / p
 
 // Mission mode's mission list. `scene` is the URL scene a mission runs in (none = this scene).
 export const MISSIONS=[
- {id:'city-battle',name:'Mission 1 — City Battle',icon:'⚔',color:'#58b8ff',blurb:'Join the allied force against a Siege Walker, Bruisers and Combat Drones, then the Astra Ronin and the Bastion.'},
+ {id:'city-battle',name:'Mission 1 — City Battle',icon:'⚔',color:'#58b8ff',blurb:'Join the allied force against a Siege Walker, Bruisers and Combat Drones, then the Astra Ronin and the Bastion.',scene:'mission-1',select:true},
+ {id:'dreadnought-fleet',name:'Mission 2 — Dreadnought Fleet',icon:'✈',color:'#ff5fa8',blurb:'Hold the open ground at the city\u2019s edge and bring down four Dreadnought battleships before they reach the city.',scene:'mission-2',select:true},
  {id:'evacuation',name:'Civilian Evacuation',icon:'✚',color:'#6fe08f',blurb:'Get civilians to the Chinook before the robots reach them.',scene:'evacuation',select:true},
  {id:'convoy',name:'Convoy Defense',icon:'⛟',color:'#ffb454',blurb:'Escort the convoy through the city and protect it from attack.',scene:'convoy'}
 ];
@@ -128,7 +129,8 @@ export class EvacuationBriefing {
   </div>`;
   for(const card of this.dialog.querySelectorAll('[data-mission]'))card.onclick=()=>{
    const mission=MISSIONS.find(entry=>entry.id===card.dataset.mission);
-   if(!mission?.scene){this.show('choose');return;}
+   const current=new URLSearchParams(location.search).get('scene')||'mission-1';
+   if(!mission?.scene||mission.scene===current){this.show('choose');return;}
    // Another mission lives in its own scene: load it, going straight to hero choice where it has one.
    const url=new URL(location.href);url.searchParams.set('scene',mission.scene);
    if(mission.select)url.searchParams.set('select','1');else url.searchParams.delete('select');
