@@ -16,6 +16,14 @@ const lockTime=.35;
 // City Liberation Loadout ultimate (Sunfall). V (Q is Sunburst).
 export const LUX_ULTIMATE_KEY='KeyV';
 const maxLocks=4;
+// Light Volley comets go for the Siege Walker's three heavy weapons (beam cannon, rocket pod, sniper cannon) instead of its hull.
+const WALKER_WEAPON_PARTS=new Set(['forearm_r','rocket_pod','plasma_cannon']);
+const weaponShapes=unit=>unit?.shapes?.filter(s=>WALKER_WEAPON_PARTS.has(s.part))||[];
+// The weapon shape of a unit that sits closest to the aim ray (null when the unit has no live walker weapons).
+function aimWeapon(unit,origin,dir,skip){const ws=weaponShapes(unit).filter(s=>!skip?.has(s.part));if(!ws.length)return null;const d=new T.Vector3(),c=new T.Vector3();let best=null,bd=Infinity;
+ for(const w of ws){c.copy(w.center).sub(origin);const dist=d.copy(c).cross(dir).length();if(dist<bd){bd=dist;best=w;}}return best;}
+// The live shape a comet (or lock mark) should fly to: its chosen weapon part, any other live weapon, else the unit's first shape.
+const targetShape=(unit,part)=>(part&&unit.shapes.find(s=>s.part===part))||weaponShapes(unit)[0]||unit.shapes[0];
 const volleyHoldWindow=1.4;
 const targetable=unit=>unit.alive&&unit.shapes.length>0;
 const up=new T.Vector3(0,1,0),forward=new T.Vector3(0,0,1);
@@ -152,7 +160,7 @@ export class Luxmancer {
   if(kind==='lance')velocity.y+=4;
   const cast=options.cast||this.liberation?.cast(kind,s.damage,origin);
   this.liberation?.projectile(kind,origin,s.damage,cast);
-  this.shots.push({mesh,kind,target,v:velocity,life:s.life,trail:[],sampleTime:0,cast,power:s.damage*(options.scale||1),
+  this.shots.push({mesh,kind,target,aimPart:options.aimPart,v:velocity,life:s.life,trail:[],sampleTime:0,cast,power:s.damage*(options.scale||1),
    pierced:new Set(),pierce:(this.liberation?.v('Phase Ammunition')||0)+(kind==='lance'&&this.liberation?.v('Prismatic Lance')?8:0)+(kind==='lance'?this.liberation?.loadout?.param('sunlance','pierce',0)||0:0),
    falloff:kind==='lance'?this.liberation?.loadout?.param('sunlance','falloff',1)??1:1});
   this.castKind=kind;this.castRemaining=kind==='comet'?.36:.23;
@@ -174,7 +182,7 @@ export class Luxmancer {
   return this.lanceCharge>=this.lanceChargeTime-1e-8;
  }
  clearLocks(){
-  this.locks=[];this.charging=false;this.volleyHold=0;
+  this.locks=[];this.lockParts=new Map();this.charging=false;this.volleyHold=0;
   this.pendingTarget=null;this.pendingTime=0;
   this.pendingMark.visible=false;
   this.marks.forEach(mark=>mark.visible=false);
@@ -187,7 +195,7 @@ export class Luxmancer {
   for(const unit of this.liberation?.lockUnits(this.getUnits())||this.getUnits()){
    const rule=this.liberation?.lockRule?.(unit,this.locks);if(rule==='skip')continue;
    if(unit.kind!=='robot'||!targetable(unit)||(rule!=='repeat'&&!this.liberation?.v('Constellation')&&this.locks.includes(unit)))continue;
-   const center=unit.shapes[0].center;
+   const center=(aimWeapon(unit,origin,aim)||unit.shapes[0]).center;
    const distance=delta.copy(center).sub(origin).length();
    if(distance>140||distance<.1)continue;
    const alignment=delta.dot(aim)/distance;
@@ -199,7 +207,9 @@ export class Luxmancer {
   if(!best)return;
   this.pendingTime+=dt*(1+(this.liberation?.v('Overclock Chip')||0)/100);
   if(this.pendingTime>=this.lockAcquireTime-1e-8){
-   this.locks.push(best);this.pendingTarget=null;this.pendingTime=0;this.effects.lockPing?.(best.shapes[0].center);
+   const part=aimWeapon(best,origin,aim,new Set(this.lockParts?.get(best)||[]))?.part||aimWeapon(best,origin,aim)?.part||null;
+   (this.lockParts??=new Map()).set(best,[...(this.lockParts.get(best)||[]),part]);
+   this.locks.push(best);this.pendingTarget=null;this.pendingTime=0;this.effects.lockPing?.(targetShape(best,part).center);
   }
  }
  drawLocks(camera){
@@ -207,7 +217,7 @@ export class Luxmancer {
    const unit=this.locks[i];
    mark.visible=!!unit;
    if(!unit)continue;
-   mark.position.copy(unit.shapes[0].center);mark.scale.setScalar(1.5*(1+.06*Math.sin(this.effects.clock*7+i)));
+   const before=this.locks.slice(0,i).filter(u=>u===unit).length;mark.position.copy(targetShape(unit,this.lockParts?.get(unit)?.[before]).center);mark.scale.setScalar(1.5*(1+.06*Math.sin(this.effects.clock*7+i)));
    mark.quaternion.copy(camera.quaternion);if(mark.userData.reticle)mark.rotateZ(this.effects.clock*.9+i);
   }
   const pending=this.pendingTarget;
@@ -224,7 +234,7 @@ export class Luxmancer {
    const step=Math.min(dt,shot.life);
    if(shot.kind==='lance')shot.v.y-=9*step;
    if(shot.target?.alive&&shot.target.shapes.length){
-    const toward=new T.Vector3().copy(shot.target.shapes[0].center).sub(p).normalize();
+    const toward=new T.Vector3().copy(targetShape(shot.target,shot.aimPart).center).sub(p).normalize();
     shot.v.lerp(toward.multiplyScalar(s.speed),1-Math.exp(-8*step)).normalize().multiplyScalar(s.speed);
    }
    const end=p.clone().addScaledVector(shot.v,step),hit=this.traceBolt(p,end,shot.pierced);
@@ -522,9 +532,10 @@ export class LuxPlayer extends RiftPlayer {
    const size=Math.min(locked.length,Math.floor((h.energy+1e-8)/SOLAR_CONFIG.attackCosts.comet));
    if(size<locked.length)h.lowEnergyTime=.65;
    const cast=size?h.liberation?.cast('comet',spells.comet.damage,origin):null;
+   const seen=new Map(),parts=h.lockParts;
    for(const [i,u] of locked.slice(0,size).entries()){
-    const fan=dir.clone().applyAxisAngle(up,(i-(size-1)/2)*.28);
-    h.shoot('comet',origin,fan.addScaledVector(up,.4).normalize(),u,{cast});
+    const fan=dir.clone().applyAxisAngle(up,(i-(size-1)/2)*.28),k=seen.get(u)||0;seen.set(u,k+1);
+    h.shoot('comet',origin,fan.addScaledVector(up,.4).normalize(),u,{cast,aimPart:parts?.get(u)?.[k]});
    }
    if(size){h.liberation?.nursery(locked[0],cast);h.effects.burst('comet',origin,dir,false);h.cool.comet=spells.comet.gap;}
    h.clearLocks();
@@ -544,3 +555,4 @@ export class LuxPlayer extends RiftPlayer {
   this.taps.clear();
  }
 }
+export {aimWeapon,targetShape,WALKER_WEAPON_PARTS};
