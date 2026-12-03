@@ -1,5 +1,6 @@
 import {Vector3,Mesh,SphereGeometry,MeshBasicMaterial,AdditiveBlending} from './vendor/three.module.js';
 import {SOLAR_CONFIG} from './lux-solar.js?v=452';
+import {SunfallFx} from './sunfall-fx.js?v=2';
 // Luxmancer in City Liberation Loadout: the Sunfall ultimate, the selected ability variants and passive perks on the
 // run's LoadoutCombat. Energy costs, charge/lock/recharge times and lock rules are retuned through the hero's hooks.
 const vec=p=>new Vector3().copy(p);
@@ -73,7 +74,8 @@ export function installLux(combat,hero){
   state.mines.push({p:vec(hit.point),until:combat.now+P('sunburst','life',12),pulse:0});state.stats.mines++;
  };
 
- // ---------------- Sunfall (ultimate)
+ // ---------------- Sunfall (ultimate): a divine beam of blinding light
+ const sunfx=new SunfallFx(hero.scene);
  combat.castUltimate=(aim,origin,ray)=>{
   if(state.cooldown>0||!aim){hero.lowEnergyTime=.65;return false;}
   const variant=L.variant('sunfall'),point=vec(aim);
@@ -85,13 +87,16 @@ export function installLux(combat,hero){
   hero.effects?.burst?.('lance',origin||point,vec(ray||UP),false);
   if(variant==='solar-singularity'){
    const unit=target.unit,ticks=Math.round(P('sunfall','seconds',1.5)/.1),per=P('sunfall','damage',1500)/ticks;
+   {const sh=target.unit.shapes[0];sunfx.strike(vec(sh?sh.center:point),{radius:P('sunfall','radius',2.5)*1.2,seconds:P('sunfall','seconds',1.5),camera:hero.player?.camera,follow:()=>{const s2=unit.alive&&unit.shapes[0];return s2?vec(s2.center).setY(point.y):null;}});hero.shake?.(2.5);}
    for(let i=0;i<ticks;i++)combat.delay(.1*i,()=>{if(!unit.alive)return;const shape=unit.shapes[0];if(!shape)return;const at=vec(shape.center);
     run.options.arc?.(at.clone().add(new Vector3(0,40,0)),at,solar);combat.damage({unit,part:shape.part,point:at},per,ctx);
     for(const t of combat.targets(at,P('sunfall','radius',2.5),unit.entity))combat.damage(t,per*P('sunfall','splash',.25),ctx);});
    return true;
   }
-  run.options.ring?.(point,variant==='solar-cataclysm'?P('sunfall','radius',14):SUNFALL.radius,solar);
+  const beamR=variant==='solar-cataclysm'?P('sunfall','radius',14):SUNFALL.radius;
+  run.options.ring?.(point,beamR,solar);sunfx.telegraph(point,beamR,SUNFALL.delay);
   combat.delay(SUNFALL.delay,()=>{
+   sunfx.strike(point,{radius:beamR,seconds:variant==='solar-cataclysm'?P('sunfall','seconds',5):undefined,camera:hero.player?.camera});hero.shake?.(variant==='solar-cataclysm'?3:2.5);
    for(let i=0;i<4;i++)run.options.arc?.(point.clone().add(new Vector3((i-1.5)*.8,45,0)),point,solar);
    if(variant==='solar-cataclysm'){const radius=P('sunfall','radius',14),pulses=Math.round(P('sunfall','seconds',5)/P('sunfall','interval',.5));
     for(let i=0;i<pulses;i++)combat.delay(i*P('sunfall','interval',.5),()=>{run.options.ring?.(point,radius,solar);for(const t of combat.targets(point,radius))combat.damage(t,P('sunfall','damage',70),ctx);});return;}
@@ -165,7 +170,7 @@ export function installLux(combat,hero){
  function stationBonus(){const s=state.station;if(!s.anchor||s.time>=10)return 0;if(s.exhausted&&s.anchor.distanceTo(s.exhausted)<12)return 0;return Math.min(1,s.time/2)*.2;}
  const handler={
   step(dt){
-   cannon.step(dt);
+   cannon.step(dt);sunfx.update(dt);
    const now=combat.now;for(const k of ['cooldown','cannonCooldown','overload','overloadBlock','hot','slowCommunion','lastLight'])state[k]=Math.max(0,state[k]-dt);
    const channel=communing();
    // Solar Reserve refills only during Communion, once the tank is full.
@@ -196,7 +201,7 @@ export function installLux(combat,hero){
    if(L.has('last-light'))out.push(state.lastLight>0?'Last Light '+Math.ceil(state.lastLight)+'s':'Last Light ready');
    if(state.mines.length)out.push('Mines '+state.mines.length);
    return out.join(' · ');},
-  dispose(){run.build.reduction=null;cannon.dispose();combat.cannon=null;}
+  dispose(){run.build.reduction=null;cannon.dispose();sunfx.dispose();combat.cannon=null;}
  };
  combat.handlers.push(handler);return handler;
 }
