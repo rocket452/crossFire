@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import * as THREE from '../dist/vendor/three.module.js';
+import {bombArc,VoltBomb,VOLT_BOMB} from '../dist/volt-bomb.js';
+const origin=new THREE.Vector3(0,1.5,0),dir=new THREE.Vector3(0,0,-1);
+const arc=bombArc(origin,dir,{ground:()=>0});
+assert.ok(arc.landed,'bomb lands');
+assert.ok(Math.max(...arc.points.map(p=>p.y))>origin.y+2,'bomb arcs upward');
+assert.ok(arc.landing.z<-8,'bomb carries forward');assert.ok(Math.abs(arc.landing.y)<1e-6,'lands on ground');
+const roof=bombArc(origin,dir,{ground:()=>0,collide:(a,b)=>b.z<-6?{point:{x:b.x,y:b.y,z:b.z}}:null});
+assert.ok(roof.landing.z>-8&&roof.landing.z<-5.9,'stops at obstruction');
+const scene=new THREE.Scene(),bomb=new VoltBomb(scene,{ground:()=>0});let blasts=[];bomb.onExplode=(c,r)=>blasts.push([c,r]);
+const target=bomb.throw(origin,dir);assert.ok(target&&bomb.mark.visible,'ring marks landing');assert.equal(bomb.mark.scale.x,VOLT_BOMB.radius);
+assert.equal(bomb.throw(origin,dir),null,'cannot throw while one is in flight');
+for(let i=0;i<400&&!blasts.length;i++)bomb.update(1/60);
+assert.equal(blasts.length,1,'explodes once on landing');assert.ok(blasts[0][0].distanceTo(target)<1e-6);assert.ok(!bomb.mark.visible);
+for(let i=0;i<120;i++)bomb.update(1/60);assert.ok(!bomb.busy,'effect finishes');
+assert.equal(bomb.throw(origin,dir),null,'cooldown');for(let i=0;i<400;i++)bomb.update(1/60);assert.ok(bomb.throw(origin,dir),'ready again');
+console.log('volt-bomb ok');
