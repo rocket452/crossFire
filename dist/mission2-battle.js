@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import {CombatDrone} from './combat-drone.js?v=477';
 import {Dreadnought} from './dreadnought.js?v=r4x';
-import {Mission1Battle} from './mission1-battle.js?v=r4x';
+import {Mission1Battle} from './mission1-battle.js?v=r5x';
 import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=r2x';
 // Mission 2 — Dreadnought fleet. Four DREADNOUGHT battleships cruise in from the open ground north of the city in
 // formation. Each one joins the fight (its full boss AI) when it crosses its engagement line; the mission is won when
@@ -13,7 +13,7 @@ export const MISSION2=Object.freeze({
  openingLine:"We can't let them reach the city!",
  revealLine:'Dreadnoughts — four of them, heading straight for us!',
  intro:{dialogue:.3,turnAt:2.2,reveal:4.4,seconds:10.5},
- reportDelay:4,
+ reportDelay:8,
  // Soft collision between flying ships: closer than `radius` (flat, centre to centre; a hull is ~59 m long) they are
  // eased apart, harder the deeper the overlap, with a velocity nudge so their own steering does not pull them back in.
  separation:{radius:68,push:1.6,nudge:.9,maxSpeed:9}
