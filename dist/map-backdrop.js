@@ -30,7 +30,7 @@ export function backdropLayout(kind,bounds,{roadX=null,seed=23}={}){
  const outside=(x,z,pad)=>x<minX-pad||x>maxX+pad||z<minZ-pad||z>maxZ+pad;
  const reach=(x,z)=>Math.max(minX-x,x-maxX,minZ-z,z-maxZ); // distance beyond the nearest edge
  const nearRoad=(x,z,half)=>out.road&&z<minZ&&Math.abs(x-out.road.x)<half+B.roadClear;
- const cityAt=(x,z)=>kind==='city'||(kind==='outskirts'&&z>maxZ-70);
+ const cityAt=(x,z)=>kind==='city'||(kind==='outskirts'&&z>maxZ-56); // Mission 2's city edge
  const pad=B.margin,D=B.depth;
  // City: a street grid of towers, taller further out so the skyline still shows over the nearer rows.
  for(let x=minX-D;x<=maxX+D;x+=B.cell)for(let z=minZ-D;z<=maxZ+D;z+=B.cell){

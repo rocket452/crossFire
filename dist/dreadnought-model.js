@@ -18,8 +18,8 @@ export const HARDPOINTS=Object.freeze({
  centre:2.6,
  turrets:[{id:'turret-fl',at:[-1.75,-1.15,6.2]},{id:'turret-fr',at:[1.75,-1.15,6.2]},{id:'turret-al',at:[-2.6,-1.2,-4.85]},{id:'turret-ar',at:[2.6,-1.2,-4.85]}],
  vls:[{x:-1.2,z:4.7},{x:1.2,z:4.7}],
- // Dorsal gatling deck guns: on the foredeck ahead of the VLS blocks and on the afterdeck.
- gatlings:[{id:'gatling-f',at:[0,1.25,7.55]},{id:'gatling-a',at:[0,1.15,-5.7]}],
+ // No dorsal deck guns: the upper hull is clean (the gatling code stays and simply has nothing to run).
+ gatlings:[],
  vlsSize:[.9,.22,2.6],
  hangar:{z:[-4.3,-1.5],x:1.3,y:-1.21,launch:[0,-1.9,-2.9]},
  cannon:{hinge:[0,-1.5,7.4],length:3.1},

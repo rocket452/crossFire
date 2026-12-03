@@ -143,13 +143,9 @@ const height=S=>S.root.position.y;
  const deckHero=hero('deck',rider.x,rider.z,{y:rider.y});const B=await arena({heroes:[deckHero]}),T=B.ship;T.spawn({x:0,z:0},0,{intro:'none'});T.lastAttack='x';T.state.duration=1e9;B.step(.1);
  const spot=T.ship.point([1.5,1.25,3]);deckHero.root.position.copy(spot);
  B.step(DREADNOUGHT.gatlings.spin+1.2,1/60,()=>{const p=T.ship.point([1.5,1.25,3]);if(!deckHero.knocks.length)deckHero.root.position.copy(p);});
- assert(T.stats.gatlingShots>5&&T.stats.heroHits.gatling>0,'deck guns hose the hero on deck: '+T.stats.gatlingShots+' rounds, '+T.stats.heroHits.gatling+' hits');
- const k=deckHero.knocks[0],out=new THREE.Vector3(spot.x-T.root.position.x,0,spot.z-T.root.position.z).normalize();
- assert(k&&new THREE.Vector3(k.x,0,k.z).normalize().dot(out)>.5&&k.y>0,'knocked outward, off the deck');
- assert(B.events.some(e=>/Deck guns firing/.test(e)),'deck guns announced');
- // Deck guns are weak points that can be destroyed.
- const g=T.gatlings[0],box=T.combatUnit.shapes.find(s=>s.part===g.id);assert(box,'deck gun hit box');
- B.damage.hurt(T.combatUnit,DREADNOUGHT.gatlings.health+5,box.center,g.id);assert(g.dead&&!T.combatUnit.shapes.some(s=>s.part===g.id),'deck gun destroyed');
+ // The topside carries no guns: nothing fires on a hero standing on the deck, and there are no deck-gun hit boxes.
+ assert.equal(T.gatlings.length,0,'no dorsal deck guns');assert.equal(T.stats.gatlingShots,0,'nothing fires on the deck hero');
+ assert(!T.combatUnit.shapes.some(s=>/gatling/.test(s.part||'')),'no deck gun hit boxes');
  // Aim assist from above picks the deck hardware, from below the underside.
  assert(T.aimPoint(spot.clone().add(new THREE.Vector3(0,3,0))).y>T.root.position.y&&T.aimPoint(new THREE.Vector3(0,0,60)).y<T.root.position.y,'aim points by side');
  S.destroy();assert.equal(S.walkableDecks().length,0,'no deck once it is going down');

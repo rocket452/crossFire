@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {DREADNOUGHT} from './dreadnought-config.js?v=522';
-import {DreadnoughtModel} from './dreadnought-model.js?v=506';
+import {DreadnoughtModel} from './dreadnought-model.js?v=nogun1';
 import {DreadnoughtFX} from './dreadnought-fx.js?v=506';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
