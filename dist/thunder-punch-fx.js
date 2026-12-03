@@ -60,9 +60,9 @@ export class ThunderPunchFX {
    this.kit.arc(from,fist,{life:.1,jag:.18,width:.35+.5*p,color:i%3===0&&p>.4?WHITE:CYAN});}
   if(p>.6&&Math.random()<.5)this.kit.spark(fist,3,3,1,{life:.25,size:.06});
  }
- impact(point,direction,{connected=true,detonated=false,unit=null,groundY=null,charge=0}={}){
+ impact(point,direction,{connected=true,detonated=false,unit=null,groundY=null,charge=0,blast=0}={}){
   const p=new THREE.Vector3().copy(point),d=new THREE.Vector3().copy(direction).normalize(),k=(detonated?1.45:connected?1:.55)*(1+1.5*charge);this.impacts++;
-  this.age=0;this.point=p;this.direction=d;this.power=k;this.discharge=charge;
+  this.age=0;this.blast=blast;this.point=p;this.direction=d;this.power=k;this.discharge=charge;
   const up=Math.abs(d.y)>.95?new THREE.Vector3(1,0,0):new THREE.Vector3(0,1,0),side=new THREE.Vector3().crossVectors(d,up).normalize(),lift=new THREE.Vector3().crossVectors(side,d).normalize();
   // Flash stack: white-hot core, cyan bloom and a lingering blue halo.
   this.kit.glow(p,{size:1.5*k,life:.1,grow:1.3,color:WHITE,peak:1});
@@ -120,8 +120,8 @@ export class ThunderPunchFX {
    this.kit.arc(fist,fist.clone().add(o),{life:.07,jag:.35,width:.45});if(Math.random()<.4)this.kit.spark(fist,3,2.5,.8,{life:.25,size:.06});}
   if(this.age===Infinity)return;
   this.age+=dt;const k=this.power;
-  const td=this.age/.22;this.dome.visible=td<1;
-  if(this.dome.visible){const e=1-Math.pow(1-td,3);this.dome.scale.setScalar((.3+2.2*e)*Math.min(k,1.6+.4*(this.discharge||0)));this.dome.material.uniforms.opacity.value=(1-td)*(1-td)*.7;}
+  const td=this.age/(this.blast>0?.38:.22);this.dome.visible=td<1;
+  if(this.dome.visible){const e=1-Math.pow(1-td,3);this.dome.scale.setScalar(this.blast>0?Math.max(.3,e*this.blast):(.3+2.2*e)*Math.min(k,1.6+.4*(this.discharge||0)));this.dome.material.uniforms.opacity.value=(1-td)*(1-td)*.7;}
   for(const r of this.rings){r.age+=dt;const t=r.age/r.life;r.mesh.visible=t>=0&&t<1;if(!r.mesh.visible)continue;
    const e=1-Math.pow(1-t,2.4);r.mesh.scale.setScalar(Math.max(.05,e*r.radius*r.k));r.mesh.material.uniforms.opacity.value=(1-t)*.95;}
   if(this.crawl){const c=this.crawl;c.clock+=dt;

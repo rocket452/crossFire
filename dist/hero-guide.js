@@ -12,7 +12,7 @@ export const GUIDES=Object.freeze({
  volt:{name:'Volt Rush',role:'Speedster · electric burst',
   goal:'Run to build charge, pick your moment, spend it as lightning, reposition and repeat. Standing still starves him.',
   controls:[['W A S D','Move'],['Mouse','Aim and turn the camera (click the game to lock the mouse; Esc frees it)'],['Shift','Boost'],['Space','Jump'],['Left-click / F','Hold to sustain electricity while running: the beam is heavier the more charge you hold'],
-   ['E','Volt Barrage: rapid hitscan shots; fire rate and effect follow your charge'],['Right-click','Thunder Punch: hold to charge, release to punch'],['Tab','Hero settings']],
+   ['E','Volt Barrage: rapid hitscan shots; fire rate and effect follow your charge'],['Right-click','Thunder Punch: hold to charge, release to punch; a blast sphere around the fist hits every robot in it, bigger the more charge'],['Tab','Hero settings']],
   tips:['Charge builds while you run on a surface, and every attack spends or drains it. It does not regenerate on its own.','The fastest hero on the ground (boost, wall running, long jumps), and fragile when caught still.']},
  lux:{name:'Luxmancer',role:'Solar artillery',
   goal:'A long-range solar caster with the heaviest firepower and the slowest feet: hold ground and pick targets from a distance.',

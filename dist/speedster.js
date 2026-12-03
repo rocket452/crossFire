@@ -1,5 +1,5 @@
-import {ThunderPunch,THUNDER_PUNCH} from './thunder-punch.js?v=521';
-import {ThunderPunchFX} from './thunder-punch-fx.js?v=500';
+import {ThunderPunch,THUNDER_PUNCH} from './thunder-punch.js?v=blast1';
+import {ThunderPunchFX} from './thunder-punch-fx.js?v=blast1';
 import {VoltOvercharge} from './volt-overcharge.js?v=520';
 const SKY_STRIKE_SELF_STUN=1.5;
 import {VoltBarrage,VOLT_BARRAGE} from './volt-barrage.js?v=2';
@@ -32,8 +32,8 @@ import {selectRunnerAim} from './runner-aim.js?v=509';
 import {RunnerFeedback} from './runner-feedback.js?v=437';
 import {HumanoidCharacter} from './humanoid-character.js?v=kage-armor-323';
 export class Speedster {
- constructor({scene,camera,controls,canvas,model,spec,characterModel=null,getSections,traceAim,onElectric,onThunderHit,onThunderImpact,onBarrageHit=()=>0,onBarrageImpact=()=>{},dashChargeMultiplier=()=>0,getStormTarget=()=>null,getStormSections=null,onStormHit=()=>0,onStormStrikeBuildings=()=>{},onCriticalMass=()=>[],onStun=()=>false,onWeldHit=()=>({}),onDashHit=()=>({}),robotPreparing=()=>false,isPaused,onEnter,onExit,getRobot,getAimTargets=()=>[],getMissileTarget=()=>null,getBuildings=()=>[],getUnits=()=>[],getThreats=()=>[],traceThreat=()=>null,onMoveUnit=()=>{},onPhaseUnit=()=>{},onEvent=()=>{}}){
-  Object.assign(this,{getStormTarget,dashChargeMultiplier,onCriticalMass,onStun,onWeldHit,robotPreparing,scene,camera,controls,canvas,spec,getSections,traceAim,onElectric,isPaused,onEnter,onExit,getRobot,getAimTargets,getMissileTarget,getBuildings});this.root=new THREE.Group();scene.add(this.root);this.nodes={};model.scene.updateMatrixWorld(true);
+ constructor({scene,camera,controls,canvas,model,spec,characterModel=null,getSections,traceAim,onElectric,onThunderHit,thunderBlastTargets,onThunderImpact,onBarrageHit=()=>0,onBarrageImpact=()=>{},dashChargeMultiplier=()=>0,getStormTarget=()=>null,getStormSections=null,onStormHit=()=>0,onStormStrikeBuildings=()=>{},onCriticalMass=()=>[],onStun=()=>false,onWeldHit=()=>({}),onDashHit=()=>({}),robotPreparing=()=>false,isPaused,onEnter,onExit,getRobot,getAimTargets=()=>[],getMissileTarget=()=>null,getBuildings=()=>[],getUnits=()=>[],getThreats=()=>[],traceThreat=()=>null,onMoveUnit=()=>{},onPhaseUnit=()=>{},onEvent=()=>{}}){
+  Object.assign(this,{getStormTarget,thunderBlastTargets,dashChargeMultiplier,onCriticalMass,onStun,onWeldHit,robotPreparing,scene,camera,controls,canvas,spec,getSections,traceAim,onElectric,isPaused,onEnter,onExit,getRobot,getAimTargets,getMissileTarget,getBuildings});this.root=new THREE.Group();scene.add(this.root);this.nodes={};model.scene.updateMatrixWorld(true);
   for(const p of spec.parts){const src=model.scene.getObjectByName(p.name);if(!src?.isMesh)throw Error('Missing runner mesh '+p.name);const pivot=new THREE.Vector3(...p.pivot),geometry=src.geometry.clone().applyMatrix4(src.matrixWorld);geometry.translate(-pivot.x,-pivot.y,-pivot.z);const material=src.material.clone();if(['sigil','eyes'].includes(p.name)){material.emissive=new THREE.Color('#5ceaff');material.emissiveIntensity=3;}const mesh=new THREE.Mesh(geometry,material);mesh.castShadow=true;mesh.receiveShadow=true;if(characterModel&&(characterModel.scene.userData.character?.preserveMaterials||!['eyes','sigil'].includes(p.name)))mesh.visible=false;const node=new THREE.Group();node.add(mesh);const parent=p.parent?this.nodes[p.parent]:this.root,parentPivot=p.parent?new THREE.Vector3(...spec.parts.find(q=>q.name===p.parent).pivot):new THREE.Vector3();node.position.copy(pivot).sub(parentPivot);parent.add(node);this.nodes[p.name]=node;}
   this.character=characterModel?new HumanoidCharacter(characterModel,{variant:'volt',height:spec.height}):null;if(this.character)this.root.add(this.character.root);
   this.hurt=new HeroHurt(this.character,this.root);this.ragdoll=new HeroRagdoll(this.character,this.root);this.preferences={sensitivity:1,aimAssist:true,sound:true};try{const saved=JSON.parse(localStorage.getItem('crossfire-runner-controls')||'null');if(saved){if(Number.isFinite(saved.sensitivity))this.preferences.sensitivity=THREE.MathUtils.clamp(saved.sensitivity,.5,2);for(const key of ['aimAssist','sound'])if(typeof saved[key]==='boolean')this.preferences[key]=saved[key];}}catch{}this.settingsOpen=false;this.touchAim=matchMedia('(pointer:coarse)').matches;this.assistedAim=null;this.feedback=new RunnerFeedback(scene);
@@ -241,9 +241,11 @@ export class Speedster {
   const hit=this.traceAim(from,end,{...options,radius:c.radius});
   this.thunder.release(from,hit?.point||end,direction);this.liberation?.onPunch?.(c,from,direction);
   this.thunderAim=direction;
-  if(hit?.unit?.kind==='robot')this.onThunderHit(hit,c.damage,c.stagger,c,direction);
   const shoulder=this.character?.world('B_R_UpperArm')??from,fist=shoulder.clone().addScaledVector(direction,.66).addScaledVector(this.bodyUp,.02);
-  this.thunderFX.impact(fist,direction,{connected:!!hit,detonated:false,unit:hit?.unit,groundY:this.motion.mode==='air'?null:this.root.position.y,charge:c.p});
+  if(hit?.unit?.kind==='robot')this.onThunderHit(hit,c.damage,c.stagger,c,direction);
+  // The blast: every other robot inside a sphere centred on the fist takes the punch too.
+  if(this.thunderBlastTargets)for(const other of this.thunderBlastTargets(fist,c.blast,hit?.unit||null))this.onThunderHit(other,c.damage,c.stagger,c,direction);
+  this.thunderFX.impact(fist,direction,{connected:!!hit,detonated:false,unit:hit?.unit,groundY:this.motion.mode==='air'?null:this.root.position.y,charge:c.p,blast:c.blast});
   this.onThunderImpact?.(hit?.point||end,!!hit,c.p);
   this.feedback.thunder(this.preferences.sound,!!hit);
  }

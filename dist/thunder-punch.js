@@ -7,11 +7,13 @@ import * as THREE from './vendor/three.module.js';
 export const THUNDER_PUNCH=Object.freeze({
  button:2,cost:25,damage:300,range:7.6,radius:.38,windup:.09,recovery:.75,hold:.4,stagger:.42,
  perCharge:12,fullCharge:100,fullBonus:.25,maxRange:12,maxRadius:.95,maxStagger:1.3,
- chargeRate:36
+ chargeRate:36,
+ // Area blast: a sphere centred on Volt's fist that hurts every robot inside it; it grows with the charge discharged.
+ blast:8,maxBlast:18
 });
 export function thunderPower(spent,c=THUNDER_PUNCH){
  const p=THREE.MathUtils.clamp((spent-c.cost)/(c.fullCharge-c.cost),0,1),lerp=(a,b)=>a+(b-a)*p;
- return{spent,p,damage:c.perCharge*spent*(1+c.fullBonus*p),range:lerp(c.range,c.maxRange),radius:lerp(c.radius,c.maxRadius),stagger:lerp(c.stagger,c.maxStagger)};
+ return{spent,p,damage:c.perCharge*spent*(1+c.fullBonus*p),range:lerp(c.range,c.maxRange),radius:lerp(c.radius,c.maxRadius),blast:lerp(c.blast,c.maxBlast),stagger:lerp(c.stagger,c.maxStagger)};
 }
 
 export class ThunderPunch {
