@@ -5,6 +5,7 @@ import {HeroRagdoll} from './hero-ragdoll.js?v=516';
 import {LuxEffects} from './luxmancer-effects.js?v=455';
 import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=451';
 import {RiftPlayer} from './rift-player.js?v=lux6';
+import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=1';
 
 const spells={
  lance:{speed:205,life:1.8,damage:350,gap:.85,charge:1.5,length:3,width:.12,color:0xffdc53},
@@ -57,6 +58,7 @@ export class Luxmancer {
    this.free[kind]=[];s.material??=glow(s.color);
   }
   this.marks=Array.from({length:maxLocks},()=>{const m=halo();scene.add(m);m.visible=false;return m;});
+  this.judgment=new CelestialJudgment(scene);
   this.pendingMark=reticle(.55)||new T.Mesh(ring,glow(0xfff1af));
   scene.add(this.pendingMark);
   this.reset();this.setEnabled(false);
@@ -75,6 +77,28 @@ export class Luxmancer {
  get lanceGap(){return this.tune('lanceGap',spells.lance.gap);}
  get sprayGap(){return this.tune('sprayGap',spells.spray.gap);}
  get spraySpread(){return this.tune('spraySpread',spells.spray.spread);}
+ // Celestial Judgment: costs 75 energy, marks a large ground circle, and after a delay a celestial being strikes it, damaging every
+ // enemy inside the vertical cylinder above the circle.
+ castJudgment(aim){
+  const j=this.judgment;if(!j.ready||!this.allows('judgment'))return false;
+  const p=this.root.position,point=new T.Vector3(aim.x,0,aim.z),flat=Math.hypot(point.x-p.x,point.z-p.z);
+  if(flat>JUDGMENT.range)point.set(p.x+(point.x-p.x)/flat*JUDGMENT.range,0,p.z+(point.z-p.z)/flat*JUDGMENT.range);
+  point.y=this.player.terrain(point.x,point.z);
+  if(!this.spend(JUDGMENT.cost,'judgment'))return false;
+  return j.start(point);
+ }
+ judgmentStrike(center,radius){
+  let hits=0;
+  for(const unit of this.getUnits()){
+   if(!unit.alive||unit.kind!=='robot'||unit.hidden)continue;
+   let nearest=null,best=Infinity;
+   for(const shape of unit.shapes||[]){const c=shape.center,reach=Math.max(shape.half?.x||0,shape.half?.z||0),d=Math.hypot(c.x-center.x,c.z-center.z)-reach*.5;if(d<best){best=d;nearest=c;}}
+   if(!nearest||best>radius)continue;
+   const point=new T.Vector3().copy(nearest);hits++;
+   this.onHit({kind:'unit',unit,part:unit.shapes[0]?.part,point},point,JUDGMENT.damage,'solar');
+  }
+  this.judgmentHits=hits;return hits;
+ }
  allows(id){return !this.liberation?.loadout||this.liberation.loadout.allows(id);}
  reset(refill=true){
   this.ragdoll.cancel();
@@ -84,6 +108,7 @@ export class Luxmancer {
   for(const shot of this.shots)this.recycle(shot);
   this.shots.length=0;
   this.effects.reset();this.clearLocks();this.clearLance();
+  this.judgment?.reset();
   this.cool={lance:0,spray:0,comet:0};this.castRemaining=0;this.castKind=null;this.poseKind=null;this.poseWeight=0;this.character.reset();
  }
  setEnabled(value){this.enabled=value;this.root.visible=value;if(!value){this.player?.exit();this.reset(false);}}
@@ -222,6 +247,7 @@ export class Luxmancer {
   this.effects.update(dt,this.shots);
  }
  update(dt){
+  this.judgment.update(dt,this.player?.time??0,(center,radius)=>this.judgmentStrike(center,radius));
   if(!this.enabled||!this.active||!this.player.available())return;
   if(this.ragdoll.active){this.player.hurt.step(dt);this.ragdollStep(dt);this.player.frame();this.stepShots(dt);return;}this.ragdoll.update(dt);
   this.player.update(dt);this.player.hurt.applyPose();this.stepShots(dt);
@@ -229,10 +255,10 @@ export class Luxmancer {
 }
 export class LuxPlayer extends RiftPlayer {
  constructor(hero,options){
-  super(hero,options,{hint:'WASD move · Space jump · Shift sprint · Hold LMB Sunlance · Q Sunburst · Hold RMB zoom · Hold E Light Volley'+(LUX_SOLAR_DISC_ENABLED?' · C Solar Disc · Space / Shift altitude':'')+' · X Solar Blink / return · Hold R recharge',
-   actions:[['Jump / Up','Space'],['Hold Sunlance','Fire'],['Sunburst','KeyQ'],['Lock volley','KeyE'],...(LUX_SOLAR_DISC_ENABLED?[['Disc','KeyC'],['Down','ShiftLeft']]:[]),['Recharge','KeyR'],['Solar Blink','KeyX'],['Sunfall',LUX_ULTIMATE_KEY]],
+  super(hero,options,{hint:'WASD move · Space jump · Shift sprint · Hold LMB Sunlance · Q Sunburst · Hold RMB zoom · Hold E Light Volley · Z Celestial Judgment (75)'+(LUX_SOLAR_DISC_ENABLED?' · C Solar Disc · Space / Shift altitude':'')+' · X Solar Blink / return · Hold R recharge',
+   actions:[['Jump / Up','Space'],['Hold Sunlance','Fire'],['Sunburst','KeyQ'],['Lock volley','KeyE'],['Judgment','KeyZ'],...(LUX_SOLAR_DISC_ENABLED?[['Disc','KeyC'],['Down','ShiftLeft']]:[]),['Recharge','KeyR'],['Solar Blink','KeyX'],['Sunfall',LUX_ULTIMATE_KEY]],
    roofColor:'#ffdb65',
-   codes:['KeyW','KeyA','KeyS','KeyD','Space','KeyE','KeyF','KeyG','KeyQ','KeyC','KeyR','KeyX','ShiftLeft','ShiftRight',LUX_ULTIMATE_KEY]});
+   codes:['KeyW','KeyA','KeyS','KeyD','Space','KeyE','KeyF','KeyG','KeyQ','KeyC','KeyZ','KeyR','KeyX','ShiftLeft','ShiftRight',LUX_ULTIMATE_KEY]});
   this.rightButton='Zoom';this.hud.classList.add('lux-player');
   const meter=document.createElement('div');
   meter.className='lux-energy';
@@ -244,9 +270,9 @@ export class LuxPlayer extends RiftPlayer {
  }
  // City Liberation Loadout: buttons of unequipped abilities hide; Sunfall only exists in a loadout.
  gateLoadout(){if(typeof this.hud?.querySelector!=='function')return;const L=this.hero.liberation?.loadout,signature=L?[...L.equipped].join():'';if(signature===this.loadoutHud)return;this.loadoutHud=signature;
-  const hint=this.hud.querySelector('.violet-keys');if(hint){this.baseHint??=hint.textContent;const names=[['Sunlance','sunlance'],['Sunburst','sunburst'],['Light Volley','comet']];
+  const hint=this.hud.querySelector('.violet-keys');if(hint){this.baseHint??=hint.textContent;const names=[['Sunlance','sunlance'],['Sunburst','sunburst'],['Light Volley','comet'],['Celestial Judgment','judgment']];
    hint.textContent=this.baseHint.split(' · ').filter(part=>!L||!names.some(([name,id])=>part.includes(name)&&!L.allows(id))).join(' · ')+(L?.allows('sunfall')?' · '+LUX_ULTIMATE_KEY.slice(3)+' Sunfall':'');}
-  for(const [key,ability] of [['Fire','sunlance'],['KeyQ','sunburst'],['KeyE','comet'],[LUX_ULTIMATE_KEY,'sunfall']]){const button=this.hud.querySelector(`button[data-key="${key}"]`);if(button)button.hidden=L?!L.allows(ability):ability==='sunfall';}}
+  for(const [key,ability] of [['Fire','sunlance'],['KeyQ','sunburst'],['KeyE','comet'],['KeyZ','judgment'],[LUX_ULTIMATE_KEY,'sunfall']]){const button=this.hud.querySelector(`button[data-key="${key}"]`);if(button)button.hidden=L?!L.allows(ability):ability==='sunfall';}}
  enter(intro,respawn=true){
   const energy=this.hero.energy;
   super.enter(intro,respawn);
@@ -448,6 +474,7 @@ export class LuxPlayer extends RiftPlayer {
   h.poseWeight=T.MathUtils.damp(h.poseWeight,pose?1:0,pose?40:18,dt);
   if(h.poseWeight>.01)this.poseCast(h.poseKind,ray);
   const origin=h.character.hand('R'),dir=new T.Vector3().copy(aim).sub(origin).normalize();
+  if(this.taps.has('KeyZ')&&!h.castJudgment(aim)&&!h.judgment.busy&&h.judgment.ready&&h.allows('judgment'))h.lowEnergyTime=.65;
   if(this.taps.has(LUX_ULTIMATE_KEY)&&h.liberation?.loadout?.allows('sunfall'))h.liberation.castUltimate?.(aim,origin,ray);
   if(lanceReady&&h.shoot('lance',origin,dir)){
    h.lanceCharge=0;h.cool.lance=h.lanceGap;

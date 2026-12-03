@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import * as THREE from '../dist/vendor/three.module.js';
+import {CelestialJudgment,JUDGMENT} from '../dist/lux-judgment.js';
+const j=new CelestialJudgment(new THREE.Scene());
+assert(j.ready&&JUDGMENT.cost===75);
+assert(j.start(new THREE.Vector3(10,0,5)));assert(!j.start(new THREE.Vector3()),'cannot start while marked');
+let hits=[];const strike=(c,r)=>hits.push([c.clone(),r]);
+for(let t=0;t<JUDGMENT.delay-.1;t+=1/60)j.update(1/60,t,strike);
+assert.equal(hits.length,0,'no strike before the delay');assert(j.mark.visible);
+for(let t=0;t<.3;t+=1/60)j.update(1/60,t,strike);
+assert.equal(hits.length,1,'one strike after the delay');assert.equal(hits[0][1],JUDGMENT.radius);assert.equal(hits[0][0].x,10);
+for(let t=0;t<JUDGMENT.aftermath+.3;t+=1/60)j.update(1/60,t,strike);
+assert.equal(hits.length,1);assert(!j.busy&&!j.mark.visible&&!j.being.visible);assert(!j.ready,'cooldown');
+for(let t=0;t<JUDGMENT.cooldown+.1;t+=.1)j.update(.1,t,strike);assert(j.ready);
+console.log('PASS Celestial Judgment: marks a circle, strikes once after the delay, cools down and resets');

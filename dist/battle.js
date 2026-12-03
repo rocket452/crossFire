@@ -1,5 +1,5 @@
 import {alertEnemiesToAttacker,inFrontOfEnemy} from './enemy-alert.js?v=421';
-import {Luxmancer,LuxPlayer} from './luxmancer.js?v=lux6';
+import {Luxmancer,LuxPlayer} from './luxmancer.js?v=judg1';
 import {RiftPlayer} from './rift-player.js?v=lux6';
 import {VioletPlayer} from './violet-player.js?v=524';
 import {DefenseTitle} from './defense-title.js?v=485';
@@ -10,7 +10,7 @@ import {ASSET_CITY} from './asset-city-config.js?v=311';
 import {AssetCity} from './asset-city.js?v=475';
 import {modelOptions} from './model-options.js?v=1';
 import {ModelStrip} from './model-strip.js?v=1';
-import {HeroGuide} from './hero-guide.js?v=wall2';
+import {HeroGuide} from './hero-guide.js?v=judg1';
 import {RUNNER_BEAM} from './runner-beam.js?v=511';
 import {WELDING_BEAM,weldStun} from './runner-welder.js?v=451';
 import {VOLT_STORM} from './runner-storm.js?v=510';
