@@ -114,10 +114,11 @@ export class Luxmancer {
  setEnabled(value){this.enabled=value;this.root.visible=value;if(!value){this.player?.exit();this.reset(false);}}
  // A powerful hit knocks her down: casts and the Solar Disc stop, input is ignored and the ragdoll owns the body.
  knockdown(velocity){if(!this.enabled||!this.active)return false;if(this.ragdoll.immune)return 'immune';
+  this.liberation?.cannon?.interrupt?.();
   this.solarMode=null;this.windup=0;this.clearLocks();this.clearLance();this.castRemaining=0;this.castKind=null;this.poseKind=null;this.poseWeight=0;
   Object.assign(this.player,{vertical:0,platform:null,grounded:false,anchor:null});return this.ragdoll.start(velocity);}
  ragdollStep(dt){const s=this.ragdoll.update(dt);if(s?.done)Object.assign(this.player,{vertical:0,platform:null,grounded:true});}
- receiveEyeHit(point,power){if(this.liberation&&this.liberation.run.hitHero?.(power)===false)return;if(this.active)this.player.hurt.hit();}
+ receiveEyeHit(point,power){if(this.liberation&&this.liberation.run.hitHero?.(power)===false)return;if(this.active){this.liberation?.cannon?.interrupt?.();this.player.hurt.hit();}}
  recycle(shot){shot.mesh.visible=false;this.free[shot.kind].push(shot.mesh);}
  // `kind` lets the loadout scale the cost (variants and passives); a passive reserve can cover a shortfall.
  spend(cost,kind=null){

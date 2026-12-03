@@ -20,3 +20,12 @@ c.update(.016,{held:true,pressed:true,moving:false,aim});t=0;while(t<4.6){c.upda
 c.update(.016,{held:false,pressed:false,moving:false,aim});assert.equal(hero.energy,25,'75 energy spent on firing');assert(c.shell);
 let n=0;while(c.shell&&n++<600)c.step(.016);assert(n>40&&n<400,'arc flight');assert(dmg.length===1&&dmg[0]>1000,'massive damage');assert(rings.length>=4);assert(Math.max(...shakes)>1,'screen shake');
 for(let i=0;i<80;i++)c.step(.016);assert.equal(c.orb.visible,false);console.log('PASS Solar Cannon: stationary charge, free cancel, 75 energy on fire, arcing shell, big blast damage and shake');
+// Interruption: being hit mid-charge fires at the charge built; the player's own cancel (moving) does not.
+{
+  h.step(31);hero.energy=100;dmg.length=0;c.update(.016,{held:true,pressed:true,moving:false,aim});let u=0;while(u<1.5){c.update(.016,{held:true,pressed:false,moving:false,aim});u+=.016;}
+ assert.equal(c.interrupt(),true,'a hit mid-charge fires');assert(c.shell,'shell launched');assert.equal(hero.energy,25,'75 energy spent');assert(c.shell.factor<1&&c.shell.factor>=.35,'partial charge scales damage');
+ let k=0;while(c.shell&&k++<600)c.step(.016);assert(dmg.length===1&&dmg[0]>300&&dmg[0]<1800,'partial damage');
+  h.step(31);hero.energy=100;c.update(.016,{held:true,pressed:true,moving:false,aim});for(let i=0;i<40;i++)c.update(.016,{held:true,pressed:false,moving:false,aim});
+ c.update(.016,{held:true,pressed:false,moving:true,aim});assert.equal(c.phase,'idle');assert.equal(c.interrupt(),false,'moving cancels, no auto-fire');assert.equal(hero.energy,100);
+ console.log('PASS Solar Cannon: a hit mid-charge fires it at the built charge; moving still cancels');
+}

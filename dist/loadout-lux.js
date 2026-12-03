@@ -121,6 +121,7 @@ export function installLux(combat,hero){
     if(state.cannonCooldown>0||hero.energy+1e-8<C.cost){hero.lowEnergyTime=.65;return null;}
     this.phase='charging';this.t=0;
    }
+   this.aim=aim;
    if(moving||hero.energy+1e-8<C.cost){this.cancel();hero.lowEnergyTime=.65;return null;}
    if(!held){const ready=this.t>=C.charge;if(ready&&aim)this.fire(aim);else this.cancel();return null;}
    this.t+=dt;const p=Math.min(1,this.t/C.charge);
@@ -128,15 +129,17 @@ export function installLux(combat,hero){
    hero.shake?.(.12+.55*p*p+(p>=1?.2:0));
    return{label:p<1?'Charging '+Math.round(p*100)+'% · stand still':'FULL · release V to fire'};
   },
-  fire(aim){
+  // Being hit or knocked down mid-charge releases the shot at whatever charge it has built (the player cancelling by moving does not).
+  interrupt(){if(this.phase!=='charging'||!this.aim||this.t<.2)return false;const f=Math.max(.35,Math.min(1,this.t/C.charge));this.fire(this.aim,f);return this.phase==='idle';},
+  fire(aim,factor=1){
    if(!hero.spend(C.cost,'solar-cannon')){this.cancel();return;}
    cfx.stopCharge();this.ensureOrb();
    state.cannonCooldown=C.cooldown;state.stats.cannons=(state.stats.cannons||0)+1;
    const from=this.muzzle(),target=vec(aim);const flat=Math.hypot(target.x-from.x,target.z-from.z);
    if(flat>C.range){target.x=from.x+(target.x-from.x)/flat*C.range;target.z=from.z+(target.z-from.z)/flat*C.range;}
    const T=Math.min(C.maxFlight,Math.max(C.minFlight,from.distanceTo(target)/C.speed)),v=target.clone().sub(from).divideScalar(T);v.y+=.5*C.gravity*T;
-   const cast=combat.cast('solar-cannon',C.damage,target);
-   this.shell={p:from.clone(),v,age:0,T,ctx:{...cast,kind:'solar-cannon'}};this.phase='idle';this.t=0;
+   const cast=combat.cast('solar-cannon',C.damage*factor,target);
+   this.shell={p:from.clone(),v,age:0,T,factor,ctx:{...cast,kind:'solar-cannon'}};this.phase='idle';this.t=0;
    run.options.ring?.(vec(hero.root.position),6,solar);hero.shake?.(1.5);hero.effects?.burst?.('lance',from,v.clone().normalize(),false);
   },
   step(dt){
@@ -146,14 +149,14 @@ export function installLux(combat,hero){
     const ground=hero.player?.terrain?.(s.p.x,s.p.z)??0,hit=hero.traceBolt?.(prev,s.p);
     orb.visible=true;orb.position.copy(s.p);orb.scale.setScalar(1.2+Math.sin(s.age*40)*.12);cfx.shell(s.p,s.age);this.mat[0].opacity=1;this.mat[1].opacity=.55;
     run.options.arc?.(prev,s.p.clone(),solar);
-    if(hit||s.p.y<=ground+.2||s.age>s.T+2){this.impact(hit?.point?vec(hit.point):s.p.clone().setY(Math.max(ground,0)),hit,s.ctx);this.shell=null;}
+    if(hit||s.p.y<=ground+.2||s.age>s.T+2){this.impact(hit?.point?vec(hit.point):s.p.clone().setY(Math.max(ground,0)),hit,s.ctx,s.factor);this.shell=null;}
    }
    if(!s){if(orb)orb.visible=false;cfx.shell(null);}
   },
-  impact(point,hit,ctx){
+  impact(point,hit,ctx,factor=1){
    cfx.detonate(point,C.radius,hero.player?.camera);
-   for(const t of combat.targets(point,C.radius)){const d=vec(t.point).setY(point.y).distanceTo(point);combat.damage(t,C.damage*(1-(1-C.edge)*Math.min(1,d/C.radius)),ctx);}
-   if(hit?.section)hero.onHit?.(hit,point,C.damage,'solar');
+   for(const t of combat.targets(point,C.radius)){const d=vec(t.point).setY(point.y).distanceTo(point);combat.damage(t,C.damage*factor*(1-(1-C.edge)*Math.min(1,d/C.radius)),ctx);}
+   if(hit?.section)hero.onHit?.(hit,point,C.damage*factor,'solar');
    for(let i=0;i<4;i++)combat.delay(i*.12,()=>run.options.ring?.(point,C.radius*(.35+.22*i),i%2?'#fff3c0':solar));
    for(let i=0;i<6;i++)run.options.arc?.(point.clone().add(new Vector3((Math.random()-.5)*6,60,(Math.random()-.5)*6)),point.clone().add(new Vector3((Math.random()-.5)*C.radius*.4,0,(Math.random()-.5)*C.radius*.4)),solar);
    hero.effects?.burst?.('lance',point,UP,false);
