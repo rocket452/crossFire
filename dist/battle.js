@@ -6,7 +6,7 @@ import {MissionStats,MissionReport} from './mission-report.js?v=pts1';
 import {DefenseTitle} from './defense-title.js?v=nosub1';
 import {kageDashCanFinish} from './kage-attacks.js?v=515';
 import {NINJA} from './ninja-motion.js?v=509';
-import {AssetCityLighting} from './asset-city-lighting.js?v=315';
+import {AssetCityLighting} from './asset-city-lighting.js?v=sky1';
 import {ASSET_CITY} from './asset-city-config.js?v=311';
 import {AssetCity} from './asset-city.js?v=475';
 import {modelOptions} from './model-options.js?v=1';
@@ -77,6 +77,8 @@ import {EnergyBeamEffect} from './energy-beam.js?v=runner-6';
 import {BeamCombat} from './beam-combat.js?v=394';
 import {VioletHero} from './violet-hero.js?v=485';
 import {Speedster} from './speedster.js?v=bomb1';
+import {missionSkyMaterial} from './mission-sky.js?v=1';
+import {MapBackdrop} from './map-backdrop.js?v=1';
 import {Mission1Battle} from './mission1-battle.js?v=report1';
 import {Mission2Battle} from './mission2-battle.js?v=1';
 import {Mission2Terrain,MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,mission2MovementBounds} from './mission2-map.js?v=1';
@@ -144,7 +146,7 @@ const scene=skipHiddenRootMatrices(new THREE.Scene());scene.background=new THREE
 const robotDeathEffects=new RobotDeathEffects(scene);const heroEnemyContact=new HeroEnemyContact();const enemyDamageFlash=new EnemyDamageFlash();const enemySeparation=new EnemySeparation({canMove:(e,a,b,r)=>{if(e.type==='mireguard')return e.isPathClear(a,b);const radius=Math.min(r,1.45*RAIDER_COMBAT.modelScale);return !traceImpact(new THREE.Vector3(a.x,a.y+radius+.15,a.z),new THREE.Vector3(b.x,b.y+radius+.15,b.z),{sections:physics.chunks,ground:false,radius});}});const missileExplosions=new MissileExplosions(scene,{cyberpunk:cyberpunkCity});const robotStunEffect=new RobotStunEffect(scene);
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,6,0);controls.enableDamping=true;controls.dampingFactor=.09;controls.maxPolarAngle=Math.PI*.49;controls.minDistance=4;controls.maxDistance=testingMode?390:districtMode?430:190;controls.screenSpacePanning=true;controls.zoomSpeed=.8;controls.panSpeed=.9;
 const skyLight=new THREE.HemisphereLight('#e4e9de','#6b736c',2.1);scene.add(skyLight);const sun=new THREE.DirectionalLight('#ffe2b8',2.8);sun.position.set(testingMode?-90:-45,testingMode?180:90,testingMode?70:35);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:testingMode?-135:districtMode?-95:-65,right:testingMode?135:districtMode?95:65,top:testingMode?135:districtMode?95:65,bottom:testingMode?-135:districtMode?-95:-65,near:1,far:testingMode?400:200});sun.shadow.normalBias=.08;sun.shadow.bias=-.0003;if(districtMode){const middle=(districtBounds.minZ+districtBounds.maxZ)/2;const centerX=(districtBounds.minX+districtBounds.maxX)/2;sun.position.set(centerX-90,180,middle+70);sun.target.position.set(centerX,0,middle);Object.assign(sun.shadow.camera,{left:-202,right:202,top:202,bottom:-202,far:500});scene.add(sun.target);}scene.add(sun);
-const cityLighting=cyberpunkCity?new AssetCityLighting(scene,renderer,skyLight,sun,districtMode?{fogDensity:.0048}:undefined):null;
+const cityLighting=cyberpunkCity?new AssetCityLighting(scene,renderer,skyLight,sun,districtMode?{fogDensity:.0048,skyMaterial:armyMission?missionSkyMaterial:null}:undefined):null;
 // District scenes keep the sun's shadow box over the view and cull the city's shadow casters to it.
 const shadowFocus=districtMode?new ShadowFocus(sun):null;if(shadowFocus)SpatialChunkBatch.shadowLight=sun;
 let effectLights=null,arcology=null;
@@ -162,6 +164,8 @@ mesh(unitBox,groundMat,convoyMode?(convoyConfig.map.bounds.minX+convoyConfig.map
   for(const highway of WAVE_DEFENSE_HIGHWAYS)addEscortApproach(scene,{...approach,...highway,roadY:.029});
  }else addEscortApproach(scene,approach);
  if(armyMission)addEscortApproach(scene,{...approach,fromZ:-54,toZ:(mission2Mode?MISSION2_MAP:MISSION1_MAP).minZ});
+ // Scenery past the map edge (visual only, no shadows or physics) so the board reads as part of a larger world.
+ if(armyMission)new MapBackdrop(scene,{kind:mission2Mode?'outskirts':'city',bounds:mission2Mode?MISSION2_MAP:MISSION1_MAP,roadX:EVACUATION_LANDING.x,ground:groundMat,road:asphalt,pavement});
  addEvacuationDistrictRoads(scene,asphalt,districtRoads.filter(road=>!road.highway));
 }if(convoyMode){const b=convoyConfig.map.bounds;mesh(unitBox,asphalt,(b.minX+b.maxX)/2,.025,0,b.maxX-b.minX+24,.04,convoyConfig.map.roadHalfWidth*2);}
 const roadLanes=testingMode?COMBAT_ARENA.roadLanes:[-24,0,24],roadLength=testingMode?COMBAT_ARENA.roadLength:110;const roads=[];for(const a of roadLanes){roads.push({p:[a,.015,0],s:[11,.035,roadLength]},{p:[0,.02,a],s:[roadLength,.035,11]});}instanced(unitBox,asphalt,roads);

@@ -99,7 +99,7 @@ class NeonBloom {
 }
 
 export class AssetCityLighting {
- constructor(scene,renderer,skyLight,sun,{fogDensity=.0076}={}) {
+ constructor(scene,renderer,skyLight,sun,{fogDensity=.0076,skyMaterial=null}={}) {
   const horizon = new THREE.Color('#738dbb');
   scene.background = horizon;
   scene.fog = new THREE.FogExp2(horizon,fogDensity);
@@ -121,7 +121,8 @@ export class AssetCityLighting {
   floor.rotation.x = -Math.PI/2;
   floor.position.y = -1.025;
   scene.add(floor);
-  this.sky = new THREE.Mesh(new THREE.SphereGeometry(1,32,16),new THREE.ShaderMaterial({
+  // skyMaterial(horizon) swaps the plain gradient for another dome material (the missions' painted skybox).
+  this.sky = new THREE.Mesh(new THREE.SphereGeometry(1,32,16),skyMaterial?skyMaterial(horizon):new THREE.ShaderMaterial({
    side:THREE.BackSide, depthWrite:false, depthTest:false,
    uniforms:{horizon:{value:horizon},zenith:{value:new THREE.Color('#20254e')}},
    vertexShader:`varying vec3 ray; void main(){
