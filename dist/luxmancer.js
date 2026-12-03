@@ -117,7 +117,7 @@ export class Luxmancer {
   this.solarMode=null;this.windup=0;this.clearLocks();this.clearLance();this.castRemaining=0;this.castKind=null;this.poseKind=null;this.poseWeight=0;
   Object.assign(this.player,{vertical:0,platform:null,grounded:false,anchor:null});return this.ragdoll.start(velocity);}
  ragdollStep(dt){const s=this.ragdoll.update(dt);if(s?.done)Object.assign(this.player,{vertical:0,platform:null,grounded:true});}
- receiveEyeHit(point,power){if(this.liberation&&this.liberation.run.hitHero(power)===false)return;if(this.active)this.player.hurt.hit();}
+ receiveEyeHit(point,power){if(this.liberation&&this.liberation.run.hitHero?.(power)===false)return;if(this.active)this.player.hurt.hit();}
  recycle(shot){shot.mesh.visible=false;this.free[shot.kind].push(shot.mesh);}
  // `kind` lets the loadout scale the cost (variants and passives); a passive reserve can cover a shortfall.
  spend(cost,kind=null){
