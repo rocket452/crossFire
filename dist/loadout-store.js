@@ -8,8 +8,10 @@ export const STORE_VERSION=2;
 // when a mission ends, so experimenting never means grinding from zero.
 export const CATCH_UP=.25;
 // Mission points (earned from mission report scores) are spent on the loadout screen. A locked variant costs `variant`
-// points per mastery tier it sits above the default; `passive` points unlock one random still-locked passive for good.
-export const POINT_PRICES=Object.freeze({variant:2000,passive:3000});
+// points whatever its tier; `passive` points unlock one random still-locked passive for good. Every unlock for every hero
+// costs the same (about one typical mission-clear score: a B-grade run banks ~4000), so one clear buys about one unlock.
+export const UNLOCK_PRICE=4000;
+export const POINT_PRICES=Object.freeze({variant:UNLOCK_PRICE,passive:UNLOCK_PRICE});
 
 function memoryStorage(){const map=new Map();return{getItem:k=>map.has(k)?map.get(k):null,setItem:(k,v)=>map.set(k,String(v)),removeItem:k=>map.delete(k)};}
 export function safeStorage(){try{const s=globalThis.localStorage;const probe='__crossfire_probe__';s.setItem(probe,'1');s.removeItem(probe);return s;}catch{return memoryStorage();}}
@@ -48,7 +50,7 @@ export class LoadoutStore{
  // ---- mission points
  get points(){return this.data.points||0;}
  awardPoints(amount){const n=Math.floor(finite(amount));if(n>0){this.data.points=this.points+n;this.save();}return this.points;}
- variantPrice(abilityId,variantId){const a=abilityById(abilityId),i=a?.variants.findIndex(v=>v.id===variantId)??-1;return i>0?i*POINT_PRICES.variant:0;}
+ variantPrice(abilityId,variantId){const a=abilityById(abilityId),i=a?.variants.findIndex(v=>v.id===variantId)??-1;return i>0?POINT_PRICES.variant:0;}
  passivePrice(){return POINT_PRICES.passive;}
  buy(price,apply){if(this.points<price)return{ok:false,reason:'points',price,points:this.points};this.data.points=this.points-price;apply();this.save();return{ok:true,price,points:this.points};}
  buyVariant(hero,abilityId,variantId){const a=abilityById(abilityId);if(a?.hero!==hero||!a.variants.some(v=>v.id===variantId))return{ok:false,reason:'unknown'};

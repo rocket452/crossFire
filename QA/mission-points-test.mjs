@@ -7,14 +7,14 @@ assert.equal(store.points,0);
 assert.equal(store.awardPoints(5200.7),5200);assert.equal(store.awardPoints(-50),5200,'no negative awards');
 const ability=heroAbilities('volt')[0],tier1=ability.variants[1],tier2=ability.variants[2];
 assert.ok(!store.variantUnlocked('volt',ability.id,tier1.id),'starts locked');
-assert.equal(store.variantPrice(ability.id,tier1.id),POINT_PRICES.variant);assert.equal(store.variantPrice(ability.id,tier2.id),2*POINT_PRICES.variant);
+assert.equal(store.variantPrice(ability.id,tier1.id),POINT_PRICES.variant);assert.equal(store.variantPrice(ability.id,tier2.id),POINT_PRICES.variant,'every variant costs the same');assert.equal(POINT_PRICES.variant,POINT_PRICES.passive,'variants and passives cost the same');
 let r=store.buyVariant('volt',ability.id,tier1.id);assert.ok(r.ok);assert.equal(store.points,5200-POINT_PRICES.variant);assert.ok(store.variantUnlocked('volt',ability.id,tier1.id),'bought variant unlocks');
 r=store.buyVariant('volt',ability.id,tier1.id);assert.equal(r.reason,'owned','cannot buy twice');
 r=store.buyVariant('volt',ability.id,tier2.id);assert.equal(r.ok,false);assert.equal(r.reason,'points','needs enough points');assert.equal(store.points,5200-POINT_PRICES.variant,'nothing spent on a failed buy');
 // Random passive: points buy one still-locked passive, chosen at random, for good.
 const lockedBefore=store.lockedPassives('volt').map(p=>p.id);assert.equal(lockedBefore.length,heroPassives('volt').length,'every passive starts locked');
-r=store.unlockRandomPassive('volt',()=>.5);assert.ok(r.ok);const passive={id:r.id};assert.ok(lockedBefore.includes(r.id),'unlocks a locked one');assert.ok(store.passiveUnlocked('volt',r.id));
-assert.equal(store.points,5200-POINT_PRICES.variant-POINT_PRICES.passive);
+store.awardPoints(POINT_PRICES.passive);r=store.unlockRandomPassive('volt',()=>.5);assert.ok(r.ok);const passive={id:r.id};assert.ok(lockedBefore.includes(r.id),'unlocks a locked one');assert.ok(store.passiveUnlocked('volt',r.id));
+assert.equal(store.points,5200-POINT_PRICES.variant);
 assert.equal(store.unlockRandomPassive('volt').reason,'points','needs enough points');
 store.awardPoints(POINT_PRICES.passive*10);const seen=new Set([r.id]);for(let i=0;i<10;i++){const x=store.unlockRandomPassive('volt');if(x.ok){assert.ok(!seen.has(x.id),'never repeats');seen.add(x.id);}else assert.equal(x.reason,'all');}
 assert.equal(store.lockedPassives('volt').length,0);assert.equal(seen.size,lockedBefore.length,'every locked passive eventually unlocks');
