@@ -6,8 +6,8 @@ import {KageSlashDigital} from './kage-slash-digital.js?v=1';
 import {KageSlashTear} from './kage-slash-tear.js?v=2';
 const stepHash=n=>{const x=Math.sin(n*12.9898+4.1414)*43758.5453;return x-Math.floor(x);};
 // Slash crescent shader: the sweep head is white-hot, the body cyan and the tail fades to violet.
-const slashVertex=`attribute vec2 arcUv;varying vec2 vUv;void main(){vUv=arcUv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-const slashFragment=`uniform vec3 color;uniform float sweep;uniform float fade;uniform float tail;uniform float rim;uniform float uStep;varying vec2 vUv;
+export const slashVertex=`attribute vec2 arcUv;varying vec2 vUv;void main(){vUv=arcUv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+export const slashFragment=`uniform vec3 color;uniform float sweep;uniform float fade;uniform float tail;uniform float rim;uniform float uStep;varying vec2 vUv;
 float h(float n){return fract(sin(n*12.9898+4.1414)*43758.5453);}
 void main(){
  // Digital glitch: horizontal screen slices tear the sweep head sideways in stepped jumps; the torn slices turn crimson.

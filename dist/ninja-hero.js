@@ -5,12 +5,13 @@ import {HERO_CAMERA} from './hero-camera-config.js?v=shoulder-camera-480';
 import {KageSmoke,guardHeroInSmoke} from './kage-smoke.js?v=390';
 import {KageBombs} from './kage-bombs.js?v=smoke-projectile-219';
 import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=433';
-import {KageAttacks,kageHitPower} from './kage-attacks.js?v=514';
+import {KageAttacks,kageHitPower} from './kage-attacks.js?v=515';
 import {ChargedShuriken} from './charged-shuriken.js?v=435';
 import {ShurikenWorld} from './shuriken-world.js?v=424';
 import {ShurikenEffects} from './shuriken-effects.js?v=441';
 import {KageGlitch} from './kage-glitch.js?v=518';
 import {KageTearField} from './kage-tears.js?v=2';
+import {KageDashCut} from './kage-dash-cut.js?v=1';
 import {traceImpact} from './combat-collision.js?v=robot-experiments-108';
 import {HeroHurt} from './hero-hurt.js?v=hero-hurt-118';
 import {HeroRagdoll} from './hero-ragdoll.js?v=516';
@@ -30,7 +31,7 @@ export class NinjaHero {
   this.vfx=new THREE.Group();scene.add(this.vfx);
   // Digital-glitch energy on dashes, teleports, attacks and afterimages (kage-glitch.js); it replaces the old cyan
   // dash ring and box trail.
-  this.tears=new KageTearField(scene);this.dashTear=null;this.glitch=new KageGlitch(scene);this.dummy=new THREE.Object3D();this.silver=new THREE.MeshStandardMaterial({color:'#d7e7e8',metalness:.8,roughness:.28,emissive:'#7ddbd2',emissiveIntensity:.22});this.red=new THREE.MeshStandardMaterial({color:'#ba344c',roughness:.7});this.dark=new THREE.MeshStandardMaterial({color:'#13222b',roughness:.8});this.glow=new THREE.MeshBasicMaterial({color:'#9fffee',toneMapped:false,transparent:true,opacity:.7,depthWrite:false,blending:THREE.AdditiveBlending});
+  this.tears=new KageTearField(scene);this.dashTear=null;this.dashCut=new KageDashCut(scene);this.glitch=new KageGlitch(scene);this.dummy=new THREE.Object3D();this.silver=new THREE.MeshStandardMaterial({color:'#d7e7e8',metalness:.8,roughness:.28,emissive:'#7ddbd2',emissiveIntensity:.22});this.red=new THREE.MeshStandardMaterial({color:'#ba344c',roughness:.7});this.dark=new THREE.MeshStandardMaterial({color:'#13222b',roughness:.8});this.glow=new THREE.MeshBasicMaterial({color:'#9fffee',toneMapped:false,transparent:true,opacity:.7,depthWrite:false,blending:THREE.AdditiveBlending});
   this.shurikenSource=shurikenModel?'original':'procedural';
   if(shurikenModel){shurikenModel.scene.updateMatrixWorld(true);let mesh;shurikenModel.scene.traverse(o=>{if(o.isMesh)mesh=o;});if(!mesh)throw Error('Shuriken mesh missing');this.starGeometry=mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);if(!this.starGeometry.attributes.normal)this.starGeometry.computeVertexNormals();}else{const star=new THREE.Shape();for(let i=0;i<16;i++){const a=i*Math.PI/8,r=i%4===0?.30:i%2?.075:.14;i?star.lineTo(Math.cos(a)*r,Math.sin(a)*r):star.moveTo(Math.cos(a)*r,Math.sin(a)*r);}star.closePath();this.starGeometry=new THREE.ExtrudeGeometry(star,{depth:.025,bevelEnabled:false});this.starGeometry.translate(0,0,-.0125);this.starGeometry.scale(NINJA.shurikenScale,NINJA.shurikenScale,NINJA.shurikenScale);}
   this.starGeometry.scale(shurikenConfig.feedback.shurikenVisualScale,shurikenConfig.feedback.shurikenVisualScale,shurikenConfig.feedback.shurikenVisualScale);
@@ -110,7 +111,7 @@ export class NinjaHero {
   const edge=new THREE.Mesh(new THREE.ShapeGeometry(edgeShape),new THREE.MeshBasicMaterial({color:'#66e6ff',transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,toneMapped:false}));
   edge.renderOrder=6;this.blade.add(edge);this.blade.userData.edge=edge;
  }
- reset(){this.tears?.reset();this.dashTear=null;if(this.active)this.exit();this.ragdoll.cancel();this.clearDashReset();this.dashResetNotices=0;this.kunaiMarks?.reset();this.shuriken?.reset();this.shurikenEffects?.reset();this.attacks?.reset();this.bombs?.reset();this.smokeBombs?.reset();this.smoke?.reset();this.hurt.reset();this.hitSeconds=0;this.motion.reset();this.character.reset();this.projectiles=[];this.particles=[];this.ribbons=[];this.throwTimer=0;this.throwPose=0;this.airTuck=0;this.somersault=0;this.wallPose=0;this.landing=0;this.landingStrength=0;this.shots=0;this.damage=0;this.kills=0;this.missileKills=0;this.hitCount=0;this.lastHit=null;this.eyeHits=0;this.time=0;this.aiJump=1;this.patrolIndex=0;this.yaw=Math.PI;this.pitch=HERO_CAMERA.defaultPitch;this.clearInput();this.stars.count=this.sparks.count=this.trails.count=0;this.glitch?.reset();this.slash.visible=false;this.visual.rotation.set(0,0,0);this.root.position.copy(new THREE.Vector3().copy(this.motion.position));this.root.visible=this.vfx.visible=this.enabled===true;this.pose(0,null);}
+ reset(){this.tears?.reset();this.dashTear=null;this.dashFade=null;this.dashCut?.hide();if(this.active)this.exit();this.ragdoll.cancel();this.clearDashReset();this.dashResetNotices=0;this.kunaiMarks?.reset();this.shuriken?.reset();this.shurikenEffects?.reset();this.attacks?.reset();this.bombs?.reset();this.smokeBombs?.reset();this.smoke?.reset();this.hurt.reset();this.hitSeconds=0;this.motion.reset();this.character.reset();this.projectiles=[];this.particles=[];this.ribbons=[];this.throwTimer=0;this.throwPose=0;this.airTuck=0;this.somersault=0;this.wallPose=0;this.landing=0;this.landingStrength=0;this.shots=0;this.damage=0;this.kills=0;this.missileKills=0;this.hitCount=0;this.lastHit=null;this.eyeHits=0;this.time=0;this.aiJump=1;this.patrolIndex=0;this.yaw=Math.PI;this.pitch=HERO_CAMERA.defaultPitch;this.clearInput();this.stars.count=this.sparks.count=this.trails.count=0;this.glitch?.reset();this.slash.visible=false;this.visual.rotation.set(0,0,0);this.root.position.copy(new THREE.Vector3().copy(this.motion.position));this.root.visible=this.vfx.visible=this.enabled===true;this.pose(0,null);}
  setEnabled(value){this.enabled=!!value;this.reset();this.root.visible=this.vfx.visible=this.enabled;}
  clearInput(){this.laserStar?.reset();this.motion.fallingCut=null;this.shuriken?.cancelCharge();this.attacks?.cancelInput();this.heldLaser=this.tapLaser=this.heldShuriken=this.tapShuriken=this.slashPending=this.bombPending=this.smokePending=false;this.teleportPending=this.cancelStarPending=false;this.keys.clear();this.heldFire=false;this.tapFire=false;this.jumpPending=false;this.dashPending=false;this.lookPointer=null;this.moveStick?.reset();}
  locked(){return document.pointerLockElement===this.canvas;}
@@ -159,10 +160,11 @@ export class NinjaHero {
   const m=this.motion,tears=this.tears;if(!tears)return;
   if(m.active&&m.dash){
    const p=new THREE.Vector3(m.position.x,m.position.y+1,m.position.z);
-   if(!this.dashTear?.active){const o=m.dash.origin,start=new THREE.Vector3(o.x,o.y+1,o.z);tears.portal(new THREE.Vector3(o.x,o.y,o.z),this.camera,{hold:.35});this.dashTear=tears.open({a:start,b:p.clone().add(new THREE.Vector3(.01,0,.01)),side:new THREE.Vector3(0,.8,0),hold:true,openSeconds:.1,closeSeconds:.65});}
+   if(!this.dashTear?.active){const o=m.dash.origin,start=new THREE.Vector3(o.x,o.y+1,o.z);tears.portal(new THREE.Vector3(o.x,o.y,o.z),this.camera,{hold:.35});this.dashTear=tears.open({a:start,b:p.clone().add(new THREE.Vector3(.01,0,.01)),side:new THREE.Vector3(0,.22,0),hold:true,openSeconds:.1,closeSeconds:.65});}
    else this.dashTear.setAxis(null,p);
-  }else if(this.dashTear){this.dashTear.release();this.dashTear=null;tears.portal(new THREE.Vector3(m.position.x,m.position.y,m.position.z),this.camera,{hold:.3,height:1.1,width:.6});}
+  }else if(this.dashTear){this.dashTear.release();this.dashFade=this.dashTear;this.dashTear=null;tears.portal(new THREE.Vector3(m.position.x,m.position.y,m.position.z),this.camera,{hold:.3,height:1.1,width:.6});}
   tears.update(dt,time);
+  {const t=this.dashTear||this.dashFade;if(t?.active)this.dashCut.set(t.a,t.b,t.openAmount(),time);else{this.dashCut.hide();this.dashFade=null;}}
  }
  arrive(point,config,faceOrigin=false){const from=new THREE.Vector3().copy(this.motion.position);this.glitch?.teleport(from,new THREE.Vector3().copy(point));this.tears?.portal(from.clone(),this.camera);this.tears?.portal(new THREE.Vector3().copy(point),this.camera,{hold:.55});const m=this.motion,body=m.body;m.dash=null;m.fallingCut=null;body.position={x:point.x,y:point.y,z:point.z};body.normal={x:0,y:1,z:0};const support=this.shurikenWorld.support(point);body.mode=support?'ground':'air';body.support=support?.section||null;body.departedSupportY=null;body.jumpBuffer=body.coyote=m.jumpBuffer=m.coyote=0;m.jumpRequested=false;m.wallKick=m.wallJumpLock=0;m.wallNormal=null;m.airAge=0;if(!config.preserveVelocity)body.velocity={x:0,y:0,z:0};if(config.refreshDash){const refreshed=m.cooldown>0;m.cooldown=0;if(refreshed)this.showDashReset('TELEPORT REFRESH · DASH AGAIN');}m.jumps=support?0:Math.max(1,m.jumps);this.root.position.copy(point);if(faceOrigin){
   const toward=from.clone().sub(point);
