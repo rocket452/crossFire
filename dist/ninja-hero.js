@@ -14,7 +14,7 @@ import {KageTearField} from './kage-tears.js?v=2';
 import {KageDashCut} from './kage-dash-cut.js?v=1';
 import {traceImpact} from './combat-collision.js?v=robot-experiments-108';
 import {HeroHurt} from './hero-hurt.js?v=hero-hurt-118';
-import {HeroRagdoll} from './hero-ragdoll.js?v=516';
+import {HeroRagdoll} from './hero-ragdoll.js?v=face1';
 import * as THREE from './vendor/three.module.js';
 import {HumanoidCharacter} from './humanoid-character.js?v=kage-eyes-558';
 import {NinjaMotion,NINJA} from './ninja-motion.js?v=509';

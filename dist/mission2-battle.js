@@ -13,9 +13,26 @@ export const MISSION2=Object.freeze({
  openingLine:"We can't let them reach the city!",
  revealLine:'Dreadnoughts — four of them, heading straight for us!',
  intro:{dialogue:.3,turnAt:2.2,reveal:4.4,seconds:10.5},
- reportDelay:4
+ reportDelay:4,
+ // Soft collision between flying ships: closer than `radius` (flat, centre to centre; a hull is ~59 m long) they are
+ // eased apart, harder the deeper the overlap, with a velocity nudge so their own steering does not pull them back in.
+ separation:{radius:68,push:1.6,nudge:.9,maxSpeed:9}
 });
 const ease=t=>t*t*(3-2*t);
+// Pushes overlapping ships apart (in place). `ships`: objects with root.position and an optional vel (Vector3).
+export function separateShips(ships,dt,S=MISSION2.separation){
+ for(let i=0;i<ships.length;i++)for(let j=i+1;j<ships.length;j++){
+  const a=ships[i],b=ships[j],pa=a.root.position,pb=b.root.position;
+  let dx=pb.x-pa.x,dz=pb.z-pa.z,d=Math.hypot(dx,dz);if(d>=S.radius)continue;
+  if(d<1e-3){dx=1;dz=0;d=1e-3;} // exactly stacked: split them sideways
+  const nx=dx/d,nz=dz/d,depth=(S.radius-d)/S.radius,move=Math.min(S.radius-d,S.radius*depth*S.push*dt)/2;
+  pa.x-=nx*move;pa.z-=nz*move;pb.x+=nx*move;pb.z+=nz*move;
+  for(const [ship,sign] of [[a,-1],[b,1]]){const v=ship.vel;if(!v)continue;
+   const along=v.x*nx*sign+v.z*nz*sign,add=Math.max(0,Math.min(S.maxSpeed*depth,S.maxSpeed)-along)*Math.min(1,S.nudge*dt*4);
+   v.x+=nx*sign*add;v.z+=nz*sign*add;}
+  a.root.updateMatrixWorld?.(true);b.root.updateMatrixWorld?.(true);
+ }
+}
 // Opening camera: on the soldiers holding the city's edge, then it turns north onto the incoming fleet.
 export class Mission2Intro{
  constructor({getFleetCenter,onLine=()=>{}}){Object.assign(this,{getFleetCenter,onLine});this.active=false;this.time=0;this.look=new THREE.Vector3();this.eye=new THREE.Vector3();}
@@ -108,6 +125,7 @@ export class Mission2Battle{
     }
    }else s.ship.update(dt,time);
   }
+  separateShips(this.ships.filter(s=>s.engaged&&s.ship.mode==='active').map(s=>s.ship),dt);
   for(const d of this.carrierDrones)if(d.spawned)d.update(dt,targets);
   if(this.phase==='approach'&&this.ships.every(s=>s.engaged))this.phase='battle';
   if(!this.result&&this.ships.length&&this.ships.every(s=>s.engaged&&s.ship.mode!=='active'))this.complete();

@@ -116,7 +116,7 @@ export class HeroRagdoll{
   const up=P('B_Neck').clone().sub(pelvis).normalize(),side=P('B_R_UpperArm').clone().sub(P('B_L_UpperArm')),chest=V().crossVectors(up,side).normalize();
   this.faceDown=chest.y<0;this.yaw=head.lengthSq()>1e-6?Math.atan2(-head.x,-head.z):this.root.rotation.y;
   // The root moves under the body and turns to the clip's heading; the rig is re-solved there so nothing jumps.
-  this.root.position.set(pelvis.x,this.groundY,pelvis.z);this.root.quaternion.setFromAxisAngle(V(0,1,0),this.yaw);this.pose(false);
+  this.root.position.set(pelvis.x,this.groundY,pelvis.z);this.root.rotation.set(0,this.yaw,0); // pure yaw Euler: heroes later set only rotation.y, and a quaternion turn past ±90° would leave x=z=π (a half-turn flip)this.pose(false);
   this.from=new Map(this.character.bones.map(b=>[b,{q:b.quaternion.clone(),p:b.position.clone()}]));
   this.phase='getup';this.phaseAge=0;this.history.push('getup');const G=HERO_RAGDOLL.getUp;this.character.update('GetUp',.2,{loop:false,time:G.from});this.clipTime=G.from;this.blendFrom();
  }

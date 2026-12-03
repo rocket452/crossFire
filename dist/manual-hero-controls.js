@@ -79,16 +79,17 @@ export class ManualHeroControls {
  frame(){
   const focus=this.cameraFocus();
   const forward=new Vector3(Math.sin(this.yaw),0,Math.cos(this.yaw));
-  // A hero whose right button is 'Zoom' (Luxmancer) narrows the lens and pulls the camera in while it is held.
+  // A hero whose right button is 'Zoom' (Luxmancer) narrows the lens while it is held. The zoom is lens-only and is
+  // applied after the view is framed at the normal lens, so it closes in on the crosshair (screen centre), not on the hero.
   const zoomGoal=this.keys.has('Zoom')?1:0;this.zoom=(this.zoom??0)+(zoomGoal-(this.zoom??0))*.2;if(Math.abs(zoomGoal-this.zoom)<.003)this.zoom=zoomGoal;
-  if(this.zoom>0){this.baseFov??=this.camera.fov;this.camera.fov=this.baseFov*(1-.5*this.zoom);this.camera.updateProjectionMatrix();}
-  else if(this.baseFov!==undefined){this.camera.fov=this.baseFov;this.baseFov=undefined;this.camera.updateProjectionMatrix();}
-  const eye=focus.clone().addScaledVector(forward,-(this.cameraDistance??7)*(1-.45*(this.zoom??0)));
+  if(this.baseFov!==undefined){this.camera.fov=this.baseFov;if(!this.zoom){this.baseFov=undefined;this.camera.updateProjectionMatrix();}}
+  const eye=focus.clone().addScaledVector(forward,-(this.cameraDistance??7));
   eye.y+=(this.cameraHeight??3.15)-1.65;
   pitchHeroBoom(eye,focus,forward,this.pitch,this.boomTuning);
   const hit=this.blocked(focus,eye,.18);
   if(hit)eye.lerpVectors(focus,hit.point,.88);
   eye.y=Math.max(eye.y,this.terrain(eye.x,eye.z)+.4);
   this.camera.position.copy(eye);this.camera.lookAt(eye.clone().addScaledVector(this.direction(),28));
+  if(this.zoom>0){this.baseFov??=this.camera.fov;this.camera.fov=this.baseFov*(1-.5*this.zoom);this.camera.updateProjectionMatrix();}
  }
 }

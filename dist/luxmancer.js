@@ -1,10 +1,10 @@
 import {LUX_SOLAR_DISC_ENABLED} from './hero-ability-config.js?v=434';
 import * as T from './vendor/three.module.js';
 import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-238';
-import {HeroRagdoll} from './hero-ragdoll.js?v=516';
+import {HeroRagdoll} from './hero-ragdoll.js?v=face1';
 import {LuxEffects} from './luxmancer-effects.js?v=455';
 import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=451';
-import {RiftPlayer} from './rift-player.js?v=lux6';
+import {RiftPlayer} from './rift-player.js?v=zoom1';
 import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=1';
 
 const spells={

@@ -78,8 +78,10 @@ export function evacuationTeam(lead,current){
 export class EvacuationBriefing {
  // `loadout` (City Liberation Loadout): a LoadoutScreen that replaces hero choice and tutorial; it calls back
  // with the hero and the selected build.
- constructor({inputMode,onStart,armyMission=false,combatOnly=false,defenseMode=false,liberationMode=false,loadout=null}){
-  this.inputMode=inputMode;this.loadout=loadout;
+ // `heroLoadout` (missions): a LoadoutScreen shown after the hero is chosen; Deploy starts the mission with that build.
+ constructor({inputMode,onStart,armyMission=false,combatOnly=false,defenseMode=false,liberationMode=false,loadout=null,heroLoadout=null,hasLoadout=()=>false}){
+  this.inputMode=inputMode;this.loadout=loadout;this.heroLoadout=heroLoadout;this.hasLoadout=hasLoadout;
+  if(heroLoadout){heroLoadout.onDeploy=(hero,build)=>this.onStart(hero,build);heroLoadout.onBack=()=>this.open('choose');}
   if(loadout){loadout.onDeploy=(hero,build)=>this.deploy(hero,build);loadout.onBack=()=>this.open('objective');}
   this.onStart=onStart;
   this.liberationMode=liberationMode;this.defenseMode=defenseMode;this.combatOnly=combatOnly;this.armyMission=armyMission;
@@ -148,8 +150,9 @@ export class EvacuationBriefing {
    this.pending=false;
    this.dialog.close();
    this.unsubscribe();
-   this.onStart(this.hero);
    this.dialog.remove();
+   if(this.heroLoadout&&this.hasLoadout(this.hero))this.heroLoadout.open(this.hero);
+   else this.onStart(this.hero);
   };
   this.dialog.querySelector('h2').focus();
  }

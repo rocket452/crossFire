@@ -9,8 +9,8 @@ const HERO_ORDER=['volt','ninja','lux'];
 
 export class LoadoutScreen{
  // testing: Combat Testing's builder (every variant and passive unlocked, no mastery, only the arena's hero).
- constructor({store,inputMode,onDeploy,onBack=null,host=document.body,testing=false}){
-  Object.assign(this,{store,inputMode,onDeploy,onBack,host,testing});this.drafts={};this.notice='';
+ constructor({store,inputMode,onDeploy,onBack=null,host=document.body,testing=false,eyebrow='City Liberation Loadout · pre-deployment'}){
+  Object.assign(this,{store,inputMode,onDeploy,onBack,host,testing,eyebrow});this.drafts={};this.notice='';
   this.dialog=document.createElement('dialog');this.dialog.className='loadout-screen'+(testing?' is-testing':'');this.dialog.setAttribute('aria-labelledby','loadout-title');
   this.dialog.addEventListener('cancel',e=>{e.preventDefault();this.back();});
  }
@@ -77,7 +77,7 @@ export class LoadoutScreen{
   const passivesOpen=heroPassives(this.hero).filter(x=>this.store.passiveUnlocked(this.hero,x.id)).length;
   this.dialog.style.setProperty('--hero-accent',hero.color);
   this.dialog.innerHTML=`<div class="loadout-inner">
-   <header class="loadout-head"><div><p class="loadout-eyebrow">${this.testing?'Combat Testing · everything unlocked':'City Liberation Loadout · pre-deployment'}</p><h2 id="loadout-title" tabindex="-1">${this.testing?'Test a loadout':'Build your hero'}</h2>${this.canBuy()?`<p class="loadout-points" title="Earned from mission reports. Spend them to unlock variants and passive perks."><b>${this.store.points.toLocaleString()}</b> mission points</p>`:''}</div>
+   <header class="loadout-head"><div><p class="loadout-eyebrow">${this.testing?'Combat Testing · everything unlocked':esc(this.eyebrow)}</p><h2 id="loadout-title" tabindex="-1">${this.testing?'Test a loadout':'Build your hero'}</h2>${this.canBuy()?`<p class="loadout-points" title="Earned from mission reports. Spend them to unlock variants and passive perks."><b>${this.store.points.toLocaleString()}</b> mission points</p>`:''}</div>
     <nav class="loadout-tabs" aria-label="Hero">${HERO_ORDER.filter(id=>!this.testing||id===this.hero).map(id=>`<button type="button" role="tab" aria-selected="${id===this.hero}" data-hero="${id}" style="--tab:${HEROES[id].color}">${esc(ROSTER.find(h=>h.id===id)?.icon||'')} ${esc(HEROES[id].name)}</button>`).join('')}</nav></header>
    <section class="loadout-hero" aria-label="${esc(hero.name)}">
     <div class="loadout-portrait" aria-hidden="true"><span>${esc(roster?.icon||'◆')}</span><b>${esc(hero.name)}</b><small>${esc(hero.role)}</small></div>

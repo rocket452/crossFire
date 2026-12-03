@@ -1,7 +1,7 @@
 import {alertEnemiesToAttacker,inFrontOfEnemy} from './enemy-alert.js?v=421';
-import {Luxmancer,LuxPlayer} from './luxmancer.js?v=judg1';
-import {RiftPlayer} from './rift-player.js?v=lux6';
-import {VioletPlayer} from './violet-player.js?v=524';
+import {Luxmancer,LuxPlayer} from './luxmancer.js?v=face1';
+import {RiftPlayer} from './rift-player.js?v=zoom1';
+import {VioletPlayer} from './violet-player.js?v=zoom1';
 import {MissionStats,MissionReport} from './mission-report.js?v=pts1';
 import {DefenseTitle} from './defense-title.js?v=nosub1';
 import {kageDashCanFinish} from './kage-attacks.js?v=515';
@@ -47,7 +47,7 @@ import {CombatTesting} from './combat-testing.js?v=nogun1';
 import {ActorSilhouettes} from './actor-silhouettes.js?v=475';
 import {RAIDER_COMBAT} from './evac-raider.js?v=510';
 import {targetedCivilianGroups} from './civilian-targeting.js?v=415';
-import {NinjaHero} from './ninja-hero.js?v=run12';
+import {NinjaHero} from './ninja-hero.js?v=face1';
 import {RobotDeathEffects} from './robot-death-effects.js?v=enemy-low-health-smoke-291';
 import {shieldBeamIntersection,frontBarrierHit,absorbDirectionalBarrier} from './hero-defense.js?v=390';
 import {EnemyDamageFlash} from './enemy-damage-flash.js?v=393';
@@ -76,24 +76,24 @@ import {WalkerBeamImpact} from './walker-beam-impact.js?v=392';
 import {EnergyBeamEffect} from './energy-beam.js?v=runner-6';
 import {BeamCombat} from './beam-combat.js?v=394';
 import {VioletHero} from './violet-hero.js?v=485';
-import {Speedster} from './speedster.js?v=lob1';
+import {Speedster} from './speedster.js?v=face1';
 import {missionSkyMaterial} from './mission-sky.js?v=1';
 import {MapBackdrop} from './map-backdrop.js?v=2';
 import {Mission1Battle} from './mission1-battle.js?v=hp1';
-import {Mission2Battle} from './mission2-battle.js?v=4';
+import {Mission2Battle} from './mission2-battle.js?v=5';
 import {Mission2Terrain,MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2MovementBounds} from './mission2-map.js?v=edge1';
 import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSILE_UNIT_BLAST_RADIUS} from './robot-missiles.js?v=424';
 import {MissileExplosions} from './missile-explosions.js?v=neon-missiles-318';
 import {PortalHero} from './portal-hero.js?v=397';
 import {SolaraHero} from './solara-hero.js?v=rainbow-full-solara-290';
 import {HeroRoster} from './hero-roster.js?v=441';
-import {EvacuationBriefing,evacuationTeam} from './evacuation-briefing.js?v=m3';
+import {EvacuationBriefing,evacuationTeam} from './evacuation-briefing.js?v=lo1';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
 import {WalkerSniper,WALKER_SNIPER} from './walker-sniper.js?v=416';
 import {RobotEyeBeams} from './robot-eye-beams.js?v=charged-shuriken-130';
 import {RobotArsenal} from './robot-arsenal.js?v=relay-targeting-385';
 import {setTerrainMoundsEnabled,terrainHeight,traceTerrain} from './runner-motion.js?v=424';
-import {HeroRagdoll} from './hero-ragdoll.js?v=516';
+import {HeroRagdoll} from './hero-ragdoll.js?v=face1';
 const testingMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='testing';let testingArena=null,assetCity=null,testingLoadout=null,testingLoadoutUI=null,testingLoadoutScreen=null;
 function activeRaiders(){return testingArena||evacuation?.raider||missionRaiders;}
 const evacuationMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='evacuation';let evacuation=null,evacuationHelicopterStrike=null,evacuationReinforcement=null,evacuationCinematic=null;
@@ -105,7 +105,7 @@ const loadoutMode=new URLSearchParams(location.search).get('scene')==='city-libe
 const liberationMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='city-liberation'||loadoutMode;
 const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=nogun1'):{};
 const {LiberationUI}=liberationMode?await import('./liberation-ui.js?v=508'):{};
-const {LoadoutScreen,LoadoutLiberationUI}=loadoutMode?await import('./loadout-ui.js?v=psv1'):{};
+const {LoadoutScreen,LoadoutLiberationUI}=loadoutMode?await import('./loadout-ui.js?v=lo1'):{};
 const defenseMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='wave-defense';
 // Mission 2 (the Dreadnought fleet at the city's northern edge) runs on Mission 1's army-battle setup with its own map.
 const mission2Mode=new URLSearchParams(location.search).get('scene')==='mission-2';
@@ -114,6 +114,9 @@ const mission1Mode=liberationMode||defenseMode||mission2Mode||(new URLSearchPara
 const armyMission=mission2Mode||(new URLSearchParams(location.search).get('scene')||'mission-1')==='mission-1';
 const {LoadoutStore}=loadoutMode||armyMission?await import('./loadout-store.js?v=psv1'):{};
 const loadoutStore=loadoutMode?new LoadoutStore():null;
+// Missions: after the hero is chosen, the hero's loadout (saved progress, mission points) is picked and applied in the
+// field through the same wrapper Combat Testing uses.
+const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission?await Promise.all([import('./testing-loadout.js?v=psv1'),import('./loadout-ui.js?v=lo1'),import('./loadout-catalog.js?v=psv1')]):[];
 // The two towers on the sightline between the player's start (0, 96) and the Walker (0, 0) that are farthest from the player.
 // B02 and B03 stand directly behind the Walker's street: with them gone a 60 m wide lane runs from the Walker north to the map edge, where the second force arrives.
 const MISSION1_CLEARED_TOWERS=['EVAC-ROUTE-TOWER-1','EVAC-ROUTE-TOWER-2','B02','B03'];
@@ -257,8 +260,11 @@ const missionReportDue=()=>{if(!pendingMissionReport)return;const report=pending
  try{const wallet=new LoadoutStore();report.banked=report.total;report.wallet=wallet.awardPoints(report.total);}catch(error){console.warn('Mission points could not be banked',error);}
  document.exitPointerLock?.();missionReport.show(report);};
 const loadoutScreen=loadoutMode?new LoadoutScreen({store:loadoutStore,inputMode,onDeploy:()=>{}}):null;
+const missionLoadoutScreen=armyMission?new missionLoadoutUiKit.LoadoutScreen({store:new LoadoutStore(),inputMode,onDeploy:()=>{},eyebrow:(mission2Mode?'Mission 2':'Mission 1')+' · pre-deployment'}):null;
+const missionLoadoutFx=[]; // mission loadout ring/arc strokes (declared early: the render loop reads it)
+const missionLoadoutHeroes=armyMission?Object.keys(missionCatalog.HEROES):[];
 const evacuationBriefing=districtMode?new EvacuationBriefing({
- inputMode,defenseMode,liberationMode,armyMission,combatOnly:mission1Mode,loadout:loadoutScreen,
+ inputMode,defenseMode,liberationMode,armyMission,combatOnly:mission1Mode,loadout:loadoutScreen,heroLoadout:missionLoadoutScreen,hasLoadout:id=>missionLoadoutHeroes.includes(id),
  onStart:(id,build)=>{
   roster.apply(mission1Mode?[id]:evacuationTeam(id,roster.active),{persist:false});
   setView('overview');
@@ -267,7 +273,7 @@ const evacuationBriefing=districtMode?new EvacuationBriefing({
   const player=id==='lux'?lux.player:id==='violet'?hero.player:id==='rift'?portalHero.player:id==='ninja'?ninja:runner;
   player.enter(defenseMode?RELAY_INTRO:id==='lux'?{yaw:Math.PI}:undefined);
   if(liberationMode)missionRaiders.start(id,id==='lux'?lux:player,build);
-  if(armyMission){missionRaiders.start(id,id==='lux'?lux:player);missionStats.start(simTime);trackHeroDamage();missionReport.hide();}
+  if(armyMission){missionRaiders.start(id,id==='lux'?lux:player);applyMissionLoadout(id,build);missionStats.start(simTime);trackHeroDamage();missionReport.hide();}
   if(mobileDefense)setGameFullscreen(true);
   else startDesktopPlay();
  }
@@ -969,7 +975,7 @@ function updateCombat(dt){
  if(evacuation&&robot.dead)evacuation.endEvacuation();evacuation?.update(dt);
  if(!openingTitle?.active)missionRaiders?.update(dt,simTime);
  if(liberationMode){missionRaiders.options.ui.step(dt);if(missionRaiders.upgradePending||missionRaiders.ended)return;}
- evacuationReinforcement?.update(dt);if(evacuationCinematic?.active)return;convoy?.update(dt);argus?.update(dt,simTime);if(argus){robotStunEffect.update(argus,simTime);}testingArena?.update(dt,simTime);testingLoadout?.update(dt);testingLoadoutUI?.step(dt);
+ evacuationReinforcement?.update(dt);if(evacuationCinematic?.active)return;convoy?.update(dt);argus?.update(dt,simTime);if(argus){robotStunEffect.update(argus,simTime);}testingArena?.update(dt,simTime);testingLoadout?.update(dt);testingLoadoutUI?.step(dt);if(missionLoadoutFx.length)stepMissionLoadoutFx(dt);
  for(const u of unitDamage.units)delete u.dashSweep;
  pilot?.updateFlight(dt);if(!defenseMode||!missionRaiders?.upgradePending){runner?.update(dt,simTime);ninja?.update(dt,simTime);}hero?.update(dt,simTime);solara?.update(dt,simTime);mochi?.update(dt,simTime);prism?.update(dt,simTime);axo?.update(dt,simTime);ember?.update(dt,simTime);
  testingArena?.bastion.afterHeroes(dt);evacuationReinforcement?.afterHeroes(dt);resolveHeroEnemyContacts();
@@ -1338,7 +1344,7 @@ function testingEnemies(){const heroes=new Set([runner,ninja,lux,hero,solara,por
 async function openTestingLoadout(){
  const id=$('test-hero').value;if(!TESTING_LOADOUT_HEROES.includes(id))return;
  if(!testingLoadoutScreen){
-  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=psv1'),import('./loadout-ui.js?v=psv1'),import('./liberation-ui.js?v=508')]);
+  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=psv1'),import('./loadout-ui.js?v=lo1'),import('./liberation-ui.js?v=508')]);
   testingLoadoutUI=new EffectsUI(viewer,scene,{release(){},resume(){},restart(){}});testingLoadoutUI.reset();
   testingLoadout=new TestingLoadout({enemies:testingEnemies,damage:unitDamage,applyHit:(hit,power,kind)=>damageRobotHit(hit,power,kind,true),
    visible:(a,b)=>!traceImpact(a,b,{sections:physics.chunks,ground:false}),ring:(p,r,c)=>testingLoadoutUI.ring(p,r,c),arc:(a,b,c)=>testingLoadoutUI.arc(a,b,c),
@@ -1347,6 +1353,22 @@ async function openTestingLoadout(){
  }
  ninja?.exit();runner?.exit();lux?.player?.exit?.();testingLoadoutScreen.open(id);
 }
+// Mission build: the TestingLoadout wrapper (shared variable, so the update loop and hit routing pick it up) fed with
+// the mission's enemies; allied tanks, helicopters and infantry are never targets.
+function applyMissionLoadout(id,build){
+ if(!build){testingLoadout?.clear();return;}
+ if(!testingLoadout){
+  testingLoadout=new missionLoadoutKit.TestingLoadout({enemies:()=>testingEnemies().filter(u=>!['tank','infantry','helicopter'].includes(u.kind)),damage:unitDamage,applyHit:(hit,power,kind)=>damageRobotHit(hit,power,kind,true),
+   visible:(a,b)=>!traceImpact(a,b,{sections:physics.chunks,ground:false}),ring:(p,r,c)=>missionLoadoutRing(p,r,c),arc:(a,b,c)=>missionLoadoutArc(a,b,c),
+   sound:(a,b)=>runner.feedback.electricalCue(runner.preferences.sound,a,b,.024)});
+ }
+ if(testingLoadout.start(id,testingLoadoutHero(id),build))feed('Loadout: '+testingLoadout.describe());
+}
+// Lightweight effect strokes for mission loadouts (no Liberation HUD): a fading ring or arc drawn as a line.
+function missionLoadoutLine(points,color){const g=new THREE.BufferGeometry().setFromPoints(points),m=new THREE.LineBasicMaterial({color:color||'#8fdcff',transparent:true,opacity:.9,toneMapped:false}),l=new THREE.Line(g,m);scene.add(l);missionLoadoutFx.push({l,life:.45,max:.45});}
+function missionLoadoutRing(p,r,c){const pts=[];for(let i=0;i<=40;i++){const a=i/40*Math.PI*2;pts.push(new THREE.Vector3(p.x+Math.cos(a)*r,(p.y??0)+.2,p.z+Math.sin(a)*r));}missionLoadoutLine(pts,c);}
+function missionLoadoutArc(a,b,c){const pts=[];for(let i=0;i<=10;i++){const t=i/10,q=new THREE.Vector3().lerpVectors(a,b,t);if(i&&i<10)q.add(new THREE.Vector3((Math.random()-.5)*.8,(Math.random()-.5)*.8,(Math.random()-.5)*.8));pts.push(q);}missionLoadoutLine(pts,c);}
+function stepMissionLoadoutFx(dt){for(let i=missionLoadoutFx.length-1;i>=0;i--){const f=missionLoadoutFx[i];f.life-=dt;f.l.material.opacity=Math.max(0,f.life/f.max)*.9;if(f.life<=0){f.l.removeFromParent();f.l.geometry.dispose();f.l.material.dispose();missionLoadoutFx.splice(i,1);}}}
 function applyTestingLoadout(id,loadout){
  if(!testingLoadout.start(id,testingLoadoutHero(id),loadout))return;syncTestingLoadoutPanel();
  feed('Loadout applied to '+({volt:'Volt Rush',ninja:'Kage',lux:'the Luxmancer'})[id]+': '+testingLoadout.describe());

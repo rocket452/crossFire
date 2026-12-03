@@ -83,4 +83,11 @@ function run(r,{seconds=9,each=()=>{}}={}){const phases=[];let f=0;for(;f<second
   units.length=0;units.push(unit(immune,'c',8));r.struck=new Set();r.strike({ignoreBuildings:true,damage:10});
   assert(r.diagnostics().knockdowns===count&&shoves.length===n,'an immune hero is neither knocked down nor shoved');}
  console.log('ronin',JSON.stringify({launch:v.toArray().map(x=>+x.toFixed(1)),shove:shoves[0].toArray().map(x=>+x.toFixed(1))}));}
+// Facing after the get-up: heroes copy the returned yaw into rotation.y only, so the root must be left as a pure yaw
+// (a quaternion turn past ±90° decomposes to x=z=π and flipped the hero to face backwards while running).
+{world();const yaws=[];
+ for(const dir of [[0,20],[20,0],[0,-20],[-20,0],[14,-14],[-14,14]]){const r=make();r.rag.start(V(dir[0],10,dir[1]));let out=null;run(r,{seconds:14,each:s=>{if(s?.done)out=s;}});
+  assert(out,'gets up');assert(Math.abs(r.root.rotation.x)<1e-6&&Math.abs(r.root.rotation.z)<1e-6,'pure yaw root after get-up ('+r.root.rotation.x.toFixed(2)+','+r.root.rotation.z.toFixed(2)+')');
+  r.root.rotation.y=out.yaw;const fwd=V(0,0,1).applyQuaternion(r.root.quaternion);assert(Math.abs(Math.atan2(fwd.x,fwd.z)-Math.atan2(Math.sin(out.yaw),Math.cos(out.yaw)))<1e-4,'faces the returned yaw');yaws.push(out.yaw);}
+ assert(yaws.some(y=>Math.abs(y)>Math.PI/2),'covers headings past ±90°: '+yaws.map(y=>y.toFixed(2)));}
 console.log('PASS hero ragdoll knockdown: flung, tumbling, bone lengths kept, ground/wall/roof contact, get-up, grace, Ronin sword launch');

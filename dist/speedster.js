@@ -13,7 +13,7 @@ import {RunnerStormFX} from './runner-storm-fx.js?v=509';
 import {CriticalMass,CRITICAL_MASS} from './critical-mass.js?v=mass-charge-369';
 import {CriticalMassFX} from './critical-mass-fx.js?v=mass-charge-369';
 import {HeroHurt} from './hero-hurt.js?v=hero-hurt-118';
-import {HeroRagdoll} from './hero-ragdoll.js?v=516';
+import {HeroRagdoll} from './hero-ragdoll.js?v=face1';
 import {RunnerWelder,WELDING_BEAM,weldAimPoint} from './runner-welder.js?v=451';
 import {inputMode} from './input-mode.js?v=device-controls-59';
 import * as THREE from './vendor/three.module.js';
