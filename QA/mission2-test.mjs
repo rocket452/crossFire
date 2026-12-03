@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 globalThis.document={getElementById:()=>null};
 const THREE=await import('../dist/vendor/three.module.js');
-const {MISSION2_MAP,MISSION2_FEATURES,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2Solids}=await import('../dist/mission2-map.js');
+const {MISSION2_RUINS,MISSION2_MAP,MISSION2_FEATURES,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2Solids}=await import('../dist/mission2-map.js');
 const {Mission2Battle,MISSION2,Mission2Intro}=await import('../dist/mission2-battle.js');
 // Map: mostly open ground beyond the city's edge, with spires and flat rocks off the road and away from the start.
 const openDepth=-60-MISSION2_MAP.minZ,total=MISSION2_MAP.maxZ-MISSION2_MAP.minZ;assert.ok(openDepth/total>.75,'most of the map is open ground');
@@ -12,6 +12,10 @@ for(const r of mission2Solids().filter(s=>s.kind==='rock'))assert.ok(r.sx>=8&&r.
 assert.ok(MISSION2_FEATURES.rocks.every(r=>r[4]>=6),'flat rocks stand tall (mesas)');
 {const spires=mission2Solids().filter(s=>s.kind==='spire');assert.ok(spires.every(s=>s.sx>2),'spires end in a flat top tier');}
 assert.ok(mission2Solids().filter(s=>s.kind==='spire').some(s=>s.y+s.sy/2>25),'spires are tall');
+// Desert ruins give the heroes' movement something to use: wall-runnable cliffs, flat landing tops and jump-sized steps.
+{const walls=MISSION2_RUINS.filter(r=>!r.slab),slabs=MISSION2_RUINS.filter(r=>r.slab);assert.ok(walls.filter(r=>r.sy>=16).length>=4,'slot-canyon cliffs and pillars to wall-run');assert.ok(slabs.length>=15,'flat tops to land on');
+ assert.ok(mission2Solids().some(s=>s.kind==='ruin'&&s.y-s.sy/2>=10),'overhanging caps and lintels stand clear of the ground');
+ const steps=MISSION2_RUINS.filter(r=>r.slab&&r.y-r.sy/2===0&&r.sx===4);assert.ok(steps.length>=4&&steps.every((r,i,a)=>!i||Math.abs(r.sy-a[i-1].sy-0)<=2.4+1e-9),'stair risers are jump-sized');}
 // City edge: only blocks south of the edge stay; the player and the soldiers start right on it.
 {const kept=mission2CityBuildings([{x:0,z:-36},{x:-27,z:-84},{x:60,z:-60},{x:36,z:-12},{x:-60,z:12}]);
  assert.deepEqual(kept.map(b=>b.z),[-36,-12],'only city blocks behind the edge');
