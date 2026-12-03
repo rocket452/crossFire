@@ -8,8 +8,8 @@ import {VOLT_CRITICAL_MASS_ENABLED,VOLT_OVERLOAD_ENABLED,VOLT_RESCUE_DASH_ENABLE
 import {pitchHeroBoom,heroViewDirection,LookFilter} from './hero-camera.js?v=524';
 import {stepAttackMovement} from './runner-attack-stop.js?v=beam-slide-370';
 import {HERO_CAMERA} from './hero-camera-config.js?v=shoulder-camera-480';
-import {RunnerStorm,VOLT_STORM} from './runner-storm.js?v=bst1';
-import {RunnerStormFX} from './runner-storm-fx.js?v=bst1';
+import {RunnerStorm,VOLT_STORM} from './runner-storm.js?v=bst2';
+import {RunnerStormFX} from './runner-storm-fx.js?v=bst1x';
 import {CriticalMass,CRITICAL_MASS} from './critical-mass.js?v=mass-charge-369';
 import {CriticalMassFX} from './critical-mass-fx.js?v=mass-charge-369';
 import {HeroHurt} from './hero-hurt.js?v=hero-hurt-118';

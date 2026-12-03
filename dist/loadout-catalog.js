@@ -63,9 +63,8 @@ export const ABILITIES=Object.freeze([
   description:'Casts a lightning orb (1 s) that zaps up to 3 enemies within 32 m. Beam it to recharge it.',
   mechanics:['1 s cast, then the orb lives up to 20 s','Each zap: 65 damage, 6 orb energy','Lightning Beam refills it'],
   variants:[
-   v('storm-orb','Storm Orb','The orb drifts out and parks.','The existing orb: travels along your aim, parks, and zaps whatever comes within 32 m.'),
-   v('mobile-storm','Mobile Storm','The orb rides along with you.','The orb flies to Volt and follows 6 m behind his shoulder, zapping within 22 m. Following costs it 4 energy per second, so keep it topped up or keep it short.',{follow:6,range:22,drain:4}),
-   v('static-trap','Static Trap','Plant it where they will walk.','The orb is placed at the aim point (up to 40 m) and stays there 10 s. It only reaches 14 m, but zaps every 0.25 s for 90, and enemies that stay inside over 2 s take 50% more. Each zap costs it 5 energy.',{range:14,interval:.25,damage:90,linger:2,bonus:.5,life:10,cost:5,place:40})
+   v('catch-orb','Catch','Grab it back to throw again.','After 2 s in flight the orb can be caught by touching it: the full 66.7 charge is refunded and the cooldown resets. It still zaps normally until then.',{after:2}),
+   v('wrecking-orb','Wrecking Orb','No zaps, just a huge wrecking ball.','The orb is 30% larger and no longer strikes targets. Anything it touches takes 500 damage (once every 0.4 s per enemy, 3 orb energy each) and buildings take 8x contact damage.',{scale:1.3,damage:500,interval:.4,cost:3,building:8})
   ]},
  {id:'sky-strike',hero:'volt',slot:'ultimate',name:'Sky Strike',keys:'Z',touch:'Sky Strike',
   cost:'75 charge',cooldown:'8 s',kinds:['sky-strike'],
@@ -214,8 +213,8 @@ export const DEFAULT_LOADOUTS=Object.freeze({
 export const ARCHETYPES=Object.freeze({
  volt:[['Conductor','Chain Conduction, Conductive Weld, Rapid Response: jump between packed targets.'],
   ['Breaker','Voltage Break, Thermal Breach, Judgment Bolt, Overclock: pick one target and break it.'],
-  ['Storm Runner','Mobile Storm, Capacitor Fist, Momentum Engine, Kinetic Recovery: never stop moving.'],
-  ['Trapper','Static Trap, Relay Marks, Stormfront, Living Battery: plan the street and spring it.']],
+  ['Storm Runner','Catch, Capacitor Fist, Momentum Engine, Kinetic Recovery: never stop moving.'],
+  ['Trapper','Wrecking Orb, Relay Marks, Stormfront, Living Battery: plan the street and spring it.']],
  ninja:[['Sky Assassin','Marked Kunai, Precision Cut, Death Mark, Aerial Master: precise strikes from above.'],
   ['Crowd Cutter','Piercing Kunai, Sweeping Cut, Shadow Ambush, Chain Assassin: chain through groups.'],
   ['Phantom','Phantom Anchor, Phantom Step, Smoke and Mirrors, Ninja Momentum: never where they aim.'],

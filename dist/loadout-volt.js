@@ -1,5 +1,5 @@
 import {Vector3} from './vendor/three.module.js';
-import {VOLT_STORM} from './runner-storm.js?v=bst1';
+import {VOLT_STORM} from './runner-storm.js?v=bst2';
 // Volt Rush in City Liberation Loadout: the selected ability variants and passive perks, installed on the run's
 // LoadoutCombat. Controller hooks (energy costs, orb behaviour, punch spend) are set here and
 // removed in dispose(), so nothing leaks into another mode or hero.
@@ -111,15 +111,12 @@ export function installVolt(combat,hero){
   const ctx=combat.casts.get('thunder-punch');for(const t of combat.targets(at,radius))combat.stagger(t.unit,P('thunder-punch','stagger',.5));
   combat.area(at,radius,power.damage*P('thunder-punch','share',.4),ctx,'thunderclap',electric,null,false);state.stats.claps++;
  };
- // ---------------- Ball Lightning: follow point (Mobile Storm) and trap placement (Static Trap)
+ // ---------------- Ball Lightning: Catch (touch the orb to take it back)
  const storm=hero.storm;
- storm.followPoint=()=>{const r=hero.root.position,yaw=hero.yaw??0,back=new Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),side=new Vector3(Math.cos(yaw),0,-Math.sin(yaw)),f=P('ball-lightning','follow',6);
-  return vec(r).addScaledVector(back,f*.7).addScaledVector(side,f*.55).add(new Vector3(0,3.4,0));};
- storm.trapPoint=(from,dir,reach)=>{const aim=hero.getStormTarget?.(hero.camera.position,hero.camera.getWorldDirection(new Vector3()));
-  const origin=vec(hero.root.position),point=aim?vec(aim):origin.clone().addScaledVector(dir,reach||40);const offset=point.clone().sub(origin);offset.y=0;if(offset.length()>(reach||40))point.copy(origin.addScaledVector(offset.normalize(),reach||40));return point;};
  // ---------------- per-frame: Voltage Break release, passives
  const handler={
   step(dt){
+   if(L.is('ball-lightning','catch-orb')&&storm.orb)storm.tryCatch(vec(hero.root.position).add(new Vector3(0,1,0)),P('ball-lightning','reach',1.2),energy);
    const now=combat.now,amount=energy.amount,spending=energy.spent>state.prevSpent+1e-9;
    // Voltage Break releases when contact stops (beam let go) and fizzles if it never reached the threshold.
    const o=state.overload;if(o.unit&&now-o.last>.12){if(o.stacks>=P('lightning-beam','threshold',10))release();else if(now-o.last>P('lightning-beam','grace',.4)){o.unit=null;o.stacks=0;o.contact=0;}}

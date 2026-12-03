@@ -105,16 +105,16 @@ const weldOn=(ctx,target,seconds)=>{for(let t=0;t<seconds;t+=1/60){ctx.route(hit
 {const {ctx}=voltRun(voltBuild(['lightning-beam','welding-beam'],'sky-strike',{'welding-beam':'conductive-weld'}));
  const [a,b,c]=enemies(ctx,[[0,0,-4],[3,0,-4],[0,0,-30]]);for(const u of [a,b,c])u.maxHealth=u.health=99999;weldOn(ctx,a,.3);const a0=lost(a),b0=lost(b);weldOn(ctx,c,.05);
  assert(lost(a)>a0+150&&lost(b)>b0+150,'welding a new target discharges the Charged one into its neighbours');}
-{// Ball Lightning: Mobile Storm follows Volt, Static Trap is planted and stays.
- const m=voltRun(voltBuild(['lightning-beam','welding-beam'],'ball-lightning',{'ball-lightning':'mobile-storm'}));
- m.hero.energy.amount=100;assert(m.hero.storm.launch(V(0,2,96),V(0,0,-1),m.hero.energy));const orb=m.hero.storm.orb;assert.equal(orb.mode,'mobile-storm');
- m.hero.root.position.set(30,.08,60);for(let i=0;i<180;i++)m.hero.storm.update(1/60);
- assert(orb.position.distanceTo(m.hero.storm.followPoint())<3,'Mobile Storm follows Volt');assert(orb.energy<VOLT_STORM.orbEnergy-3*4*.9,'following drains the orb');
- const s=voltRun(voltBuild(['lightning-beam','welding-beam'],'ball-lightning',{'ball-lightning':'static-trap'}));s.hero.energy.amount=100;s.hero.getStormTarget=()=>V(10,.08,80);
- assert(s.hero.storm.launch(V(0,2,96),V(0,0,-1),s.hero.energy));const trap=s.hero.storm.orb;assert(trap.anchored&&Math.hypot(trap.position.x-10,trap.position.z-80)<.01,'Static Trap is planted at the aim point');
- const [inside]=enemies(s.ctx,[[10,0,-20]]);inside.maxHealth=inside.health=99999;for(let i=0;i<60*3;i++)s.hero.storm.update(1/60);
- assert(Math.hypot(trap.position.x-10,trap.position.z-80)<.01,'it stays put');assert(lost(inside)>=90*8,'it zaps fast and harder over time ('+lost(inside)+')');
- for(let i=0;i<60*8;i++)s.hero.storm.update(1/60);assert.equal(s.hero.storm.orb,null,'short life: no permanent turret');}
+{// Ball Lightning: Catch refunds and resets after 2 s; Wrecking Orb is larger, never zaps and hits hard on touch.
+ const m=voltRun(voltBuild(['lightning-beam','welding-beam'],'ball-lightning',{'ball-lightning':'catch-orb'}));
+ m.hero.energy.amount=100;assert(m.hero.storm.launch(V(0,2,96),V(0,0,-1),m.hero.energy));assert.equal(m.hero.storm.orb.mode,'catch-orb');
+ const spentTo=m.hero.energy.amount;m.hero.root.position.copy(m.hero.storm.orb.position);
+ assert(!m.hero.storm.tryCatch(m.hero.root.position,1.2,m.hero.energy),'cannot be caught in the first 2 s');
+ for(let i=0;i<130;i++)m.hero.storm.update(1/60);m.hero.root.position.copy(m.hero.storm.orb.position);
+ assert(m.hero.storm.tryCatch(m.hero.root.position,1.2,m.hero.energy),'caught after 2 s');assert.equal(m.hero.storm.orb,null);assert.equal(m.hero.storm.ultimateCooldown,0);assert(m.hero.energy.amount>spentTo+60,'cost refunded');
+ const w=voltRun(voltBuild(['lightning-beam','welding-beam'],'ball-lightning',{'ball-lightning':'wrecking-orb'}));w.hero.energy.amount=100;
+ assert(w.hero.storm.launch(V(0,2,96),V(0,0,-1),w.hero.energy));const wo=w.hero.storm.orb;assert(Math.abs(wo.radius-VOLT_STORM.orbRadius*1.3)<1e-9&&wo.noZap,'30% larger, no zaps');
+ const [near]=enemies(w.ctx,[[0,0,60]]);near.maxHealth=near.health=99999;for(let i=0;i<60*8;i++)w.hero.storm.update(1/60);assert(lost(near)>=500,'orb crushes what it touches ('+lost(near)+')');}
 
 {// Sky Strike: Stormfront adds bolts on the toughest enemies nearby; Judgment Bolt narrows the column.
  const base=voltRun(voltBuild(['lightning-beam','welding-beam'],'sky-strike',{'sky-strike':'sky-strike'})),front=voltRun(voltBuild(['lightning-beam','welding-beam'],'sky-strike',{'sky-strike':'stormfront'})),judge=voltRun(voltBuild(['lightning-beam','welding-beam'],'sky-strike',{'sky-strike':'judgment-bolt'}));
