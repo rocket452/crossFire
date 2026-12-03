@@ -11,11 +11,19 @@ let soft=null;const dot=()=>{if(soft||typeof document==='undefined')return soft;
 
 export class SolarCannonFx{
  constructor(scene){
-  this.scene=scene;this.t=0;this.charging=null;this.blasts=[];
+  this.scene=scene;this.t=0;this.charging=null;this.blasts=[];this.flash=0;this.flashPeak=0;this.shellGlare=null;
   this.sphere=new THREE.SphereGeometry(1,24,16);
   this.ringGeo=new THREE.RingGeometry(.92,1,64);this.ringGeo.rotateX(-Math.PI/2);
   this.discGeo=new THREE.CircleGeometry(1,48);this.discGeo.rotateX(-Math.PI/2);
   this.cylGeo=new THREE.CylinderGeometry(1,1,1,28,1,true);this.cylGeo.translate(0,.5,0);
+ }
+ // A huge additive glare sprite: this is what makes the projectile and the blast blinding.
+ glareSprite(color='#ffffff'){const m=new THREE.SpriteMaterial({map:dot(),color,transparent:true,opacity:1,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending,toneMapped:false}),sp=new THREE.Sprite(m);sp.renderOrder=999;sp.frustumCulled=false;return sp;}
+ // The flying shell: a white-hot point wrapped in a huge pulsing glare. Pass null to hide it.
+ shell(pos,age=0){
+  if(!this.scene)return;if(!pos){if(this.shellGlare){this.shellGlare.visible=false;this.shellGlare.userData.core.visible=false;}return;}
+  if(!this.shellGlare){const g=this.glareSprite('#fff6d0'),c=this.glareSprite('#ffffff');g.userData.core=c;this.scene.add(g);this.scene.add(c);this.shellGlare=g;}
+  const g=this.shellGlare,c=g.userData.core,pulse=1+.12*Math.sin(age*45);g.visible=c.visible=true;g.position.copy(pos);c.position.copy(pos);g.scale.setScalar(16*pulse);c.scale.setScalar(6.5*pulse);
  }
  ensureCharge(){
   if(this.charging||!this.scene)return this.charging;
@@ -52,22 +60,27 @@ export class SolarCannonFx{
  }
  stopCharge(){if(!this.charging)return;const c=this.charging;c.g.removeFromParent();c.geo.dispose();c.mat.dispose();for(const m of [c.core,c.corona,c.halo])m.material.dispose();for(const r of c.rings)r.m.material.dispose();this.charging=null;}
  // The big blast: flash, fireball, ground shockwave, rising column, embers and a scorch mark.
- detonate(point,radius){
+ detonate(point,radius,camera=null){
   if(!this.scene)return;const F=CANNON_FX,g=new THREE.Group();g.position.copy(point);g.frustumCulled=false;
   const mk=(geo,color,op)=>{const m=new THREE.Mesh(geo,add(color,op));m.frustumCulled=false;g.add(m);return m;};
   const b={g,t:0,life:2.4,radius,flash:mk(this.sphere,'#ffffff',1),fire:mk(this.sphere,'#ffa21f',.85),inner:mk(this.sphere,'#fff0b0',.9),
    ring1:mk(this.ringGeo,'#fff3c0',.95),ring2:mk(this.ringGeo,'#ff9a2a',.8),scorch:mk(this.discGeo,'#ff7a18',.7),column:mk(this.cylGeo,'#ffd780',.55),embers:null};
+  b.glare=this.glareSprite('#fff4c8');b.glare.position.y=radius*.35;g.add(b.glare);b.core=this.glareSprite('#ffffff');b.core.position.y=radius*.35;g.add(b.core);
   b.scorch.position.y=.1;b.fire.position.y=radius*.35;b.inner.position.y=radius*.35;b.flash.position.y=radius*.3;b.column.visible=false;b.cap=mk(this.sphere,'#ffd27a',.7);b.ring1.position.y=.15;b.ring2.position.y=.18;
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(F.embers*3),3));
   b.em=[];for(let i=0;i<F.embers;i++){const a=Math.random()*Math.PI*2,e=.3+Math.random()*1.1;b.em.push({v:new THREE.Vector3(Math.cos(a)*e*radius*.9,(.5+Math.random()*1.4)*radius*1.1,Math.sin(a)*e*radius*.9),p:new THREE.Vector3()});}
   b.pm=new THREE.PointsMaterial({color:'#ffd27a',size:2.2,map:dot(),alphaTest:.01,transparent:true,opacity:1,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,sizeAttenuation:true});
   b.points=new THREE.Points(geo,b.pm);b.points.frustumCulled=false;g.add(b.points);b.geo=geo;
   this.scene.add(g);this.blasts.push(b);
+  if(camera){const near=1-Math.min(1,camera.position.distanceTo(point)/Math.max(60,radius*5));this.flashPeak=Math.max(this.flashPeak,.45+.55*near);this.flash=1.6;}
  }
+ overlay(){if(this.veil||typeof document==='undefined')return this.veil;const d=document.createElement('div');d.id='solar-cannon-flash';d.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:40;opacity:0;background:#fff;mix-blend-mode:screen';document.body.appendChild(d);this.veil=d;return d;}
  update(dt){
+  if(this.flash>0){this.flash=Math.max(0,this.flash-dt);const v=this.overlay();if(v){const u=this.flash/1.6;v.style.opacity=String(this.flashPeak*Math.min(1,u*2.2)*(u>.85?1:u));}if(this.flash===0){this.flashPeak=0;if(this.veil)this.veil.style.opacity='0';}}
   for(const b of [...this.blasts]){
    b.t+=dt;const t=b.t,R=b.radius,out=u=>1-Math.pow(1-Math.min(1,u),3);
-   const fl=Math.max(0,1-t/.22);b.flash.visible=fl>0;b.flash.scale.setScalar(R*(.3+.9*out(t/.22)));b.flash.material.opacity=fl;
+   const fl=Math.max(0,1-t/.45);b.flash.visible=fl>0;b.flash.scale.setScalar(R*(.4+1.3*out(t/.45)));b.flash.material.opacity=fl;
+   const gk=Math.max(0,1-t/1.3);b.glare.scale.setScalar(R*(3+4*out(t/.5)));b.glare.material.opacity=gk*gk;b.core.scale.setScalar(R*(1.6+1.6*out(t/.3)));b.core.material.opacity=Math.max(0,1-t/.7);
    const fk=Math.min(1,t/.7),fo=Math.max(0,1-Math.max(0,t-.25)/1.4);b.fire.scale.setScalar(Math.max(.1,R*(.2+.85*out(fk))));b.fire.material.opacity=.85*fo*fo;
    b.inner.scale.setScalar(Math.max(.1,R*(.12+.6*out(t/.5))));b.inner.material.opacity=.9*Math.max(0,1-t/.8);
    const r1=out(t/.9);b.ring1.scale.setScalar(Math.max(.2,R*2.1*r1));b.ring1.material.opacity=.95*Math.max(0,1-t/.9);
@@ -80,6 +93,6 @@ export class SolarCannonFx{
    if(t>=b.life)this.removeBlast(b);
   }
  }
- removeBlast(b){b.g.removeFromParent();b.geo.dispose();b.pm.dispose();for(const m of [b.flash,b.fire,b.inner,b.ring1,b.ring2,b.scorch,b.column,b.cap])m.material.dispose();this.blasts=this.blasts.filter(x=>x!==b);}
- dispose(){this.stopCharge();for(const b of [...this.blasts])this.removeBlast(b);this.sphere.dispose();this.ringGeo.dispose();this.discGeo.dispose();this.cylGeo.dispose();}
+ removeBlast(b){b.g.removeFromParent();b.geo.dispose();b.pm.dispose();for(const m of [b.flash,b.fire,b.inner,b.ring1,b.ring2,b.scorch,b.column,b.cap,b.glare,b.core])m.material.dispose();this.blasts=this.blasts.filter(x=>x!==b);}
+ dispose(){this.stopCharge();if(this.shellGlare){const c=this.shellGlare.userData.core;for(const x of [this.shellGlare,c]){x.removeFromParent();x.material.dispose();}this.shellGlare=null;}this.veil?.remove();this.veil=null;for(const b of [...this.blasts])this.removeBlast(b);this.sphere.dispose();this.ringGeo.dispose();this.discGeo.dispose();this.cylGeo.dispose();}
 }

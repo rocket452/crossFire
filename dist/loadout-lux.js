@@ -1,7 +1,7 @@
 import {Vector3,Mesh,SphereGeometry,MeshBasicMaterial,AdditiveBlending} from './vendor/three.module.js';
 import {SOLAR_CONFIG} from './lux-solar.js?v=452';
 import {SunfallFx} from './sunfall-fx.js?v=2';
-import {SolarCannonFx} from './solar-cannon-fx.js?v=2';
+import {SolarCannonFx} from './solar-cannon-fx.js?v=3';
 // Luxmancer in City Liberation Loadout: the Sunfall ultimate, the selected ability variants and passive perks on the
 // run's LoadoutCombat. Energy costs, charge/lock/recharge times and lock rules are retuned through the hero's hooks.
 const vec=p=>new Vector3().copy(p);
@@ -144,14 +144,14 @@ export function installLux(combat,hero){
    if(s){
     s.age+=dt;const prev=s.p.clone();s.v.y-=C.gravity*dt;s.p.addScaledVector(s.v,dt);
     const ground=hero.player?.terrain?.(s.p.x,s.p.z)??0,hit=hero.traceBolt?.(prev,s.p);
-    orb.visible=true;orb.position.copy(s.p);orb.scale.setScalar(.75+Math.sin(s.age*40)*.08);this.mat[0].opacity=1;this.mat[1].opacity=.55;
+    orb.visible=true;orb.position.copy(s.p);orb.scale.setScalar(1.2+Math.sin(s.age*40)*.12);cfx.shell(s.p,s.age);this.mat[0].opacity=1;this.mat[1].opacity=.55;
     run.options.arc?.(prev,s.p.clone(),solar);
     if(hit||s.p.y<=ground+.2||s.age>s.T+2){this.impact(hit?.point?vec(hit.point):s.p.clone().setY(Math.max(ground,0)),hit,s.ctx);this.shell=null;}
    }
-   if(!s&&orb)orb.visible=false;
+   if(!s){if(orb)orb.visible=false;cfx.shell(null);}
   },
   impact(point,hit,ctx){
-   cfx.detonate(point,C.radius);
+   cfx.detonate(point,C.radius,hero.player?.camera);
    for(const t of combat.targets(point,C.radius)){const d=vec(t.point).setY(point.y).distanceTo(point);combat.damage(t,C.damage*(1-(1-C.edge)*Math.min(1,d/C.radius)),ctx);}
    if(hit?.section)hero.onHit?.(hit,point,C.damage,'solar');
    for(let i=0;i<4;i++)combat.delay(i*.12,()=>run.options.ring?.(point,C.radius*(.35+.22*i),i%2?'#fff3c0':solar));
