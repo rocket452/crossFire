@@ -367,7 +367,7 @@ export class Pyroclast {
   const hp=this.combatUnit?.health;this.flinchClock-=dt;this.hitFlash=Math.max(0,(this.hitFlash||0)-dt*3.2);
   // Damage flashes him red and makes him flinch, but not again until the flinch cooldown has run out.
   if(this.prevHealth!==null&&hp<this.prevHealth&&this.mode==='flying'&&this.flinchClock<=0){this.rig.flinch(.3+Math.min(1.1,(this.prevHealth-hp)/350));this.flinchClock=c.flinchCooldown;this.hitFlash=1;this.flinches=(this.flinches||0)+1;}
-  this.model.flash?.(0);this.model.textured?.flash?.(0);
+  this.model.flash?.(this.hitFlash);this.model.textured?.flash?.(this.hitFlash);
   this.prevHealth=hp??null;
   // Where the hero is, relative to the head, in body space (root already yaws to face them).
   let look={pitch:.25,yaw:0};const tgt=this.target?.alive&&this.target.shapes?.length?this.heroPosition(this.target):null;

@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-export const ENEMY_FLASH=Object.freeze({enabled:false,seconds:.20,retriggerSeconds:.12,intensity:1.8,color:'#ff233d',maxTargets:20});
+export const ENEMY_FLASH=Object.freeze({enabled:true,seconds:.20,retriggerSeconds:.12,intensity:1.8,color:'#ff233d',maxTargets:20});
 // Red feedback belongs to a specific Walker weapon or an entire small robot.
 // Restore overlays before simulation so warning lights retain current ownership.
 export class EnemyDamageFlash {
