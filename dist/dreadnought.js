@@ -48,7 +48,7 @@ export class Dreadnought {
   this.state={name:'inactive',t:0,duration:0};this.attack=null;this.lastAttack=null;this.forced=null;
   this.overdrive=false;this.stunRemaining=0;this.overload=0;this.charging=false;this.pending=null;this.deploying=false;
   // fx.clear() above hid every bolt, missile and decal.
-  this.rounds=[];this.missiles=[];this.tracers=[];this.hitClock=new Map();this.droneCooldown=0;this.warn=null;this.stationAt=null;this.stationClock=0;this.deathTime=0;this.crashed=false;this.sinkTime=0;
+  this.wrecks=[];this.rounds=[];this.missiles=[];this.tracers=[];this.hitClock=new Map();this.droneCooldown=0;this.warn=null;this.stationAt=null;this.stationClock=0;this.deathTime=0;this.crashed=false;this.sinkTime=0;
   this.turrets=this.ship.turrets.map((art,i)=>{this.ship.reviveTurret(art);return {art,id:art.id,health:this.config.turrets.health,dead:false,shots:0};});this.battery=this.config.turrets.firstDelay;this.turretTurn=0;
   this.sys={cannon:{health:this.config.systems.cannon,dead:false},hangar:{health:this.config.systems.hangar,dead:false},vls:this.ship.vls.map((v,i)=>{this.ship.reviveVLS(v);v.id='vls-'+i;return{v,id:v.id,health:this.config.systems.vls,dead:false};})};this.ship.reviveCannon();this.ship.reviveHangar();
   this.gatlings=this.ship.gatlings.map(art=>{this.ship.reviveGatling(art);return {art,id:art.id,health:this.config.gatlings.health,dead:false,state:'idle',clock:0,fireAt:0,spin:0,shots:0,target:null};});
@@ -151,9 +151,17 @@ export class Dreadnought {
   if(this.sys.vls.some(x=>x.id===part))return C.systems.vls;
   return 0;
  }
+ // A destroyed weapon goes up in a blast (sparks and debris too) and its nub smokes until the ship is gone or reset.
+ wreck(at,size,anchor=null){
+  this.fx.explosion(at,size+2,{ground:false});this.fx.kit.kit.spark(at,28,8,3,{life:.9,size:.16,gravity:12});
+  if(anchor)this.wrecks.push({anchor,t:0});
+ }
+ updateWrecks(dt){
+  for(const w of this.wrecks){w.t-=dt;if(w.t>0)continue;w.t=.16+this.random()*.12;const p=w.anchor();this.fx.smoke(p,1.6+this.random()*.8);if(this.random()<.25)this.fx.kit.kit.spark(p,3,2.5,1.5,{life:.5,size:.1,gravity:8});}
+ }
  killTurret(t){
   t.dead=true;this.stats.turretsDestroyed++;this.ship.killTurret(t.art);if(this.combatUnit)this.combatUnit.shapes=this.combatUnit.shapes.filter(s=>s.part!==t.id);
-  const p=t.art.yaw.getWorldPosition(new THREE.Vector3());this.fx.explosion(p,4,{ground:false});
+  const p=t.art.yaw.getWorldPosition(new THREE.Vector3());this.wreck(p,4,()=>t.art.yaw.getWorldPosition(new THREE.Vector3()));
   const left=this.turrets.filter(x=>!x.dead).length;
   this.options.onEvent?.(left?'Dreadnought turret destroyed: '+left+' left.':'All Dreadnought turrets destroyed!');
  }
@@ -163,19 +171,19 @@ export class Dreadnought {
   const at=name==='cannon'?this.ship.cannonMuzzle():this.ship.hangarLaunch();
   if(name==='cannon'){this.ship.killCannon();this.fx.setBeam(null);this.fx.setCharge(null);this.fx.setSight(null);this.charging=false;}else this.ship.killHangar();
   if(this.combatUnit)this.combatUnit.shapes=this.combatUnit.shapes.filter(x=>x.part!==name);
-  this.fx.explosion(at,5,{ground:false});this.options.onEvent?.(name==='cannon'?'Dreadnought keel ion cannon destroyed!':'Dreadnought hangar destroyed: no more drones!');
+  this.wreck(at,5,()=>this.ship.cannonMuzzle());this.options.onEvent?.(name==='cannon'?'Dreadnought keel ion cannon destroyed!':'Dreadnought hangar destroyed: no more drones!');
   if(this.attack===(name==='cannon'?'cannon':'drones'))this.toIdle();
  }
  killVLS(x){
   x.dead=true;this.stats.systemsDestroyed=(this.stats.systemsDestroyed||0)+1;this.ship.killVLS(x.v);
   if(this.combatUnit)this.combatUnit.shapes=this.combatUnit.shapes.filter(s=>s.part!==x.id);
-  this.fx.explosion(this.ship.vlsCell(x.v,0),4,{ground:false});
+  this.wreck(this.ship.vlsCell(x.v,0),4,()=>this.ship.vlsCell(x.v,0));
   const left=this.sys.vls.filter(y=>!y.dead).length;this.options.onEvent?.(left?'Dreadnought missile block destroyed.':'All Dreadnought missile blocks destroyed!');
   if(!left&&this.attack==='missiles')this.toIdle();
  }
  killGatling(g){
   g.dead=true;g.state='idle';this.stats.gatlingsDestroyed++;this.ship.killGatling(g.art);if(this.combatUnit)this.combatUnit.shapes=this.combatUnit.shapes.filter(s=>s.part!==g.id);
-  this.fx.explosion(g.art.yaw.getWorldPosition(new THREE.Vector3()),3,{ground:false});this.options.onEvent?.('Dreadnought deck gun destroyed.');
+  this.wreck(g.art.yaw.getWorldPosition(new THREE.Vector3()),3,()=>g.art.yaw.getWorldPosition(new THREE.Vector3()));this.options.onEvent?.('Dreadnought deck gun destroyed.');
  }
  // Hull-local (source units) position of a world point, and whether it is on or over the walkable deck.
  overDeck(point,{rear=false}={}){const l=this.ship.hull.worldToLocal(point.clone()),G=this.config.gatlings,above=G.above/this.config.scale;return Math.abs(l.x)<4.2&&l.z>-7.2&&l.z<(rear?G.rearZ??12.2:12.2)&&l.y>.9&&l.y<2+above;}
@@ -219,7 +227,7 @@ export class Dreadnought {
    this.root.updateMatrixWorld(true);
    if(!this.hold){this.updateTurrets(dt,stunned);this.updateGatlings(dt,stunned);}
   }
-  this.root.updateMatrixWorld(true);
+  this.root.updateMatrixWorld(true);this.updateWrecks(dt);
   this.updateRounds(dt);this.updateMissiles(dt);this.updateTracers(dt);
   this.ship.update(dt);this.updateDecks();this.sync();this.fx.update(dt);
  }
