@@ -1,6 +1,6 @@
 import {LiberationUI,roundClock} from './liberation-ui.js?v=508';
-import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,ARCHETYPES,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=r6x';
-import {validateLoadout,loadoutComplete} from './loadout-store.js?v=r6x';
+import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,ARCHETYPES,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=r9x';
+import {validateLoadout,loadoutComplete} from './loadout-store.js?v=r9x';
 import {HEROES as ROSTER} from './hero-roster.js?v=441';
 import {guideFor} from './hero-guide.js?v=bomb3';
 // City Liberation Loadout screens: the pre-deployment loadout builder and the in-mission HUD (no XP, credits, shop

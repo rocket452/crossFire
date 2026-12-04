@@ -15,7 +15,7 @@ const spells={
 const lockTime=.35;
 // City Liberation Loadout ultimate (Sunfall). V (Q is Sunburst).
 export const LUX_ULTIMATE_KEY='KeyV';
-const maxLocks=4;
+const maxLocks=4,maxLockMarks=8; // loadout variants can raise the cap (Twin Volley: 8)
 // Light Volley comets go for the Siege Walker's three heavy weapons (beam cannon, rocket pod, sniper cannon) instead of its hull.
 const WALKER_WEAPON_PARTS=new Set(['forearm_r','rocket_pod','plasma_cannon']);
 // ...and the Dreadnought's hardpoints: its main cannon, VLS blocks, turrets and gatling (not the hull, bridge or hangar).
@@ -70,12 +70,13 @@ export class Luxmancer {
   for(const [kind,s] of Object.entries(spells)){
    this.free[kind]=[];s.material??=glow(s.color);
   }
-  this.marks=Array.from({length:maxLocks},()=>{const m=halo();scene.add(m);m.visible=false;return m;});
+  this.marks=Array.from({length:maxLockMarks},()=>{const m=halo();scene.add(m);m.visible=false;return m;});
   this.judgment=new CelestialJudgment(scene);
   this.pendingMark=reticle(.55)||new T.Mesh(ring,glow(0xfff1af));
   scene.add(this.pendingMark);
   this.reset();this.setEnabled(false);
  }
+ get lockCap(){return Math.min(maxLockMarks,this.liberation?.lockCap?.()??maxLocks);}
  // City Liberation Loadout variants and passives retune these through liberation.tune(key, base).
  tune(key,base){return this.liberation?.loadout?this.liberation.tune?.(key,base)??base:base;}
  get lanceChargeTime(){
@@ -194,7 +195,7 @@ export class Luxmancer {
  }
  lock(origin,aim,dt){
   this.locks=this.locks.filter(targetable);
-  if(this.locks.length>=maxLocks)return;
+  if(this.locks.length>=this.lockCap)return;
   let best=null,bestAlignment=.90;
   const delta=new T.Vector3();
   for(const unit of this.liberation?.lockUnits(this.getUnits())||this.getUnits()){
@@ -422,7 +423,7 @@ export class LuxPlayer extends RiftPlayer {
    c.arm('L',c.hand('L').lerp(guard,weight));
   }else{
    const release=!this.keys.has('KeyE')||h.cool.comet>0;
-   const extend=release?.71:.50+(.09*(h.locks.length/maxLocks));
+   const extend=release?.71:.50+(.09*(h.locks.length/h.lockCap));
    right.addScaledVector(aim,extend).addScaledVector(side,.11).addScaledVector(up,-.08);
    const focus=c.world('B_L_UpperArm').addScaledVector(aim,release?.40:.57)
     .addScaledVector(side,-.11).addScaledVector(up,release?-.16:0);
@@ -531,7 +532,7 @@ export class LuxPlayer extends RiftPlayer {
    h.lock(origin,ray,volleyTime);
    h.volleyHold=hadLock&&h.locks.length?h.volleyHold+volleyTime:0;
   }
-  const volleyReady=h.locks.length>=maxLocks||h.volleyHold>=volleyHoldWindow-1e-8;
+  const volleyReady=h.locks.length>=h.lockCap||h.volleyHold>=volleyHoldWindow-1e-8;
   if(h.charging&&(!volleyHeld||volleyReady)){
    const locked=h.locks.filter(targetable);
    const size=Math.min(locked.length,Math.floor((h.energy+1e-8)/SOLAR_CONFIG.attackCosts.comet));
@@ -547,12 +548,12 @@ export class LuxPlayer extends RiftPlayer {
   }
   const lanceProgress=h.lanceCharge/h.lanceChargeTime;
   h.effects.cast(pose,h.character.hand(pose==='comet'&&wantsVolley?'L':'R'),dir,
-   pose==='comet'?(h.locks.length+h.pendingTime/h.lockAcquireTime)/maxLocks:Math.min(1,h.castRemaining/.23),lanceProgress,this.camera.aspect,h.root.position);
+   pose==='comet'?(h.locks.length+h.pendingTime/h.lockAcquireTime)/h.lockCap:Math.min(1,h.castRemaining/.23),lanceProgress,this.camera.aspect,h.root.position);
   h.drawLocks(this.camera);
   this.updateEnergyHud();
   const progress=h.pendingTarget?' · Acquiring '+Math.floor(100*h.pendingTime/h.lockAcquireTime)+'%':'';
   const spellStatus=lanceProgress?'Sunlance · Charging '+Math.floor(lanceProgress*100)+'%':
-   h.charging?'Targets locked '+h.locks.length+' / '+maxLocks+progress:
+   h.charging?'Targets locked '+h.locks.length+' / '+h.lockCap+progress:
    lanceHeld&&h.cool.lance?'Sunlance · '+h.cool.lance.toFixed(1)+'s':
    h.solarMode==='landing'?'Solar Disc · Landing':h.solarMode==='flight'?'Solar Disc · Flying':
    h.cool.comet?'Light volley '+h.cool.comet.toFixed(1)+'s':'Light volley ready';

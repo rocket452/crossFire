@@ -201,6 +201,9 @@ const luxBuild=(variants={},passives=['solar-reserve','solar-efficiency'],basics
  tick(ctx,1.6);const early=lost(a);tick(ctx,4);assert(lost(a)>early&&lost(a)>=600,'the field keeps burning');}
 {const {ctx}=luxRun(luxBuild({comet:'focused-comet'}));const c=ctx.run.combat;const u1={alive:true},u2={alive:true};
  assert.equal(c.lockRule(u1,[]),undefined);assert.equal(c.lockRule(u1,[u1]),'repeat','Focused Comet stacks locks on one target');assert.equal(c.lockRule(u2,[u1]),'skip','and cannot lock a second');
+ {const {ctx:t}=luxRun(luxBuild({comet:'twin-volley'}));assert.equal(t.run.combat.lockCap(),8,'Twin Volley doubles the locks');assert.equal(t.run.combat.lockRule(u1,[u1]),undefined);
+  const {ctx:st}=luxRun(luxBuild({comet:'stacked-lock'}));assert.equal(st.run.combat.lockRule(u1,[u1]),'repeat','Stacked Lock re-locks any target');assert.equal(st.run.combat.lockRule(u2,[u1]),'repeat');assert.equal(st.run.combat.lockCap(),4);
+  const {ctx:df}=luxRun(luxBuild({comet:'homing-comet'}));assert.equal(df.run.combat.lockCap(),4);}
  const {ctx:cl}=luxRun(luxBuild({comet:'cluster-comet'}));const [a,b]=enemies(cl,[[0,0,-30],[4,0,-30]]);a.maxHealth=a.health=99999;b.maxHealth=b.health=99999;
  cl.run.combat.cast('comet',115,cl.run.hero.root.position);cl.route(hitOf(a),115,'comet');tick(cl,1);assert(lost(b)>=44,'Cluster Comet sparks reach neighbours');assert(lost(a)<=115*.75+1,'comets deal less');}
 {const {ctx,hero}=luxRun(luxBuild({},['solar-efficiency','solar-reserve']));const [a]=enemies(ctx,[[0,0,-30]]);a.maxHealth=a.health=99999;

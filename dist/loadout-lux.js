@@ -39,7 +39,8 @@ export function installLux(combat,hero){
   return v;
  };
  combat.communionBlocked=()=>state.overloadBlock>0;
- combat.lockRule=(unit,locks)=>{if(!L.is('comet','focused-comet'))return undefined;const first=locks.find(u=>u.alive);if(!first)return undefined;return unit===first?'repeat':'skip';};
+ combat.lockCap=()=>L.is('comet','twin-volley')?8:4;
+ combat.lockRule=(unit,locks)=>{if(L.is('comet','stacked-lock'))return 'repeat';if(!L.is('comet','focused-comet'))return undefined;const first=locks.find(u=>u.alive);if(!first)return undefined;return unit===first?'repeat':'skip';};
 
  // ---------------- damage modifiers
  combat.mods.push((hit,e)=>{

@@ -147,7 +147,9 @@ export const ABILITIES=Object.freeze([
   variants:[
    v('homing-comet','Homing Comet','Lock four, fire four.','Hold to lock up to 4 different enemies, release to launch one 115-damage homing comet at each.'),
    v('cluster-comet','Cluster Comet','Each impact scatters.','Each comet deals 75% and splits on impact into 3 sparks that hit enemies within 8 m for 45 each.',{damage:.75,sparks:3,radius:8,spark:45}),
-   v('focused-comet','Focused Comet','Every lock on one target.','Locks stack on a single enemy (up to 4 on it) and each comet deals 120%, but you can\'t lock a second enemy.',{damage:1.2})
+   v('focused-comet','Focused Comet','Every lock on one target.','Locks stack on a single enemy (up to 4 on it) and each comet deals 120%, but you can\'t lock a second enemy.',{damage:1.2}),
+   v('twin-volley','Twin Volley','Double the locks.','Lock up to 8 different enemies (or Dreadnought hardpoints) per volley, one 115-damage comet each. Costs 3 energy per comet, so a full volley is 24.'),
+   v('stacked-lock','Stacked Lock','Lock the same target again.','Any enemy can be locked repeatedly (up to 4 locks in all), one comet per lock. Pile every comet onto one target or spread them as you like.')
   ]},
  {id:'sunfall',hero:'lux',slot:'ultimate',name:'Sunfall',keys:'V',touch:'Sunfall',
   cost:'35 energy',cooldown:'22 s',kinds:['sunfall'],
