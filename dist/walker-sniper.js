@@ -4,7 +4,7 @@ export const WALKER_SNIPER = Object.freeze({
  range: 300, speed: 240, damage: 160, radius: .16,
  // A direct hit on a hero throws them as a ragdoll: launch speed along the shot's heading and lift (m/s).
  knockdown: {speed: 45, lift: 22},
- trackingSeconds: 1.25, lockedSeconds: .55, alignmentTimeout: 3
+ trackingSeconds: 1.25, lockedSeconds: .55, alignmentTimeout: 3, alignGrace: .35
 });
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -39,7 +39,9 @@ export class WalkerSniper {
   const unit = this.getTargets().find(u => {
    const center = u.shapes?.[0]?.center;
    return u.alive && !u.hidden && !u.dashPhased && center &&
-    position.distanceTo(center) <= WALKER_SNIPER.range && !this.traceCover(position,center);
+    position.distanceTo(center) <= WALKER_SNIPER.range && !this.traceCover(position,center) &&
+    // Only a target the cannon can actually swing onto: beyond its yaw arc the volley would track and never fire.
+    this.getMuzzle(center).aligned;
   });
   if(!unit)return false;
   this.shells.push({
@@ -98,7 +100,10 @@ export class WalkerSniper {
   this.muzzleGlow.position.copy(shot.position);
   this.muzzleGlow.scale.setScalar(shot.lockedAt ? 1+.24*Math.sin(this.clock*38) : .75);
   this.muzzleGlow.visible = true;
-  if(this.clock < lockEnd-1e-9 || !muzzle.aligned)return;
+  // A committed lock always fires: if the walker's turn has carried the barrel off the mark, give it a short grace
+  // to swing back, then shoot along the locked line rather than going quiet.
+  const overdue = shot.lockedAt && this.clock >= lockEnd + config.alignGrace;
+  if(this.clock < lockEnd-1e-9 || (!muzzle.aligned && !overdue))return;
   shot.state = 'flying';
   shot.direction = shot.target.clone().sub(shot.position).normalize();
   shot.remaining = config.range;

@@ -59,4 +59,10 @@ function test(dt, scenario){
  assert.equal(sniper.history.length,0);
 }
 for(const dt of [1/30,1/60,1/120])for(const scenario of ['hidden','hit','dodge','wall','disarm','redirect'])test(dt,scenario);
+// A target outside the cannon's arc is never started; a committed lock still fires if the barrel drifts off the mark.
+{const mk=(aligned)=>{const state={aligned:true};const unit={id:'t',alive:true,shapes:[{center:new THREE.Vector3(0,1,40)}]};
+  const sn=new WalkerSniper(new THREE.Scene(),{getMuzzle:()=>({position:new THREE.Vector3(),aligned:aligned(state)}),getTargets:()=>[unit],canFire:()=>true,traceCover:()=>null,traceShot:()=>null,redirect:()=>null,onImpact:()=>false,onLaunch:()=>{},onEvent:()=>{}});return {sn,state};};
+ const out=mk(()=>false);assert.equal(out.sn.beginVolley(),false,'no volley on a target outside the cannon arc');
+ const drift=mk(st=>st.aligned);assert(drift.sn.beginVolley());for(let i=0;i<30;i++)drift.sn.update(.05);drift.state.aligned=false;for(let i=0;i<60;i++)drift.sn.update(.05);
+ assert.equal(drift.sn.launched,1,'a locked shot fires even when the barrel is off the mark');}
 console.log('PASS live aiming with the Walker mesh, rooftop hits, fixed lock and dodge, cover, disarm, redirect and reset at 30/60/120 Hz');
