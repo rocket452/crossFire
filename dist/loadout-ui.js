@@ -1,6 +1,6 @@
 import {LiberationUI,roundClock} from './liberation-ui.js?v=508';
-import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,ARCHETYPES,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=r9x';
-import {validateLoadout,loadoutComplete} from './loadout-store.js?v=r9x';
+import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=r15x';
+import {validateLoadout,loadoutComplete} from './loadout-store.js?v=r15x';
 import {HEROES as ROSTER} from './hero-roster.js?v=441';
 import {guideFor} from './hero-guide.js?v=bomb3';
 // City Liberation Loadout screens: the pre-deployment loadout builder and the in-mission HUD (no XP, credits, shop
@@ -86,8 +86,7 @@ export class LoadoutScreen{
     <div class="loadout-portrait" aria-hidden="true"><span>${esc(roster?.icon||'◆')}</span><b>${esc(hero.name)}</b><small>${esc(hero.role)}</small></div>
     <div class="loadout-identity"><p class="loadout-lead">${esc(hero.description)}</p><p>${esc(hero.identity)}</p>
      <dl><div><dt>Resource</dt><dd>${esc(hero.resource)}</dd></div><div><dt>Movement</dt><dd>${esc(hero.movement)}</dd></div>
-     <div><dt>Mastery</dt><dd>${this.testing?'<strong>Every variant and passive is unlocked for testing. Nothing here counts toward City Liberation Loadout mastery.</strong>':`${esc(hero.mastery)} <strong>${tiers} / ${maxTiers} variants unlocked · ${passivesOpen} / ${heroPassives(this.hero).length} passives unlocked</strong>`}</dd></div></dl>
-     <details class="loadout-archetypes"><summary>Build ideas</summary><ul>${(ARCHETYPES[this.hero]||[]).map(([n,t])=>`<li><b>${esc(n)}</b> ${esc(t)}</li>`).join('')}</ul></details></div>
+     <div><dt>Mastery</dt><dd>${this.testing?'<strong>Every variant and passive is unlocked for testing. Nothing here counts toward City Liberation Loadout mastery.</strong>':`${esc(hero.mastery)} <strong>${tiers} / ${maxTiers} variants unlocked · ${passivesOpen} / ${heroPassives(this.hero).length} passives unlocked</strong>`}</dd></div></dl></div>
    </section>
    ${this.guideHtml()}
    </aside><div class="loadout-main">

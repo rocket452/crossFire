@@ -211,21 +211,6 @@ export const DEFAULT_LOADOUTS=Object.freeze({
  ninja:{basics:['kunai','shadow-strike','slash'],ultimate:'laser-star',passives:[]},
  lux:{basics:['sunlance','sunburst'],ultimate:'sunfall',passives:[]}
 });
-// Recognisable build archetypes (shown on the loadout screen as suggestions).
-export const ARCHETYPES=Object.freeze({
- volt:[['Conductor','Chain Conduction, Conductive Weld, Rapid Response: jump between packed targets.'],
-  ['Breaker','Voltage Break, Thermal Breach, Judgment Bolt, Overclock: pick one target and break it.'],
-  ['Storm Runner','Catch, Capacitor Fist, Momentum Engine, Kinetic Recovery: never stop moving.'],
-  ['Trapper','Wrecking Orb, Relay Marks, Focused Strike, Living Battery: plan the street and spring it.']],
- ninja:[['Sky Assassin','Shadow Arrival Kunai, Precision Cut, Aerial Master, Clean Execution: precise strikes from above.'],
-  ['Crowd Cutter','Piercing Kunai, Sweeping Cut, Fan Volley, Chain Assassin: chain through groups.'],
-  ['Phantom','Phantom Anchor, Phantom Step, Smoke and Mirrors, Ninja Momentum: never where they aim.'],
-  ['Executioner','Execution, Ricochet Shuriken, Hunter\'s Focus, Clean Execution: isolate and finish.']],
- lux:[['Artillery','Piercing Light, Focused Comet, Solar Singularity, Solar Efficiency: careful, heavy shots.'],
-  ['Zone Keeper','Solar Mine, Cluster Comet, Solar Cataclysm, Radiant Positioning: hold a street.'],
-  ['Sun Sweeper','Solar Sweep, Nova Impact, Thermal Feedback, Solar Overload: sustained, hot output.'],
-  ['Survivor','Sunburst, Sunlance, Sunfall, Radiant Armor, Last Light: forgiving energy play.']]
-});
 
 export const abilityById=id=>ABILITIES.find(a=>a.id===id)||null;
 export const passiveById=id=>PASSIVES.find(x=>x.id===id)||null;

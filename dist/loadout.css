@@ -47,9 +47,6 @@
 .loadout-identity dt { color: var(--hero-accent); font-weight: 700; }
 .loadout-identity dd { margin: 0; color: #c9dcec; line-height: 1.45; }
 .loadout-identity dd strong { display: block; margin-top: .2rem; color: #eaf7ff; font-weight: 700; }
-.loadout-archetypes { margin-top: .5rem; font-size: .86rem; color: #c9dcec; }
-.loadout-archetypes summary { cursor: pointer; color: #a4eaf6; font-weight: 700; }
-.loadout-archetypes ul { margin: .4rem 0 0; padding-left: 1.1rem; display: grid; gap: .25rem; }
 .loadout-section h3 { margin: 0 0 .55rem; font-size: 1.1rem; display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: baseline; }
 .loadout-count { color: var(--hero-accent); font-size: .9rem; }
 .loadout-sub { color: #9fb8cc; font-size: .82rem; font-weight: 400; }
