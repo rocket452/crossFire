@@ -133,12 +133,12 @@ export class Dreadnought {
   const vls=this.sys.vls.find(x=>x.id===part);
   let scale=vls?P.vls:turret?P.turret:gatling?P.gatling:part==='cannon'?(this.charging?P.cannonCharging:P.cannon):part==='hangar'?(this.ship.bay>.5?P.hangar:P.hull):(P[part]??P.hull);
   const dealt=power*scale,key=turret?'turret':part||'hull';this.stats.damageByPart[key]=(this.stats.damageByPart[key]||0)+dealt;
+  if(part==='cannon'&&this.charging){this.overload+=dealt;if(this.overload>=this.config.cannon.overloadFraction*this.combatUnit.maxHealth)this.pending??='overload';}
   if(turret&&!turret.dead){turret.health-=dealt;if(turret.health<=0)this.killTurret(turret);}
   if(gatling&&!gatling.dead){gatling.health-=dealt;if(gatling.health<=0)this.killGatling(gatling);}
   if(vls&&!vls.dead){vls.health-=dealt;if(vls.health<=0)this.killVLS(vls);}
   if(part==='cannon'&&!this.sys.cannon.dead){this.sys.cannon.health-=dealt;if(this.sys.cannon.health<=0)this.killSystem('cannon');}
   if(part==='hangar'&&!this.sys.hangar.dead&&this.ship.bay>.5){this.sys.hangar.health-=dealt;if(this.sys.hangar.health<=0)this.killSystem('hangar');}
-  if(part==='cannon'&&this.charging){this.overload+=dealt;if(this.overload>=this.config.cannon.overloadFraction*this.combatUnit.maxHealth)this.pending??='overload';}
   this.ship.hit(Math.min(1,dealt/160));
   return dealt;
  }
@@ -230,7 +230,7 @@ export class Dreadnought {
  }
  resolvePending(){
   const p=this.pending;this.pending=null;
-  if(p==='overload'&&this.attack==='cannon'){
+  if(p==='overload'){
    this.stats.overloads++;this.fx.explosion(this.ship.cannonMuzzle(),6,{ground:false});
    this.options.onEvent?.('Ion cannon overloaded: the DREADNOUGHT is reeling!');
    this.endAttack();this.stunRemaining=Math.max(this.stunRemaining,this.config.cannon.stun);this.setState('idle',this.config.cannon.stun+1);

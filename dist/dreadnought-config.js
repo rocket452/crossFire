@@ -26,7 +26,7 @@ export const DREADNOUGHT=Object.freeze({
  // (`overdriveSpacing` at battle stations), the turrets taking turns, so the shots are evenly spaced, never bunched.
  // `lead` aims ahead of a moving target. Each turret has its own health; a destroyed turret stays silent until reset.
  // Revision 522: spacing 2.6 s (was ~1.25 s with clumps), range 150 m to match the cannon so it fires while standing off.
- turrets:{health:900,range:150,burst:1,gap:.2,spacing:2.6,overdriveSpacing:1.9,jitter:.3,speed:52,radius:.9,
+ turrets:{health:250,range:150,burst:1,gap:.2,spacing:2.6,overdriveSpacing:1.9,jitter:.3,speed:52,radius:.9,
   power:.9,blastPower:.6,blast:7,worldRadius:5,knock:14,lift:7,lead:.75,spread:.008,turnRate:1.6,pitchMin:-.05,pitchMax:1.45,life:3.2,firstDelay:2},
  // Heroes can land and walk on the upper hull (source units: x, top y, z, width, length). The slabs overlap so the
  // whole spine is continuous from the nose to the stern, and neighbouring tops differ by less than a step (0.46 m)
@@ -43,7 +43,7 @@ export const DREADNOUGHT=Object.freeze({
  // `above` m over it (within `range`): its barrels wind up slowly over `spin` s (whining faster and faster), then it
  // hoses the deck for `fire` s at `rate` rounds a second and cools down. Each round knocks the hero outward, off the
  // ship. The gun has its own health.
- gatlings:{health:500,range:48,above:30,rearZ:1.2,spin:2.2,spinRate:32,fire:2.2,cooldown:1.4,rate:12,speed:120,spread:.045,power:.12,knock:16,lift:5,radius:.22,life:.6,turnRate:3.2,pitchMin:-.4,pitchMax:1.35},
+ gatlings:{health:250,range:48,above:30,rearZ:1.2,spin:2.2,spinRate:32,fire:2.2,cooldown:1.4,rate:12,speed:120,spread:.045,power:.12,knock:16,lift:5,radius:.22,life:.6,turnRate:3.2,pitchMin:-.4,pitchMax:1.35},
  // Main attacks, one at a time, chosen in turn after `rest` seconds.
  rest:[3.2,5],overdriveRest:[2,3.2],
  // Dorsal VLS: hatches open, a ripple of micro-missiles climbs, then dives on marked points around the target.
@@ -59,7 +59,7 @@ export const DREADNOUGHT=Object.freeze({
  drones:{cap:3,overdriveCap:4,perLaunch:2,descend:7,open:1,gap:1.1,close:1,ingressAltitude:16,launchSpeed:7,cooldown:14,firstDelay:9},
  // Each main weapon system has its own health and can be destroyed (a dead system never fires again until reset): the keel ion
  // cannon, each dorsal VLS block (the ripple needs at least one) and the hangar (hittable while open; no more drones).
- systems:{cannon:1400,vls:800,hangar:1200},
+ systems:{cannon:250,vls:250,hangar:1200},
  overdrive:{at:.4},
  // Death: chain explosions while it noses over and falls, a crash blast where it lands, then it settles and sinks.
  death:{seconds:3.6,fallAccel:9,crashRadius:16,crashPower:3,sinkAfter:7,sinkSeconds:5}

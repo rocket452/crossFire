@@ -317,8 +317,8 @@ const height=S=>S.root.position.y;
  assert(A.events.some(e=>/keel ion cannon destroyed/.test(e))&&A.events.some(e=>/hangar destroyed/.test(e))&&A.events.some(e=>/missile blocks destroyed/.test(e)),'announced');
  S.reset();S.spawn({x:0,z:0},0,{intro:'none'});assert(!S.sys.cannon.dead&&!S.sys.hangar.dead&&S.sys.vls.every(x=>!x.dead),'reset revives every system');
  // Light Volley: three comets destroy any hardpoint (damageRobotHit raises each comet to a third of its full health).
- {const full=p=>S.hardpointHealth(p);assert.equal(full('vls-0'),800);assert.equal(full('cannon'),1400);assert.equal(full('hull'),0,'the hull is not a hardpoint');
-  const turretId=S.turrets[0].id,gat=S.gatlings[0].id;assert.equal(full(turretId),900);assert.equal(full(gat),500);
+ {const full=p=>S.hardpointHealth(p);assert.equal(full('vls-0'),250);assert.equal(full('cannon'),250);assert.equal(full('hull'),0,'the hull is not a hardpoint');
+  const turretId=S.turrets[0].id,gat=S.gatlings[0].id;assert.equal(full(turretId),250);assert.equal(full(gat),250);
   for(const id of [turretId,gat,'vls-0','cannon']){const comet=full(id)/3+.01;for(let i=0;i<3;i++)A.damage.hurt(S.combatUnit,comet,S.root.position.clone(),id);}
   assert(S.turrets[0].dead&&S.gatlings[0].dead&&S.sys.vls[0].dead&&S.sys.cannon.dead,'three comets destroy a turret, the gatling, a VLS block and the cannon');}
  report.systems='ok';
