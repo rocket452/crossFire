@@ -71,7 +71,7 @@ export const ABILITIES=Object.freeze([
   ]},
  {id:'sky-strike',hero:'volt',slot:'ultimate',name:'Sky Strike',keys:'Z',touch:'Sky Strike',
   cost:'75 charge',cooldown:'8 s',kinds:['sky-strike'],
-  description:'Marks the ground under you; 3 s later a lightning column hits it for 960 within 10 m. It stuns Volt too if he is still inside.',
+  description:'Marks the ground under you; 3 s later a lightning column hits it for 960 dmg within 10 m. It stuns Volt too if he is still inside.',
   mechanics:['Centred on you, delayed: get out of the column (or pull enemies into it)','Huge single hit','Hits buildings too'],
   variants:[
    v('focused-strike','Focused Strike','Smaller blast, faster again.','The column is 6 m wide (instead of 10 m) and the cooldown drops from 8 s to 4 s. Damage is unchanged, so you have to place it more carefully.',{radius:6,cooldown:4}),
@@ -89,16 +89,16 @@ export const ABILITIES=Object.freeze([
  // ------------------------------------------------------------------ Kage
  {id:'kunai',hero:'ninja',slot:'basic',name:'Kunai',keys:'Tap left click or F · hold to store',touch:'Tap Kunai · hold to store',
   cost:'None',cooldown:'1 s',kinds:['kunai'],
-  description:'Fast thrown blades (55 each). Hold to store up to three (five with Deep Quiver) and release them as a volley.',
+  description:'Fast thrown blades (55 dmg each). Hold to store up to three (five with Deep Quiver) and release them as a volley.',
   mechanics:['Store up to 3','Very fast, long range','Places kunai marks'],
   variants:[
    v('deep-quiver','Deep Quiver','Hold to store five.','Hold to store up to 5 kunai (instead of 3) and release them as a fast volley. Each hit adds a kunai mark.',{max:5}),
    v('fan-volley','Fan Volley','All at once, in a fan.','Stored kunai are released in the same instant, spread in a fan 8 degrees apart, instead of one after another.',{angle:8}),
-   v('shadow-arrival','Shadow Arrival','Mark, vanish, backstab.','Every Kage hit (not only kunai) places a mark. With three marks on one enemy press Q to teleport behind it, no aiming, and strike for 180 (×2.5 from behind).')
+   v('shadow-arrival','Shadow Arrival','Mark, vanish, backstab.','Every Kage hit (not only kunai) places a mark. With three marks on one enemy press Q to teleport behind it, no aiming, and strike for 180 dmg (×2.5 from behind).')
   ]},
  {id:'laser-star',hero:'ninja',slot:'ultimate',name:'Digital Shuriken',keys:'Hold right click or G, release, then press twice',touch:'Hold Shuriken, release, tap twice',
   cost:'None',cooldown:'1.5 s',kinds:['laser-shuriken','laser-grind'],
-  description:'Kage\'s shuriken: charge (0.8 s), throw, stop it to grind (50–110 per second for 2 s), recall it for 100.',
+  description:'Kage\'s shuriken: charge (0.8 s), throw, stop it to grind (50–110 dmg per second for 2 s), recall it for 100 dmg.',
   mechanics:['Charge sets its size','Stop it in a lane to grind','Recall cuts on the way back'],
   variants:[
    v('wide-shuriken','Wide Shuriken','A bigger blade, a longer wait.','The shuriken is 60% wider, so its hits and its grind reach a much larger area, but it needs 4 s to come back before it can be thrown again.',{scale:1.6,cooldown:4}),
@@ -106,25 +106,25 @@ export const ABILITIES=Object.freeze([
   ]},
  {id:'shadow-strike',hero:'ninja',slot:'basic',name:'Shadow Strike',keys:'Shift',touch:'Dash',
   cost:'None',cooldown:'6 s (resets on a kill)',kinds:['ninja-dash'],
-  description:'A 48 m dash toward the reticle that cuts everything on the path for 320.',
+  description:'A 48 m dash toward the reticle that cuts everything on the path for 320 dmg.',
   mechanics:['Resets when it destroys an enemy or missile','Phases through attacks while dashing','Kage\'s main escape'],
   variants:[
-   v('shadow-strike','Shadow Strike','Dash, cut, reset.','Dash 48 m toward the reticle, cutting everything on the path for 320; destroying an enemy or missile resets the cooldown.'),
+   v('shadow-strike','Shadow Strike','Dash, cut, reset.','Dash 48 m toward the reticle, cutting everything on the path for 320 dmg; destroying an enemy or missile resets the cooldown.'),
    v('execution','Execution','Finish the wounded.','Deals double damage to enemies below 40% health or staggered (30% more to elites and bosses), 75% to anything else. The cooldown only resets on those executions.',{threshold:.4,bonus:1,elite:.3,normal:.75}),
    v('phantom-step','Phantom Step','Leave a shadow behind.','Leaves a shadow at the starting point for 2.5 s. Street robots within 30 m that were targeting Kage turn on the shadow. Cooldown +1 s.',{seconds:2.5,radius:30,cooldown:1})
   ]},
  {id:'slash',hero:'ninja',slot:'basic',name:'Slash',keys:'R',touch:'Slash',
   cost:'None',cooldown:'1 s',kinds:['ninja-slash'],
-  description:'A 90° sword cut out to 9 m for 440. Aim down from the air for a Falling Cut.',
+  description:'A 90° sword cut out to 9 m for 440 dmg. Aim down from the air for a Falling Cut.',
   mechanics:['Aimed cone','Falling Cut from above','Short cooldown'],
   variants:[
-   v('thrust','Piercing Thrust','A narrow stab, not a sweep.','The sword thrusts in a 14° line out to 12 m instead of a 90° cut out to 9 m, for 200% damage (880). Aim down from the air for a Falling Cut.',{cone:14,range:12,damage:2}),
-   v('flurry','Flurry','Hold the key for rapid strikes.','Hold R to keep slashing: a cut every 0.25 s instead of every second, each for 35% damage (154) in the normal 90° cone.',{cooldown:.25,damage:.35,hold:true})
+   v('thrust','Piercing Thrust','A narrow stab, not a sweep.','The sword thrusts in a 14° line out to 12 m instead of a 90° cut out to 9 m, for 200% damage (880 dmg). Aim down from the air for a Falling Cut.',{cone:14,range:12,damage:2}),
+   v('flurry','Flurry','Hold the key for rapid strikes.','Hold R to keep slashing: a cut every 0.25 s instead of every second, each for 35% damage (154 dmg) in the normal 90° cone.',{cooldown:.25,damage:.35,hold:true})
   ]},
  // ------------------------------------------------------------------ Luxmancer
  {id:'sunlance',hero:'lux',slot:'basic',name:'Sunlance',keys:'Hold left click or F',touch:'Hold Sunlance',
   cost:'5 energy',cooldown:'0.85 s between lances',kinds:['lance'],
-  description:'Charge 1.5 s, then a heavy solar lance (350) with a slight drop over long range. Stand still while holding.',
+  description:'Charge 1.5 s, then a heavy solar lance (350 dmg) with a slight drop over long range. Stand still while holding.',
   mechanics:['1.5 s charge, repeats while held','Long range artillery','Stand still to cast'],
   variants:[
    v('sunlance','Sunlance','Charge, aim, lance.','Hold 1.5 s to charge a 350-damage lance; keep holding to fire again every 0.85 s. Long range, slight drop.'),
@@ -137,32 +137,32 @@ export const ABILITIES=Object.freeze([
   mechanics:['Hold to fire','Cheap per shot, adds up','Short-range suppression'],
   variants:[
    v('sunburst','Sunburst','Hose them down.','Hold for a steady stream of 19-damage pellets with a light spread. Cheap per shot, fast to empty a tank.'),
-   v('solar-mine','Solar Mine','Seed the ground.','Every 10th pellet that strikes the ground or a wall leaves a solar mine (4 at most, 12 s) that bursts for 140 within 4 m when an enemy comes within 3 m. Pellet damage 85%.',{every:10,max:4,life:12,damage:140,radius:4,trigger:3,pellet:.85}),
-   v('nova-impact','Nova Impact','Tighten it into a hammer.','Spread 35%, pellet damage 130%, fire rate 75%. Twelve pellets in a row on the same enemy trigger a 5 m nova for 160.',{spread:.35,damage:1.3,rate:.75,streak:12,nova:160,radius:5})
+   v('solar-mine','Solar Mine','Seed the ground.','Every 10th pellet that strikes the ground or a wall leaves a solar mine (4 at most, 12 s) that bursts for 140 dmg within 4 m when an enemy comes within 3 m. Pellet damage 85%.',{every:10,max:4,life:12,damage:140,radius:4,trigger:3,pellet:.85}),
+   v('nova-impact','Nova Impact','Tighten it into a hammer.','Spread 35%, pellet damage 130%, fire rate 75%. Twelve pellets in a row on the same enemy trigger a 5 m nova for 160 dmg.',{spread:.35,damage:1.3,rate:.75,streak:12,nova:160,radius:5})
   ]},
  {id:'comet',hero:'lux',slot:'basic',name:'Light Volley',keys:'Hold E to lock, release',touch:'Hold Lock volley',
   cost:'3 energy per comet',cooldown:'4 s',kinds:['comet'],
-  description:'Lock up to 4 enemies (0.35 s each), release to launch homing comets (115 each).',
+  description:'Lock up to 4 enemies (0.35 s each), release to launch homing comets (115 dmg each).',
   mechanics:['Hold to lock, release to fire','Homing','One comet per lock'],
   variants:[
    v('homing-comet','Homing Comet','Lock four, fire four.','Hold to lock up to 4 different enemies, release to launch one 115-damage homing comet at each.'),
-   v('cluster-comet','Cluster Comet','Each impact scatters.','Each comet deals 75% and splits on impact into 3 sparks that hit enemies within 8 m for 45 each.',{damage:.75,sparks:3,radius:8,spark:45}),
+   v('cluster-comet','Cluster Comet','Each impact scatters.','Each comet deals 75% and splits on impact into 3 sparks that hit enemies within 8 m for 45 dmg each.',{damage:.75,sparks:3,radius:8,spark:45}),
    v('focused-comet','Focused Comet','Every lock on one target.','Locks stack on a single enemy (up to 4 on it) and each comet deals 120%, but you can\'t lock a second enemy.',{damage:1.2}),
    v('twin-volley','Twin Volley','Double the locks.','Lock up to 8 different enemies (or Dreadnought hardpoints) per volley, one 115-damage comet each. Costs 3 energy per comet, so a full volley is 24.'),
    v('stacked-lock','Stacked Lock','Lock the same target again.','Any enemy can be locked repeatedly (up to 4 locks in all), one comet per lock. Pile every comet onto one target or spread them as you like.')
   ]},
  {id:'sunfall',hero:'lux',slot:'ultimate',name:'Sunfall',keys:'V',touch:'Sunfall',
   cost:'35 energy',cooldown:'22 s',kinds:['sunfall'],
-  description:'Luxmancer\'s loadout ultimate: after 1 s a pillar of sunlight strikes the aimed ground for 850 within 9 m (50% at the edge).',
+  description:'Luxmancer\'s loadout ultimate: after 1 s a pillar of sunlight strikes the aimed ground for 850 dmg within 9 m (50% at the edge).',
   mechanics:['Aim at ground or an enemy','1 s delay','Big burst, big cost'],
   variants:[
-   v('sunfall','Sunfall','One pillar of light.','Aim at the ground: after 1 s a pillar of sunlight hits for 850 within 9 m (50% at the edge).'),
-   v('solar-cataclysm','Solar Cataclysm','Set the street on fire.','Costs 45. Leaves a 14 m solar field burning for 5 s, pulsing every 0.5 s for 70 (about 700 to anything that stays in it).',{cost:45,radius:14,seconds:5,interval:.5,damage:70}),
-   v('solar-singularity','Solar Singularity','Burn one target out.','Needs an enemy under the reticle (otherwise nothing fires and nothing is spent). A narrow sunbeam locks onto it for 1.5 s for 1,500 in total; enemies within 2.5 m of it take 25%.',{seconds:1.5,damage:1500,splash:.25,radius:2.5})
+   v('sunfall','Sunfall','One pillar of light.','Aim at the ground: after 1 s a pillar of sunlight hits for 850 dmg within 9 m (50% at the edge).'),
+   v('solar-cataclysm','Solar Cataclysm','Set the street on fire.','Costs 45. Leaves a 14 m solar field burning for 5 s, pulsing every 0.5 s for 70 dmg (about 700 dmg to anything that stays in it).',{cost:45,radius:14,seconds:5,interval:.5,damage:70}),
+   v('solar-singularity','Solar Singularity','Burn one target out.','Needs an enemy under the reticle (otherwise nothing fires and nothing is spent). A narrow sunbeam locks onto it for 1.5 s for 1,500 dmg in total; enemies within 2.5 m of it take 25%.',{seconds:1.5,damage:1500,splash:.25,radius:2.5})
   ]} ,
  {id:'solar-cannon',hero:'lux',slot:'ultimate',name:'Solar Cannon',keys:'Hold V (stand still), release to fire',touch:'Hold Cannon',
   cost:'75 energy',cooldown:'30 s',kinds:['solar-cannon'],
-  description:'Stand still for 4.5 s to build a huge charge, then release to lob it on a cannon arc. It lands with a 16 m solar explosion for 1,800 (35% at the edge).',
+  description:'Stand still for 4.5 s to build a huge charge, then release to lob it on a cannon arc. It lands with a 16 m solar explosion for 1,800 dmg (35% at the edge).',
   mechanics:['Must stay stationary the whole charge','Moving or jumping cancels it (nothing spent)','Shell flies on an arc, up to 150 m','Screen shakes on charge and on impact'],
   variants:[
    v('solar-cannon','Solar Cannon','One enormous shell.','Hold V to charge, then release to fire. Damage and building power scale with how long you charged (full at 4.5 s; a release under 0.6 s cancels for free). Moving cancels for free.')
