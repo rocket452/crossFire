@@ -6,17 +6,17 @@ import {HEROES} from './hero-roster.js?v=441';
 export const GUIDES=Object.freeze({
  ninja:{name:'Kage',role:'Precision ninja · aerial assassin',
   goal:'Get high, pick a target, land a precise hit, then use movement or a takedown to reposition and chain into the next one.',
-  controls:[['W A S D','Move'],['Mouse','Aim and turn the camera (click the game to lock the mouse; Esc frees it)'],['Space','Jump · press again in the air to double jump · jump at a wall to wall-jump'],
+  controls:[['W A S D','Move'],['Space','Jump · press again in the air to double jump · jump at a wall to wall-jump'],
    ['Shift','Dash toward the reticle (kills reset the dash)'],['F','Throw a kunai (hold to store more)'],['G','Laser star: hold to charge, release to throw, tap to stop it, tap again to recall'],['R','Slash']],
   tips:['No energy bar: every ability runs on its own cooldown, and kills and clean hits feed his tempo.','The most vertical hero: double jumps and wall jumps give long air time, but he is weak on open ground.']},
  volt:{name:'Volt Rush',role:'Speedster · electric burst',
   goal:'Run to build charge, pick your moment, spend it as lightning, reposition and repeat. Standing still starves him.',
-  controls:[['W A S D','Move'],['Mouse','Aim and turn the camera (click the game to lock the mouse; Esc frees it)'],['Shift','Sprint boost: run straight at a building and you keep going up its wall, then over the roof (wall-running)'],['Space','Jump'],['Left-click','Hold to sustain electricity while running: the beam is heavier the more charge you hold'],
+  controls:[['W A S D','Move'],['Shift','Sprint boost: run straight at a building and you keep going up its wall, then over the roof (wall-running)'],['Space','Jump'],['Left-click','Hold to sustain electricity while running: the beam is heavier the more charge you hold'],
    ['E','Volt Barrage: rapid hitscan shots; fire rate and effect follow your charge'],['Right-click','Thunder Punch: hold to charge, release to punch; a blast sphere around the fist hits every robot in it, bigger the more charge'],['C','Electric Bomb: costs 40 energy; lobbed up and slightly forward, marks its blast circle on the ground, then explodes where it lands. Stay out of the circle: if Volt is caught in his own blast he is stunned'],['Tab','Hero settings']],
   tips:['Charge builds while you run on a surface, and every attack spends or drains it. It does not regenerate on its own.','The fastest hero on the ground (boost, wall running, long jumps), and fragile when caught still.']},
  lux:{name:'Luxmancer',role:'Solar artillery',
   goal:'A long-range solar caster with the heaviest firepower and the slowest feet: hold ground and pick targets from a distance.',
-  controls:[['W A S D','Move'],['Mouse','Aim and turn the camera'],['Space','Jump'],['Shift','Sprint'],['Hold left-click','Sunlance'],['Q','Sunburst'],['Hold right-click','Zoom in'],['Hold E','Light Volley'],['Z','Celestial Judgment: costs 75 energy; marks a large circle where you aim, and after a short delay a celestial being strikes it, hitting everything in the whole column above that circle'],['X','Solar Blink: costs 25 energy; teleport to the aimed spot, press again to return (free)'],['V','Sunfall (when charged)']],
+  controls:[['W A S D','Move'],['Space','Jump'],['Shift','Sprint'],['Hold left-click','Sunlance'],['Q','Sunburst'],['Hold right-click','Zoom in'],['Hold E','Light Volley'],['Z','Celestial Judgment: costs 75 energy; marks a large circle where you aim, and after a short delay a celestial being strikes it, hitting everything in the whole column above that circle'],['X','Solar Blink: costs 25 energy; teleport to the aimed spot, press again to return (free)'],['V','Sunfall (when charged)']],
   tips:['Aim Solar Blink (X) at a rooftop to teleport onto the building and shoot down from above; press X again to return.','The Sunlance pierces down a street; Light Volley marks and scatters light across a squad.','Spend Solar Energy deliberately: the biggest shots are also the slowest to line up.']}
 });
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
