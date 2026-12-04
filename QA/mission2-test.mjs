@@ -1,21 +1,42 @@
 import assert from 'node:assert/strict';
 globalThis.document={getElementById:()=>null};
 const THREE=await import('../dist/vendor/three.module.js');
-const {MISSION2_RUINS,MISSION2_MAP,MISSION2_FEATURES,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2Solids,MISSION2_VALLEY}=await import('../dist/mission2-map.js');
+const {MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2Solids,MISSION2_VALLEY,addMission2Sections,RAMP_DEGREES}=await import('../dist/mission2-map.js');
+const {BADLANDS_RAMPS}=await import('../dist/mission2-badlands.js');
 const {Mission2Battle,MISSION2,Mission2Intro}=await import('../dist/mission2-battle.js');
-// Map: mostly open ground beyond the city's edge, with spires and flat rocks off the road and away from the start.
-const openDepth=-60-MISSION2_MAP.minZ,total=MISSION2_MAP.maxZ-MISSION2_MAP.minZ;assert.ok(openDepth/total>.75,'most of the map is open ground');
-assert.ok(MISSION2_FEATURES.spires.length>=6&&MISSION2_FEATURES.rocks.length>=8);
-for(const s of mission2Solids()){assert.ok(Math.abs(s.x)-s.sx/2>11,'features stay off the approach road');assert.ok(Math.hypot(s.x-MISSION2_HERO_START.x,s.z-MISSION2_HERO_START.z)>20,'clear of the hero start');
- assert.ok(s.x-s.sx/2>MISSION2_MAP.minX&&s.x+s.sx/2<MISSION2_MAP.maxX&&s.z-s.sz/2>MISSION2_MAP.minZ&&s.z+s.sz/2<-60,'inside the open ground');}
-for(const r of mission2Solids().filter(s=>s.kind==='rock'))assert.ok(r.sx>=8&&r.sx>r.sy*1.4,'rocks are broad flat-topped slabs');
-assert.ok(MISSION2_FEATURES.rocks.every(r=>r[4]>=6),'flat rocks stand tall (mesas)');
-{const spires=mission2Solids().filter(s=>s.kind==='spire');assert.ok(spires.every(s=>s.sx>2),'spires end in a flat top tier');}
-assert.ok(mission2Solids().filter(s=>s.kind==='spire').some(s=>s.y+s.sy/2>25),'spires are tall');
-// Desert ruins give the heroes' movement something to use: wall-runnable cliffs, flat landing tops and jump-sized steps.
-{const walls=MISSION2_RUINS.filter(r=>!r.slab),slabs=MISSION2_RUINS.filter(r=>r.slab);assert.ok(walls.filter(r=>r.sy>=16).length>=4,'slot-canyon cliffs and pillars to wall-run');assert.ok(slabs.length>=15,'flat tops to land on');
- assert.ok(mission2Solids().some(s=>s.kind==='ruin'&&s.y-s.sy/2>=10),'overhanging caps and lintels stand clear of the ground');
- const steps=MISSION2_RUINS.filter(r=>r.slab&&r.y-r.sy/2===0&&r.sx===4);assert.ok(steps.length>=4&&steps.every((r,i,a)=>!i||Math.abs(r.sy-a[i-1].sy-0)<=2.4+1e-9),'stair risers are jump-sized');}
+// Map: a badlands of stratified sandstone formations, off the road and away from the start, all inside the board.
+{const solids=mission2Solids(),strata=solids.filter(s=>!s.cap&&!s.ramp&&!s.filler);
+ for(const s of solids){assert.ok(Math.abs(s.x)-s.sx/2>11||s.z>-46,'features stay off the approach road');assert.ok(Math.hypot(s.x-MISSION2_HERO_START.x,s.z-MISSION2_HERO_START.z)>20,'clear of the hero start');
+  assert.ok(s.x-s.sx/2>=MISSION2_MAP.minX-.01&&s.x+s.sx/2<=MISSION2_MAP.maxX+.01&&s.z-s.sz/2>=MISSION2_MAP.minZ-.01&&s.z+s.sz/2<-60,'inside the map');assert.ok(s.y-s.sy/2>-.6||s.ramp,'resting on the desert floor');}
+ assert.ok(solids.length<=420,'a bounded number of physics sections ('+solids.length+')');
+ const top=s=>s.y+s.sy/2;
+ // Monumental scale and variety: ridges well over 100 m, flat-topped buttes, mid-height mesas and low outcrops.
+ assert.ok(strata.some(s=>top(s)>=140),'ridges rise well over 100 m');
+ const heights=[...new Set(strata.map(s=>Math.round(top(s)/10)))].sort((a,b)=>a-b);assert.ok(heights.length>=10,'a wide spread of formation heights');
+ assert.ok(strata.filter(s=>top(s)>=60&&s.sx<=26&&s.sz<=26).length>=8,'tall flat-topped buttes');
+ assert.ok(solids.filter(s=>s.cap).length>=strata.length-2,'every stratum ends in a flat cap');
+ assert.ok(solids.filter(s=>s.type==='wall'&&s.sy>=8).length>=60,'cliff faces to wall-run');
+ assert.ok(new Set(solids.map(s=>s.tone)).size===3,'red, orange and tan sandstone');
+ // Arches: a pier pair with a lintel above a clear opening (run under, wall-run the piers, land on the lintel).
+ assert.ok(strata.filter(s=>s.y-s.sy/2>=30&&s.sx>=40).length>=1,'a great arch lintel stands clear of the ground');
+ // Rock bridges: spans with open ground beneath them.
+ assert.ok(solids.filter(s=>!s.cap&&s.y-s.sy/2>=10&&s.sy<=5&&s.sx>=14).length>=2,'rock bridges with a passage under them');}
+// Ramps: every climb is a run, not a jump (20 degrees), starts on the ground or the terrace below, and ends flush with the level it serves.
+assert.ok(BADLANDS_RAMPS.length>=7&&RAMP_DEGREES<=22,'ramps are walkable');
+// Walk every ramp with the real hero motion (and the real physics sections) at several frame rates, with and without boost.
+{const {DestructionWorld}=await import('../dist/destruction.js');const {RunnerMotion}=await import('../dist/runner-motion.js');
+ const world=new DestructionWorld();addMission2Sections(world);
+ for(const r of BADLANDS_RAMPS)for(const dt of [1/30,1/60]){for(const boost of [false,true]){
+  const f=r.foot,cx=(f.minX+f.maxX)/2,cz=(f.minZ+f.maxZ)/2,dir={S:[0,-1],N:[0,1],E:[-1,0],W:[1,0]}[r.side],start={x:cx-dir[0]*(f.maxX-f.minX>f.maxZ-f.minZ?0:0),z:cz};
+  const alongX=r.side==='S'||r.side==='N',len=r.length,from={x:alongX?cx:r.side==='E'?f.maxX+6:f.minX-6,y:r.yBottom+.08,z:alongX?(r.side==='S'?f.maxZ+6:f.minZ-6):cz};
+  const m=new RunnerMotion();m.bounds={minX:-190,maxX:190,minZ:-480,maxZ:20};m.reset(from);m.yaw=Math.atan2(dir[0],dir[1]);
+  for(let i=0;i<Math.ceil((len+40)/(boost?46:14)/dt);i++)m.step({forward:1,boost,player:true},dt,world.chunks);
+  assert.ok(m.position.y>=r.yTop-.7,'a hero runs up the '+r.side+' ramp (rise '+r.yTop.toFixed(0)+') at dt '+dt.toFixed(3)+(boost?' boosted':'')+' and reaches y '+m.position.y.toFixed(1));}}
+}
+// The fleet's lanes stay open: nothing taller than a ship can climb over (cruise 46 + 10) stands in a lane between its start and its engage line.
+{const {MISSION2}=await import('../dist/mission2-battle.js');
+ for(const [x,z0,z1] of MISSION2.ships){const blockers=mission2Solids().filter(s=>!s.cap&&!s.ramp&&s.y+s.sy/2>56&&Math.abs(s.x-x)<s.sx/2+14&&s.z+s.sz/2>z0&&s.z-s.sz/2<z1);
+  const valley=x>MISSION2_VALLEY.minX&&x<MISSION2_VALLEY.maxX;assert.equal(blockers.length,0,'lane x='+x+' is clear of tall formations'+(blockers[0]?' ('+blockers[0].x.toFixed(0)+','+blockers[0].z.toFixed(0)+')':''));}}
 // City edge: only blocks south of the edge stay; the player and the soldiers start right on it.
 {const kept=mission2CityBuildings([{x:0,z:-36},{x:-27,z:-84},{x:60,z:-60},{x:36,z:-12},{x:-60,z:12}]);
  assert.deepEqual(kept.map(b=>b.z),[-36,-12],'only city blocks behind the edge');
