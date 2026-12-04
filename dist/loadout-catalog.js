@@ -65,6 +65,7 @@ export const ABILITIES=Object.freeze([
   description:'Casts a lightning orb (1 s) that zaps up to 3 enemies within 32 m. Beam it to recharge it.',
   mechanics:['1 s cast, then the orb lives up to 20 s','Each zap: 65 damage, 6 orb energy','Lightning Beam refills it'],
   variants:[
+   v('classic-orb','Ball Lightning','The orb as it is.','A lightning orb that zaps up to 3 enemies within 32 m for 1 s. Beam it to recharge it. No extra rules.'),
    v('catch-orb','Catch','Grab it back to throw again.','After 2 s in flight the orb can be caught by touching it: the full 66.7 charge is refunded and the cooldown resets. It still zaps normally until then.',{after:2}),
    v('wrecking-orb','Wrecking Orb','No zaps, just a huge wrecking ball.','The orb is 30% larger and no longer strikes targets. Anything it touches takes 500 damage (once every 0.4 s per enemy, 3 orb energy each) and buildings take 8x contact damage.',{scale:1.3,damage:500,interval:.4,cost:3,building:8})
   ]},
@@ -73,6 +74,7 @@ export const ABILITIES=Object.freeze([
   description:'Marks the ground under you; 3 s later a lightning column hits it for 960 dmg within 10 m. It stuns Volt too if he is still inside.',
   mechanics:['Centred on you, delayed: get out of the column (or pull enemies into it)','Huge single hit','Hits buildings too'],
   variants:[
+   v('classic-strike','Sky Strike','The column as it is.','A 10 m wide column for 960 dmg on an 8 s cooldown.'),
    v('focused-strike','Focused Strike','Smaller blast, faster again.','The column is 6 m wide (instead of 10 m) and the cooldown drops from 8 s to 4 s. Damage is unchanged, so you have to place it more carefully.',{radius:6,cooldown:4}),
    v('wide-strike','Wide Strike','A bigger blast for less.','The column is 16 m wide (instead of 10 m) but deals 65% damage.',{radius:16,damage:.65})
   ]},
@@ -91,6 +93,7 @@ export const ABILITIES=Object.freeze([
   description:'Fast thrown blades (55 dmg each). Hold to store up to three (five with Deep Quiver) and release them as a volley.',
   mechanics:['Store up to 3','Very fast, long range','Places kunai marks'],
   variants:[
+   v('classic-kunai','Kunai Volley','The plain volley.','Hold to store up to 3 kunai, then release them one after another. Each hit adds a kunai mark.'),
    v('deep-quiver','Deep Quiver','Hold to store five.','Hold to store up to 5 kunai (instead of 3) and release them as a fast volley. Each hit adds a kunai mark.',{max:5}),
    v('fan-volley','Fan Volley','All at once, in a fan.','Stored kunai are released in the same instant, spread in a fan 8 degrees apart, instead of one after another.',{angle:8}),
    v('shadow-arrival','Shadow Arrival','Mark, vanish, backstab.','Every Kage hit (not only kunai) places a mark. With three marks on one enemy press Q to teleport behind it, no aiming, and strike for 180 dmg (×2.5 from behind).')
@@ -100,6 +103,7 @@ export const ABILITIES=Object.freeze([
   description:'Kage\'s shuriken: charge (0.8 s), throw, stop it to grind (50–110 dmg per second for 2 s), recall it for 100 dmg.',
   mechanics:['Charge sets its size','Stop it in a lane to grind','Recall cuts on the way back'],
   variants:[
+   v('classic-shuriken','Digital Shuriken','The star as it is.','Charge, throw, stop it to grind, or recall it. No extra rules.'),
    v('wide-shuriken','Wide Shuriken','A bigger blade, a longer wait.','The shuriken is 60% wider, so its hits and its grind reach a much larger area, but it needs 4 s to come back before it can be thrown again.',{scale:1.6,cooldown:4}),
    v('ricochet-star','Ricochet Shuriken','Bounce it through a pack.','On contact the thrown shuriken bounces to the next enemy within 15 m, up to 3 times, losing 25% each bounce. It can\'t be stopped to grind.',{bounces:3,radius:15,falloff:.75})
   ]},
