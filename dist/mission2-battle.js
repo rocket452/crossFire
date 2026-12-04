@@ -1,7 +1,8 @@
 import * as THREE from './vendor/three.module.js';
-import {CombatDrone} from './combat-drone.js?v=477';
+import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r28x';
+import {RaiderEnergyEffects} from './raider-energy-effects.js?v=hazard-red-355';
 import {Dreadnought} from './dreadnought.js?v=r14x';
-import {Mission1Battle} from './mission1-battle.js?v=r27x';
+import {Mission1Battle} from './mission1-battle.js?v=r28x';
 import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=r11x';
 // Mission 2 — Dreadnought fleet. Four DREADNOUGHT battleships cruise in from the open ground north of the city in
 // formation. Each one joins the fight (its full boss AI) when it crosses its engagement line; the mission is won when
@@ -10,7 +11,7 @@ export const MISSION2=Object.freeze({
  // Formation: [x, start z, engage z]. Widely spread across the front and staggered in depth, so they engage one by one. The west ship
  // (x -92) flies down the mountain valley (MISSION2_VALLEY in mission2-map.js) before it engages.
  ships:[[18,-380,-214],[88,-410,-240],[-92,-455,-250],[158,-395,-226]],
- cruiseSpeed:10,health:6000,drones:2,
+ cruiseSpeed:10,health:6000,bruisers:2,
  openingLine:"We can't let them reach the city!",
  revealLine:'Dreadnoughts — four of them, heading straight for us!',
  intro:{dialogue:.3,turnAt:2.2,reveal:4.4,seconds:10.5},
@@ -75,25 +76,26 @@ export class Mission2Battle{
  constructor(scene,damage,options){
   Object.assign(this,{scene,damage,options,onEvent:options.onEvent||(()=>{})});
   const bounds=MISSION2_MAP;
-  this.carrierDrones=[];
+  // The hangars carry Bruisers (dropped out of the bay) in place of the combat drones the ships used to deploy.
+  this.carrierDrones=[];this.energyEffects=options.bruiser?.spiderModel?new RaiderEnergyEffects(scene):null;
   // Each ship needs its own copy of the hull scene (DreadnoughtModel adopts and restyles the scene it is given);
   // copies are taken up front, before the first ship converts the shared materials.
   const model=options.dreadnoughtModel,models=model?MISSION2.ships.map((_,i)=>i===0?model:{...model,scene:model.scene.clone(true)}):[];
   this.ships=model?MISSION2.ships.map((spot,i)=>{
-   const drones=options.drone?Array.from({length:MISSION2.drones},(_,k)=>new CombatDrone(scene,damage,{...options.drone,id:'mission2-carrier-drone-'+i+'-'+k,bounds:mission2MovementBounds(4),onEvent:()=>{}})):[];
+   const drones=this.energyEffects?Array.from({length:MISSION2.bruisers},(_,k)=>new DreadnoughtBruiser(scene,damage,options,{id:'mission2-carrier-bruiser-'+i+'-'+k,energyEffects:this.energyEffects})):[];
    this.carrierDrones.push(...drones);
    const ship=new Dreadnought(scene,damage,models[i],{getTargets:options.getTargets,trace:options.bruiser?.trace,redirect:options.drone?.redirect,visible:options.visible,
     groundHeight:options.groundHeight,rainLanding:options.pyroclastGround,getBuildingBoxes:options.mission2BuildingBoxes||options.titanBuildingBoxes,bounds,drones,
     onImpact:options.onDreadnoughtImpact,onDeath:options.bruiser?.onDeath,onEvent:()=>{}});
-   ship.id='evac-raider-dreadnought-'+(i+1);
+   ship.id='evac-raider-dreadnought-'+(i+1);for(const d of drones)d.ground=(x,z)=>ship.impactGround(x,z);
    return {ship,spot,engaged:false};
   }):[];
   this.dreadnoughts=this.ships.map(s=>s.ship);
-  this.members=[];this.flightDrones=this.carrierDrones;
+  this.members=this.carrierDrones.map(d=>d.b);this.flightDrones=[];
   this.intro=new Mission2Intro({getFleetCenter:()=>this.fleetCenter(),onLine:text=>this.showDialogue(text)});
   this.reset();
  }
- get bolts(){return [];}
+ get bolts(){return this.carrierDrones.flatMap(d=>d.b.bolts||[]);}
  get started(){return this.phase!=='waiting';}
  reset(){
   this.phase='waiting';this.hero=null;this.result=null;this.reportIn=0;this.elapsed=0;
@@ -101,7 +103,7 @@ export class Mission2Battle{
   const walker=this.options.walker;
   if(walker){walker.dead=true;walker.root.visible=false;if(walker.combatUnit){walker.combatUnit.alive=false;walker.combatUnit.shapes=[];}}
   for(const s of this.ships||[]){s.ship.reset();s.engaged=false;this.placeApproach(s,0);s.ship.root.visible=false;}
-  for(const d of this.carrierDrones||[])d.reset();
+  for(const d of this.carrierDrones||[])d.reset();this.energyEffects?.reset();
  }
  // Called when the player confirms a character: the fleet appears on the horizon and the opening plays.
  start(id,hero){
@@ -137,7 +139,8 @@ export class Mission2Battle{
    }else s.ship.update(dt,time);
   }
   separateShips(this.ships.filter(s=>s.engaged&&s.ship.mode==='active').map(s=>s.ship),dt);
-  for(const d of this.carrierDrones)if(d.spawned)d.update(dt,targets);
+  for(const d of this.carrierDrones)if(d.spawned)d.update(dt,time);
+  this.energyEffects?.update(dt,this.bolts);
   if(this.phase==='approach'&&this.ships.every(s=>s.engaged))this.phase='battle';
   if(!this.result&&this.ships.length&&this.ships.every(s=>s.engaged&&s.ship.mode!=='active'))this.complete();
   this.stepDialogue(dt);
@@ -146,6 +149,7 @@ export class Mission2Battle{
  complete(){
   this.result='victory';this.phase='complete';this.onEvent('Mission complete — the Dreadnought fleet is destroyed.');
   this.showBanner('MISSION COMPLETE','The Dreadnought fleet is destroyed.');
+  for(const d of this.carrierDrones)if(d.spawned&&!d.dead)d.destroy();
   this.options.onMissionComplete?.();this.reportIn=MISSION2.reportDelay;
  }
  remaining(){return this.ships.filter(s=>!s.engaged||s.ship.mode==='active').length;}

@@ -575,7 +575,7 @@ export class Dreadnought {
   d.spawn(from);d.ingress=new THREE.Vector3(tp.x+Math.cos(a)*ring,this.groundAt(tp.x,tp.z)+this.config.drones.ingressAltitude,tp.z+Math.sin(a)*ring);
   d.body?.velocity.set(this.vel.x,this.vel.y-this.config.drones.launchSpeed,this.vel.z);
   this.stats.dronesLaunched++;this.fx.kit.kit.glow(from,{size:6,life:.3,color:new THREE.Color('#3ff0ff'),peak:.8});
-  this.options.onEvent?.('Combat drone launched from the DREADNOUGHT hangar.');
+  this.options.onEvent?.((d.label||'Combat drone')+' '+(d.label?'dropped':'launched')+' from the DREADNOUGHT hangar.');
   return true;
  }
  // ---- hit boxes ------------------------------------------------------------------------
