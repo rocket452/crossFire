@@ -42,4 +42,9 @@ step(MISSION2.intro.seconds);assert.ok(!battle.intro.active);assert.ok(lines.inc
 step(60);assert.ok(battle.ships.every(s=>s.engaged&&s.ship.mode==='active'),'every ship engages at its line');assert.equal(battle.fleetHud().remaining,4);
 for(const s of battle.ships.slice(0,3))battle.disable(s.ship.combatUnit);step(1);assert.equal(completed,0);assert.equal(battle.fleetHud().remaining,1);
 battle.disable(battle.ships[3].ship.combatUnit);step(1);assert.equal(completed,1,'won when all four are down');step(MISSION2.reportDelay+1);assert.equal(reported,1);
+// No rock structure stands on the highway (x = 0, 22 m wide with pavement), on the board or in the backdrop beyond it.
+{const {mission2Solids,MISSION2_MAP}=await import('../dist/mission2-map.js');const {backdropLayout}=await import('../dist/map-backdrop.js');
+ const onRoad=(x,w)=>Math.abs(x)-w/2<11;
+ assert.equal(mission2Solids().filter(s=>s.z<-46&&onRoad(s.x,s.sx)).length,0,'no desert structure on the highway');
+ assert.equal(backdropLayout('outskirts',MISSION2_MAP,{roadX:0}).blocks.filter(b=>b.shape!=='tower'&&b.z<MISSION2_MAP.minZ&&onRoad(b.x,b.w)).length,0,'no backdrop rock on the highway');}
 console.log('PASS Mission 2: open map with spires and flat rocks, soldiers line then fleet reveal, four Dreadnoughts approach and engage, win on all four down');

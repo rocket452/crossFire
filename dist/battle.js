@@ -80,7 +80,7 @@ import {Speedster} from './speedster.js?v=bst10';
 import {missionSkyMaterial} from './mission-sky.js?v=1';
 import {MapBackdrop} from './map-backdrop.js?v=b131';
 import {Mission1Battle} from './mission1-battle.js?v=b135';
-import {Mission2Battle} from './mission2-battle.js?v=r12x';
+import {Mission2Battle} from './mission2-battle.js?v=r13x';
 import {Mission2Terrain,MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2MovementBounds} from './mission2-map.js?v=r11x';
 import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSILE_UNIT_BLAST_RADIUS} from './robot-missiles.js?v=424';
 import {MissileExplosions} from './missile-explosions.js?v=neon-missiles-318';
@@ -168,7 +168,7 @@ mesh(unitBox,groundMat,convoyMode?(convoyConfig.map.bounds.minX+convoyConfig.map
  }else addEscortApproach(scene,approach);
  if(armyMission)addEscortApproach(scene,{...approach,fromZ:mission2Mode?MISSION2_CITY_EDGE:-54,toZ:(mission2Mode?MISSION2_MAP:MISSION1_MAP).minZ});
  // Scenery past the map edge (visual only, no shadows or physics) so the board reads as part of a larger world.
- if(armyMission)new MapBackdrop(scene,{kind:mission2Mode?'outskirts':'city',bounds:mission2Mode?MISSION2_MAP:MISSION1_MAP,roadX:EVACUATION_LANDING.x,ground:groundMat,road:asphalt,pavement});
+ if(armyMission)new MapBackdrop(scene,{kind:mission2Mode?'outskirts':'city',bounds:mission2Mode?MISSION2_MAP:MISSION1_MAP,roadX:mission2Mode?0:EVACUATION_LANDING.x,ground:groundMat,road:asphalt,pavement});
  addEvacuationDistrictRoads(scene,asphalt,districtRoads.filter(road=>!road.highway));
 }if(convoyMode){const b=convoyConfig.map.bounds;mesh(unitBox,asphalt,(b.minX+b.maxX)/2,.025,0,b.maxX-b.minX+24,.04,convoyConfig.map.roadHalfWidth*2);}
 const roadLanes=testingMode?COMBAT_ARENA.roadLanes:[-24,0,24],roadLength=testingMode?COMBAT_ARENA.roadLength:110;const roads=[];for(const a of roadLanes){roads.push({p:[a,.015,0],s:[11,.035,roadLength]},{p:[0,.02,a],s:[roadLength,.035,11]});}instanced(unitBox,asphalt,roads);
