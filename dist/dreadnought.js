@@ -114,10 +114,15 @@ export class Dreadnought {
   away.normalize().multiplyScalar(knock);away.y=lift;(h.motion?.body||h.motion)?.applyKnockback?.(away,{duration:.5,drag:1.6});
   return true;
  }
- hurtArea(point,radius,power,{groundOnly=false,key=null,interval=0,exclude=null,...o}={}){
+ // Solid cover between a point on the beam and a hero (a tower, rock or wall): the cannon does not burn through it.
+ covered(from,c){
+  const hit=this.options.trace?.(from,c,this.id,.15);
+  return !!hit&&hit.kind==='building'&&hit.t<.97;
+ }
+ hurtArea(point,radius,power,{groundOnly=false,key=null,interval=0,exclude=null,sight=null,...o}={}){
   let hits=0;
   for(const u of this.targets()){
-   if(u===exclude)continue;const c=this.heroPosition(u);if(c.distanceTo(point)>radius+.6)continue;if(groundOnly&&!this.grounded(u))continue;
+   if(u===exclude)continue;const c=this.heroPosition(u);if(c.distanceTo(point)>radius+.6)continue;if(sight&&this.covered(sight,c))continue;if(groundOnly&&!this.grounded(u))continue;
    if(key){const id=key+':'+u.id;if(this.time<(this.hitClock.get(id)||0))continue;this.hitClock.set(id,this.time+(interval||1e9));}
    if(this.hurtHero(u,point,power,o))hits++;
   }
@@ -508,9 +513,9 @@ export class Dreadnought {
   const hit=this.options.trace?.(muzzle,far,this.id,.6),end=hit?new THREE.Vector3().copy(hit.point):B.aim.clone();B.end=end;
   this.fx.setBeam(muzzle,end,Math.max(0,fade),C.beamRadius);
   // Heroes under the beam: near its burn point, or crossing the beam line itself.
-  const ticked=this.hurtArea(end,C.radius,C.power,{key:'beam',interval:C.tick,knock:C.knock,lift:C.lift,attack:'cannon'});
+  const back=end.clone().addScaledVector(dir,-.8),ticked=this.hurtArea(end,C.radius,C.power,{key:'beam',interval:C.tick,knock:C.knock,lift:C.lift,attack:'cannon',sight:hit?back:null});
   for(const u of this.targets()){const c=this.heroPosition(u),line=new THREE.Line3(muzzle,end).closestPointToPoint(c,true,new THREE.Vector3());
-   if(c.distanceTo(line)<=C.beamRadius+.6){const id='beam:'+u.id;if(this.time>=(this.hitClock.get(id)||0)){this.hitClock.set(id,this.time+C.tick);if(this.hurtHero(u,c,C.power,{knock:C.knock,lift:C.lift,from:line,attack:'cannon'}))this.stats.beamTicks++;}}}
+   if(c.distanceTo(line)<=C.beamRadius+.6&&!(hit&&this.covered(line.clone().addScaledVector(dir,-.8),c))){const id='beam:'+u.id;if(this.time>=(this.hitClock.get(id)||0)){this.hitClock.set(id,this.time+C.tick);if(this.hurtHero(u,c,C.power,{knock:C.knock,lift:C.lift,from:line,attack:'cannon'}))this.stats.beamTicks++;}}}
   if(ticked)this.stats.beamTicks+=ticked;
   if(B.t>=B.worldAt&&hit&&(hit.kind==='building'||hit.kind==='ground')){B.worldAt=B.t+C.worldTick;if(hit.kind==='building')this.impact(end,C.worldRadius,hit);this.fx.kit.kit.spark(end,16,6,3,{life:.5,size:.14,gravity:10});}
   if(B.t>=B.scorchAt){B.scorchAt=B.t+.2;this.fx.kit.decal('scorch',end.clone(),2.6,5);this.fx.kit.puff(end,2.4,.5,4);}
