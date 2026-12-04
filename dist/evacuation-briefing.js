@@ -19,7 +19,7 @@ const training={
    ['Thunder Punch','C · Dumps all charge (25+): more = harder','Tap Punch'],
    ['Storm Bolts','Hold E · Stand still, bolts weaken as charge drains','Hold Bolts · Stand still'],
    ...(VOLT_RESCUE_DASH_ENABLED?[['Rescue dash','Hold E','Hold Dash']]:[]),
-   VOLT_OVERLOAD_ENABLED?['Weld / robot stun','Hold R / Q','Hold Weld / Stun']:['Shock','Hold R','Hold Shock'],
+   VOLT_OVERLOAD_ENABLED?['Shock / robot stun','Hold R / Q','Hold Shock / Stun']:['Shock','Hold R','Hold Shock'],
    ['Sky Strike / Ball Lightning','Z / V','Sky Strike / Ball Lightning'],
    ...(VOLT_CRITICAL_MASS_ENABLED?[['Critical Mass','Hold and release right click','Hold and release Mass']]:[])
   ],

@@ -1,7 +1,7 @@
 // City Liberation Loadout in a real City Liberation run (actual bruisers, damage routing through the run's combat
 // layer, Volt's real energy/storm objects). Checks:
 // - mode separation: the Loadout run has no XP, credits, levels, shop or reward drafts; the original run keeps them;
-// - ability gating and every variant changing real behaviour (beam chain/overload, weld breach/discharge, orb
+// - ability gating and every variant changing real behaviour (beam chain/crescendo, shock siphon/discharge, orb
 //   follow/trap, Sky Strike spread/judgment, punch capacitor; Kage marks, arrival,
 //   execution, slash; Luxmancer Sunfall and its variants, comet lock rules, mines);
 // - passives activating from their conditions and never stacking after a restart;
@@ -91,20 +91,23 @@ const beamOn=(ctx,target,seconds,power=150/60)=>{for(let t=0;t<seconds;t+=1/60){
 {const {ctx}=voltRun(voltBuild(['lightning-beam','welding-beam'],'sky-strike',{'lightning-beam':'chain-conduction'}));
  const [a,b,c]=enemies(ctx,[[0,0,-14],[4,0,-14],[-3,0,-15]]);beamOn(ctx,a,.5);
  assert(lost(b)>0&&lost(c)>0,'Chain Conduction arcs to nearby enemies');assert(lost(b)<lost(a)&&lost(c)<lost(a),'arcs are weaker than the beam');}
-{const {ctx}=voltRun(voltBuild(['lightning-beam','welding-beam'],'sky-strike',{'lightning-beam':'voltage-break'}));
- const [a,b]=enemies(ctx,[[0,0,-14],[3,0,-14]]);for(const u of [a,b])u.maxHealth=u.health=99999;beamOn(ctx,a,1.3);const held=lost(a);assert.equal(lost(b),0);
- tick(ctx,.3);assert(lost(a)>held+200&&lost(b)>0,'releasing with Overload bursts the target and splashes');
- const d=ctx.run.combat.handlers[0].diagnostics();assert.equal(d.stats.bursts,1);
- const [x]=enemies(ctx,[[6,0,-14]]);x.maxHealth=x.health=99999;beamOn(ctx,x,.5);const short=lost(x);tick(ctx,.6);assert.equal(lost(x),short,'a short contact fizzles');}
+{const {ctx,hero}=voltRun(voltBuild(['lightning-beam','welding-beam'],'sky-strike',{'lightning-beam':'crescendo'}));
+ const [a]=enemies(ctx,[[0,0,-14]]);a.maxHealth=a.health=99999;
+ assert.equal(ctx.run.combat.beamRange(55),27.5,'Crescendo halves the beam range');
+ beamOn(ctx,a,.2);const early=lost(a);const l0=lost(a);beamOn(ctx,a,3);const t0=lost(a);beamOn(ctx,a,.2);const late=lost(a)-t0;
+ assert(late>(early)*2.2,'damage builds the longer the beam is held ('+early.toFixed(0)+' early vs '+late.toFixed(0)+' late)');
+ tick(ctx,.6);const t1=lost(a);beamOn(ctx,a,.2);assert((lost(a)-t1)<late*.5,'letting go resets the build-up');}
 const weldOn=(ctx,target,seconds)=>{for(let t=0;t<seconds;t+=1/60){ctx.route(hitOf(target),600/60,'welding');ctx.run.build.tick(1/60);ctx.run.combat.step(1/60);}};
-{const {ctx}=voltRun(voltBuild(['lightning-beam','welding-beam'],'sky-strike',{'welding-beam':'thermal-breach'}));
- const [a,b]=enemies(ctx,[[0,0,-4],[0,0,-30]]);a.maxHealth=a.health=99999;b.maxHealth=b.health=99999;
- weldOn(ctx,a,2.2);assert(ctx.run.combat.flag(a,'breached'),'Thermal Breach breaks the target open');
- const before=lost(a);ctx.route(hitOf(a),100,'electric');const breached=lost(a)-before;const b0=lost(b);ctx.route(hitOf(b),100,'electric');const normal=lost(b)-b0;
- assert(breached>normal*1.2,'a Breached target takes more from Volt ('+breached.toFixed(0)+' vs '+normal.toFixed(0)+')');}
+{const base=voltRun(voltBuild(['lightning-beam','welding-beam'],'sky-strike',{'welding-beam':'arc-welder'})),sip=voltRun(voltBuild(['lightning-beam','welding-beam'],'sky-strike',{'welding-beam':'siphon'}));
+ const [a]=enemies(base.ctx,[[0,0,-4]]),[b]=enemies(sip.ctx,[[0,0,-4]]);a.maxHealth=a.health=99999;b.maxHealth=b.health=99999;
+ weldOn(base.ctx,a,1);weldOn(sip.ctx,b,1);
+ assert(lost(b)<lost(a)*.8&&lost(b)>0,'Siphon Shock deals reduced damage ('+lost(b).toFixed(0)+' vs '+lost(a).toFixed(0)+')');
+ sip.hero.energy.amount=50;sip.hero.welder={active:true};const before=sip.hero.energy.amount;
+ for(let t=0;t<1;t+=1/60){sip.hero.energy.amount=Math.max(0,sip.hero.energy.amount-25/60);sip.ctx.route(hitOf(b),600/60,'welding');sip.ctx.run.build.tick(1/60);sip.ctx.run.combat.step(1/60);}
+ assert(sip.hero.energy.amount>before,'Siphon Shock gains charge instead of spending it ('+before+' -> '+sip.hero.energy.amount.toFixed(1)+')');}
 {const {ctx}=voltRun(voltBuild(['lightning-beam','welding-beam'],'sky-strike',{'welding-beam':'conductive-weld'}));
  const [a,b,c]=enemies(ctx,[[0,0,-4],[3,0,-4],[0,0,-30]]);for(const u of [a,b,c])u.maxHealth=u.health=99999;weldOn(ctx,a,.3);const a0=lost(a),b0=lost(b);weldOn(ctx,c,.05);
- assert(lost(a)>a0+150&&lost(b)>b0+150,'welding a new target discharges the Charged one into its neighbours');}
+ assert(lost(a)>a0+150&&lost(b)>b0+150,'shocking a new target discharges the Charged one into its neighbours');}
 {// Ball Lightning: Catch refunds and resets after 2 s; Wrecking Orb is larger, never zaps and hits hard on touch.
  const m=voltRun(voltBuild(['lightning-beam','welding-beam'],'ball-lightning',{'ball-lightning':'catch-orb'}));
  m.hero.energy.amount=100;assert(m.hero.storm.launch(V(0,2,50),V(0,0,-1),m.hero.energy));assert.equal(m.hero.storm.orb.mode,'catch-orb');

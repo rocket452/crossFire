@@ -44,21 +44,21 @@ export const ABILITIES=Object.freeze([
  // ------------------------------------------------------------------ Volt
  {id:'lightning-beam',hero:'volt',slot:'basic',name:'Lightning Beam',keys:'Hold left click',touch:'Hold Fire',
   cost:'Drains 17.5 charge per second',cooldown:'None',kinds:['electric'],
-  description:'A sustained electrical beam to 55 m. Damage follows the charge it drains.',
+  description:'A sustained electrical beam to 55 m. It drains charge as it fires, so its damage wanes as your energy runs down.',
   mechanics:['Hold to keep the beam on target','Drains charge while firing; stops at 0','Charges Ball Lightning orbs it touches'],
   variants:[
    v('focused-conduction','Focused Conduction','The classic concentrated beam.','Reliable damage on whatever you can keep the beam on. Rewards tracking.'),
    v('chain-conduction','Chain Conduction','The beam forks to nearby enemies.','Each beam tick also arcs to up to 2 other enemies within 10 m of the target, for 40% and then 20% of the tick. Never loops back. Best into packed enemies.',{jumps:2,radius:10,falloff:[.4,.2]}),
-   v('voltage-break','Voltage Break','Build overload on one target, then let go.','Holding the beam on one enemy builds up to 15 Overload in 1.5 s (beam damage 85% meanwhile). Releasing or switching with 10+ Overload bursts it: 25 damage per stack on the target and half that to enemies within 6 m. Drop contact for 0.4 s before 10 and it fizzles.',{tick:.1,max:15,threshold:10,perStack:25,radius:6,damage:.85,grace:.4})
+   v('crescendo','Crescendo','Short range, damage that builds the longer you hold.','Range is halved to 27.5 m. Beam damage starts at 100% and builds to 300% over 3 s of unbroken fire. Letting go for 0.4 s resets it.',{range:.5,rampSeconds:3,maxBonus:2,grace:.4})
   ]},
  {id:'welding-beam',hero:'volt',slot:'basic',name:'Shock',keys:'Hold R',touch:'Hold Shock',
   cost:'Drains 25 charge per second',cooldown:'None',kinds:['welding'],
   description:'A 6 m cone of crackling electricity: 600 damage per second to every enemy inside it, and a short stun on contact.',
   mechanics:['Short-range cone (6 m)','Brief stun on each contact','High risk, high reward'],
   variants:[
-   v('arc-welder','Arc Welder','The current close-range torch.','A cone of arcing electricity: huge damage and stun to everything inside it, as long as you dare stay within 6 m.'),
-   v('thermal-breach','Thermal Breach','Heat the target until it breaks.','Sustained contact builds Heat (weld damage 85%). At 900 Heat the target is Breached for 3 s: it takes 30% more damage from all of Volt\'s attacks, and ordinary enemies stagger for 0.5 s.',{heat:900,breach:3,bonus:.3,stagger:.5,damage:.85}),
-   v('conductive-weld','Conductive Weld','Charge one target, discharge it from another.','Weld hits Charge the target for 5 s (weld damage 90%). Welding a different enemy while one is Charged discharges the first: 240 damage within 7 m of it. Rewards moving between targets.',{seconds:5,discharge:240,radius:7,damage:.9})
+   v('arc-welder','Arc Shock','The current close-range torch.','A cone of arcing electricity: huge damage and stun to everything inside it, as long as you dare stay within 6 m.'),
+   v('siphon','Siphon Shock','Drain the target to fuel the beam.','Shock no longer spends charge. Instead it drains energy from what it touches and refunds about 6 charge per second of contact. Shock damage is 70%.',{damage:.7,gain:6,refund:25}),
+   v('conductive-weld','Conductive Shock','Charge one target, discharge it from another.','Shock hits Charge the target for 5 s (Shock damage 90%). Shocking a different enemy while one is Charged discharges the first: 240 dmg within 7 m of it. Rewards moving between targets.',{seconds:5,discharge:240,radius:7,damage:.9})
   ]},
  {id:'ball-lightning',hero:'volt',slot:'ultimate',name:'Ball Lightning',keys:'V',touch:'Ball Lightning',
   cost:'66.7 charge',cooldown:'16 s',kinds:['ball-lightning'],

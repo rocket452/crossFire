@@ -40,7 +40,7 @@ for(const hero of Object.keys(HEROES)){
  assert.equal(def.passives.length,0);assert(loadoutComplete(hero,def,store),hero+' default loadout (no passive) is valid');
  for(const id of [...def.basics,def.ultimate])assert.equal(def.variants[id],ABILITIES.find(a=>a.id===id).variants[0].id,'default variants');
 }
-const bad=validateLoadout('volt',{basics:['lightning-beam','lightning-beam','kunai','welding-beam','ball-lightning'],ultimate:'sunfall',variants:{'lightning-beam':'voltage-break','welding-beam':'nope'},passives:['afterimage','momentum-engine','momentum-engine','aerial-master']},store);
+const bad=validateLoadout('volt',{basics:['lightning-beam','lightning-beam','kunai','welding-beam','ball-lightning'],ultimate:'sunfall',variants:{'lightning-beam':'crescendo','welding-beam':'nope'},passives:['afterimage','momentum-engine','momentum-engine','aerial-master']},store);
 assert.deepEqual(bad.loadout.basics,['lightning-beam','welding-beam'],'exactly two distinct basics of the hero');
 assert.equal(bad.loadout.ultimate,'sky-strike','foreign ultimate falls back to the default');
 assert.equal(bad.loadout.variants['lightning-beam'],'focused-conduction','locked variant falls back to the default');
@@ -81,7 +81,7 @@ session.masteryKill('welding-beam','miniboss');assert.equal(session.mastery['wel
 // Thresholds unlock variants.
 const tiers=MASTERY_TIERS.basic;session.addMastery('lightning-beam',tiers[1]);
 let result=session.commit(st);assert(result.unlocked.some(u=>u.type==='variant'&&u.id==='chain-conduction'),'mastery unlocks the second variant');
-assert(st.variantUnlocked('volt','lightning-beam','chain-conduction')&&!st.variantUnlocked('volt','lightning-beam','voltage-break'));
+assert(st.variantUnlocked('volt','lightning-beam','chain-conduction')&&!st.variantUnlocked('volt','lightning-beam','crescendo'));
 assert(result.catchUp>0&&st.mastery('volt','ball-lightning')===result.catchUp,'catch-up for unequipped abilities');
 assert.equal(session.commit(st).catchUp,0,'commit only writes new progress');
 // Changing the loadout never touches mastery.

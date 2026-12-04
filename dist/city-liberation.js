@@ -2,7 +2,7 @@ import * as THREE from './vendor/three.module.js';
 import {MissionEnemyWaves} from './mission-enemy-waves.js?v=510';
 import {HeroEvolutionCombat} from './liberation-evolutions.js?v=439';
 import {LiberationBuild} from './liberation-build.js?v=488';
-import {LoadoutBuild,LoadoutSession,LoadoutCombat} from './loadout-run.js?v=r21x';
+import {LoadoutBuild,LoadoutSession,LoadoutCombat} from './loadout-run.js?v=r22x';
 import {installLoadout} from './loadout-heroes.js?v=r9x';
 import {AstraRonin} from './astra-ronin.js?v=b132';
 import {Pyroclast} from './pyroclast.js?v=561';
@@ -177,6 +177,7 @@ export class CityLiberation extends MissionEnemyWaves {
   return result===true;
  }
  attackPower(hit,power,kind){return this.combat?.before(hit,power,kind)??power;}
+ beamRange(base){return this.combat?.beamRange?.(base)??base;}
  onHit(hit,amount){this.combat?.after(hit,amount);}
  nearby(origin,radius,exclude){
   const units=[...this.actors.map(a=>a.combatUnit),...(this.options.bossUnits?.()||[]),this.miniBoss?.spawned?this.miniBoss.combatUnit:null];

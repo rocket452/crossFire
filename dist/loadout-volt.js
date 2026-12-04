@@ -10,11 +10,11 @@ const kindOf=k=>String(k||'').startsWith('ball-lightning')?'ball-lightning':k;
 
 export function installVolt(combat,hero){
  const L=combat.loadout,run=combat.run,energy=hero.energy,P=(a,k,d)=>L.param(a,k,d),state={
-  overload:{unit:null,stacks:0,contact:0,last:-9},heat:new Map(),charged:null,
+  ramp:0,rampLast:-9,siphonAt:-9,siphonArcAt:-9,charged:null,
   momentum:0,overdrive:0,slowFor:0,afterCooldown:0,lastDir:null,turnAt:-9,
   failSafeCooldown:0,halfDrain:0,overclock:0,overclockCooldown:0,recovery:0,
   kineticAt:-9,response:{stacks:0,last:null,lastAt:-9,sameFor:0,shedClock:0},reserve:0,lastCombat:-9,prevAmount:energy.amount,prevSpent:energy.spent,
-  stats:{chains:0,bursts:0,breaches:0,discharges:0,relays:0,pins:0,stormBolts:0,claps:0,overdrives:0,afterimages:0,failSafes:0,overclocks:0,kinetic:0,jams:0,reserveSpent:0}};
+  stats:{chains:0,siphoned:0,discharges:0,relays:0,pins:0,stormBolts:0,claps:0,overdrives:0,afterimages:0,failSafes:0,overclocks:0,kinetic:0,jams:0,reserveSpent:0}};
  const direct=e=>!e.generated,top=()=>hero.motion.boostSpeed||46,speed=()=>hero.motion.speed||0;
  const gainCharge=n=>{const before=energy.amount;energy.amount=Math.min(100,energy.amount+n);return energy.amount-before;};
 
@@ -22,19 +22,19 @@ export function installVolt(combat,hero){
  const scale=()=>(state.overdrive>0?.65:1)*(state.overclock>0?1.6:1)*(state.halfDrain>0?.5:1);
  combat.costFactor=cost=>{const k=scale();if(!L.has('living-battery')||state.reserve<=0)return k;const covered=Math.min(state.reserve,cost*k*.5);return (cost*k-covered)/cost;};
  combat.afterSpend=(cost,taken)=>{if(!L.has('living-battery'))return;const used=Math.max(0,cost*scale()-taken);state.reserve=Math.max(0,state.reserve-used);state.stats.reserveSpent+=used;};
+ combat.beamRange=base=>L.is('lightning-beam','crescendo')?base*P('lightning-beam','range',.5):base;
  combat.earnScale=()=>state.recovery>0?.5:1;
 
  // ---------------- damage modifiers (direct hits unless noted)
  combat.mods.push((hit,e)=>{
   const kind=kindOf(e.kind),unit=hit.unit;let f=1;
   if(direct(e)){
-   if(kind==='electric'&&L.is('lightning-beam','voltage-break'))f*=P('lightning-beam','damage',1);
-   if(kind==='welding'&&L.is('welding-beam','thermal-breach'))f*=P('welding-beam','damage',1);
+   if(kind==='electric'&&L.is('lightning-beam','crescendo'))f*=1+P('lightning-beam','maxBonus',2)*Math.min(1,state.ramp/P('lightning-beam','rampSeconds',3));
+   if(kind==='welding'&&L.is('welding-beam','siphon'))f*=P('welding-beam','damage',1);
    if(kind==='welding'&&L.is('welding-beam','conductive-weld'))f*=P('welding-beam','damage',1);
    if(kind==='sky-strike'&&L.is('sky-strike','wide-strike'))f*=P('sky-strike','damage',1);
   }
   if(VOLT_KINDS.includes(kind)||e.generated){
-   if(combat.flag(unit,'breached'))f*=1+P('welding-beam','bonus',0);
    if(L.has('rapid-response'))f*=1+.06*state.response.stacks;
    if(state.overclock>0)f*=1.3;
   }
@@ -52,21 +52,19 @@ export function installVolt(combat,hero){
    const falloff=P('lightning-beam','falloff',[.4,.2]),near=combat.targets(p,P('lightning-beam','radius',10),unit.entity).slice(0,P('lightning-beam','jumps',2));
    near.forEach((t,i)=>{const ctx=combat.branch(e.c,'chain conduction');if(!ctx)return;run.options.arc?.(p,vec(t.point),electric);combat.damage(t,e.power*falloff[i],{...ctx,kind:'electric'});state.stats.chains++;});
   }
-  // Lightning Beam · Voltage Break: contact on one target builds Overload; switching targets bursts the old one.
-  if(kind==='electric'&&L.is('lightning-beam','voltage-break')){
-   const o=state.overload;
-   if(o.unit&&o.unit!==unit)release();
-   if(o.unit!==unit){o.unit=unit;o.contact=0;o.stacks=0;}
-   if(combat.now-o.last<.25)o.contact+=combat.now-o.last;o.last=combat.now;
-   o.stacks=Math.min(P('lightning-beam','max',15),Math.floor(o.contact/P('lightning-beam','tick',.1)));
-   if(o.stacks>=P('lightning-beam','threshold',10))combat.flag(unit,'overloaded',.6);
+  // Lightning Beam · Crescendo: damage builds while the beam stays on; a gap longer than the grace resets it.
+  if(kind==='electric'&&L.is('lightning-beam','crescendo')){
+   const gap=combat.now-state.rampLast;
+   if(gap>P('lightning-beam','grace',.4))state.ramp=0;else state.ramp=Math.min(P('lightning-beam','rampSeconds',3),state.ramp+gap);
+   state.rampLast=combat.now;
   }
-  // Shock · Thermal Breach: heat until the target breaks open.
-  if(kind==='welding'&&L.is('welding-beam','thermal-breach')&&!combat.flag(unit,'breached')){
-   const heat=(state.heat.get(unit)||0)+(e.dealt??e.power);state.heat.set(unit,heat);
-   if(heat>=P('welding-beam','heat',900)){state.heat.delete(unit);combat.flag(unit,'breached',P('welding-beam','breach',3));combat.stagger(unit,P('welding-beam','stagger',.5));run.options.ring?.(p,3,hot);state.stats.breaches++;}
+  // Shock · Siphon Shock: contact refunds a little charge instead of costing it.
+  if(kind==='welding'&&L.is('welding-beam','siphon')){
+   const dt=Math.min(.1,Math.max(0,combat.now-state.siphonAt));state.siphonAt=combat.now;
+   if(gainCharge(P('welding-beam','gain',6)*dt)>0)state.stats.siphoned+=P('welding-beam','gain',6)*dt;
+   if(combat.now-state.siphonArcAt>.25){state.siphonArcAt=combat.now;run.options.arc?.(p,vec(hero.root.position).add(new Vector3(0,1.2,0)),electric);}
   }
-  // Shock · Conductive Weld: charge one target; welding another discharges it.
+  // Shock · Conductive Shock: charge one target; shocking another discharges it.
   if(kind==='welding'&&L.is('welding-beam','conductive-weld')){
    const prev=state.charged;
    if(prev&&prev!==unit&&prev.alive&&combat.flag(prev,'charged')){
@@ -83,16 +81,6 @@ export function installVolt(combat,hero){
  combat.events.on('kill',({e})=>{if(L.has('rapid-response')&&state.response.stacks>=3)gainCharge(5);});
  combat.events.on('damageReceived',()=>{if(L.has('momentum-engine'))state.momentum*=.6;});
 
- function release(){
-  const o=state.overload,unit=o.unit;
-  if(unit&&o.stacks>=P('lightning-beam','threshold',10)&&unit.alive){
-   const at=vec(unit.shapes[0]?.center||unit.entity.root.position),power=o.stacks*P('lightning-beam','perStack',25),ctx=combat.branch(combat.casts.get('electric')||{kind:'electric',ancestry:[],factor:1},'voltage break');
-   if(ctx){const target=combat.targets(at,4).find(t=>t.unit===unit);if(target)combat.damage(target,power,{...ctx,kind:'electric'});combat.area(at,P('lightning-beam','radius',6),power*.5,ctx,'voltage splash',electric,unit.entity,false);}
-   run.options.ring?.(at,2.5,electric);state.stats.bursts++;
-  }
-  o.unit=null;o.stacks=0;o.contact=0;
- }
-
  // ---------------- Thunder Punch variants
  combat.punchOptions=()=>{
   if(!L.is('thunder-punch','capacitor-fist'))return undefined;
@@ -106,13 +94,13 @@ export function installVolt(combat,hero){
  };
  // ---------------- Ball Lightning: Catch (touch the orb to take it back)
  const storm=hero.storm;
- // ---------------- per-frame: Voltage Break release, passives
+ // ---------------- per-frame: passives
  const handler={
   step(dt){
    if(L.is('ball-lightning','catch-orb')&&storm.orb)storm.tryCatch(vec(hero.root.position).add(new Vector3(0,1,0)),P('ball-lightning','reach',1.2),energy);
+   // Siphon Shock: refund the beam's own drain so Shock spends no charge while firing.
+   if(L.is('welding-beam','siphon')&&hero.welder?.active)gainCharge(P('welding-beam','refund',25)*dt);
    const now=combat.now,amount=energy.amount,spending=energy.spent>state.prevSpent+1e-9;
-   // Voltage Break releases when contact stops (beam let go) and fizzles if it never reached the threshold.
-   const o=state.overload;if(o.unit&&now-o.last>.12){if(o.stacks>=P('lightning-beam','threshold',10))release();else if(now-o.last>P('lightning-beam','grace',.4)){o.unit=null;o.stacks=0;o.contact=0;}}
    for(const k of ['overdrive','halfDrain','overclock','recovery','afterCooldown','failSafeCooldown','overclockCooldown'])state[k]=Math.max(0,state[k]-dt);
    const fast=speed()>=top()*.6;
    // Momentum Engine
@@ -136,7 +124,7 @@ export function installVolt(combat,hero){
    state.prevAmount=energy.amount;state.prevSpent=energy.spent;
   },
   diagnostics(){return{hero:'volt',momentum:+state.momentum.toFixed(2),overdrive:+state.overdrive.toFixed(2),reserve:+state.reserve.toFixed(1),response:state.response.stacks,overclock:+state.overclock.toFixed(2),
-   overload:state.overload.stacks,stats:{...state.stats},costFactor:+combat.costFactor(10).toFixed(3)};},
+   ramp:+state.ramp.toFixed(2),stats:{...state.stats},costFactor:+combat.costFactor(10).toFixed(3)};},
   hud(){const out=[];
    if(L.allows('sky-strike'))out.push(storm.strikeCooldown>0?'Sky Strike '+Math.ceil(storm.strikeCooldown)+'s':'Sky Strike ready');
    if(L.allows('thunder-punch'))out.push(energy.amount>=25?'Punch ready':'Punch needs 25');

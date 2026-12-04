@@ -1,8 +1,8 @@
 import {Vector3} from './vendor/three.module.js';
-import {LoadoutBuild,LoadoutSession,LoadoutCombat} from './loadout-run.js?v=r21x';
+import {LoadoutBuild,LoadoutSession,LoadoutCombat} from './loadout-run.js?v=r22x';
 import {installLoadout} from './loadout-heroes.js?v=r9x';
-import {LoadoutStore,safeStorage} from './loadout-store.js?v=r21x';
-import {HEROES,abilityById,passiveById} from './loadout-catalog.js?v=r21x';
+import {LoadoutStore,safeStorage} from './loadout-store.js?v=r22x';
+import {HEROES,abilityById,passiveById} from './loadout-catalog.js?v=r22x';
 // Combat Testing loadouts: try any City Liberation Loadout build on the arena hero with every variant and passive
 // unlocked. Builds are saved under their own key and never touch City Liberation Loadout mastery or stats.
 //
@@ -48,6 +48,7 @@ export class TestingLoadout{
  hooks(){const h=this.hero;return h?[h,h.motion,h.storm,h.shuriken,h.energy].filter(o=>o&&typeof o==='object'):[];}
  update(dt){if(!this.active)return;this.build.tick(dt);this.combat.step(dt);}
  attackPower(hit,power,kind){return this.combat?.before(hit,power,kind)??power;}
+ beamRange(base){return this.combat?.beamRange?.(base)??base;}
  onHit(hit,amount){this.combat?.after(hit,amount);}
  decoyUnits(origin){return this.combat?.decoyUnits?.(origin)||[];}
  enemyTier(unit){return unit?.entity?.elite?'elite':'street';}
