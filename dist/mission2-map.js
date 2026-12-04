@@ -31,6 +31,9 @@ const arch=(x,z,gap,h)=>[ruin(x-gap/2-3,z,6,6,0,h),ruin(x+gap/2+3,z,6,6,0,h),rui
 const ziggurat=(x,z,base,tiers)=>Array.from({length:tiers},(_,i)=>ruin(x,z,base-i*6,base-i*6,i*2.6,2.6,true));
 // Hoodoo: a stem with a wide overhanging cap; wall-run the stem, then mantle onto the cap's rim.
 const hoodoo=(x,z,h)=>[ruin(x,z,6,6,0,h),ruin(x,z,18,16,h,3.6,true)];
+// Watchtower: a tall slender shaft with a wide landing ledge about halfway up and a flat crown. Built taller than the Dreadnoughts' cruise
+// altitude (46 m) so the fleet has to steer round them; reach them by flight, wall-runs on the shaft, or Solar Blink onto a ledge.
+const tower=(x,z,h)=>[ruin(x,z,8,8,0,h),ruin(x,z,14,14,Math.round(h*.5),2.4,true),ruin(x,z,16,16,h,3,true)];
 // Broken colonnade: a curving chain of columns of varied height, spaced to be crossed by jumps, dashes or flight.
 const colonnade=pts=>pts.map(([x,z,h])=>ruin(x,z,5,5,0,h,true));
 // Stair of broken blocks descending from a mesa's face: 2.4 m risers.
@@ -41,7 +44,8 @@ export const MISSION2_RUINS=Object.freeze([
  ...ziggurat(-120,-120,30,5),
  ...hoodoo(74,-132,10),...hoodoo(-96,-150,12),...hoodoo(30,-236,9),...hoodoo(-24,-330,11),
  ...colonnade([[16,-250,5],[26,-262,8],[38,-270,11],[52,-264,8],[62,-252,6],[74,-258,10]]),
- ...stairs(-91,-176,-1,4)
+ ...stairs(-91,-176,-1,4),
+ ...tower(-60,-215,72),...tower(100,-290,84),...tower(-100,-320,64),...tower(60,-330,90),...tower(-30,-400,70),...tower(130,-400,78)
 ]);
 // Collision/visual boxes for every feature: {kind, x, y (centre), z, sx, sy, sz}. Spires are tapering stacks;
 // flat rocks are a wide slab with a smaller cap so their tops read as layered stone.
