@@ -35,6 +35,8 @@ for(const dt of[1/30,1/60,1/120]){
  const aim=(yaw,dy)=>{
   const target=mount.getWorldPosition(new THREE.Vector3())
    .add(new THREE.Vector3(Math.sin(yaw)*90,dy,Math.cos(yaw)*90));
+  // The cannon is a slow servo: let it settle on the mark before reading the result.
+  for(let i=0;i<150;i++)robot.aimPlasma(target,.1);
   return robot.aimPlasma(target);
  };
  for(const headYaw of [-1.15,0,1.15])for(const headPitch of [-.65,0,.9]){

@@ -4,7 +4,7 @@ export const WALKER_SNIPER = Object.freeze({
  range: 300, speed: 240, damage: 160, radius: .16,
  // A direct hit on a hero throws them as a ragdoll: launch speed along the shot's heading and lift (m/s).
  knockdown: {speed: 45, lift: 22},
- trackingSeconds: 1.25, lockedSeconds: .55, alignmentTimeout: 3, alignGrace: .35
+ trackingSeconds: 1.25, lockedSeconds: .55, alignmentTimeout: 3
 });
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -40,8 +40,8 @@ export class WalkerSniper {
    const center = u.shapes?.[0]?.center;
    return u.alive && !u.hidden && !u.dashPhased && center &&
     position.distanceTo(center) <= WALKER_SNIPER.range && !this.traceCover(position,center) &&
-    // Only a target the cannon can actually swing onto: beyond its yaw arc the volley would track and never fire.
-    this.getMuzzle(center).aligned;
+    // Only a target inside the cannon's swing arc; it then turns onto it as a slow servo and fires on schedule either way.
+    this.getMuzzle(center).reachable;
   });
   if(!unit)return false;
   this.shells.push({
@@ -72,7 +72,7 @@ export class WalkerSniper {
   if(this.history.length>12)this.history.shift();
  }
 
- aim(shot){
+ aim(shot,dt=0){
   const config = WALKER_SNIPER;
   if(!this.canFire() || !shot.unit.alive || shot.unit.hidden)return this.finish(shot);
   if(!shot.lockedAt){
@@ -80,14 +80,15 @@ export class WalkerSniper {
    if(!center || shot.unit.dashPhased)return this.finish(shot);
    shot.target.copy(center);
   }
-  const muzzle = this.getMuzzle(shot.target);
+  const muzzle = this.getMuzzle(shot.target,dt);
   shot.position.copy(muzzle.position);
   const distance = shot.position.distanceTo(shot.target);
   const cover = this.traceCover(shot.position,shot.target);
   if(distance>config.range || distance<.1)return this.finish(shot);
   // A tracking target can break the lock. After commitment, cover intercepts the round instead.
   if(cover && !shot.lockedAt && muzzle.aligned)return this.finish(shot);
-  if(!shot.lockedAt && muzzle.aligned && this.clock-shot.startedAt>=config.trackingSeconds){
+  // The lock commits when tracking time is up, whether or not the slow barrel has finished turning onto the mark.
+  if(!shot.lockedAt && this.clock-shot.startedAt>=config.trackingSeconds){
    shot.lockedAt = this.clock;
    this.onEvent('Sniper locked · dodge now.');
   }
@@ -100,10 +101,8 @@ export class WalkerSniper {
   this.muzzleGlow.position.copy(shot.position);
   this.muzzleGlow.scale.setScalar(shot.lockedAt ? 1+.24*Math.sin(this.clock*38) : .75);
   this.muzzleGlow.visible = true;
-  // A committed lock always fires: if the walker's turn has carried the barrel off the mark, give it a short grace
-  // to swing back, then shoot along the locked line rather than going quiet.
-  const overdue = shot.lockedAt && this.clock >= lockEnd + config.alignGrace;
-  if(this.clock < lockEnd-1e-9 || (!muzzle.aligned && !overdue))return;
+  // A committed lock always fires on schedule: a barrel that has not finished turning shoots along the locked line anyway.
+  if(this.clock < lockEnd-1e-9)return;
   shot.state = 'flying';
   shot.direction = shot.target.clone().sub(shot.position).normalize();
   shot.remaining = config.range;
@@ -117,7 +116,7 @@ export class WalkerSniper {
   this.clock += dt;
   const shot = this.shells[0];
   if(!shot)return;
-  if(shot.state==='warning')return this.aim(shot);
+  if(shot.state==='warning')return this.aim(shot,dt);
   const distance = Math.min(shot.remaining,WALKER_SNIPER.speed*dt);
   const end = shot.position.clone().addScaledVector(shot.direction,distance);
   const hit = this.traceShot(shot.position,end,WALKER_SNIPER.radius);

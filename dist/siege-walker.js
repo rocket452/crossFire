@@ -10,6 +10,8 @@ const SNIPER_BARREL_Y=1.4;
 const SNIPER_BARREL_BASE=1.9;
 const SNIPER_MOUNT_OFFSET=1;
 const SNIPER_YAW_LIMIT=THREE.MathUtils.degToRad(62);
+// The sniper cannon turns like a heavy servo: capped speed, slow ramp up and braking (degrees per second / second).
+export const SNIPER_SERVO=Object.freeze({yawRate:34,pitchRate:22,accel:70});
 const SNIPER_HEAD_CLEARANCE=.08;
 // Whole sniper cannon (receiver, barrel, hit boxes and muzzle) scaled about its shoulder pivot: 30% smaller.
 const SNIPER_SCALE=.7;
@@ -69,6 +71,21 @@ export function constrainWalkerCannon(localDirection){
  return localDirection.lengthSq()>1e-8?localDirection.normalize():localDirection.set(0,0,1);
 }
 // Blender-built rigid components; combined weapon durability is the combat health pool.
+// Two-axis servo with a speed cap and acceleration limit: it ramps up, cruises and brakes to stop on the mark.
+class SniperServo{
+ constructor(){this.yaw=0;this.pitch=0;this.vy=0;this.vp=0;}
+ axis(pos,vel,want,rate,dt){
+  const a=THREE.MathUtils.degToRad(SNIPER_SERVO.accel),max=THREE.MathUtils.degToRad(rate),err=want-pos;
+  const goal=Math.sign(err)*Math.min(max,Math.sqrt(2*a*Math.abs(err)));
+  vel+=THREE.MathUtils.clamp(goal-vel,-a*dt,a*dt);
+  let next=pos+vel*dt;if((next-want)*(pos-want)<0){next=want;vel=0;}
+  return [next,vel];
+ }
+ step(wantYaw,wantPitch,dt){
+  [this.yaw,this.vy]=this.axis(this.yaw,this.vy,wantYaw,SNIPER_SERVO.yawRate,dt);
+  [this.pitch,this.vp]=this.axis(this.pitch,this.vp,wantPitch,SNIPER_SERVO.pitchRate,dt);
+ }
+}
 export class SiegeWalker {
  constructor(scene,gltf,spec,{onFire,onDebris,onEffect,onFootfall=()=>{},onBeam=()=>{},onDeath=null,onWeaponDestroyed=()=>{},onWreck=()=>{},onRemoveDebris=()=>{},weaponHealthMultiplier=1}){
   Object.assign(this,{scene,spec,onFire,onDebris,onEffect,onFootfall,onBeam,onWreck,onRemoveDebris,onWeaponDestroyed});this.onDeath=onDeath||((p)=>this.onEffect(p,false));
@@ -181,7 +198,7 @@ export class SiegeWalker {
   if(this.dead)return;
   if(module.id==='beam'){this.weapon.stop();this.aiming=false;this.target=null;this.onBeam(null);}
   if(module.id==='missiles'){this.podWarning={active:false,progress:0,pulse:false};this.podRecoil=0;}
-  if(module.id==='plasma'){this.plasmaCharging=false;this.plasmaAim=null;this.plasmaRecoil=0;}
+  if(module.id==='plasma'){this.plasmaCharging=false;this.plasmaAim=null;this.sniperServo=null;this.plasmaRecoil=0;}
   const wreck=this.detachPart(module.part);if(wreck)this.onDeath(wreck.group.position.clone(),{large:false});
   this.onWeaponDestroyed(module);
  }
@@ -289,7 +306,7 @@ export class SiegeWalker {
   if(hp<.4&&Math.floor(time*3)!==this.lastSmoke){this.lastSmoke=Math.floor(time*3);this.onEffect(this.root.localToWorld(new THREE.Vector3(1,15,1)),true);}
   this.root.updateMatrixWorld(true);
  }
- aimPlasma(target){
+ aimPlasma(target,dt=0){
   const node=this.nodes.plasma_cannon;
   if(target)this.plasmaAim={...target};
   node.parent.updateWorldMatrix(true,false);
@@ -301,11 +318,16 @@ export class SiegeWalker {
   const forward=new THREE.Vector3(0,0,1).transformDirection(node.parent.matrixWorld);
   const heading=Math.atan2(forward.x,forward.z);
   const desiredYaw=Math.atan2(to.x,to.z);
-  const yaw=heading+THREE.MathUtils.clamp(angleDelta(desiredYaw,heading),-SNIPER_YAW_LIMIT,SNIPER_YAW_LIMIT);
+  const yawError=angleDelta(desiredYaw,heading);
   const horizontal=Math.hypot(to.x,to.z);
   const offset=Math.asin(THREE.MathUtils.clamp(muzzleOffset.y/Math.max(.1,to.length()),-.99,.99));
   const desiredPitch=-Math.atan2(to.y,horizontal)+offset;
-  const pitch=THREE.MathUtils.clamp(desiredPitch,-1.25,1.4);
+  const wantYaw=THREE.MathUtils.clamp(yawError,-SNIPER_YAW_LIMIT,SNIPER_YAW_LIMIT),wantPitch=THREE.MathUtils.clamp(desiredPitch,-1.25,1.4);
+  const reachable=Math.abs(yawError)<=SNIPER_YAW_LIMIT&&desiredPitch>=-1.25&&desiredPitch<=1.4;
+  // Servo: the barrel's offset from the body heading and its pitch chase the wanted angles at a capped, ramped speed.
+  const servo=this.sniperServo??=new SniperServo();
+  if(dt>0)servo.step(wantYaw,wantPitch,Math.min(dt,.1));
+  const yaw=heading+servo.yaw,pitch=servo.pitch;
   const parentInverse=node.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
   const localRotation=angle=>parentInverse.clone().multiply(
    new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch,angle,0,'YXZ')));
@@ -314,7 +336,7 @@ export class SiegeWalker {
   const position=node.localToWorld(muzzleOffset);
   const direction=new THREE.Vector3(0,0,1).transformDirection(node.matrixWorld);
   const aligned=direction.dot(new THREE.Vector3().copy(target).sub(position).normalize())>=Math.cos(.04);
-  return{position,direction,aligned};
+  return{position,direction,aligned,reachable};
  }
  // Test both gun sections in the head's local frame,
  // including the cannon's recoil offset.
@@ -360,7 +382,7 @@ export class SiegeWalker {
   if(!this.isWeaponWorking('plasma'))return;
   this.plasmaCharging=active;
   if(!active&&this.plasmaAim){
-   this.plasmaAim=null;
+   this.plasmaAim=null;this.sniperServo=null;
    this.parkSniper();
   }
   const material=this.meshes.plasma_cannon?.material;
