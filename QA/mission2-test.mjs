@@ -67,6 +67,7 @@ assert.ok(early.look.z>-80,'opens on the soldiers at the city edge');assert.ok(l
 step(MISSION2.intro.seconds);assert.ok(!battle.intro.active);assert.ok(lines.includes(MISSION2.revealLine));
 step(.2);assert.ok(battle.ships.every(s=>s.engaged&&s.ship.mode==='active'&&!s.arrived&&s.ship.hold),'damageable once the cinematic ends, still flying the scripted approach');assert.ok(MISSION2.cruiseSpeed<=6,'slow approach');
 step(60);assert.ok(battle.ships.every(s=>s.engaged&&s.ship.mode==='active'),'every ship engages at its line');assert.equal(battle.fleetHud().remaining,4);
+{const r=lines.findIndex(l=>/in range/.test(l)),t=lines.indexOf(MISSION2.tipLine);assert.ok(r>=0&&t>r&&lines.filter(l=>l===MISSION2.tipLine).length===1,'the weapons tip follows the in-range line once');assert.equal(MISSION2.tipDelay,8);}
 for(const s of battle.ships.slice(0,3))battle.disable(s.ship.combatUnit);step(1);assert.equal(completed,0);assert.equal(battle.fleetHud().remaining,1);
 battle.disable(battle.ships[3].ship.combatUnit);step(1);assert.equal(completed,1,'won when all four are down');step(MISSION2.reportDelay+1);assert.equal(reported,1);
 // No rock structure stands on the highway (x = 0, 22 m wide with pavement), on the board or in the backdrop beyond it.

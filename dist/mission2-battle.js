@@ -1,9 +1,9 @@
 import * as THREE from './vendor/three.module.js';
-import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r42x';
+import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r43x';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=hazard-red-355';
 import {Dreadnought} from './dreadnought.js?v=r14x';
-import {Mission1Battle} from './mission1-battle.js?v=r42x';
-import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=r42x';
+import {Mission1Battle} from './mission1-battle.js?v=r43x';
+import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=r43x';
 // Mission 2 — Dreadnought fleet. Four DREADNOUGHT battleships cruise in from the open ground north of the city in
 // formation. Each one joins the fight (its full boss AI) when it crosses its engagement line; the mission is won when
 // all four are down.
@@ -13,6 +13,7 @@ export const MISSION2=Object.freeze({
  ships:[[18,-380,-214],[88,-410,-240],[-92,-455,-250],[158,-395,-226]],
  cruiseSpeed:6,health:6000,bruisers:2,
  openingLine:"We can't let them reach the city!",
+ tipDelay:8,tipLine:'Target the dreadnought weapons and we can cripple them!',
  revealLine:'Dreadnoughts — four of them, heading straight for us!',
  intro:{dialogue:.3,turnAt:2.2,reveal:4.4,seconds:8.5},
  reportDelay:8,
@@ -98,7 +99,7 @@ export class Mission2Battle{
  get bolts(){return this.carrierDrones.flatMap(d=>d.b.bolts||[]);}
  get started(){return this.phase!=='waiting';}
  reset(){
-  this.phase='waiting';this.hero=null;this.result=null;this.reportIn=0;this.elapsed=0;
+  this.phase='waiting';this.hero=null;this.result=null;this.reportIn=0;this.elapsed=0;this.tipIn=null;
   this.banner?.remove();this.banner=null;this.dialogue?.remove();this.dialogue=null;this.intro?.stop();
   const walker=this.options.walker;
   if(walker){walker.dead=true;walker.root.visible=false;if(walker.combatUnit){walker.combatUnit.alive=false;walker.combatUnit.shapes=[];}}
@@ -109,7 +110,7 @@ export class Mission2Battle{
  start(id,hero){
   this.hero=hero||null;
   if(this.phase!=='waiting')return false;
-  this.phase='approach';this.elapsed=0;
+  this.phase='approach';this.elapsed=0;this.tipIn=null;
   for(const s of this.ships){s.engaged=false;s.arrived=false;this.placeApproach(s,0);s.ship.root.visible=true;}
   this.intro.start();
   this.onEvent('Four Dreadnoughts are approaching the city from the north.');
@@ -128,6 +129,7 @@ export class Mission2Battle{
   this.time=time;this.intro.update(dt);
   if(this.phase==='waiting'){this.stepDialogue(dt);return;}
   this.elapsed+=dt;
+  if(this.tipIn>0){this.tipIn-=dt;if(this.tipIn<=0){this.tipIn=null;this.showDialogue(MISSION2.tipLine);}}
   const targets=this.options.getTargets?.()||[];
   for(const s of this.ships){
    if(!s.arrived){
@@ -137,7 +139,7 @@ export class Mission2Battle{
      if(!s.engaged&&!this.intro.active){s.engaged=true;const p=s.ship.root.position;s.ship.spawn({x:p.x,z:p.z},0,{intro:'none',health:MISSION2.health});s.ship.hold=true;this.placeApproach(s,this.elapsed*MISSION2.cruiseSpeed);}
      if(arrived&&s.engaged&&s.ship.mode==='active'){
       s.arrived=true;s.ship.hold=false;s.ship.setState?.('opening',s.ship.config?.openingDelay??2.5);
-      if(this.ships.filter(o=>o.arrived).length===1)this.showDialogue('They’re in range — open fire!');
+      if(this.ships.filter(o=>o.arrived).length===1){this.showDialogue('They’re in range — open fire!');this.tipIn=MISSION2.tipDelay;}
      }
     }
     if(s.engaged)s.ship.update(dt,time);
