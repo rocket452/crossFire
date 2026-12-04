@@ -1,18 +1,28 @@
 import assert from 'node:assert/strict';
 import * as THREE from '../dist/vendor/three.module.js';
-import {swingArms,clipMeans,KAGE_ARM_SWING} from '../dist/kage-arm-swing.js';
-const quat=(deg,base=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,1.2)))=>base.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),deg*Math.PI/180));
-const times=[0,.2,.4,.6,.8],degs=[40,0,-40,0,40];
-const track=name=>new THREE.QuaternionKeyframeTrack(name+'.quaternion',times,degs.flatMap(d=>quat(d).toArray()));
-const clip=new THREE.AnimationClip('Run',.8,['B_L_UpperArm','B_R_UpperArm','B_L_Forearm','B_R_Forearm'].map(track));
-const nodes=Object.fromEntries(Object.keys(KAGE_ARM_SWING.bones).map(n=>[n,new THREE.Bone()]));
-const character={clips:new Map([['Run',clip]]),nodes};
-const means=clipMeans(clip);assert.equal(means.size,4);
-const angle=(a,b)=>a.angleTo(b)*180/Math.PI;
-assert.ok(angle(means.get('B_L_UpperArm'),quat(0))<1,'mean is the carried pose, not the T-pose');
-nodes.B_L_UpperArm.quaternion.copy(quat(40));nodes.B_L_Forearm.quaternion.copy(quat(40));swingArms(character);
-const up=angle(nodes.B_L_UpperArm.quaternion,quat(0)),fore=angle(nodes.B_L_Forearm.quaternion,quat(0));
-assert.ok(Math.abs(up-40*KAGE_ARM_SWING.upper)<1,'upper arm swing scaled to '+up.toFixed(1));
-assert.ok(Math.abs(fore-40*KAGE_ARM_SWING.fore)<1,'forearm scaled');
-nodes.B_L_UpperArm.quaternion.copy(quat(0));swingArms(character);assert.ok(angle(nodes.B_L_UpperArm.quaternion,quat(0))<.5,'the carried pose is unchanged');
-console.log('PASS Kage arm swing: scaled about the clip mean',up.toFixed(1));
+import {swingArms,remapArm,KAGE_ARM_SWING as C} from '../dist/kage-arm-swing.js';
+const down=new THREE.Vector3(0,-1,0);
+function rig(dir,yaw=0){
+ const root=new THREE.Group();root.rotation.y=yaw;const p=new THREE.Bone();p.quaternion.setFromAxisAngle(new THREE.Vector3(0,0,1),.4);root.add(p);
+ const u=new THREE.Bone(),f=new THREE.Bone();f.position.set(0,-1,0);u.add(f);p.add(u);root.updateMatrixWorld(true);
+ const arc=new THREE.Quaternion().setFromUnitVectors(down,dir.clone().normalize()),qr=root.getWorldQuaternion(new THREE.Quaternion()),qp=p.getWorldQuaternion(new THREE.Quaternion());
+ u.quaternion.copy(qp.invert().multiply(qr).multiply(arc));
+ root.updateMatrixWorld(true);
+ return {character:{root,nodes:{B_L_UpperArm:u,B_L_Forearm:f}},u,f,root};
+}
+const cfg={...C,arms:[C.arms[0]]};
+const dirOf=r=>{r.root.updateMatrixWorld(true);const d=r.f.getWorldPosition(new THREE.Vector3()).sub(r.u.getWorldPosition(new THREE.Vector3())).normalize();return d.applyQuaternion(r.root.getWorldQuaternion(new THREE.Quaternion()).invert());};
+for(const yaw of [0,1.1]){
+ // Back-swung, outward arm (what the clip does) and a forward arm.
+ for(const d0 of [new THREE.Vector3(.45,-.8,-.7),new THREE.Vector3(.4,-.9,0),new THREE.Vector3(.1,-.5,-.86)]){
+  const r=rig(d0,yaw),before=dirOf(r);assert.ok(before.distanceTo(d0.clone().normalize())<1e-4,'rig points where intended');
+  swingArms(r.character,cfg);const after=dirOf(r),want=remapArm(before);
+  assert.ok(after.distanceTo(want)<1e-4,'arm moved to the remapped direction '+after.toArray()+' vs '+want.toArray());
+  assert.ok(Math.abs(after.x)<=Math.abs(before.x)*C.tuck+1e-4,'closer to the body');
+ }
+}
+// Forward reach: the clip's furthest-forward pose (z about -0.02) now points clearly forward, its furthest-back stays behind.
+assert.ok(remapArm(new THREE.Vector3(.4,-.9,-.02)).z>.4,'forward swing reaches in front of the body');
+assert.ok(remapArm(new THREE.Vector3(.1,-.5,-.86)).z<-.4&&remapArm(new THREE.Vector3(.1,-.5,-.86)).z>-.8,'back swing stays behind but modest');
+assert.ok(Math.abs(remapArm(new THREE.Vector3(.5,-.85,-.2)).length()-1)<1e-6,'unit direction');
+console.log('PASS Kage arm swing: arms tucked toward the body and swung forward ('+remapArm(new THREE.Vector3(.4,-.9,-.02)).z.toFixed(2)+' front, '+remapArm(new THREE.Vector3(.1,-.5,-.86)).z.toFixed(2)+' back)');
