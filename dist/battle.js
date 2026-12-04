@@ -12,7 +12,7 @@ import {AssetCity} from './asset-city.js?v=475';
 import {modelOptions} from './model-options.js?v=1';
 import {ModelStrip} from './model-strip.js?v=1';
 import {HeroGuide} from './hero-guide.js?v=r16x';
-import {PauseMenu} from './pause-menu.js?v=r38x';
+import {PauseMenu} from './pause-menu.js?v=r39x';
 import {RUNNER_BEAM} from './runner-beam.js?v=bst10';
 import {WELDING_BEAM,weldStun} from './runner-welder.js?v=452';
 import {VOLT_STORM} from './runner-storm.js?v=bst10';
@@ -81,8 +81,8 @@ import {Speedster} from './speedster.js?v=bst10';
 import {missionSkyMaterial} from './mission-sky.js?v=1';
 import {MapBackdrop} from './map-backdrop.js?v=b131';
 import {Mission1Battle} from './mission1-battle.js?v=b135';
-import {Mission2Battle} from './mission2-battle.js?v=r38x';
-import {Mission2Terrain,MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2MovementBounds} from './mission2-map.js?v=r38x';
+import {Mission2Battle} from './mission2-battle.js?v=r39x';
+import {Mission2Terrain,MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2MovementBounds} from './mission2-map.js?v=r39x';
 import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSILE_UNIT_BLAST_RADIUS} from './robot-missiles.js?v=r18x';
 import {MissileExplosions} from './missile-explosions.js?v=neon-missiles-318';
 import {PortalHero} from './portal-hero.js?v=397';
@@ -104,20 +104,20 @@ const convoyConfig=convoyMode?await fetch('convoy-config.json?v=argus-sustained-
 // roguelike run progression. liberationMode covers both; loadoutMode switches the progression.
 const loadoutMode=new URLSearchParams(location.search).get('scene')==='city-liberation-loadout';
 const liberationMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='city-liberation'||loadoutMode;
-const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=r38x'):{};
+const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=r39x'):{};
 const {LiberationUI}=liberationMode?await import('./liberation-ui.js?v=508'):{};
-const {LoadoutScreen,LoadoutLiberationUI}=loadoutMode?await import('./loadout-ui.js?v=r38x'):{};
+const {LoadoutScreen,LoadoutLiberationUI}=loadoutMode?await import('./loadout-ui.js?v=r39x'):{};
 const defenseMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='wave-defense';
 // Mission 2 (the Dreadnought fleet at the city's northern edge) runs on Mission 1's army-battle setup with its own map.
 const mission2Mode=new URLSearchParams(location.search).get('scene')==='mission-2';
 const mission1Mode=liberationMode||defenseMode||mission2Mode||(new URLSearchParams(location.search).get('scene')||'mission-1')==='mission-1';
 // Mission 1 (the EDF-style city battle): the scene=mission-1 option only, not City Liberation or Wave Defense.
 const armyMission=mission2Mode||(new URLSearchParams(location.search).get('scene')||'mission-1')==='mission-1';
-const {LoadoutStore}=loadoutMode||armyMission?await import('./loadout-store.js?v=r38x'):{};
+const {LoadoutStore}=loadoutMode||armyMission?await import('./loadout-store.js?v=r39x'):{};
 const loadoutStore=loadoutMode?new LoadoutStore():null;
 // Missions: after the hero is chosen, the hero's loadout (saved progress, mission points) is picked and applied in the
 // field through the same wrapper Combat Testing uses.
-const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission?await Promise.all([import('./testing-loadout.js?v=r38x'),import('./loadout-ui.js?v=r38x'),import('./loadout-catalog.js?v=r38x')]):[];
+const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission?await Promise.all([import('./testing-loadout.js?v=r39x'),import('./loadout-ui.js?v=r39x'),import('./loadout-catalog.js?v=r39x')]):[];
 // The two towers on the sightline between the player's start (0, 96) and the Walker (0, 0) that are farthest from the player.
 // B02 and B03 stand directly behind the Walker's street: with them gone a 60 m wide lane runs from the Walker north to the map edge, where the second force arrives.
 const MISSION1_CLEARED_TOWERS=['EVAC-ROUTE-TOWER-1','EVAC-ROUTE-TOWER-2','B02','B03'];
@@ -694,6 +694,7 @@ function traceDroneRound(a,b,_owner,radius){
  const targets=raiderHeroTargets().filter(u=>u.entity!==active).concat(playerHitTargets());
  if(defenseMode&&missionRaiders?.relay.alive)targets.push(missionRaiders.relay);
  let hit=traceImpact(a,b,{sections:physics.chunks,targets,radius,movingTargets:true});
+ {const blocked=shipBlock(a,b,radius,null);if(blocked&&(!hit||blocked.t<hit.t))hit=blocked;}
  const terrain=traceTerrain(a,b,radius);
  if(terrain&&(!hit||terrain.t<hit.t))hit=terrain;
  for(const barrier of hero?.barriers()||[]){
@@ -701,6 +702,12 @@ function traceDroneRound(a,b,_owner,radius){
   if(shield&&(!hit||shield.t<hit.t))hit={kind:'shield',barrier,...shield};
  }
  return mochi?.blockTrace(a,b,hit,radius)||hit;
+}
+function shipBlock(a,b,radius,owner){
+ if(!mission2Mode||!unitDamage||owner?.startsWith?.('evac-raider-dreadnought'))return null;
+ const ships=unitDamage.units.filter(u=>u.alive&&u.id.startsWith('evac-raider-dreadnought')&&u.shapes?.length);
+ const hit=ships.length?traceImpact(a,b,{targets:ships,radius,ground:false}):null;
+ return hit?{kind:'ally-robot',point:hit.point,t:hit.t}:null;
 }
 function droneRoundHit(hit,power){
  const point=new THREE.Vector3().copy(hit.point);
@@ -719,6 +726,7 @@ function traceVioletBarrier(a,b,hit,radius){
 }
 function traceRaiderProjectile(a,b,owner,radius=RAIDER_COMBAT.projectileRadius){
  let hit=traceImpact(a,b,{sections:physics.chunks,targets:[...unitDamage.units.filter(u=>u.alive&&!u.id.startsWith('evac-raider')&&(!mission1Mode||!u.id.startsWith('combat-drone-'))&&(!(evacuationReinforcement?.adapter.enabled||mission1Mode)||u.kind!=='robot')),...raiderHeroTargets()],ignoreUnit:owner,radius});
+ const blocked=shipBlock(a,b,radius,owner);if(blocked&&(!hit||blocked.t<hit.t))hit=blocked;
  if(owner==='bastion'||owner==='evac-raider-titan-06'||owner?.startsWith?.('evac-raider-dreadnought'))hit=traceVioletBarrier(a,b,hit,radius);
  else for(const barrier of hero?.barriers()||[]){
   const shield=shieldBeamIntersection(a,b,barrier,radius);
@@ -825,7 +833,7 @@ function criticalMassBurst(origin,power){
  return hits;
 }
 
-function explosion(point,power,radius,kind,isPlayer=false,collision=null,owner=null,threatId=null){if(absorbBubble(collision,point))return;if(collision?.missile){robotMissiles.hurt(collision.missile,power*4,'other');return;}const blastDamage=(kind==='rocket'?68:kind==='pulse'?24:80)*(armyMission&&/^(tank|helicopter)-/.test(owner||'')?.4:1);const walkerMissile=kind==='rocket'&&owner==='siege-walker',blastRadius=walkerMissile?WALKER_MISSILE_UNIT_BLAST_RADIUS:radius+1.8;if(owner==='siege-walker'||argusOwner(owner))playerBlastFeedback(point,blastRadius,blastDamage,collision?.unit);weaponImpacts[kind]++;if(isPlayer){playerHits++;if(collision?.kind==='building')playerBuildingHits++;if(collision?.kind==='unit')playerUnitHits++;}if(isPlayer&&collision?.section){const c=collision.section,matrix=new THREE.Matrix4();chunkBatches[c.visualKey||c.type].getMatrixAt(c.index,matrix);lastPlayerDamage={section:c,before:new THREE.Vector3().setFromMatrixPosition(matrix).toArray(),state:c.state};}physics.impact(point,power,radius,collision?.section||null,{player:isPlayer,source:owner});const direct=collision?.unit||null;const damage=unitDamage.blast(point,{direct,directPart:collision?.part,power:blastDamage,radius:blastRadius,exclude:pilot?.active?.combatUnit?.id||owner,filter:u=>u.id!==owner&&(!argusOwner(owner)||u.kind!=='robot')&&(isPlayer||owner==='siege-walker'||argusOwner(owner)||u.kind==='robot')&&(!(owner==='siege-walker'||owner?.startsWith('evac-raider')||argusOwner(owner))||!mochi?.protects(u))});runner?.dash.rescues.impact(threatId,point,blastRadius);for(const d of damage)if(d.unit.kind==='robot')robot.recordHit(kind,(unitDamage.units.find(u=>u.id===owner)?.entity.team||0),d.damage);if(kind==='rocket')missileExplosions.burst(point,{scale:walkerMissile?2.5:1.25});else{emitParticle('smoke',point,7,.65);emitParticle('spark',point,14);particles.push({kind:'flash',p:point.clone(),v:new THREE.Vector3(),life:.23,max:.23,size:radius*.5,scale:1});}if(isPlayer){const result=damage.find(d=>d.unit===direct)||damage[0];pilot?.recordImpact({kind:collision?.kind||'ground',unit:result?.unit,disabled:result?.disabled||false,building:collision?.section?.building});}if(physics.impacts%3===1)feed((kind==='rocket'?'Rocket':kind==='pulse'?'Walker cannon':'Tank shell')+' impact · '+(collision?.unit?.kind||collision?.section?.building||'ground')+'.');}
+function explosion(point,power,radius,kind,isPlayer=false,collision=null,owner=null,threatId=null){if(absorbBubble(collision,point))return;if(collision?.missile){robotMissiles.hurt(collision.missile,power*4,'other');return;}const blastDamage=(kind==='rocket'?68:kind==='pulse'?24:80)*(armyMission&&/^(tank|helicopter)-/.test(owner||'')?.4:1);const walkerMissile=kind==='rocket'&&owner==='siege-walker',blastRadius=walkerMissile?WALKER_MISSILE_UNIT_BLAST_RADIUS:radius+1.8;if(owner==='siege-walker'||argusOwner(owner))playerBlastFeedback(point,blastRadius,blastDamage,collision?.unit);weaponImpacts[kind]++;if(isPlayer){playerHits++;if(collision?.kind==='building')playerBuildingHits++;if(collision?.kind==='unit')playerUnitHits++;}if(isPlayer&&collision?.section){const c=collision.section,matrix=new THREE.Matrix4();chunkBatches[c.visualKey||c.type].getMatrixAt(c.index,matrix);lastPlayerDamage={section:c,before:new THREE.Vector3().setFromMatrixPosition(matrix).toArray(),state:c.state};}physics.impact(point,power,radius,collision?.section||null,{player:isPlayer,source:owner});const direct=collision?.unit||null;const damage=unitDamage.blast(point,{direct,directPart:collision?.part,power:blastDamage,radius:blastRadius,exclude:pilot?.active?.combatUnit?.id||owner,filter:u=>u.id!==owner&&!(owner?.startsWith?.('evac-raider')&&u.id.startsWith('evac-raider-dreadnought'))&&(!argusOwner(owner)||u.kind!=='robot')&&(isPlayer||owner==='siege-walker'||argusOwner(owner)||u.kind==='robot')&&(!(owner==='siege-walker'||owner?.startsWith('evac-raider')||argusOwner(owner))||!mochi?.protects(u))});runner?.dash.rescues.impact(threatId,point,blastRadius);for(const d of damage)if(d.unit.kind==='robot')robot.recordHit(kind,(unitDamage.units.find(u=>u.id===owner)?.entity.team||0),d.damage);if(kind==='rocket')missileExplosions.burst(point,{scale:walkerMissile?2.5:1.25});else{emitParticle('smoke',point,7,.65);emitParticle('spark',point,14);particles.push({kind:'flash',p:point.clone(),v:new THREE.Vector3(),life:.23,max:.23,size:radius*.5,scale:1});}if(isPlayer){const result=damage.find(d=>d.unit===direct)||damage[0];pilot?.recordImpact({kind:collision?.kind||'ground',unit:result?.unit,disabled:result?.disabled||false,building:collision?.section?.building});}if(physics.impacts%3===1)feed((kind==='rocket'?'Rocket':kind==='pulse'?'Walker cannon':'Tank shell')+' impact · '+(collision?.unit?.kind||collision?.section?.building||'ground')+'.');}
 function portalThreats(){const live=projectiles.filter(p=>p.life>0&&(p.player||p.owner==='siege-walker')).map(p=>({id:p.id,alive:true,position:p.mesh.position,velocity:p.dir.clone().multiplyScalar(p.speed),speed:p.speed,owner:p.owner,blastRadius:3.8}));for(const m of robotMissiles?.missiles||[])if(m.alive)live.push({id:m.id,alive:true,position:m.position,velocity:m.velocity,speed:m.speed,owner:'siege-walker',target:m.target,homing:true,lockLost:!!m.lockLost,age:m.age,blastRadius:WALKER_MISSILE_UNIT_BLAST_RADIUS});for(const b of activeRaiders()?.bolts||[])live.push({id:b.id,alive:b.life>0,position:b.mesh.position,velocity:b.dir.clone().multiplyScalar(b.speed??RAIDER_COMBAT.projectileSpeed),speed:b.speed??RAIDER_COMBAT.projectileSpeed,radius:b.radius??RAIDER_COMBAT.projectileRadius,owner:b.owner,blastRadius:0});live.push(...(walkerSniper?.threats()||[]));return live;}
 function portalExitClear(p,unit){const radius=unit.kind==='tank'?2.8:.85;if(layout.buildings.some(b=>!physics.buildings.get(b.id)?.collisionDisabled&&Math.abs(p.x-b.x)<5.2+radius&&Math.abs(p.z-b.z)<5.2+radius))return false;const center={x:p.x,y:p.y+(unit.kind==='tank'?1.1:1),z:p.z};if(traceImpact(center,center,{sections:physics.chunks,targets:unitDamage.units.filter(u=>u.alive&&u!==unit),radius,ground:false}))return false;for(const t of portalThreats()){if(t.impactPoint){if(Math.hypot(p.x-t.impactPoint.x,p.z-t.impactPoint.z)<t.blastRadius+radius+1)return false;continue;}const end={x:t.position.x+t.velocity.x*2,y:t.position.y+t.velocity.y*2,z:t.position.z+t.velocity.z*2};if(segmentBoxFraction(t.position,end,center,{x:radius+3,y:2,z:radius+3})!==null)return false;}return true;}
 function teleportFriendly(unit,destination){if(!unit.alive||unit.dashCarried)return false;const e=unit.entity;if(unit.kind==='tank'){e.root.position.set(destination.x,.1,destination.z);e.root.updateMatrixWorld(true);}else if(unit.kind==='infantry'){e.x=destination.x;e.y=.035;e.z=destination.z;soldierCrowd.renderSoldier(e);for(const b of soldierCrowd.batches)for(const mesh of Object.values(b))mesh.instanceMatrix.needsUpdate=true;}else if(unit.kind==='civilian'){civilianScene().relocateCivilian(e,destination);}else return false;unit.shapes=[];for(const m of robotMissiles.missiles)if(m.alive&&m.target===unit)m.lockLost=true;refreshUnitShapes();civilianScene()?.sync();return true;}
@@ -1360,7 +1368,7 @@ function testingEnemies(){const heroes=new Set([runner,ninja,lux,hero,solara,por
 async function openTestingLoadout(){
  const id=$('test-hero').value;if(!TESTING_LOADOUT_HEROES.includes(id))return;
  if(!testingLoadoutScreen){
-  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=r38x'),import('./loadout-ui.js?v=r38x'),import('./liberation-ui.js?v=508')]);
+  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=r39x'),import('./loadout-ui.js?v=r39x'),import('./liberation-ui.js?v=508')]);
   testingLoadoutUI=new EffectsUI(viewer,scene,{release(){},resume(){},restart(){}});testingLoadoutUI.reset();
   testingLoadout=new TestingLoadout({enemies:testingEnemies,damage:unitDamage,applyHit:(hit,power,kind)=>damageRobotHit(hit,power,kind,true),
    visible:(a,b)=>!traceImpact(a,b,{sections:physics.chunks,ground:false}),ring:(p,r,c)=>testingLoadoutUI.ring(p,r,c),arc:(a,b,c)=>testingLoadoutUI.arc(a,b,c),

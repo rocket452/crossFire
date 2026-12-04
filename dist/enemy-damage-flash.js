@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-export const ENEMY_FLASH=Object.freeze({seconds:.20,retriggerSeconds:.12,intensity:1.8,color:'#ff233d',maxTargets:20});
+export const ENEMY_FLASH=Object.freeze({enabled:false,seconds:.20,retriggerSeconds:.12,intensity:1.8,color:'#ff233d',maxTargets:20});
 // Red feedback belongs to a specific Walker weapon or an entire small robot.
 // Restore overlays before simulation so warning lights retain current ownership.
 export class EnemyDamageFlash {
@@ -37,12 +37,12 @@ export class EnemyDamageFlash {
    });
   }
  }
- constructor(){this.states=new Map();this.hits=0;this.color=new THREE.Color(ENEMY_FLASH.color);}
+ constructor({enabled=ENEMY_FLASH.enabled}={}){this.enabled=enabled;this.states=new Map();this.hits=0;this.color=new THREE.Color(ENEMY_FLASH.color);}
  restore(s){if(!s.painted)return;for(const m of s.materials){m.material.emissive.copy(m.emissive);m.material.emissiveIntensity=m.intensity;}s.painted=false;}
  beginFrame(){for(const s of this.states.values())this.restore(s);}
  clear(){this.beginDashFrame();this.beginFrame();this.states.clear();this.hits=0;}
  hit(unit,damage,part=null){
-  if(unit?.kind!=='robot'||!(damage>0)||unit.health<=0||!unit.entity?.root)return;
+  if(!this.enabled||unit?.kind!=='robot'||!(damage>0)||unit.health<=0||!unit.entity?.root)return;
   // Shield absorption owns its blue flash, including reduced hull damage.
   if(unit.entity.suppressDamageFlash||unit.entity.pulseCharging){const old=this.states.get(unit.id);if(old){this.restore(old);this.states.delete(unit.id);}return;}
   const walker=!!unit.entity.weapons,module=walker?unit.entity.weapons.forPart(part):null;if(walker&&(!module||module.destroyed))return;

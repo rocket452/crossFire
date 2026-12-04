@@ -11,7 +11,7 @@ const {EnemyDamageFlash}=await import('../dist/enemy-damage-flash.js');
 for(const phase of ['windup','barrage']){
  const b=new Bastion(new THREE.Scene(),new UnitDamage(),config),p={position:new THREE.Vector3(0,.08,12),motion:{mode:'ground',normal:{x:0,y:1,z:0}}};
  b.player=p;b.state.phase=phase;b.state.elapsed=phase==='windup'?config.timings.windup-.02:0;
- const flashes=new EnemyDamageFlash();flashes.hit(b.combatUnit,10);flashes.update(.01);
+ const flashes=new EnemyDamageFlash({enabled:true});flashes.hit(b.combatUnit,10);flashes.update(.01);
  b.addWave('late-overlap');assert.equal(b.waves.length,0);
  for(let i=0;i<100;i++){flashes.beginFrame();b.updateWorld(.01,i*.01,p);flashes.update(.01);if(i<98){assert.equal(b.waves.length,0,'no pulse before full warning');assert.equal(b.model.art.materials.armour.emissive.getHexString(),'ffe24a','yellow warning wins over red damage');}}
  assert.equal(b.waves.length,1,'one warned pulse');

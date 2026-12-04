@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {desertStoneTexture,desertStoneMaterial} from './desert-stone.js?v=1';
-import {BADLANDS,RAMP_DEGREES,BADLANDS_CRUISE} from './mission2-badlands.js?v=r38x';
+import {BADLANDS,RAMP_DEGREES,BADLANDS_CRUISE} from './mission2-badlands.js?v=r39x';
 // Mission 2 — the city's northern edge. The last row of the city stands at the south end (z > -60); everything north of
 // it is open, flat ground broken only by tall rock spires and large flat-topped rocks. The Dreadnought fleet comes in
 // from the north (-z) towards the city.
@@ -28,7 +28,7 @@ export function slabQuaternion(pitch=0,yaw=0){
 // Adds every solid to a DestructionWorld as an indestructible section (ramps tilted). Returns the sections.
 export function addMission2Sections(physics,solids=mission2Solids()){
  return solids.map((s,i)=>{
-  const c=physics.addChunk({type:s.type,building:'MISSION-2-'+(s.ramp?'RAMP':s.cap?'CAP':'STONE')+'-'+i,floor:0,x:s.x,y:s.y,z:s.z,yaw:s.yaw&&!s.pitch?s.yaw:0,size:[s.sx,s.sy,s.sz],scale:[1,1,1],tint:'#ffffff'});
+  const c=physics.addChunk({type:s.type,building:'MISSION-2-'+(s.ramp?'RAMP':s.cap?'CAP':'STONE')+'-'+i,floor:0,x:s.x,y:s.y,z:s.z,yaw:s.yaw&&!s.pitch?s.yaw:0,size:[s.sx,s.sy,s.sz],scale:[1,1,1],tint:'#ffffff',indestructible:true});
   if(s.pitch){const q=slabQuaternion(s.pitch,s.yaw||0);c.body.quaternion.set(q.x,q.y,q.z,q.w);c.body.aabbNeedsUpdate=true;}
   const ex=s.pitch?Math.abs(Math.cos(s.yaw||0))*s.sx/2+Math.abs(Math.sin(s.yaw||0))*(Math.abs(Math.cos(s.pitch))*s.sz/2+Math.abs(Math.sin(s.pitch))*s.sy/2):s.sx/2,
    ez=s.pitch?Math.abs(Math.sin(s.yaw||0))*s.sx/2+Math.abs(Math.cos(s.yaw||0))*(Math.abs(Math.cos(s.pitch))*s.sz/2+Math.abs(Math.sin(s.pitch))*s.sy/2):s.sz/2,

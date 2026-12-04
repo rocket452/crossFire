@@ -169,8 +169,8 @@ for(const dt of [1/30,1/60,1/120]){
  f.step(PYROCLAST.flinchCooldown+.2);
  pyro.combatUnit.health-=40;f.step(1/60);
  assert.equal((pyro.flinches||0)-before,2,'flinches again once the cooldown is over');
- assert(pyro.hitFlash>.5,'a hit flashes him');
- assert(Object.values(pyro.model.materials).some(m=>m.isMeshStandardMaterial&&m.emissive.r>.3&&m.emissive.g<m.emissive.r),'the flash is red');
+ assert(pyro.hitFlash>.5,'a hit still registers');
+ assert(Object.values(pyro.model.materials).every(m=>!m.isMeshStandardMaterial||m.emissive.r<.05||m.emissive.g>=m.emissive.r),'no red hit flash');
  f.step(1);assert(pyro.hitFlash<.05&&Object.values(pyro.model.materials).every(m=>!m.isMeshStandardMaterial||m.emissive.r<.05),'the flash fades');
 }
 {
@@ -185,5 +185,5 @@ for(const dt of [1/30,1/60,1/120]){
  assert(Math.abs(pyro.root.rotation.x)<=Math.PI+1e-6&&Math.abs(pyro.root.rotation.z)<=Math.PI+1e-6);
  f.step(4);assert(Math.abs(pyro.root.rotation.x)<.6&&Math.abs(pyro.root.rotation.z)<.6,'he rights himself');
  assert(pyro.root.position.y>0,'he is back in the air');
- console.log('PASS Pyroclast: flinch cooldown, red flash, 75% punch ragdoll and recovery');
+ console.log('PASS Pyroclast: flinch cooldown, no red flash, 75% punch ragdoll and recovery');
 }

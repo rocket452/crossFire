@@ -328,7 +328,7 @@
     ]
   },
   "weakPointFlash": {
-    "seconds": 0.18,
+    "seconds": 0,
     "retriggerSeconds": 0.1,
     "color": "#ff304a",
     "intensity": 5

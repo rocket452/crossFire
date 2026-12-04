@@ -48,7 +48,7 @@ export class Dreadnought {
   this.state={name:'inactive',t:0,duration:0};this.attack=null;this.lastAttack=null;this.forced=null;
   this.overdrive=false;this.stunRemaining=0;this.overload=0;this.charging=false;this.pending=null;this.deploying=false;
   // fx.clear() above hid every bolt, missile and decal.
-  this.wrecks=[];this.pops=[];this.rounds=[];this.missiles=[];this.tracers=[];this.hitClock=new Map();this.droneCooldown=0;this.warn=null;this.stationAt=null;this.stationClock=0;this.deathTime=0;this.crashed=false;this.sinkTime=0;
+  this.slide=null;this.wrecks=[];this.pops=[];this.rounds=[];this.missiles=[];this.tracers=[];this.hitClock=new Map();this.droneCooldown=0;this.warn=null;this.stationAt=null;this.stationClock=0;this.deathTime=0;this.crashed=false;this.sinkTime=0;
   this.turrets=this.ship.turrets.map((art,i)=>{this.ship.reviveTurret(art);return {art,id:art.id,health:this.config.turrets.health,dead:false,shots:0};});this.battery=this.config.turrets.firstDelay;this.turretTurn=0;
   this.sys={cannon:{health:this.config.systems.cannon,dead:false},hangar:{health:this.config.systems.hangar,dead:false},vls:this.ship.vls.map((v,i)=>{this.ship.reviveVLS(v);v.id='vls-'+i;return{v,id:v.id,health:this.config.systems.vls,dead:false};})};this.ship.reviveCannon();this.ship.reviveHangar();
   this.gatlings=this.ship.gatlings.map(art=>{this.ship.reviveGatling(art);return {art,id:art.id,health:this.config.gatlings.health,dead:false,state:'idle',clock:0,fireAt:0,spin:0,shots:0,target:null};});
@@ -611,6 +611,8 @@ export class Dreadnought {
  updateDeath(dt){
   const D=this.config.death,p=this.root.position,body=this.ship.body;
   if(this.mode==='dead'){
+   /* A hull this heavy does not bounce: it ploughs forward on its keel, grinding to a stop, and settles nose-down without rebounding. */
+   if(this.slide){const k=Math.exp(-dt*1.3);p.x+=this.slide.x*dt;p.z+=this.slide.z*dt;this.slide.multiplyScalar(k);body.rotation.x+=(.07-body.rotation.x)*Math.min(1,dt*1.2);body.rotation.z+=(.05-body.rotation.z)*Math.min(1,dt*.8);if(this.random()<dt*14*Math.min(1,this.slide.length()/3))this.fx.kit.puff(this.ship.point([(this.random()-.5)*7,-1.4,(this.random()-.5)*18]),6,1.8,5);if(this.slide.length()<.05)this.slide=null;}
    this.sinkTime+=dt;if(this.sinkTime>D.sinkAfter){const k=Math.min(1,(this.sinkTime-D.sinkAfter)/D.sinkSeconds);p.y=this.restY-k*(this.keel+6);if(k>=1)this.root.visible=false;}
    if(this.sinkTime<D.sinkAfter+D.sinkSeconds&&this.random()<dt*5)this.fx.kit.puff(this.ship.point([(this.random()-.5)*6,1.5,(this.random()-.5)*16]),5,1.6,5);
    return;
@@ -625,7 +627,7 @@ export class Dreadnought {
   if(this.random()<dt*6){const q=this.ship.point([(this.random()-.5)*6,-1.2,(this.random()-.5)*16]),top=this.options.rainLanding?.(q.x,q.z);if(top&&q.y-top.y<4)this.impact(q,6,null);}
   const nose=this.ship.point([0,-1.2,9]),tail=this.ship.point([0,-1.2,-6.5]),low=Math.min(nose.y-this.groundAt(nose.x,nose.z),tail.y-this.groundAt(tail.x,tail.z));
   if(low<=0||this.deathTime>D.seconds*3){
-   this.mode='dead';this.crashed=true;this.vel.set(0,0,0);this.restY=p.y;this.sinkTime=0;
+   this.slide=new THREE.Vector3(this.vel.x,0,this.vel.z).multiplyScalar(.9);this.mode='dead';this.crashed=true;this.vel.set(0,0,0);this.restY=p.y;this.sinkTime=0;
    for(const z of [8,1.5,-5]){const q=this.ship.point([0,-1.2,z]);q.y=this.groundAt(q.x,q.z);this.fx.explosion(q,D.crashRadius*.7,{scorch:true});this.impact(q,D.crashRadius*.6,null);}
    const c=this.groundPoint(p);this.hurtArea(c,D.crashRadius,D.crashPower,{groundOnly:true,knock:22,lift:9,attack:'crash'});
    this.options.onDeath?.(c.clone().setY(c.y+3),{large:true});this.options.onEvent?.('DREADNOUGHT destroyed.');
