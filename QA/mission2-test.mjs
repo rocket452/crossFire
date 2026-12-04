@@ -44,6 +44,7 @@ const z0=battle.ships[0].ship.root.position.z;step(3);assert.ok(battle.ships[0].
 const early=battle.intro.pose(1),late=battle.intro.pose(MISSION2.intro.seconds-.1);
 assert.ok(early.look.z>-80,'opens on the soldiers at the city edge');assert.ok(late.look.z<-240&&late.look.y>20&&late.eye.z<early.eye.z-40,'turns to the fleet in the sky');
 step(MISSION2.intro.seconds);assert.ok(!battle.intro.active);assert.ok(lines.includes(MISSION2.revealLine));
+step(.2);assert.ok(battle.ships.every(s=>s.engaged&&s.ship.mode==='active'&&!s.arrived&&s.ship.hold),'damageable once the cinematic ends, still flying the scripted approach');assert.ok(MISSION2.cruiseSpeed<=6,'slow approach');
 step(60);assert.ok(battle.ships.every(s=>s.engaged&&s.ship.mode==='active'),'every ship engages at its line');assert.equal(battle.fleetHud().remaining,4);
 for(const s of battle.ships.slice(0,3))battle.disable(s.ship.combatUnit);step(1);assert.equal(completed,0);assert.equal(battle.fleetHud().remaining,1);
 battle.disable(battle.ships[3].ship.combatUnit);step(1);assert.equal(completed,1,'won when all four are down');step(MISSION2.reportDelay+1);assert.equal(reported,1);

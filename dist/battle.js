@@ -12,7 +12,7 @@ import {AssetCity} from './asset-city.js?v=475';
 import {modelOptions} from './model-options.js?v=1';
 import {ModelStrip} from './model-strip.js?v=1';
 import {HeroGuide} from './hero-guide.js?v=r16x';
-import {PauseMenu} from './pause-menu.js?v=r29x';
+import {PauseMenu} from './pause-menu.js?v=r30x';
 import {RUNNER_BEAM} from './runner-beam.js?v=bst10';
 import {WELDING_BEAM,weldStun} from './runner-welder.js?v=452';
 import {VOLT_STORM} from './runner-storm.js?v=bst10';
@@ -81,7 +81,7 @@ import {Speedster} from './speedster.js?v=bst10';
 import {missionSkyMaterial} from './mission-sky.js?v=1';
 import {MapBackdrop} from './map-backdrop.js?v=b131';
 import {Mission1Battle} from './mission1-battle.js?v=b135';
-import {Mission2Battle} from './mission2-battle.js?v=r29x';
+import {Mission2Battle} from './mission2-battle.js?v=r30x';
 import {Mission2Terrain,MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2MovementBounds} from './mission2-map.js?v=r11x';
 import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSILE_UNIT_BLAST_RADIUS} from './robot-missiles.js?v=r18x';
 import {MissileExplosions} from './missile-explosions.js?v=neon-missiles-318';
@@ -104,20 +104,20 @@ const convoyConfig=convoyMode?await fetch('convoy-config.json?v=argus-sustained-
 // roguelike run progression. liberationMode covers both; loadoutMode switches the progression.
 const loadoutMode=new URLSearchParams(location.search).get('scene')==='city-liberation-loadout';
 const liberationMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='city-liberation'||loadoutMode;
-const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=r29x'):{};
+const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=r30x'):{};
 const {LiberationUI}=liberationMode?await import('./liberation-ui.js?v=508'):{};
-const {LoadoutScreen,LoadoutLiberationUI}=loadoutMode?await import('./loadout-ui.js?v=r29x'):{};
+const {LoadoutScreen,LoadoutLiberationUI}=loadoutMode?await import('./loadout-ui.js?v=r30x'):{};
 const defenseMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='wave-defense';
 // Mission 2 (the Dreadnought fleet at the city's northern edge) runs on Mission 1's army-battle setup with its own map.
 const mission2Mode=new URLSearchParams(location.search).get('scene')==='mission-2';
 const mission1Mode=liberationMode||defenseMode||mission2Mode||(new URLSearchParams(location.search).get('scene')||'mission-1')==='mission-1';
 // Mission 1 (the EDF-style city battle): the scene=mission-1 option only, not City Liberation or Wave Defense.
 const armyMission=mission2Mode||(new URLSearchParams(location.search).get('scene')||'mission-1')==='mission-1';
-const {LoadoutStore}=loadoutMode||armyMission?await import('./loadout-store.js?v=r29x'):{};
+const {LoadoutStore}=loadoutMode||armyMission?await import('./loadout-store.js?v=r30x'):{};
 const loadoutStore=loadoutMode?new LoadoutStore():null;
 // Missions: after the hero is chosen, the hero's loadout (saved progress, mission points) is picked and applied in the
 // field through the same wrapper Combat Testing uses.
-const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission?await Promise.all([import('./testing-loadout.js?v=r29x'),import('./loadout-ui.js?v=r29x'),import('./loadout-catalog.js?v=r29x')]):[];
+const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission?await Promise.all([import('./testing-loadout.js?v=r30x'),import('./loadout-ui.js?v=r30x'),import('./loadout-catalog.js?v=r30x')]):[];
 // The two towers on the sightline between the player's start (0, 96) and the Walker (0, 0) that are farthest from the player.
 // B02 and B03 stand directly behind the Walker's street: with them gone a 60 m wide lane runs from the Walker north to the map edge, where the second force arrives.
 const MISSION1_CLEARED_TOWERS=['EVAC-ROUTE-TOWER-1','EVAC-ROUTE-TOWER-2','B02','B03'];
@@ -744,11 +744,11 @@ function droneEngineHealth(hit){
 }
 // The run whose loadout/evolution combat layer sees the player's hits: City Liberation, or a Combat Testing loadout.
 function loadoutRun(){return liberationMode?missionRaiders:testingLoadout?.active?testingLoadout:null;}
-function damageRobotHit(hit,power,kind,player=false,team=null,{comet=false}={}){
+function damageRobotHit(hit,power,kind,player=false,team=null,{comet=false,lance=false}={}){
  const bastion=bastionTest()?.boss;
  if(player&&loadoutRun())power=loadoutRun().attackPower(hit,power,kind);
- // Light Volley: three comets destroy any Dreadnought hardpoint, whatever its health.
- if(comet){const full=hit.unit?.entity?.hardpointHealth?.(hit.part)||0;if(full>0)power=Math.max(power,full/3+.01);}
+ // Light Volley: three comets destroy any Dreadnought hardpoint, whatever its health; one Sunlance does.
+ if(comet||lance){const full=hit.unit?.entity?.hardpointHealth?.(hit.part)||0;if(full>0)power=Math.max(power,comet?full/3+.01:full+.01);} // a Sunlance destroys any Dreadnought hardpoint in one hit
  const bastionHit=hit.orb||bastion&&hit.unit?.entity===bastion;
  const engineHealth=droneEngineHealth(hit);
  const damage=bastionHit
@@ -1217,7 +1217,7 @@ if(defenseMode||liberationMode||testingMode||armyMission){
   // Solar Cannon: the blast wrecks buildings at full strength (the shared 90% reduction for hero attacks does not apply).
   onBlast:(point,power,radius,section)=>{physics.impact(new THREE.Vector3().copy(point),power,radius,section||null,{player:true,source:'solar-cannon'});},
   onHit:(hit,point,power,kind)=>{
-   if(hit.orb||hit.unit?.kind==='robot')return damageRobotHit(hit,power,liberationMode?kind:'solar',true,null,{comet:kind==='comet'});
+   if(hit.orb||hit.unit?.kind==='robot')return damageRobotHit(hit,power,liberationMode?kind:'solar',true,null,{comet:kind==='comet',lance:kind==='lance'});
    if(hit.missile)return robotMissiles.hurt(hit.missile,power,'luxmancer');
    if(hit.section)physics.impact(point,power*.06,1,hit.section,{source:'luxmancer'});
   }});
@@ -1360,7 +1360,7 @@ function testingEnemies(){const heroes=new Set([runner,ninja,lux,hero,solara,por
 async function openTestingLoadout(){
  const id=$('test-hero').value;if(!TESTING_LOADOUT_HEROES.includes(id))return;
  if(!testingLoadoutScreen){
-  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=r29x'),import('./loadout-ui.js?v=r29x'),import('./liberation-ui.js?v=508')]);
+  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=r30x'),import('./loadout-ui.js?v=r30x'),import('./liberation-ui.js?v=508')]);
   testingLoadoutUI=new EffectsUI(viewer,scene,{release(){},resume(){},restart(){}});testingLoadoutUI.reset();
   testingLoadout=new TestingLoadout({enemies:testingEnemies,damage:unitDamage,applyHit:(hit,power,kind)=>damageRobotHit(hit,power,kind,true),
    visible:(a,b)=>!traceImpact(a,b,{sections:physics.chunks,ground:false}),ring:(p,r,c)=>testingLoadoutUI.ring(p,r,c),arc:(a,b,c)=>testingLoadoutUI.arc(a,b,c),

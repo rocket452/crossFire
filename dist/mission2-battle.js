@@ -1,8 +1,8 @@
 import * as THREE from './vendor/three.module.js';
-import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r29x';
+import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r30x';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=hazard-red-355';
 import {Dreadnought} from './dreadnought.js?v=r14x';
-import {Mission1Battle} from './mission1-battle.js?v=r29x';
+import {Mission1Battle} from './mission1-battle.js?v=r30x';
 import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=r11x';
 // Mission 2 — Dreadnought fleet. Four DREADNOUGHT battleships cruise in from the open ground north of the city in
 // formation. Each one joins the fight (its full boss AI) when it crosses its engagement line; the mission is won when
@@ -11,7 +11,7 @@ export const MISSION2=Object.freeze({
  // Formation: [x, start z, engage z]. Widely spread across the front and staggered in depth, so they engage one by one. The west ship
  // (x -92) flies down the mountain valley (MISSION2_VALLEY in mission2-map.js) before it engages.
  ships:[[18,-380,-214],[88,-410,-240],[-92,-455,-250],[158,-395,-226]],
- cruiseSpeed:10,health:6000,bruisers:2,
+ cruiseSpeed:6,health:6000,bruisers:2,
  openingLine:"We can't let them reach the city!",
  revealLine:'Dreadnoughts — four of them, heading straight for us!',
  intro:{dialogue:.3,turnAt:2.2,reveal:4.4,seconds:10.5},
@@ -88,7 +88,7 @@ export class Mission2Battle{
     groundHeight:options.groundHeight,rainLanding:options.pyroclastGround,getBuildingBoxes:options.mission2BuildingBoxes||options.titanBuildingBoxes,bounds,drones,
     onImpact:options.onDreadnoughtImpact,onDeath:options.bruiser?.onDeath,onEvent:()=>{}});
    ship.id='evac-raider-dreadnought-'+(i+1);for(const d of drones)d.ground=(x,z)=>ship.impactGround(x,z);
-   return {ship,spot,engaged:false};
+   return {ship,spot,engaged:false,arrived:false};
   }):[];
   this.dreadnoughts=this.ships.map(s=>s.ship);
   this.members=this.carrierDrones.map(d=>d.b);this.flightDrones=[];
@@ -102,7 +102,7 @@ export class Mission2Battle{
   this.banner?.remove();this.banner=null;this.dialogue?.remove();this.dialogue=null;this.intro?.stop();
   const walker=this.options.walker;
   if(walker){walker.dead=true;walker.root.visible=false;if(walker.combatUnit){walker.combatUnit.alive=false;walker.combatUnit.shapes=[];}}
-  for(const s of this.ships||[]){s.ship.reset();s.engaged=false;this.placeApproach(s,0);s.ship.root.visible=false;}
+  for(const s of this.ships||[]){s.ship.reset();s.engaged=false;s.arrived=false;this.placeApproach(s,0);s.ship.root.visible=false;}
   for(const d of this.carrierDrones||[])d.reset();this.energyEffects?.reset();
  }
  // Called when the player confirms a character: the fleet appears on the horizon and the opening plays.
@@ -110,7 +110,7 @@ export class Mission2Battle{
   this.hero=hero||null;
   if(this.phase!=='waiting')return false;
   this.phase='approach';this.elapsed=0;
-  for(const s of this.ships){s.engaged=false;this.placeApproach(s,0);s.ship.root.visible=true;}
+  for(const s of this.ships){s.engaged=false;s.arrived=false;this.placeApproach(s,0);s.ship.root.visible=true;}
   this.intro.start();
   this.onEvent('Four Dreadnoughts are approaching the city from the north.');
   return true;
@@ -130,18 +130,23 @@ export class Mission2Battle{
   this.elapsed+=dt;
   const targets=this.options.getTargets?.()||[];
   for(const s of this.ships){
-   if(!s.engaged){
-    const arrived=this.placeApproach(s,this.elapsed*MISSION2.cruiseSpeed);s.ship.ship.setThrust?.(1,.15);s.ship.ship.update?.(dt);
-    if(arrived&&!this.intro.active){
-     s.engaged=true;const p=s.ship.root.position;s.ship.spawn({x:p.x,z:p.z},0,{intro:'none',health:MISSION2.health});
-     if(this.ships.filter(o=>o.engaged).length===1)this.showDialogue('They’re in range — open fire!');
+   if(!s.arrived){
+    if(s.ship.mode==='active'||!s.engaged){
+     const arrived=this.placeApproach(s,this.elapsed*MISSION2.cruiseSpeed);s.ship.ship.setThrust?.(1,.15);
+     // Once the cinematic ends every ship is damageable, still on its scripted approach (hold) until its engagement line.
+     if(!s.engaged&&!this.intro.active){s.engaged=true;const p=s.ship.root.position;s.ship.spawn({x:p.x,z:p.z},0,{intro:'none',health:MISSION2.health});s.ship.hold=true;this.placeApproach(s,this.elapsed*MISSION2.cruiseSpeed);}
+     if(arrived&&s.engaged&&s.ship.mode==='active'){
+      s.arrived=true;s.ship.hold=false;s.ship.setState?.('opening',s.ship.config?.openingDelay??2.5);
+      if(this.ships.filter(o=>o.arrived).length===1)this.showDialogue('They’re in range — open fire!');
+     }
     }
+    if(s.engaged)s.ship.update(dt,time);
    }else s.ship.update(dt,time);
   }
-  separateShips(this.ships.filter(s=>s.engaged&&s.ship.mode==='active').map(s=>s.ship),dt);
+  separateShips(this.ships.filter(s=>s.arrived&&s.ship.mode==='active').map(s=>s.ship),dt);
   for(const d of this.carrierDrones)if(d.spawned)d.update(dt,time);
   this.energyEffects?.update(dt,this.bolts);
-  if(this.phase==='approach'&&this.ships.every(s=>s.engaged))this.phase='battle';
+  if(this.phase==='approach'&&this.ships.every(s=>s.arrived||s.ship.mode!=='active'&&s.engaged))this.phase='battle';
   if(!this.result&&this.ships.length&&this.ships.every(s=>s.engaged&&s.ship.mode!=='active'))this.complete();
   this.stepDialogue(dt);
   if(this.reportIn>0&&(this.reportIn-=dt)<=0)this.options.onMissionReport?.();

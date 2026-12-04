@@ -60,7 +60,7 @@ export class Dreadnought {
  // intro 'descend': from intro.height above station down onto it (eased), lift thrusters blazing, a target ring
  // on the street below; 'none': it is simply on station.
  spawn(position={x:0,z:0},yaw=0,{intro='descend',health=this.config.health}={}){
-  this.reset();
+  this.reset();this.hold=false;
   const x=position.x,z=position.z;this.root.position.set(x,this.stationHeight(x,z),z);this.root.rotation.y=yaw;
   this.combatUnit=this.damage.add(this.id,'robot',this,health);
   this.spawned=true;this.mode='active';this.root.visible=true;this.fx.setEnabled(true);
@@ -214,10 +214,10 @@ export class Dreadnought {
    const stunned=this.stunRemaining>0;this.stunRemaining=Math.max(0,this.stunRemaining-dt);
    this.retarget-=dt;if(this.retarget<=0||!this.target?.alive||!this.target.shapes?.length){this.target=this.pickTarget();this.retarget=3;}
    this.droneCooldown-=dt;
-   this.updateBrain(dt,stunned);
-   this.updateFlight(dt,stunned);
+   // `hold`: a scripted fly-in (Mission 2) already owns the hull's position; it is damageable but neither flies nor fires.
+   if(!this.hold){this.updateBrain(dt,stunned);this.updateFlight(dt,stunned);}
    this.root.updateMatrixWorld(true);
-   this.updateTurrets(dt,stunned);this.updateGatlings(dt,stunned);
+   if(!this.hold){this.updateTurrets(dt,stunned);this.updateGatlings(dt,stunned);}
   }
   this.root.updateMatrixWorld(true);
   this.updateRounds(dt);this.updateMissiles(dt);this.updateTracers(dt);
