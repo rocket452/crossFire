@@ -3,7 +3,7 @@
 // Lengths are metres in the world unless noted; hull hardpoints (dreadnought-model.js) are in source units.
 // Hero damage is a power multiplier like TITAN-06's (City Liberation scales it with heroPowerScale).
 export const DREADNOUGHT=Object.freeze({
- health:14000,
+ health:9800,
  scale:3.2,
  // Hover: the keel stays `clearance` metres above the tallest roof under the hull and never below `cruise`
  // (hull centre height above the street). It drops to `deploy` to launch drones (the hangar comes within reach).

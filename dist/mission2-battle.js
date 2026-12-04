@@ -1,9 +1,9 @@
 import * as THREE from './vendor/three.module.js';
-import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r44x';
+import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r45x';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=hazard-red-355';
 import {Dreadnought} from './dreadnought.js?v=r14x';
-import {Mission1Battle} from './mission1-battle.js?v=r44x';
-import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=r44x';
+import {Mission1Battle} from './mission1-battle.js?v=r45x';
+import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=r45x';
 // Mission 2 — Dreadnought fleet. Four DREADNOUGHT battleships cruise in from the open ground north of the city in
 // formation. Each one joins the fight (its full boss AI) when it crosses its engagement line; the mission is won when
 // all four are down.
@@ -11,7 +11,7 @@ export const MISSION2=Object.freeze({
  // Formation: [x, start z, engage z]. Widely spread across the front and staggered in depth, so they engage one by one. The west ship
  // (x -92) flies down the mountain valley (MISSION2_VALLEY in mission2-map.js) before it engages.
  ships:[[18,-380,-214],[88,-410,-240],[-92,-455,-250],[158,-395,-226]],
- cruiseSpeed:6,health:6000,bruisers:2,
+ cruiseSpeed:6,health:4200,bruisers:2,
  openingLine:"We can't let them reach the city!",
  tipDelay:8,tipLine:'Target the dreadnought weapons and we can cripple them!',
  revealLine:'Dreadnoughts — four of them, heading straight for us!',
