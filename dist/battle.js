@@ -26,7 +26,7 @@ import {ShadowFocus} from './shadow-focus.js?v=475';
 import {EffectLightPool} from './effect-light-pool.js?v=475';
 import {skipHiddenRootMatrices} from './scene-matrix-update.js?v=475';
 import {LiberationArcology,ARCOLOGY} from './liberation-arcology.js?v=488';
-import {EvacuationBastionCinematic} from './evacuation-bastion-cinematic.js?v=386';
+import {EvacuationBastionCinematic} from './evacuation-bastion-cinematic.js?v=r14x';
 import {EvacuationBastionReinforcement} from './evacuation-bastion-reinforcement.js?v=face1';
 import {BastionTesting} from './bastion-testing.js?v=522';
 import {EvacuationHelicopterStrike} from './evacuation-helicopter-strike.js?v=heli-missiles-222';
@@ -43,7 +43,7 @@ import {BuildingSmoke} from './building-smoke.js?v=building-smoke-155';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=argus-sustained-205';
 import {EnemySeparation} from './enemy-separation.js?v=465';
 import {HeroEnemyContact} from './hero-enemy-contact.js?v=523';
-import {CombatTesting} from './combat-testing.js?v=r4x';
+import {CombatTesting} from './combat-testing.js?v=r14x';
 import {ActorSilhouettes} from './actor-silhouettes.js?v=475';
 import {RAIDER_COMBAT} from './evac-raider.js?v=510';
 import {targetedCivilianGroups} from './civilian-targeting.js?v=415';
@@ -80,7 +80,7 @@ import {Speedster} from './speedster.js?v=bst10';
 import {missionSkyMaterial} from './mission-sky.js?v=1';
 import {MapBackdrop} from './map-backdrop.js?v=b131';
 import {Mission1Battle} from './mission1-battle.js?v=b135';
-import {Mission2Battle} from './mission2-battle.js?v=r13x';
+import {Mission2Battle} from './mission2-battle.js?v=r14x';
 import {Mission2Terrain,MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2MovementBounds} from './mission2-map.js?v=r11x';
 import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSILE_UNIT_BLAST_RADIUS} from './robot-missiles.js?v=424';
 import {MissileExplosions} from './missile-explosions.js?v=neon-missiles-318';
@@ -103,7 +103,7 @@ const convoyConfig=convoyMode?await fetch('convoy-config.json?v=argus-sustained-
 // roguelike run progression. liberationMode covers both; loadoutMode switches the progression.
 const loadoutMode=new URLSearchParams(location.search).get('scene')==='city-liberation-loadout';
 const liberationMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='city-liberation'||loadoutMode;
-const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=r9x'):{};
+const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=r14x'):{};
 const {LiberationUI}=liberationMode?await import('./liberation-ui.js?v=508'):{};
 const {LoadoutScreen,LoadoutLiberationUI}=loadoutMode?await import('./loadout-ui.js?v=r9x'):{};
 const defenseMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='wave-defense';
@@ -732,9 +732,11 @@ function droneEngineHealth(hit){
 }
 // The run whose loadout/evolution combat layer sees the player's hits: City Liberation, or a Combat Testing loadout.
 function loadoutRun(){return liberationMode?missionRaiders:testingLoadout?.active?testingLoadout:null;}
-function damageRobotHit(hit,power,kind,player=false,team=null){
+function damageRobotHit(hit,power,kind,player=false,team=null,{comet=false}={}){
  const bastion=bastionTest()?.boss;
  if(player&&loadoutRun())power=loadoutRun().attackPower(hit,power,kind);
+ // Light Volley: three comets destroy any Dreadnought hardpoint, whatever its health.
+ if(comet){const full=hit.unit?.entity?.hardpointHealth?.(hit.part)||0;if(full>0)power=Math.max(power,full/3+.01);}
  const bastionHit=hit.orb||bastion&&hit.unit?.entity===bastion;
  const engineHealth=droneEngineHealth(hit);
  const damage=bastionHit
@@ -1203,7 +1205,7 @@ if(defenseMode||liberationMode||testingMode||armyMission){
   // Solar Cannon: the blast wrecks buildings at full strength (the shared 90% reduction for hero attacks does not apply).
   onBlast:(point,power,radius,section)=>{physics.impact(new THREE.Vector3().copy(point),power,radius,section||null,{player:true,source:'solar-cannon'});},
   onHit:(hit,point,power,kind)=>{
-   if(hit.orb||hit.unit?.kind==='robot')return damageRobotHit(hit,power,liberationMode?kind:'solar',true);
+   if(hit.orb||hit.unit?.kind==='robot')return damageRobotHit(hit,power,liberationMode?kind:'solar',true,null,{comet:kind==='comet'});
    if(hit.missile)return robotMissiles.hurt(hit.missile,power,'luxmancer');
    if(hit.section)physics.impact(point,power*.06,1,hit.section,{source:'luxmancer'});
   }});

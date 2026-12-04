@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import {CombatDrone} from './combat-drone.js?v=477';
-import {Dreadnought} from './dreadnought.js?v=r4x';
-import {Mission1Battle} from './mission1-battle.js?v=r13x';
+import {Dreadnought} from './dreadnought.js?v=r14x';
+import {Mission1Battle} from './mission1-battle.js?v=r14x';
 import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=r11x';
 // Mission 2 — Dreadnought fleet. Four DREADNOUGHT battleships cruise in from the open ground north of the city in
 // formation. Each one joins the fight (its full boss AI) when it crosses its engagement line; the mission is won when
@@ -36,13 +36,23 @@ export function separateShips(ships,dt,S=MISSION2.separation){
 // Opening camera: on the soldiers holding the city's edge, then it turns north onto the incoming fleet.
 export class Mission2Intro{
  constructor({getFleetCenter,onLine=()=>{}}){Object.assign(this,{getFleetCenter,onLine});this.active=false;this.time=0;this.look=new THREE.Vector3();this.eye=new THREE.Vector3();}
- start(){this.active=true;this.time=0;this.spoke=0;}
- stop(){this.active=false;}
+ start(){this.active=true;this.time=0;this.spoke=0;this.showHint();}
+ stop(){this.active=false;this.hideHint();}
+ // Enter skips the fleet-reveal cinematic; a small message says so. Both are browser-only (tests run without a DOM).
+ skip(){if(!this.active)return false;if(this.spoke<2)this.onLine(MISSION2.revealLine);this.spoke=2;this.active=false;this.hideHint();return true;}
+ showHint(){
+  if(typeof document==='undefined'||typeof document.createElement!=='function'||typeof window==='undefined'||typeof window.addEventListener!=='function'||this.hint)return;
+  const host=document.getElementById?.('viewport')||document.body;
+  this.hint=document.createElement('div');this.hint.className='skip-hint skip-hint-float';this.hint.innerHTML='Press <kbd>Enter</kbd> to skip';host.append(this.hint);
+  this.onKey=e=>{if(e.code!=='Enter'&&e.code!=='NumpadEnter')return;e.preventDefault();e.stopImmediatePropagation();this.skip();};
+  window.addEventListener('keydown',this.onKey,true);
+ }
+ hideHint(){if(this.hint){this.hint.remove();this.hint=null;}if(this.onKey){window.removeEventListener('keydown',this.onKey,true);this.onKey=null;}}
  update(dt){
   if(!this.active)return;const I=MISSION2.intro;this.time+=dt;
   if(this.spoke===0&&this.time>=I.dialogue){this.spoke=1;this.onLine(MISSION2.openingLine);}
   if(this.spoke===1&&this.time>=I.reveal){this.spoke=2;this.onLine(MISSION2.revealLine);}
-  if(this.time>=I.seconds)this.active=false;
+  if(this.time>=I.seconds){this.active=false;this.hideHint();}
  }
  // Camera pose for time t (also used by tests).
  pose(t,fleet=this.getFleetCenter()){

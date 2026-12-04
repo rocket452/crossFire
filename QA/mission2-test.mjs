@@ -47,4 +47,7 @@ battle.disable(battle.ships[3].ship.combatUnit);step(1);assert.equal(completed,1
  const onRoad=(x,w)=>Math.abs(x)-w/2<11;
  assert.equal(mission2Solids().filter(s=>s.z<-46&&onRoad(s.x,s.sx)).length,0,'no desert structure on the highway');
  assert.equal(backdropLayout('outskirts',MISSION2_MAP,{roadX:0}).blocks.filter(b=>b.shape!=='tower'&&b.z<MISSION2_MAP.minZ&&onRoad(b.x,b.w)).length,0,'no backdrop rock on the highway');}
+// Enter skips the fleet-reveal intro (skip() is what the Enter key calls) and still delivers the reveal line.
+{const {Mission2Intro}=await import('../dist/mission2-battle.js');const lines=[];const intro=new Mission2Intro({getFleetCenter:()=>({clone:()=>({add:()=>({})})}),onLine:t=>lines.push(t)});
+ intro.start();assert(intro.active);assert.equal(intro.skip(),true);assert.equal(intro.active,false,'skip ends the intro');assert.equal(lines.length,1,'the reveal line is still spoken');assert.equal(intro.skip(),false,'nothing to skip afterwards');}
 console.log('PASS Mission 2: open map with spires and flat rocks, soldiers line then fleet reveal, four Dreadnoughts approach and engage, win on all four down');

@@ -142,6 +142,15 @@ export class Dreadnought {
   this.ship.hit(Math.min(1,dealt/160));
   return dealt;
  }
+ // Full health of the hardpoint a hit part belongs to (0 for the hull, bridge, prow, engine and hangar).
+ hardpointHealth(part){
+  if(!part)return 0;const C=this.config;
+  if(this.turrets.some(t=>t.id===part))return C.turrets.health;
+  if(this.gatlings.some(g=>g.id===part))return C.gatlings.health;
+  if(part==='cannon')return C.systems.cannon;
+  if(this.sys.vls.some(x=>x.id===part))return C.systems.vls;
+  return 0;
+ }
  killTurret(t){
   t.dead=true;this.stats.turretsDestroyed++;this.ship.killTurret(t.art);if(this.combatUnit)this.combatUnit.shapes=this.combatUnit.shapes.filter(s=>s.part!==t.id);
   const p=t.art.yaw.getWorldPosition(new THREE.Vector3());this.fx.explosion(p,4,{ground:false});
