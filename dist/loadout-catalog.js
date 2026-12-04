@@ -17,7 +17,6 @@ export const STATS=Object.freeze({
 
 export const HEROES=Object.freeze({
  volt:{id:'volt',name:'Volt Rush',role:'Speedster · electric burst',
-  description:'A high-tempo speedster who stores the city in his legs and spends it as lightning.',
   identity:'Move to build charge, pick your moment, unleash electricity, reposition, repeat. Volt rewards momentum, timing and target selection; standing still starves him.',
   resource:'Charge (0–100) builds while he runs on a surface. Every attack spends or drains it. No passive regeneration.',
   movement:'Fastest hero on the ground: boost, wall running and long jumps. Fragile when caught still.',
