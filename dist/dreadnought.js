@@ -48,7 +48,7 @@ export class Dreadnought {
   this.state={name:'inactive',t:0,duration:0};this.attack=null;this.lastAttack=null;this.forced=null;
   this.overdrive=false;this.stunRemaining=0;this.overload=0;this.charging=false;this.pending=null;this.deploying=false;
   // fx.clear() above hid every bolt, missile and decal.
-  this.wrecks=[];this.rounds=[];this.missiles=[];this.tracers=[];this.hitClock=new Map();this.droneCooldown=0;this.warn=null;this.stationAt=null;this.stationClock=0;this.deathTime=0;this.crashed=false;this.sinkTime=0;
+  this.wrecks=[];this.pops=[];this.rounds=[];this.missiles=[];this.tracers=[];this.hitClock=new Map();this.droneCooldown=0;this.warn=null;this.stationAt=null;this.stationClock=0;this.deathTime=0;this.crashed=false;this.sinkTime=0;
   this.turrets=this.ship.turrets.map((art,i)=>{this.ship.reviveTurret(art);return {art,id:art.id,health:this.config.turrets.health,dead:false,shots:0};});this.battery=this.config.turrets.firstDelay;this.turretTurn=0;
   this.sys={cannon:{health:this.config.systems.cannon,dead:false},hangar:{health:this.config.systems.hangar,dead:false},vls:this.ship.vls.map((v,i)=>{this.ship.reviveVLS(v);v.id='vls-'+i;return{v,id:v.id,health:this.config.systems.vls,dead:false};})};this.ship.reviveCannon();this.ship.reviveHangar();
   this.gatlings=this.ship.gatlings.map(art=>{this.ship.reviveGatling(art);return {art,id:art.id,health:this.config.gatlings.health,dead:false,state:'idle',clock:0,fireAt:0,spin:0,shots:0,target:null};});
@@ -158,10 +158,11 @@ export class Dreadnought {
  }
  // A destroyed weapon goes up in a blast (sparks and debris too) and its nub smokes until the ship is gone or reset.
  wreck(at,size,anchor=null){
-  this.fx.explosion(at,size+2,{ground:false});this.fx.kit.kit.spark(at,28,8,3,{life:.9,size:.16,gravity:12});
+  this.fx.weaponBlast(at,size);this.pops.push({at:at.clone(),size:size*.6,t:.16});
   if(anchor)this.wrecks.push({anchor,t:0});
  }
  updateWrecks(dt){
+  for(const q of [...this.pops]){q.t-=dt;if(q.t>0)continue;this.pops.splice(this.pops.indexOf(q),1);this.fx.weaponBlast(q.at,q.size);}
   for(const w of this.wrecks){w.t-=dt;if(w.t>0)continue;w.t=.16+this.random()*.12;const p=w.anchor();this.fx.smoke(p,1.6+this.random()*.8);if(this.random()<.25)this.fx.kit.kit.spark(p,3,2.5,1.5,{life:.5,size:.1,gravity:8});}
  }
  killTurret(t){

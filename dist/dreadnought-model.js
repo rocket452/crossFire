@@ -127,12 +127,16 @@ export class DreadnoughtModel {
   this.hullMaterial=this.meshes[0].material;
   this.mat={dark:solid(L.hardware),steel:solid(L.hardwareSteel,{metal:.5,rough:.42}),
    lens:new THREE.MeshBasicMaterial({color:L.neon,toneMapped:false}),cyan:new THREE.MeshBasicMaterial({color:L.cyan,toneMapped:false}),
-   hot:new THREE.MeshBasicMaterial({color:L.hot,toneMapped:false})};
+   hot:new THREE.MeshBasicMaterial({color:L.hot,toneMapped:false}),
+   char:solid('#0c0c0d',{metal:.05,rough:1})};
   this.turrets=H.turrets.map(t=>this.buildTurret(t));this.gatlings=H.gatlings.map(g=>this.buildGatling(g));
   this.vls=H.vls.map(v=>this.buildVLS(v));
   this.buildHangar();this.buildCannon();this.buildEngines();this.buildLights();
   this.hatch=0;this.bay=0;
  }
+ // A destroyed weapon is burnt black: every lit or coloured part of it turns matte charcoal (nothing glows), and revive restores it.
+ char(root){root.traverse(o=>{if(!o.isMesh||o.material.isShaderMaterial)return;o.userData.live??=o.material;o.material=this.mat.char;});}
+ unchar(root){root.traverse(o=>{if(o.isMesh&&o.userData.live){o.material=o.userData.live;o.userData.live=null;}});}
  // ---- hardware -----------------------------------------------------------------
  // Ventral twin turret hanging from the keel: a mount, a yawing octagonal housing and pitching twin barrels.
  buildTurret({id,at}){
@@ -178,8 +182,8 @@ export class DreadnoughtModel {
   return Math.abs(dy)<.12&&Math.abs(wantPitch-g.pitchAngle)<.12;
  }
  // A destroyed weapon blows off its barrels: only a scorched, squashed housing (the nub) is left.
- killGatling(g){g.dead=true;g.lens.visible=false;g.glow.visible=false;g.pitch.visible=false;g.yaw.rotation.set(0,0,0);g.yaw.scale.set(.8,.45,.8);g.yaw.children[0].material=this.mat.dark;}
- reviveGatling(g){g.dead=false;g.lens.visible=true;g.pitch.visible=true;g.yaw.scale.set(1,1,1);g.lens.material=this.mat.lens;g.glow.visible=true;g.yaw.rotation.z=0;g.yawAngle=g.pitchAngle=0;g.yaw.rotation.y=0;g.pitch.rotation.x=0;g.cluster.rotation.z=0;}
+ killGatling(g){g.dead=true;g.lens.visible=false;g.glow.visible=false;g.pitch.visible=false;g.yaw.rotation.set(0,0,0);g.yaw.scale.set(.8,.45,.8);this.char(g.mount);}
+ reviveGatling(g){g.dead=false;this.unchar(g.mount);g.lens.visible=true;g.pitch.visible=true;g.yaw.scale.set(1,1,1);g.lens.material=this.mat.lens;g.glow.visible=true;g.yaw.rotation.z=0;g.yawAngle=g.pitchAngle=0;g.yaw.rotation.y=0;g.pitch.rotation.x=0;g.cluster.rotation.z=0;}
  gatlingBox(g){const q=g.yaw.getWorldQuaternion(new THREE.Quaternion()),S=this.scale;return {center:g.yaw.localToWorld(new THREE.Vector3(0,.2,.25)),half:{x:.4*S,y:.3*S,z:.55*S},rotation:q};}
  // Dorsal VLS block: armoured box, a glowing cell grid and a hatch hinged on its outer edge.
  buildVLS({x,z}){
@@ -216,7 +220,7 @@ export class DreadnoughtModel {
   const rings=[.9,1.7,2.5].map(z=>{const ring=new THREE.Mesh(octagon(.27,.12),this.mat.dark);ring.rotation.x=Math.PI/2;ring.position.z=z;pivot.add(ring);return ring;});
   const coil=new THREE.Mesh(new THREE.TorusGeometry(.26,.05,6,12),this.mat.lens);coil.position.z=C.length-.05;pivot.add(coil);
   const muzzle=new THREE.Object3D();muzzle.position.z=C.length+.15;pivot.add(muzzle);
-  pivot.rotation.order='YXZ';this.cannon={pivot,barrel,coil,rings,length:C.length,muzzle,pitch:.25,yaw:0,yawMax:.6};pivot.rotation.x=.25;
+  pivot.rotation.order='YXZ';this.cannon={fixed:[housing,keel],pivot,barrel,coil,rings,length:C.length,muzzle,pitch:.25,yaw:0,yawMax:.6};pivot.rotation.x=.25;
  }
  // Thruster mouths on the stern (with plumes) and lift pads under the hull.
  buildEngines(){
@@ -275,16 +279,16 @@ export class DreadnoughtModel {
  setGlow(k){this.hullMaterial.userData.uniforms.uGlow.value=k;}
  setHeat(k){this.hullMaterial.userData.uniforms.uHeat.value=k;}
  hit(k){this.hullMaterial.userData.uniforms.uHit.value=Math.max(this.hullMaterial.userData.uniforms.uHit.value,k);}
- killTurret(t){t.dead=true;t.lens.visible=false;t.pitch.visible=false;t.yaw.rotation.set(0,0,0);t.yaw.scale.set(.8,.45,.8);}
+ killTurret(t){t.dead=true;t.lens.visible=false;t.pitch.visible=false;t.yaw.rotation.set(0,0,0);t.yaw.scale.set(.8,.45,.8);this.char(t.mount);}
  // Destroyed systems: the keel cannon droops dark, a VLS lid is blown off, the hangar doors hang wrecked.
- killCannon(){const c=this.cannon;c.dead=true;c.coil.visible=false;for(const r of c.rings)r.visible=false;c.barrel.scale.z=.12;c.barrel.position.z=c.length*.06;c.pivot.rotation.x=c.pitch=.6;c.yaw=0;c.pivot.rotation.y=0;}
- reviveCannon(){const c=this.cannon;c.dead=false;c.coil.visible=true;for(const r of c.rings)r.visible=true;c.barrel.scale.z=1;c.barrel.position.z=c.length/2;c.coil.material=this.mat.lens;c.pitch=.25;c.yaw=0;c.pivot.rotation.set(.25,0,0);}
- killVLS(v){v.dead=true;v.lid.visible=false;v.cells.visible=false;v.stripe.visible=false;}
- reviveVLS(v){v.dead=false;v.lid.visible=true;v.cells.visible=true;v.stripe.visible=true;}
+ killCannon(){const c=this.cannon;c.dead=true;this.char(c.pivot);for(const m of c.fixed)this.char(m);c.coil.visible=false;for(const r of c.rings)r.visible=false;c.barrel.scale.z=.12;c.barrel.position.z=c.length*.06;c.pivot.rotation.x=c.pitch=.6;c.yaw=0;c.pivot.rotation.y=0;}
+ reviveCannon(){const c=this.cannon;c.dead=false;this.unchar(c.pivot);for(const m of c.fixed)this.unchar(m);c.coil.visible=true;for(const r of c.rings)r.visible=true;c.barrel.scale.z=1;c.barrel.position.z=c.length/2;c.coil.material=this.mat.lens;c.pitch=.25;c.yaw=0;c.pivot.rotation.set(.25,0,0);}
+ killVLS(v){v.dead=true;this.char(v.group);v.lid.visible=false;v.cells.visible=false;v.stripe.visible=false;}
+ reviveVLS(v){v.dead=false;this.unchar(v.group);v.lid.visible=true;v.cells.visible=true;v.stripe.visible=true;}
  killHangar(){this.hangar.dead=true;this.hangar.light.visible=false;this.setBay(0);for(const d of this.hangar.doors){d.door.material=this.mat.dark;d.chevron.visible=false;}}
  reviveHangar(){this.hangar.dead=false;for(const d of this.hangar.doors){d.door.material=this.mat.dark;d.chevron.visible=true;}}
  vlsBox(v){const q=this.hull.getWorldQuaternion(new THREE.Quaternion()),S=this.scale,[w,h,l]=HARDPOINTS.vlsSize;return {center:v.group.localToWorld(new THREE.Vector3(0,h/2,0)),half:{x:w/2*S,y:(h/2+.05)*S,z:l/2*S},rotation:q};}
- reviveTurret(t){t.dead=false;t.lens.visible=true;t.pitch.visible=true;t.yaw.scale.set(1,1,1);t.lens.material=this.mat.lens;t.yaw.rotation.z=0;t.yawAngle=0;t.pitchAngle=.5;t.yaw.rotation.y=0;t.pitch.rotation.x=.5;}
+ reviveTurret(t){t.dead=false;this.unchar(t.mount);t.lens.visible=true;t.pitch.visible=true;t.yaw.scale.set(1,1,1);t.lens.material=this.mat.lens;t.yaw.rotation.z=0;t.yawAngle=0;t.pitchAngle=.5;t.yaw.rotation.y=0;t.pitch.rotation.x=.5;}
  update(dt){
   this.time+=dt;const u=this.hullMaterial.userData.uniforms;u.uTime.value=this.time;u.uHit.value=Math.max(0,u.uHit.value-dt*5);
   for(const e of this.engines){e.mouth.material.uniforms.time.value=this.time;e.plume.material.uniforms.time.value=this.time;}

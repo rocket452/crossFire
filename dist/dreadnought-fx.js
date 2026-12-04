@@ -53,6 +53,19 @@ export class DreadnoughtFX {
  setBeam(from,to,fade,radius){this.base.setBeam(from,to,fade,radius);}
  setRing(center,radius,height,opacity){this.base.setRing(center,radius,height,opacity);}
  explosion(point,radius,o){this.kit.explosion(point,radius,o);}
+ // Weapon destruction: a white-hot flash, a fireball, a ring of fire racing outward, a spray of sparks and a burst of black smoke.
+ // `size` is the fireball radius in metres; it is readable from the ground at ~100 m.
+ weaponBlast(p,size=4){
+  const k=this.kit.kit,c=n=>new THREE.Color(n);
+  k.glow(p,{size:size*2.6,life:.14,grow:.4,color:c('#ffffff'),peak:1});
+  k.glow(p,{size:size*4.2,life:.45,grow:1.6,color:c('#ffb23a'),peak:.9});
+  k.glow(p,{size:size*6.5,life:.7,grow:.9,color:c('#ff4a1a'),peak:.55});
+  this.kit.explosion(p,size*1.5,{ground:false});
+  for(let i=0;i<6;i++){const a=i/6*Math.PI*2,o=new THREE.Vector3(Math.cos(a)*size*.7,(Math.random()-.3)*size*.5,Math.sin(a)*size*.7);k.glow(p.clone().add(o),{size:size*1.8,life:.5,grow:1.4,color:c('#ff8a2a'),peak:.8});}
+  k.spark(p,70,size*4.5,size*1.4,{life:1.1,lifeSpread:.5,size:.2,sizeSpread:.2,gravity:14});
+  for(let i=0;i<9;i++)this.smoke(p.clone().add(new THREE.Vector3((Math.random()-.5)*size,(Math.random()-.2)*size*.8,(Math.random()-.5)*size)),size*.9+Math.random()*size*.5,2.2+Math.random()*1.2,2+Math.random()*2.5);
+  this.kit.flash(p,1);
+ }
  // A dark smoke puff at `position`: `size` m wide when fresh, growing as it rises over `life` seconds.
  smoke(position,size=1.4,life=2.4,rise=2.6){const p=this.smokes[this.smokeCursor];this.smokeCursor=(this.smokeCursor+1)%this.smokes.length;p.mesh.visible=true;p.mesh.position.copy(position);p.age=0;p.life=life;p.size=size;p.rise=rise;p.drift.set((Math.random()-.5)*.8,0,(Math.random()-.5)*.8);}
  update(dt){this.time+=dt;this.base.update(dt);for(const p of this.smokes){if(!p.mesh.visible)continue;p.age+=dt;const k=p.age/p.life;if(k>=1){p.mesh.visible=false;continue;}p.mesh.position.y+=p.rise*dt;p.mesh.position.addScaledVector(p.drift,dt);p.mesh.scale.setScalar(p.size*(1+k*2.2));p.mesh.material.opacity=Math.min(1,k*8)*(1-k)*.7;}}
