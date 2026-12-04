@@ -240,9 +240,11 @@ export class Dreadnought {
   const s=this.state;s.t+=dt;
   if(s.name==='intro'){this.updateIntro(dt);return;}
   if(stunned)return;
-  if(s.name==='opening'||s.name==='idle'){if(s.t>=s.duration&&this.target){const next=this.chooseAttack();if(next)this.beginAttack(next);}}
+  if(s.name==='opening'||s.name==='idle'){if(s.t>=s.duration&&this.target){const forced=!!this.forced,next=this.chooseAttack();if(next&&!forced&&this.skipsFire()){s.t=0;}else if(next)this.beginAttack(next);}}
   else if(s.name==='attack')this.updateAttack(dt);
  }
+ // A weapon that would fire has a skipChance (30%) of holding its fire until its next normal opportunity.
+ skipsFire(){const hold=this.random()<(this.config.skipChance??0);if(hold)this.stats.skippedShots=(this.stats.skippedShots||0)+1;return hold;}
  freeDrone(){return this.drones.find(d=>!d.spawned||!d.body)||null;}
  aliveDrones(){return this.drones.filter(d=>d.spawned&&d.combatUnit?.alive).length;}
  droneCap(){return this.overdrive?this.config.drones.overdriveCap:this.config.drones.cap;}
@@ -385,6 +387,8 @@ export class Dreadnought {
    if(this.ship.aimTurret(t.art,aim,dt,C.turnRate,{pitchMin:C.pitchMin,pitchMax:C.pitchMax})&&(!this.options.visible||this.options.visible(muzzle,tp)))ready.push({t,aim});
   }
   if(this.battery>0||!ready.length)return;
+  // Skipped rotation: the weapon holds its fire and waits for its next normal firing opportunity.
+  if(this.skipsFire()){this.battery=(this.overdrive?C.overdriveSpacing:C.spacing)+(this.random()-.5)*C.jitter;return;}
   const turn=this.turretTurn||0,pick=ready.sort((a,b)=>((this.turrets.indexOf(a.t)-turn+8)%4)-((this.turrets.indexOf(b.t)-turn+8)%4))[0];
   this.fireRound(pick.t,pick.aim);pick.t.shots++;this.turretTurn=(this.turrets.indexOf(pick.t)+1)%4;
   this.battery=(this.overdrive?C.overdriveSpacing:C.spacing)+(this.random()-.5)*C.jitter;
@@ -442,7 +446,7 @@ export class Dreadnought {
    if(g.target)this.ship.aimGatling(g.art,this.heroPosition(g.target),dt,G.turnRate,{pitchMin:G.pitchMin,pitchMax:G.pitchMax});
    g.clock-=dt;
    if(g.state==='idle'){if(g.target){g.state='spin';g.clock=G.spin;}}
-   else if(g.state==='spin'){if(!g.target)g.state='idle';else if(g.clock<=0){g.state='fire';g.clock=G.fire;g.fireAt=0;if(!this.stats.gatlingBursts)this.options.onEvent?.('Deck guns firing: get off the DREADNOUGHT!');this.stats.gatlingBursts=(this.stats.gatlingBursts||0)+1;}}
+   else if(g.state==='spin'){if(!g.target)g.state='idle';else if(g.clock<=0){if(this.skipsFire()){g.state='cool';g.clock=G.cooldown;continue;}g.state='fire';g.clock=G.fire;g.fireAt=0;if(!this.stats.gatlingBursts)this.options.onEvent?.('Deck guns firing: get off the DREADNOUGHT!');this.stats.gatlingBursts=(this.stats.gatlingBursts||0)+1;}}
    else if(g.state==='fire'){
     g.fireAt-=dt;while(g.fireAt<=0&&g.target){this.fireTracer(g);g.fireAt+=1/G.rate;}
     if(g.clock<=0||!g.target){g.state='cool';g.clock=G.cooldown;}

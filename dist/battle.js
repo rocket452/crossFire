@@ -12,6 +12,7 @@ import {AssetCity} from './asset-city.js?v=475';
 import {modelOptions} from './model-options.js?v=1';
 import {ModelStrip} from './model-strip.js?v=1';
 import {HeroGuide} from './hero-guide.js?v=r16x';
+import {PauseMenu} from './pause-menu.js?v=r25x';
 import {RUNNER_BEAM} from './runner-beam.js?v=bst10';
 import {WELDING_BEAM,weldStun} from './runner-welder.js?v=452';
 import {VOLT_STORM} from './runner-storm.js?v=bst10';
@@ -80,7 +81,7 @@ import {Speedster} from './speedster.js?v=bst10';
 import {missionSkyMaterial} from './mission-sky.js?v=1';
 import {MapBackdrop} from './map-backdrop.js?v=b131';
 import {Mission1Battle} from './mission1-battle.js?v=b135';
-import {Mission2Battle} from './mission2-battle.js?v=r24x';
+import {Mission2Battle} from './mission2-battle.js?v=r25x';
 import {Mission2Terrain,MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2MovementBounds} from './mission2-map.js?v=r11x';
 import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSILE_UNIT_BLAST_RADIUS} from './robot-missiles.js?v=r18x';
 import {MissileExplosions} from './missile-explosions.js?v=neon-missiles-318';
@@ -103,20 +104,20 @@ const convoyConfig=convoyMode?await fetch('convoy-config.json?v=argus-sustained-
 // roguelike run progression. liberationMode covers both; loadoutMode switches the progression.
 const loadoutMode=new URLSearchParams(location.search).get('scene')==='city-liberation-loadout';
 const liberationMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='city-liberation'||loadoutMode;
-const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=r24x'):{};
+const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=r25x'):{};
 const {LiberationUI}=liberationMode?await import('./liberation-ui.js?v=508'):{};
-const {LoadoutScreen,LoadoutLiberationUI}=loadoutMode?await import('./loadout-ui.js?v=r24x'):{};
+const {LoadoutScreen,LoadoutLiberationUI}=loadoutMode?await import('./loadout-ui.js?v=r25x'):{};
 const defenseMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='wave-defense';
 // Mission 2 (the Dreadnought fleet at the city's northern edge) runs on Mission 1's army-battle setup with its own map.
 const mission2Mode=new URLSearchParams(location.search).get('scene')==='mission-2';
 const mission1Mode=liberationMode||defenseMode||mission2Mode||(new URLSearchParams(location.search).get('scene')||'mission-1')==='mission-1';
 // Mission 1 (the EDF-style city battle): the scene=mission-1 option only, not City Liberation or Wave Defense.
 const armyMission=mission2Mode||(new URLSearchParams(location.search).get('scene')||'mission-1')==='mission-1';
-const {LoadoutStore}=loadoutMode||armyMission?await import('./loadout-store.js?v=r24x'):{};
+const {LoadoutStore}=loadoutMode||armyMission?await import('./loadout-store.js?v=r25x'):{};
 const loadoutStore=loadoutMode?new LoadoutStore():null;
 // Missions: after the hero is chosen, the hero's loadout (saved progress, mission points) is picked and applied in the
 // field through the same wrapper Combat Testing uses.
-const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission?await Promise.all([import('./testing-loadout.js?v=r24x'),import('./loadout-ui.js?v=r24x'),import('./loadout-catalog.js?v=r24x')]):[];
+const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission?await Promise.all([import('./testing-loadout.js?v=r25x'),import('./loadout-ui.js?v=r25x'),import('./loadout-catalog.js?v=r25x')]):[];
 // The two towers on the sightline between the player's start (0, 96) and the Walker (0, 0) that are farthest from the player.
 // B02 and B03 stand directly behind the Walker's street: with them gone a 60 m wide lane runs from the Walker north to the map edge, where the second force arrives.
 const MISSION1_CLEARED_TOWERS=['EVAC-ROUTE-TOWER-1','EVAC-ROUTE-TOWER-2','B02','B03'];
@@ -200,6 +201,14 @@ const heroGuide=armyMission?new HeroGuide({
   // The closing key is a user gesture, so the mouse can be re-locked straight away.
   if(guideLocked)try{renderer.domElement.requestPointerLock?.()?.catch?.(()=>{});}catch{}}
 }):null;
+// Escape during a mission opens a pause menu with Resume and Quit (quit returns to the start of the game).
+let menuPause=false,menuLocked=false;
+const pauseMenu=armyMission||liberationMode||defenseMode?new PauseMenu({
+ canOpen:()=>loaded&&!heroGuide?.isOpen&&!runner?.settingsOpen&&!document.querySelector('dialog[open]')&&![...document.querySelectorAll('.skip-hint')].some(el=>el.offsetParent!==null),
+ onOpen:()=>{menuLocked=!!document.pointerLockElement;menuPause=paused;paused=true;keys.clear();heightInput=0;document.exitPointerLock?.();$('pause').textContent='▶';$('pause').setAttribute('aria-label','Resume simulation');},
+ onClose:({quitting})=>{if(quitting)return;paused=menuPause;$('pause').textContent=paused?'▶':'Ⅱ';$('pause').setAttribute('aria-label',paused?'Resume simulation':'Pause simulation');if(menuLocked)try{renderer.domElement.requestPointerLock?.()?.catch?.(()=>{});}catch{}},
+ onQuit:()=>{const url=new URL(location.href);url.search='';location.assign(url);}
+}):null;
 // Enemy looks apply to the running actor; hero looks load with the battle (the strip offers the reload).
 modelOptions.onChange(({id,value,apply})=>{if(apply!=='live')return;const actor=activeRaiders()?.[id];if(id==='ronin')actor?.setModelVariant?.(value);else if(id==='pyroclast')actor?.setModelLook?.(value);});
 const viewer=document.querySelector('.viewer');
@@ -231,6 +240,9 @@ function startDesktopPlay(){
  if(!gameIsFullscreen())setGameFullscreen(true);
 }
 window.addEventListener('keydown',event=>{
+ if(pauseMenu&&event.key==='Escape'&&!document.querySelector('dialog[open]')&&!runner?.settingsOpen&&!heroGuide?.isOpen){
+  if(pauseMenu.canOpen()){event.preventDefault();event.stopImmediatePropagation();if(!event.repeat)pauseMenu.open();return;}
+ }
  if(event.key!=='Escape'||!gameIsFullscreen()||document.querySelector('dialog[open]')||runner?.settingsOpen)return;
  event.preventDefault();
  event.stopImmediatePropagation();
@@ -240,7 +252,7 @@ window.addEventListener('keydown',event=>{
 document.addEventListener('pointerlockchange',()=>{
  const locked=document.pointerLockElement===renderer.domElement;
  if(wasGamePointerLocked&&!locked&&inputMode.desktop&&gameIsFullscreen()&&document.hasFocus()
-  &&controlledHero()&&!runner?.settingsOpen&&!document.querySelector('dialog[open]'))setGameFullscreen(false);
+  &&controlledHero()&&!runner?.settingsOpen&&!document.querySelector('dialog[open]')){if(pauseMenu)pauseMenu.open();else setGameFullscreen(false);}
  wasGamePointerLocked=locked;
 });
 // Mission 1 report: kills, damage dealt and taken, and a score for speed and low damage taken.
@@ -1348,7 +1360,7 @@ function testingEnemies(){const heroes=new Set([runner,ninja,lux,hero,solara,por
 async function openTestingLoadout(){
  const id=$('test-hero').value;if(!TESTING_LOADOUT_HEROES.includes(id))return;
  if(!testingLoadoutScreen){
-  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=r24x'),import('./loadout-ui.js?v=r24x'),import('./liberation-ui.js?v=508')]);
+  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=r25x'),import('./loadout-ui.js?v=r25x'),import('./liberation-ui.js?v=508')]);
   testingLoadoutUI=new EffectsUI(viewer,scene,{release(){},resume(){},restart(){}});testingLoadoutUI.reset();
   testingLoadout=new TestingLoadout({enemies:testingEnemies,damage:unitDamage,applyHit:(hit,power,kind)=>damageRobotHit(hit,power,kind,true),
    visible:(a,b)=>!traceImpact(a,b,{sections:physics.chunks,ground:false}),ring:(p,r,c)=>testingLoadoutUI.ring(p,r,c),arc:(a,b,c)=>testingLoadoutUI.arc(a,b,c),

@@ -7,7 +7,7 @@ export const DREADNOUGHT=Object.freeze({
  scale:3.2,
  // Hover: the keel stays `clearance` metres above the tallest roof under the hull and never below `cruise`
  // (hull centre height above the street). It drops to `deploy` to launch drones (the hangar comes within reach).
- cruise:46,clearance:5,deploy:31,bob:.7,
+ skipChance:.3,cruise:46,clearance:5,deploy:31,bob:.7,
  // Station keeping: it holds `standoff` metres (horizontal) from its target, bow on, inside the arena bounds.
  // Heavy flight (revision 505): thrust and braking capped at `accel` m/s2, turn rate building up at `turnAccel`
  // rad/s2 to at most `turn` rad/s, climbs at up to `climb` m/s with `climbAccel` m/s2. It looks `lookAhead` seconds

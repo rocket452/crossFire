@@ -262,3 +262,9 @@ body.game-viewport-lock{overflow:hidden}
 .skip-hint-float{position:absolute;top:14px;right:16px;z-index:60;padding:8px 12px;border-radius:6px;background:rgba(8,14,18,.62);pointer-events:none}
 /* Fullscreen: no pale control bar under the game (pause, speed, play and rebuild buttons stay in the page). */
 .viewer:is(:fullscreen,.game-viewport-expanded) .transport{display:none!important}
+dialog.pause-menu{border:0;padding:0;background:transparent;color:#e8f6f2;max-width:none;max-height:none}dialog.pause-menu::backdrop{background:#04101ad9}
+dialog.pause-menu[open]{position:fixed;inset:0;margin:auto;width:min(92vw,380px);height:max-content}
+.pause-card{padding:26px 28px;border:1px solid #88b2b544;border-radius:10px;background:#0d2530f2;box-shadow:0 18px 60px #000a;text-align:center}
+.pause-eyebrow{margin:0 0 8px;font-size:9px;letter-spacing:1.6px;color:#8cecff}.pause-card h2{margin:0 0 16px;font:500 28px 'Playfair Display',Georgia,serif}.pause-card p{font-size:13px;line-height:1.5;color:#b8cfcb}
+.pause-actions{display:grid;gap:10px;margin:6px 0 14px}.pause-actions button{padding:11px 14px;border:1px solid #64a7b6;border-radius:6px;background:#195469;color:#e4fbff;font:600 13px 'DM Sans',sans-serif;cursor:pointer}.pause-actions button:hover,.pause-actions button:focus-visible{background:#22708a;outline:2px solid #8cecff;outline-offset:2px}.pause-actions button.danger{background:#6b2530;border-color:#d96a78}.pause-actions button.danger:hover{background:#8a2f3d}
+.pause-hint{margin:0!important;font-size:11px!important}.pause-hint kbd{padding:2px 6px;border:1px solid #88b2b566;border-radius:4px;background:#1d3b43}

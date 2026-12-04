@@ -31,9 +31,9 @@ const arch=(x,z,gap,h)=>[ruin(x-gap/2-3,z,6,6,0,h),ruin(x+gap/2+3,z,6,6,0,h),rui
 const ziggurat=(x,z,base,tiers)=>Array.from({length:tiers},(_,i)=>ruin(x,z,base-i*6,base-i*6,i*2.6,2.6,true));
 // Hoodoo: a stem with a wide overhanging cap; wall-run the stem, then mantle onto the cap's rim.
 const hoodoo=(x,z,h)=>[ruin(x,z,6,6,0,h),ruin(x,z,18,16,h,3.6,true)];
-// Watchtower: a tall slender shaft with a wide landing ledge about halfway up and a flat crown. Built taller than the Dreadnoughts' cruise
-// altitude (46 m) so the fleet has to steer round them; reach them by flight, wall-runs on the shaft, or Solar Blink onto a ledge.
-const tower=(x,z,h)=>[ruin(x,z,8,8,0,h),ruin(x,z,14,14,Math.round(h*.5),2.4,true),ruin(x,z,16,16,h,3,true)];
+// Watchtower: stacked blocks of decreasing width, widest at the bottom, rising to a flat crown. Built taller than the Dreadnoughts' cruise
+// altitude (46 m) so the fleet has to steer round them; reach them by flight, wall-runs on the block faces, or Solar Blink onto a ledge.
+const tower=(x,z,h,base=20)=>{const widths=[1,.85,.7,.56,.42,.3],tier=h/widths.length;return widths.map((k,i)=>ruin(x,z,Math.round(base*k),Math.round(base*k),i*tier,tier,true));};
 // Broken colonnade: a curving chain of columns of varied height, spaced to be crossed by jumps, dashes or flight.
 const colonnade=pts=>pts.map(([x,z,h])=>ruin(x,z,5,5,0,h,true));
 // Stair of broken blocks descending from a mesa's face: 2.4 m risers.

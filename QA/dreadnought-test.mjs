@@ -27,7 +27,7 @@ function hero(name,x,z,{y=0,active=false}={}){
 }
 const section=(x,y,z,sx,sy,sz)=>({body:{position:{x,y,z},quaternion:{x:0,y:0,z:0,w:1}},size:[sx,sy,sz],state:'intact'});
 const bounds={minX:-116,maxX:116,minZ:-116,maxZ:116};
-async function arena({heroes,sections=[],drones=0,seed=7}={}){
+async function arena({heroes,sections=[],drones=0,seed=7,skip=0}={}){
  for(const h of heroes)h.motion.owner=h;
  let s=seed;const random=()=>{s=(s*16807)%2147483647;return (s-1)/2147483646;};
  const damage=new UnitDamage(unit=>unit.entity.destroy?.()),physics=new DestructionWorld(),scene=new THREE.Scene();
@@ -39,7 +39,7 @@ async function arena({heroes,sections=[],drones=0,seed=7}={}){
  const boxes=()=>sections.map(c=>({minX:c.body.position.x-c.size[0]/2,maxX:c.body.position.x+c.size[0]/2,minZ:c.body.position.z-c.size[2]/2,maxZ:c.body.position.z+c.size[2]/2,top:c.body.position.y+c.size[1]/2}));
  const ship=new Dreadnought(scene,damage,await loadModel(),{random,getTargets,groundHeight:()=>0,bounds,getBuildingBoxes:boxes,drones:pool,visible:()=>true,
   rainLanding:(x,z)=>{let y=0;for(const b of boxes())if(x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ)y=Math.max(y,b.top);return new THREE.Vector3(x,y,z);},
-  trace:(a,b,owner,r)=>traceImpact(a,b,{sections,targets:getTargets(),radius:r}),onImpact:(p,r,hit)=>impacts.push({p:p.clone(),r,hit}),onDeath:p=>deaths.push(p),onEvent:e=>events.push(e)});
+  trace:(a,b,owner,r)=>traceImpact(a,b,{sections,targets:getTargets(),radius:r}),onImpact:(p,r,hit)=>impacts.push({p:p.clone(),r,hit}),onDeath:p=>deaths.push(p),onEvent:e=>events.push(e)},{...DREADNOUGHT,skipChance:skip});
  const tick=dt=>{ship.update(dt);for(const d of pool)if(d.spawned)d.update(dt,getTargets());physics.step(dt);for(const d of pool)d.syncWrecks();};
  return{ship,damage,events,impacts,deaths,pool,physics,step:(seconds,dt=1/60,each=null)=>{for(let t=0;t<seconds;t+=dt){each?.(t);tick(dt);}},
   until:(cond,max=30,dt=1/60)=>{for(let t=0;t<max;t+=dt){tick(dt);if(cond())return t;}throw Error('timed out: '+cond.toString().slice(0,120));}};
@@ -106,6 +106,13 @@ const height=S=>S.root.position.y;
  report.heavy={peak:+peak.toFixed(0),maxTurn:+maxRate.toFixed(3),maxAccel:+maxAccel.toFixed(2),closestToTower:+closest.toFixed(1),altitude:+p.y.toFixed(1)};
 }
 
+// ---- skipped rotations: with a 30% skip chance some firing opportunities pass without a shot
+{
+ const run=async skip=>{const a=hero('a',0,40),A=await arena({heroes:[a],skip}),S=A.ship;S.spawn({x:0,z:0},0,{intro:'none'});S.lastAttack='x';S.state.duration=1e9;A.step(60,1/60);return S.stats;};
+ const all=await run(0),some=await run(.3),none=await run(1);
+ assert.equal(all.skippedShots||0,0,'no skips at 0%');assert(some.skippedShots>0&&some.turretShots>0&&some.turretShots<all.turretShots,'30% skips some torpedoes ('+some.turretShots+' vs '+all.turretShots+', '+some.skippedShots+' held)');
+ assert.equal(none.turretShots,0,'a 100% skip never fires');
+}
 // ---- turrets: slow photon torpedoes with a wide blast; a destroyed turret falls silent ------------------------------------------
 {
  const C=DREADNOUGHT.turrets,a=hero('a',0,40),b=hero('b',4.5,43),A=await arena({heroes:[a,b]}),S=A.ship;S.spawn({x:0,z:0},0,{intro:'none'});S.lastAttack='x';S.state.duration=1e9;
