@@ -17,8 +17,8 @@ export const mission2MovementBounds=(inset=4)=>({minX:MISSION2_MAP.minX+inset,ma
 // Spires: [x, z, base width, height], stepped tiers ending in a flat top. Flat rocks (mesas): [x, z, width, depth, height]. Kept off the approach road (|x| < 14)
 // and clear of the hero start and the allied line.
 export const MISSION2_FEATURES=Object.freeze({
- spires:[[-86,-94,8,30],[96,-82,7,26],[-62,-130,9,38],[54,-158,8,44],[-96,-214,10,34],[88,-246,9,40],[-30,-276,7,30],[34,-322,10,46],[-78,-338,8,36],[108,-120,7,28],[-118,-290,9,42]],
- rocks:[[-48,-80,22,14,7.2],[54,-86,20,16,9],[-40,-112,26,18,9.6],[44,-104,22,16,7.8],[-74,-176,30,22,12.6],[34,-206,28,20,10.8],[90,-190,24,30,9],[-44,-238,22,18,7.2],[70,-292,32,22,14.4],[-100,-262,20,26,10.2],[-36,-366,26,18,12],[104,-350,22,18,8.4],[-60,-300,18,14,6.6]]
+ spires:[[-86,-94,8,30],[96,-82,7,26],[-62,-130,9,38],[54,-158,8,44],[-96,-214,10,34],[88,-246,9,40],[34,-322,10,46],[108,-120,7,28]],
+ rocks:[[-48,-80,22,14,7.2],[54,-86,20,16,9],[-40,-112,26,18,9.6],[44,-104,22,16,7.8],[-74,-176,30,22,12.6],[34,-206,28,20,10.8],[90,-190,24,30,9],[-44,-238,22,18,7.2],[70,-292,32,22,14.4],[104,-350,22,18,8.4],]
 });
 // Desert ruins: sandstone structures built for the heroes' movement. Every piece is an axis-aligned box [x, z, sx, sz, y0, height, slab?].
 // Vertical faces ('wall') can be wall-run and wall-jumped; flat tops ('slab') are landing and standing surfaces. Steps stay within a jump's reach.
@@ -34,6 +34,12 @@ const hoodoo=(x,z,h)=>[ruin(x,z,6,6,0,h),ruin(x,z,18,16,h,3.6,true)];
 // Watchtower: stacked blocks of decreasing width, widest at the bottom, rising to a flat crown. Built taller than the Dreadnoughts' cruise
 // altitude (46 m) so the fleet has to steer round them; reach them by flight, wall-runs on the block faces, or Solar Blink onto a ledge.
 const tower=(x,z,h,base=20)=>{const widths=[1,.85,.7,.56,.42,.3],tier=h/widths.length;return widths.map((k,i)=>ruin(x,z,Math.round(base*k),Math.round(base*k),i*tier,tier,true));};
+// Mountain range: two massive walls that form a straight valley on the map's west side (floor x -120 to -64, open to the north and to the
+// battlefield at its south end z -250). Each wall keeps its valley face vertical (wall-runnable) and steps back on the far side; the segments
+// differ in height. Far taller than the Dreadnoughts' cruise altitude, so a ship has to fly down the valley between them.
+const mountain=(innerX,side,z0,z1,h,depth=70)=>{const widths=[1,.86,.72,.58,.44,.3],len=z1-z0,tier=h/widths.length;
+ return widths.map((k,i)=>{const w=depth*k,l=len*(1-.05*i);return{kind:'spire',x:innerX+side*w/2,y:i*tier+tier/2,z:(z0+z1)/2,sx:w,sy:tier,sz:l,slab:true};});};
+export const MISSION2_VALLEY=Object.freeze({minX:-120,maxX:-64,minZ:-462,maxZ:-250});
 // Broken colonnade: a curving chain of columns of varied height, spaced to be crossed by jumps, dashes or flight.
 const colonnade=pts=>pts.map(([x,z,h])=>ruin(x,z,5,5,0,h,true));
 // Stair of broken blocks descending from a mesa's face: 2.4 m risers.
@@ -42,10 +48,11 @@ export const MISSION2_RUINS=Object.freeze([
  ...arch(26,-135,8,15),...arch(-31,-185,8,15),
  ...canyon(126,-175,44,7,20,16),...canyon(-138,-205,44,7,18,22),
  ...ziggurat(-120,-120,30,5),
- ...hoodoo(74,-132,10),...hoodoo(-96,-150,12),...hoodoo(30,-236,9),...hoodoo(-24,-330,11),
+ ...hoodoo(74,-132,10),...hoodoo(-96,-150,12),...hoodoo(30,-236,9),
  ...colonnade([[16,-250,5],[26,-262,8],[38,-270,11],[52,-264,8],[62,-252,6],[74,-258,10]]),
  ...stairs(-91,-176,-1,4),
- ...tower(-60,-215,72),...tower(100,-290,84),...tower(-100,-320,64),...tower(60,-330,90),...tower(-30,-400,70),...tower(130,-400,78)
+ ...mountain(-120,-1,-462,-355,140,58),...mountain(-120,-1,-355,-250,108,56),...mountain(-64,1,-462,-335,118,40),...mountain(-64,1,-335,-250,150,38),
+ ...tower(-60,-215,72),...tower(100,-290,84),...tower(60,-330,90),...tower(40,-420,70),...tower(130,-400,78)
 ]);
 // Collision/visual boxes for every feature: {kind, x, y (centre), z, sx, sy, sz}. Spires are tapering stacks;
 // flat rocks are a wide slab with a smaller cap so their tops read as layered stone.

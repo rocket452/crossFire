@@ -1,14 +1,15 @@
 import * as THREE from './vendor/three.module.js';
 import {CombatDrone} from './combat-drone.js?v=477';
 import {Dreadnought} from './dreadnought.js?v=r14x';
-import {Mission1Battle} from './mission1-battle.js?v=r25x';
+import {Mission1Battle} from './mission1-battle.js?v=r26x';
 import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=r11x';
 // Mission 2 — Dreadnought fleet. Four DREADNOUGHT battleships cruise in from the open ground north of the city in
 // formation. Each one joins the fight (its full boss AI) when it crosses its engagement line; the mission is won when
 // all four are down.
 export const MISSION2=Object.freeze({
- // Formation: [x, start z, engage z]. Widely spread across the front and staggered in depth, so they engage one by one.
- ships:[[-58,-380,-214],[64,-410,-240],[-152,-440,-266],[158,-395,-226]],
+ // Formation: [x, start z, engage z]. Widely spread across the front and staggered in depth, so they engage one by one. The west ship
+ // (x -92) flies down the mountain valley (MISSION2_VALLEY in mission2-map.js) before it engages.
+ ships:[[18,-380,-214],[88,-410,-240],[-92,-455,-250],[158,-395,-226]],
  cruiseSpeed:10,health:6000,drones:2,
  openingLine:"We can't let them reach the city!",
  revealLine:'Dreadnoughts — four of them, heading straight for us!',
