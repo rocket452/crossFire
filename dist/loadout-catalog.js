@@ -44,12 +44,12 @@ export const ABILITIES=Object.freeze([
  // ------------------------------------------------------------------ Volt
  {id:'lightning-beam',hero:'volt',slot:'basic',name:'Lightning Beam',keys:'Hold left click',touch:'Hold Fire',
   cost:'Drains 17.5 charge per second',cooldown:'None',kinds:['electric'],
-  description:'A sustained electrical beam to 55 m. It drains charge as it fires, so its damage wanes as your energy runs down.',
+  description:'A sustained electrical beam to 71.5 m. It drains charge as it fires, so its damage wanes as your energy runs down.',
   mechanics:['Hold to keep the beam on target','Drains charge while firing; stops at 0','Charges Ball Lightning orbs it touches'],
   variants:[
    v('focused-conduction','Focused Conduction','The classic concentrated beam.','Reliable damage on whatever you can keep the beam on. Rewards tracking.'),
    v('chain-conduction','Chain Conduction','The beam forks to nearby enemies.','Each beam tick also arcs to up to 2 other enemies within 10 m of the target, for 40% and then 20% of the tick. Never loops back. Best into packed enemies.',{jumps:2,radius:10,falloff:[.4,.2]}),
-   v('crescendo','Crescendo','Short range, damage that builds the longer you hold.','Range is halved to 27.5 m. Beam damage starts at 100% and builds to 300% over 3 s of unbroken fire. Letting go for 0.4 s resets it.',{range:.5,rampSeconds:3,maxBonus:2,grace:.4})
+   v('crescendo','Crescendo','Short range, damage that builds the longer you hold.','Range is halved to 35.75 m. Beam damage starts at 100% and builds to 300% over 3 s of unbroken fire. Letting go for 0.4 s resets it.',{range:.5,rampSeconds:3,maxBonus:2,grace:.4})
   ]},
  {id:'welding-beam',hero:'volt',slot:'basic',name:'Shock',keys:'Hold R',touch:'Hold Shock',
   cost:'Drains 25 charge per second',cooldown:'None',kinds:['welding'],
