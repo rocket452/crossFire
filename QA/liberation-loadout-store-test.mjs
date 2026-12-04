@@ -21,7 +21,7 @@ for(const hero of Object.keys(HEROES)){
  assert(basics.length>=LOADOUT_SLOTS.basics+(hero==='volt'||hero==='ninja'?0:1),hero+': a real choice of basics ('+basics.length+')');
  assert(ults.length>=1,hero+' has an ultimate');assert.equal(passives.length,hero==='lux'?9:8,hero+' has 8 passives');
  for(const a of [...basics,...ults]){
-  assert.equal(a.variants.length,(['solar-cannon'].includes(a.id)?1:a.id==='comet'?5:['ball-lightning','sky-strike','laser-star','slash'].includes(a.id)?2:3),a.id+' variant count');assert.equal(new Set(a.variants.map(v=>v.id)).size,a.variants.length);
+  assert.equal(a.variants.length,(['solar-cannon'].includes(a.id)?1:a.id==='comet'?5:['ball-lightning','sky-strike','laser-star'].includes(a.id)?2:3),a.id+' variant count');assert.equal(new Set(a.variants.map(v=>v.id)).size,a.variants.length);
   for(const v of a.variants){assert(v.summary&&v.change&&v.change.length>20,a.id+'/'+v.id+' explains how it changes the ability');}
   assert(a.kinds.length&&a.kinds.every(k=>abilityForKind(hero,k)===a),a.id+' damage kinds map back to it');
  }
