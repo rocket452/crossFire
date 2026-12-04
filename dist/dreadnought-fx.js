@@ -13,7 +13,7 @@ export class DreadnoughtFX {
   // Wreck smoke: soft dark puffs (normal blending, so they read as smoke, not as glare) that drift up and thin out.
   const c=typeof document!=='undefined'?document.createElement('canvas'):null;let tex=null;
   if(c){c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,2,32,32,32);r.addColorStop(0,'rgba(255,255,255,.95)');r.addColorStop(.55,'rgba(255,255,255,.45)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);tex=new THREE.CanvasTexture(c);}
-  this.smokes=Array.from({length:70},()=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:0x4a4541,transparent:true,depthWrite:false,opacity:0}));m.visible=false;m.renderOrder=6;this.group.add(m);return {mesh:m,age:0,life:1,size:1,rise:2,drift:new THREE.Vector3()};});this.smokeCursor=0;
+  this.smokes=Array.from({length:220},()=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:0x4a4541,transparent:true,depthWrite:false,opacity:0}));m.visible=false;m.renderOrder=6;this.group.add(m);return {mesh:m,age:0,life:1,size:1,rise:2,drift:new THREE.Vector3()};});this.smokeCursor=0;
   // Photon torpedoes: a hot core inside a magenta glow and a wide violet halo, both pulsing.
   this.bolts=Array.from({length:12},()=>{
    const g=new THREE.Group();g.visible=false;

@@ -608,11 +608,18 @@ export class Dreadnought {
  // ---- death ----------------------------------------------------------------------------
  // Burning, it noses over and falls (still drifting forward), smashing through whatever is under it, then
  // crashes in a long blast, settles and sinks out of sight.
+ /* Wreck fire: towering black smoke columns and rolling flames along the hull; `k` scales how much. */
+ burn(dt,k){
+  const n=dt*k*26,m=Math.floor(n)+(this.random()<n%1?1:0);
+  for(let i=0;i<m;i++){const q=this.ship.point([(this.random()-.5)*7,.5+this.random()*2,(this.random()-.5)*18]);this.fx.smoke(q,9+this.random()*9,5+this.random()*3,5+this.random()*4);}
+  if(this.random()<dt*k*7){const q=this.ship.point([(this.random()-.5)*6,.8+this.random()*1.5,(this.random()-.5)*16]);this.fx.weaponBlast(q,3+this.random()*3);}
+ }
  updateDeath(dt){
   const D=this.config.death,p=this.root.position,body=this.ship.body;
   if(this.mode==='dead'){
    /* A hull this heavy does not bounce: it ploughs forward on its keel, grinding to a stop, and settles nose-down without rebounding. */
    if(this.slide){const k=Math.exp(-dt*1.3);p.x+=this.slide.x*dt;p.z+=this.slide.z*dt;this.slide.multiplyScalar(k);body.rotation.x+=(.07-body.rotation.x)*Math.min(1,dt*1.2);body.rotation.z+=(.05-body.rotation.z)*Math.min(1,dt*.8);if(this.random()<dt*14*Math.min(1,this.slide.length()/3))this.fx.kit.puff(this.ship.point([(this.random()-.5)*7,-1.4,(this.random()-.5)*18]),6,1.8,5);if(this.slide.length()<.05)this.slide=null;}
+   if(this.sinkTime<D.sinkAfter)this.burn(dt,.7);
    this.sinkTime+=dt;if(this.sinkTime>D.sinkAfter){const k=Math.min(1,(this.sinkTime-D.sinkAfter)/D.sinkSeconds);p.y=this.restY-k*(this.keel+6);if(k>=1)this.root.visible=false;}
    if(this.sinkTime<D.sinkAfter+D.sinkSeconds&&this.random()<dt*5)this.fx.kit.puff(this.ship.point([(this.random()-.5)*6,1.5,(this.random()-.5)*16]),5,1.6,5);
    return;
@@ -622,7 +629,8 @@ export class Dreadnought {
   const fwd=this.forward();this.vel.x+=(fwd.x*4-this.vel.x)*dt*.5;this.vel.z+=(fwd.z*4-this.vel.z)*dt*.5;
   if(this.deathTime>.8)this.vel.y-=D.fallAccel*dt;else this.vel.y*=.9;
   p.addScaledVector(this.vel,dt);
-  if(this.random()<dt*9){const q=this.ship.point([(this.random()-.5)*7,(this.random()-.3)*2.5,(this.random()-.5)*17]);this.fx.explosion(q,2.5+this.random()*3,{ground:false});}
+  if(this.random()<dt*14){const q=this.ship.point([(this.random()-.5)*7,(this.random()-.3)*2.5,(this.random()-.5)*17]);this.fx.explosion(q,4+this.random()*5,{ground:false});}
+  this.burn(dt,1);
   // Falling through the skyline: every building the hull reaches takes a hit.
   if(this.random()<dt*6){const q=this.ship.point([(this.random()-.5)*6,-1.2,(this.random()-.5)*16]),top=this.options.rainLanding?.(q.x,q.z);if(top&&q.y-top.y<4)this.impact(q,6,null);}
   const nose=this.ship.point([0,-1.2,9]),tail=this.ship.point([0,-1.2,-6.5]),low=Math.min(nose.y-this.groundAt(nose.x,nose.z),tail.y-this.groundAt(tail.x,tail.z));
