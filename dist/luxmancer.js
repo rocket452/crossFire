@@ -18,7 +18,12 @@ export const LUX_ULTIMATE_KEY='KeyV';
 const maxLocks=4;
 // Light Volley comets go for the Siege Walker's three heavy weapons (beam cannon, rocket pod, sniper cannon) instead of its hull.
 const WALKER_WEAPON_PARTS=new Set(['forearm_r','rocket_pod','plasma_cannon']);
-const weaponShapes=unit=>unit?.shapes?.filter(s=>WALKER_WEAPON_PARTS.has(s.part))||[];
+// ...and the Dreadnought's hardpoints: its main cannon, VLS blocks, turrets and gatling (not the hull, bridge or hangar).
+const DREADNOUGHT_WEAPON=/^(cannon|vls-\d+|turret-\w+|gatling-\w+)$/;
+const isWeaponPart=part=>WALKER_WEAPON_PARTS.has(part)||DREADNOUGHT_WEAPON.test(part);
+const weaponShapes=unit=>unit?.shapes?.filter(s=>isWeaponPart(s.part))||[];
+// One unit can take several locks while it still has an unlocked Dreadnought hardpoint (one lock per hardpoint).
+const hasFreeHardpoint=(unit,taken)=>unit.shapes.some(s=>DREADNOUGHT_WEAPON.test(s.part)&&!taken?.includes(s.part));
 // The weapon shape of a unit that sits closest to the aim ray (null when the unit has no live walker weapons).
 function aimWeapon(unit,origin,dir,skip){const ws=weaponShapes(unit).filter(s=>!skip?.has(s.part));if(!ws.length)return null;const d=new T.Vector3(),c=new T.Vector3();let best=null,bd=Infinity;
  for(const w of ws){c.copy(w.center).sub(origin);const dist=d.copy(c).cross(dir).length();if(dist<bd){bd=dist;best=w;}}return best;}
@@ -194,8 +199,8 @@ export class Luxmancer {
   const delta=new T.Vector3();
   for(const unit of this.liberation?.lockUnits(this.getUnits())||this.getUnits()){
    const rule=this.liberation?.lockRule?.(unit,this.locks);if(rule==='skip')continue;
-   if(unit.kind!=='robot'||!targetable(unit)||(rule!=='repeat'&&!this.liberation?.v('Constellation')&&this.locks.includes(unit)))continue;
-   const center=(aimWeapon(unit,origin,aim)||unit.shapes[0]).center;
+   if(unit.kind!=='robot'||!targetable(unit)||(rule!=='repeat'&&!this.liberation?.v('Constellation')&&this.locks.includes(unit)&&!hasFreeHardpoint(unit,this.lockParts?.get(unit))))continue;
+   const center=(aimWeapon(unit,origin,aim,new Set(this.lockParts?.get(unit)||[]))||aimWeapon(unit,origin,aim)||unit.shapes[0]).center;
    const distance=delta.copy(center).sub(origin).length();
    if(distance>140||distance<.1)continue;
    const alignment=delta.dot(aim)/distance;
