@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import * as THREE from '../dist/vendor/three.module.js';
+import {swingArms,clipMeans,KAGE_ARM_SWING} from '../dist/kage-arm-swing.js';
+const quat=(deg,base=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,1.2)))=>base.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),deg*Math.PI/180));
+const times=[0,.2,.4,.6,.8],degs=[40,0,-40,0,40];
+const track=name=>new THREE.QuaternionKeyframeTrack(name+'.quaternion',times,degs.flatMap(d=>quat(d).toArray()));
+const clip=new THREE.AnimationClip('Run',.8,['B_L_UpperArm','B_R_UpperArm','B_L_Forearm','B_R_Forearm'].map(track));
+const nodes=Object.fromEntries(Object.keys(KAGE_ARM_SWING.bones).map(n=>[n,new THREE.Bone()]));
+const character={clips:new Map([['Run',clip]]),nodes};
+const means=clipMeans(clip);assert.equal(means.size,4);
+const angle=(a,b)=>a.angleTo(b)*180/Math.PI;
+assert.ok(angle(means.get('B_L_UpperArm'),quat(0))<1,'mean is the carried pose, not the T-pose');
+nodes.B_L_UpperArm.quaternion.copy(quat(40));nodes.B_L_Forearm.quaternion.copy(quat(40));swingArms(character);
+const up=angle(nodes.B_L_UpperArm.quaternion,quat(0)),fore=angle(nodes.B_L_Forearm.quaternion,quat(0));
+assert.ok(Math.abs(up-40*KAGE_ARM_SWING.upper)<1,'upper arm swing scaled to '+up.toFixed(1));
+assert.ok(Math.abs(fore-40*KAGE_ARM_SWING.fore)<1,'forearm scaled');
+nodes.B_L_UpperArm.quaternion.copy(quat(0));swingArms(character);assert.ok(angle(nodes.B_L_UpperArm.quaternion,quat(0))<.5,'the carried pose is unchanged');
+console.log('PASS Kage arm swing: scaled about the clip mean',up.toFixed(1));
