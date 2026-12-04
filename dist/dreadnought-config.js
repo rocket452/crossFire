@@ -13,7 +13,7 @@ export const DREADNOUGHT=Object.freeze({
  // rad/s2 to at most `turn` rad/s, climbs at up to `climb` m/s with `climbAccel` m/s2. It looks `lookAhead` seconds
  // along its path for roofs to clear (climbing early), but steers round towers more than `climbOver` m above its cruise
  // height, and away from any building within `avoidRange` m of the hull that it could not clear at its present height.
- move:{standoff:30,speed:6,accel:.6,climb:3.5,climbAccel:.55,turn:.09,turnAccel:.028,bank:.26,pitch:.05,boundsMargin:22,lookAhead:7,avoidRange:14,climbOver:10},
+ move:{standoff:30,speed:6,accel:.6,climb:3.5,climbAccel:.55,turn:.063,turnAccel:.0196,bank:.26,pitch:.05,boundsMargin:22,lookAhead:7,avoidRange:14,climbOver:10},
  // Arrival: it descends from `height` metres above its cruise altitude over `seconds` (eased), lift thrusters
  // blazing, with a downwash shock when it settles.
  intro:{height:190,seconds:8.5,downwashPower:.5,downwashRadius:22},
