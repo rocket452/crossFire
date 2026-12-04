@@ -15,6 +15,8 @@ const spells={
 const lockTime=.35;
 // City Liberation Loadout ultimate (Sunfall). V (Q is Sunburst).
 export const LUX_ULTIMATE_KEY='KeyV';
+// Reach of a raised arm from the shoulder (m) in the Solar Cannon charge pose.
+const SOLAR_CANNON_ARM_REACH=.95;
 const maxLocks=4,maxLockMarks=8; // loadout variants can raise the cap (Twin Volley: 8)
 // Light Volley comets go for the Siege Walker's three heavy weapons (beam cannon, rocket pod, sniper cannon) instead of its hull.
 const WALKER_WEAPON_PARTS=new Set(['forearm_r','rocket_pod','plasma_cannon']);
@@ -460,8 +462,9 @@ export class LuxPlayer extends RiftPlayer {
    if(busy){
     h.clearLocks();h.clearLance();h.castRemaining=0;
     this.updateEnergyHud();this.face(dt,true);h.character.update('Idle',dt);
-    const lift=new T.Vector3(0,.55,0);
-    for(const side of ['L','R']){const hand=h.character.world('B_Head').add(lift).addScaledVector(new T.Vector3(side==='L'?-.35:.35,0,0).applyAxisAngle(up,this.yaw),1);h.character.arm(side,h.character.hand(side).lerp(hand,.85));}
+    // Both arms straight up and slightly out: a Y above the head.
+    for(const side of ['L','R']){const shoulder=h.character.world('B_'+side+'_UpperArm'),out=new T.Vector3(side==='L'?-1:1,0,0).applyAxisAngle(up,this.yaw);
+     const hand=shoulder.addScaledVector(up,SOLAR_CANNON_ARM_REACH).addScaledVector(out,.32);h.character.arm(side,h.character.hand(side).lerp(hand,1-Math.exp(-14*dt)));}
     this.output.textContent='Solar Cannon · '+busy.label;this.taps.clear();return;
    }
   }

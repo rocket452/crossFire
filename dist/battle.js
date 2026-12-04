@@ -1,5 +1,5 @@
 import {alertEnemiesToAttacker,inFrontOfEnemy} from './enemy-alert.js?v=421';
-import {Luxmancer,LuxPlayer} from './luxmancer.js?v=r9x';
+import {Luxmancer,LuxPlayer} from './luxmancer.js?v=r11x';
 import {RiftPlayer} from './rift-player.js?v=r2x';
 import {VioletPlayer} from './violet-player.js?v=zoom1';
 import {MissionStats,MissionReport} from './mission-report.js?v=pts1';
@@ -80,8 +80,8 @@ import {Speedster} from './speedster.js?v=bst10';
 import {missionSkyMaterial} from './mission-sky.js?v=1';
 import {MapBackdrop} from './map-backdrop.js?v=b131';
 import {Mission1Battle} from './mission1-battle.js?v=b135';
-import {Mission2Battle} from './mission2-battle.js?v=r10x';
-import {Mission2Terrain,MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2MovementBounds} from './mission2-map.js?v=r2x';
+import {Mission2Battle} from './mission2-battle.js?v=r11x';
+import {Mission2Terrain,MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2MovementBounds} from './mission2-map.js?v=r11x';
 import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSILE_UNIT_BLAST_RADIUS} from './robot-missiles.js?v=424';
 import {MissileExplosions} from './missile-explosions.js?v=neon-missiles-318';
 import {PortalHero} from './portal-hero.js?v=397';

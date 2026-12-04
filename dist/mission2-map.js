@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.js';
+import {desertStoneTexture,desertStoneMaterial} from './desert-stone.js?v=1';
 // Mission 2 — the city's northern edge. The last row of the city stands at the south end (z > -60); everything north of
 // it is open, flat ground broken only by tall rock spires and large flat-topped rocks. The Dreadnought fleet comes in
 // from the north (-z) towards the city.
@@ -70,7 +71,8 @@ export class Mission2Terrain{
   const reachX=MISSION2_MAP.maxX+720,far=MISSION2_MAP.minZ-720;earth.rotation.x=-Math.PI/2;earth.scale.set(reachX*2,MISSION2_CITY_EDGE-far,1);
   earth.position.set(0,.012,(MISSION2_CITY_EDGE+far)/2);earth.receiveShadow=true;earth.name='Mission 2 rural ground';this.group.add(earth);
   const solids=mission2Solids(),box=new THREE.BoxGeometry(1,1,1),dummy=new THREE.Object3D();
-  const materials={spire:new THREE.MeshStandardMaterial({color:'#6f6a66',roughness:.95,flatShading:true}),rock:new THREE.MeshStandardMaterial({color:'#837a70',roughness:1,flatShading:true}),ruin:new THREE.MeshStandardMaterial({color:'#b99a68',roughness:1,flatShading:true})};
+  const stone=desertStoneTexture(),plain=color=>new THREE.MeshStandardMaterial({color,roughness:1,flatShading:true});
+  const materials={spire:desertStoneMaterial('#8a817a',stone,{metersPerTile:9}),rock:desertStoneMaterial('#a39382',stone,{metersPerTile:8}),ruin:desertStoneMaterial('#d2ac72',stone,{metersPerTile:6})};
   for(const kind of ['spire','rock','ruin']){
    const list=solids.filter(s=>s.kind===kind),mesh=new THREE.InstancedMesh(box,materials[kind],list.length);mesh.castShadow=mesh.receiveShadow=true;mesh.name='Mission 2 '+kind+'s';
    list.forEach((s,i)=>{dummy.position.set(s.x,s.y,s.z);dummy.scale.set(s.sx,s.sy,s.sz);dummy.rotation.set(0,0,0);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
@@ -78,7 +80,7 @@ export class Mission2Terrain{
   }
   // Scattered pebbles and scrub for scale (visual only).
   const pebbles=[],rand=mulberry(7);for(let i=0;i<220;i++){const x=MISSION2_MAP.minX+rand()*(MISSION2_MAP.maxX-MISSION2_MAP.minX),z=MISSION2_MAP.minZ+rand()*(MISSION2_CITY_EDGE-6-MISSION2_MAP.minZ);if(Math.abs(x)<12)continue;pebbles.push([x,z,.4+rand()*1.4]);}
-  const pebbleMesh=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),materials.rock,pebbles.length);pebbleMesh.receiveShadow=true;
+  const pebbleMesh=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),plain('#837a70'),pebbles.length);pebbleMesh.receiveShadow=true;
   pebbles.forEach(([x,z,s],i)=>{dummy.position.set(x,s*.3,z);dummy.scale.set(s,s*.55,s*.9);dummy.rotation.set(0,x*.7,0);dummy.updateMatrix();pebbleMesh.setMatrixAt(i,dummy.matrix);});
   this.group.add(pebbleMesh);
   // Collision: indestructible physics sections, like the Liberation arcology.
