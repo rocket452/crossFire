@@ -10,8 +10,8 @@ export const WALKER_MISSILE_BLAST_RADIUS=7.6;
 export const WALKER_MISSILE_UNIT_BLAST_RADIUS=WALKER_MISSILE_BLAST_RADIUS+3.6;
 const MISSILE_SPEED=34;
 const GUIDANCE_REFERENCE_SPEED=17;
-// Turn radius is 30% tighter than the original tuning: steering gain scales by 1/0.7 (radius is inversely proportional to it).
-const TURN_RADIUS_SCALE=.7;
+// Missiles are 30% less agile than the original tuning: steering gain is scaled by 0.7 (so the turn radius is about 43% wider).
+const STEERING_SCALE=.7;
 const FINAL_APPROACH_HEIGHT=3;
 const MIN_DIVE_SLOPE=Math.tan(THREE.MathUtils.degToRad(10));
 const MAX_ACTIVE_MISSILES=2*WALKER_SALVO_SIZE;
@@ -97,7 +97,7 @@ export class RobotMissiles {
    }
    if(!m.finalDive){
     const desired=goal.clone().sub(m.position).normalize();
-    m.direction.lerp(desired,1-Math.exp(-(travelAge<.5?1.4:2.4)/TURN_RADIUS_SCALE*dt*guidanceScale)).normalize();
+    m.direction.lerp(desired,1-Math.exp(-(travelAge<.5?1.4:2.4)*STEERING_SCALE*dt*guidanceScale)).normalize();
    }
    m.velocity.copy(m.direction).multiplyScalar(m.speed);
    const end=m.position.clone().addScaledVector(m.velocity,dt),transit=this.redirect(m,m.position,end);if(transit){m.position.copy(transit.position);m.previous.copy(m.position);m.direction.copy(transit.direction);m.velocity.copy(m.direction).multiplyScalar(m.speed);m.lockLost=true;m.finalDive=false;m.age=Math.max(3,m.age);m.targetPoint.copy(m.position).addScaledVector(m.direction,150);m.mesh.quaternion.setFromUnitVectors(this.forward,m.direction);continue;}const hit=this.traceWorld(m.position,end,m.radius);
