@@ -414,14 +414,7 @@
     "weaponBossDamageScale": 1
   },
   "weakPoints": {
-    "armHealth": 1200,
-    "armBossDamageScale": 1,
     "chestDamageMultiplier": 1,
-    "armSize": [
-      2.6,
-      3.4,
-      1.2
-    ],
     "chestSize": [
       3.1,
       3.5,

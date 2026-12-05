@@ -122,7 +122,7 @@ export class LiberationCombat {
  partHP(h){
   const e=h.unit.entity;
   return e.weapons?.forPart(h.part)?.health??e.engines?.find(x=>x.id===h.part)?.health??
-   (h.part==='arm-left'?e.armsHealth?.[0]:h.part==='arm-right'?e.armsHealth?.[1]:e.state?.launchers?.find?.(x=>x.id===h.part)?.health);
+   e.state?.launchers?.find?.(x=>x.id===h.part)?.health;
  }
  after(hit,amount){
   const e=hit.liberation;if(!e)return;

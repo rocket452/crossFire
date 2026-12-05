@@ -4,7 +4,7 @@ import {prepareKunaiModel} from './kage-kunai-model.js?v=original-kunai-441';
 import {LightningKit} from './lightning-kit.js?v=451';
 import {KageSlashDigital} from './kage-slash-digital.js?v=1';
 import {KageSlashTear} from './kage-slash-tear.js?v=2';
-import {sfx} from './sfx.js?v=r98x';
+import {sfx} from './sfx.js?v=r99x';
 const stepHash=n=>{const x=Math.sin(n*12.9898+4.1414)*43758.5453;return x-Math.floor(x);};
 // Slash crescent shader: the sweep head is white-hot, the body cyan and the tail fades to violet.
 export const slashVertex=`attribute vec2 arcUv;varying vec2 vUv;void main(){vUv=arcUv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
@@ -317,10 +317,6 @@ export function kageDashCanFinish(unit,power,crosscut=false,from=null){
   }
   if(enemy.armsHealth&&enemy.config.weakPoints){
    if(part==='chest')return damage*enemy.config.weakPoints.chestDamageMultiplier>=unit.health;
-   if(part==='arm-left'||part==='arm-right'){
-    const arm=enemy.armsHealth[part==='arm-left'?0:1];
-    return Math.min(damage,arm)*enemy.config.weakPoints.armBossDamageScale>=unit.health;
-   }
    const launcher=enemy.state.launchers.find(module=>module.id===part&&!module.destroyed);
    const weapon=[enemy.config.rain,enemy.config.beamWalls].find(config=>'launcher-'+config.module===part);
    return !!launcher&&!!weapon&&Math.min(damage,launcher.health)*weapon.weaponBossDamageScale>=unit.health;
