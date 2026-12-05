@@ -59,8 +59,8 @@ function ramp(r,side,at,width,yTop,yBottom,tone,{deg=RAMP_DEGREES,register=true,
  const cxs=alongX?px:px-dir[0]*off,czs=alongX?pz-dir[1]*off:pz;
  out.push({kind:'stone',tone,type:'slab',ramp:true,x:cxs,y:yMid,z:czs,sx:width,sy:t,sz:len,pitch:rad,yaw,...(register?{}:{slope:true})});
  // Stepped sandstone wedge under the slope, so the ramp reads as a solid natural ramp from the side.
- const step=fine?Math.max(1.6,L/3):5.5;
- for(let s=0;s<L;s+=step){const s1=Math.min(L,s+step),top=yTop-s1*TAN-t/COS-.05,h=top-yBottom;if(h<.6)continue;
+ const step=fine?Math.max(2,L/2):5.5;
+ for(let s=0;s<L&&!(fine&&L<3);s+=step){const s1=Math.min(L,s+step),top=yTop-s1*TAN-t/COS-.05,h=top-yBottom;if(h<.6)continue;
   const m=edge+(s+s1)/2*(alongX?dir[1]:dir[0]);
   out.push({kind:'stone',tone,type:'wall',filler:true,x:alongX?lat:m,y:yBottom+h/2,z:alongX?m:lat,sx:alongX?width:s1-s,sy:h,sz:alongX?s1-s:width});}
  const foot=alongX?{minX:lat-width/2,maxX:lat+width/2,minZ:Math.min(edge,edge+dir[1]*L),maxZ:Math.max(edge,edge+dir[1]*L)}:{minX:Math.min(edge,edge+dir[0]*L),maxX:Math.max(edge,edge+dir[0]*L),minZ:lat-width/2,maxZ:lat+width/2};
@@ -87,10 +87,10 @@ function range(xIn,dir,z0,z1,H,depth,{layers=6,segment=[44,76],y0=0}={}){
   const len=Math.min(z1-z,between(...segment)),segH=H*between(.62,1),weights=Array.from({length:layers},()=>between(.7,1.3)),sum=weights.reduce((a,b)=>a+b,0);
   let y=y0;
   for(let i=0;i<layers;i++){
-   const lh=segH*weights[i]/sum,w=depth*(1-.15*i)*between(.92,1),pad=1.5,zi=i*between(.5,2.6);
+   const lh=segH*weights[i]/sum,w=depth*(1-.17*i)*between(.94,1),pad=1.5,zi=i*between(5,7);
    const minZ=Math.max(z0,z-pad+zi*(z>z0?1:0)),maxZ=Math.min(z1,z+len+pad-zi*(z+len<z1?1:0));
-   if(maxZ-minZ<3)break; // the upper levels have shrunk away: the ridge ends in a point
-   layer(xIn+dir*w/2,(minZ+maxZ)/2,w,maxZ-minZ,y,lh);y+=lh;
+   let a=minZ,b=maxZ;if(b-a<8){const c=Math.min(z1-4,Math.max(z0+4,z+len/2));a=c-4;b=c+4;} // the crest narrows to a tower of at least 8 m
+   layer(xIn+dir*w/2,(a+b)/2,w,b-a,y,lh);y+=lh;
   }
   z+=len;
  }
@@ -168,7 +168,7 @@ butte(-34,-438,22,20,102,{layers:6,lobe:false});butte(104,-440,20,18,80,{layers:
 // instead of a 90 degree step, so every terrace can be run up. Skipped where it would cut across a mesa ramp.
 export const SLOPE_DEGREES=45;
 {
- const eps=.02,MIN_GAP=2,MIN_H=3,MAX_H=14,boxOf=l=>({minX:l.cx-l.sx/2,maxX:l.cx+l.sx/2,minZ:l.cz-l.sz/2,maxZ:l.cz+l.sz/2});
+ const eps=.02,MIN_GAP=.5,MIN_H=.5,MAX_H=14,boxOf=l=>({minX:l.cx-l.sx/2,maxX:l.cx+l.sx/2,minZ:l.cz-l.sz/2,maxZ:l.cz+l.sz/2});
  const hit=(a,b)=>a.minX<b.maxX&&a.maxX>b.minX&&a.minZ<b.maxZ&&a.maxZ>b.minZ;
  const planned=LAYERS.slice();
  for(const U of planned){

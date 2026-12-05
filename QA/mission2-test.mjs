@@ -8,7 +8,7 @@ const {Mission2Battle,MISSION2,Mission2Intro}=await import('../dist/mission2-bat
 {const turned=s=>Math.abs(Math.sin(s.yaw||0))>.7,solids=mission2Solids().filter(s=>!s.border).map(s=>turned(s)?{...s,sx:s.sz,sz:s.sx}:s),strata=solids.filter(s=>!s.cap&&!s.ramp&&!s.filler);
  for(const s of solids){assert.ok(Math.abs(s.x)-s.sx/2>11||s.z>-46,'features stay off the approach road');assert.ok(Math.hypot(s.x-MISSION2_HERO_START.x,s.z-MISSION2_HERO_START.z)>20,'clear of the hero start');
   assert.ok(s.x-s.sx/2>=MISSION2_MAP.minX-.01&&s.x+s.sx/2<=MISSION2_MAP.maxX+.01&&s.z-s.sz/2>=MISSION2_MAP.minZ-.01&&s.z+s.sz/2<-60,'inside the map');assert.ok(s.y-s.sy/2>-.6||s.ramp,'resting on the desert floor');}
- assert.ok(solids.length<=480,'a bounded number of physics sections ('+solids.length+')');
+ assert.ok(solids.length<=700,'a bounded number of physics sections ('+solids.length+')');
  const top=s=>s.y+s.sy/2;
  // Monumental scale and variety: ridges well over 100 m, flat-topped buttes, mid-height mesas and low outcrops.
  assert.ok(strata.some(s=>top(s)>=140),'ridges rise well over 100 m');
