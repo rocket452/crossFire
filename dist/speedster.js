@@ -14,7 +14,7 @@ import {CriticalMass,CRITICAL_MASS} from './critical-mass.js?v=mass-charge-369';
 import {CriticalMassFX} from './critical-mass-fx.js?v=mass-charge-369';
 import {HeroHurt} from './hero-hurt.js?v=hero-hurt-118';
 import {HeroRagdoll} from './hero-ragdoll.js?v=face1';
-import {RunnerWelder,WELDING_BEAM,weldAimPoint} from './runner-welder.js?v=452';
+import {RunnerWelder,WELDING_BEAM,weldAimPoint} from './runner-welder.js?v=r75x';
 import {inputMode} from './input-mode.js?v=device-controls-59';
 import * as THREE from './vendor/three.module.js';
 import {VOLT_STUN} from './hero-powers.js?v=428';
