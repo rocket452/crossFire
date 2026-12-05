@@ -109,10 +109,14 @@ void main() {`).replace('#include <map_fragment>',`#include <map_fragment>
  m.customProgramCacheKey=()=>'dreadnought-hull-v2';
  return m;
 }
+// Shared geometry cache: the same part (gun barrel, housing, ...) is built for every turret and ship, so identical shapes share one buffer.
+const GEO=new Map();
+function geo(Type,...args){const key=Type.name+':'+args.join(',');let g=GEO.get(key);if(!g){g=new Type(...args);GEO.set(key,g);}return g;}
+function geoX(Type,...args){const key=Type.name+':'+args.join(',')+':rx';let g=GEO.get(key);if(!g){g=new Type(...args).rotateX(Math.PI/2);GEO.set(key,g);}return g;}
 function solid(color,{metal=.45,rough=.5,emissive=null,intensity=0}={}){
  return new THREE.MeshStandardMaterial({color,metalness:metal,roughness:rough,flatShading:true,...(emissive?{emissive,emissiveIntensity:intensity}:{})});
 }
-function octagon(radius,height,segments=8){const g=new THREE.CylinderGeometry(radius,radius*1.08,height,segments);g.rotateY(Math.PI/segments);return g;}
+function octagon(radius,height,segments=8){const key='oct:'+[radius,height,segments].join(',');let g=GEO.get(key);if(!g){g=new THREE.CylinderGeometry(radius,radius*1.08,height,segments);g.rotateY(Math.PI/segments);GEO.set(key,g);}return g;}
 
 export class DreadnoughtModel {
  constructor(gltf,config){
@@ -122,7 +126,7 @@ export class DreadnoughtModel {
   this.body=new THREE.Group();this.body.rotation.order='YXZ';this.root.add(this.body);
   this.hull=new THREE.Group();this.hull.scale.setScalar(S);this.hull.position.z=-H.centre*S;this.body.add(this.hull);
   const scene=gltf.scene;this.hull.add(scene);this.meshes=[];
-  scene.traverse(o=>{if(!o.isMesh)return;const old=o.material;o.material=hullMaterial(old);o.castShadow=o.receiveShadow=false;o.frustumCulled=false;this.meshes.push(o);});
+  scene.traverse(o=>{if(!o.isMesh)return;const old=o.material;o.material=hullMaterial(old);o.castShadow=o.receiveShadow=false;if(o.isSkinnedMesh)o.frustumCulled=false;this.meshes.push(o);});
   if(!this.meshes.length)throw Error('DREADNOUGHT model has no mesh');
   this.hullMaterial=this.meshes[0].material;
   this.mat={dark:solid(L.hardware),steel:solid(L.hardwareSteel,{metal:.5,rough:.42}),
@@ -144,16 +148,16 @@ export class DreadnoughtModel {
   const collar=new THREE.Mesh(octagon(.5,.16),this.mat.steel);collar.position.y=-.06;mount.add(collar);
   const yaw=new THREE.Group();yaw.position.y=-.2;mount.add(yaw);
   const housing=new THREE.Mesh(octagon(.42,.34),this.mat.dark);housing.position.y=-.1;yaw.add(housing);
-  const lens=new THREE.Mesh(new THREE.BoxGeometry(.5,.07,.05),this.mat.lens);lens.position.set(0,-.12,.4);yaw.add(lens);
+  const lens=new THREE.Mesh(geo(THREE.BoxGeometry,.5,.07,.05),this.mat.lens);lens.position.set(0,-.12,.4);yaw.add(lens);
   const pitch=new THREE.Group();pitch.position.set(0,-.2,.12);yaw.add(pitch);
   const muzzles=[];
   for(const x of [-.13,.13]){
-   const barrel=new THREE.Mesh(new THREE.BoxGeometry(.09,.09,1.05),this.mat.steel);barrel.position.set(x,0,.52);pitch.add(barrel);
-   const brake=new THREE.Mesh(new THREE.BoxGeometry(.14,.14,.16),this.mat.dark);brake.position.set(x,0,1.02);pitch.add(brake);
-   const tip=new THREE.Mesh(new THREE.BoxGeometry(.06,.06,.02),this.mat.hot);tip.position.set(x,0,1.11);pitch.add(tip);
+   const barrel=new THREE.Mesh(geo(THREE.BoxGeometry,.09,.09,1.05),this.mat.steel);barrel.position.set(x,0,.52);pitch.add(barrel);
+   const brake=new THREE.Mesh(geo(THREE.BoxGeometry,.14,.14,.16),this.mat.dark);brake.position.set(x,0,1.02);pitch.add(brake);
+   const tip=new THREE.Mesh(geo(THREE.BoxGeometry,.06,.06,.02),this.mat.hot);tip.position.set(x,0,1.11);pitch.add(tip);
    const m=new THREE.Object3D();m.position.set(x,0,1.15);pitch.add(m);muzzles.push(m);
   }
-  const block=new THREE.Mesh(new THREE.BoxGeometry(.42,.22,.3),this.mat.dark);pitch.add(block);
+  const block=new THREE.Mesh(geo(THREE.BoxGeometry,.42,.22,.3),this.mat.dark);pitch.add(block);
   return {id,mount,yaw,pitch,muzzles,lens,collar,at:new THREE.Vector3(...at),yawAngle:0,pitchAngle:.5};
  }
  // Dorsal gatling deck gun: an upright mount, a yawing housing and a pitching six-barrel cluster that spins.
@@ -161,14 +165,14 @@ export class DreadnoughtModel {
   const mount=new THREE.Group();mount.position.set(...at);this.hull.add(mount);
   const base=new THREE.Mesh(octagon(.36,.14),this.mat.steel);base.position.y=.07;mount.add(base);
   const yaw=new THREE.Group();yaw.position.y=.16;mount.add(yaw);
-  const housing=new THREE.Mesh(new THREE.BoxGeometry(.46,.26,.5),this.mat.dark);housing.position.y=.13;yaw.add(housing);
-  const lens=new THREE.Mesh(new THREE.BoxGeometry(.3,.05,.03),this.mat.lens);lens.position.set(0,.2,.26);yaw.add(lens);
+  const housing=new THREE.Mesh(geo(THREE.BoxGeometry,.46,.26,.5),this.mat.dark);housing.position.y=.13;yaw.add(housing);
+  const lens=new THREE.Mesh(geo(THREE.BoxGeometry,.3,.05,.03),this.mat.lens);lens.position.set(0,.2,.26);yaw.add(lens);
   const pitch=new THREE.Group();pitch.position.set(0,.16,.18);yaw.add(pitch);
   const cluster=new THREE.Group();pitch.add(cluster);
-  for(let i=0;i<6;i++){const a=i/6*Math.PI*2,b=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.85,5).rotateX(Math.PI/2),this.mat.steel);b.position.set(Math.cos(a)*.08,Math.sin(a)*.08,.45);cluster.add(b);}
-  const spindle=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.9,6).rotateX(Math.PI/2),this.mat.dark);spindle.position.z=.45;cluster.add(spindle);
-  const shroud=new THREE.Mesh(new THREE.TorusGeometry(.12,.025,5,10),this.mat.dark);shroud.position.z=.78;cluster.add(shroud);
-  const glow=new THREE.Mesh(new THREE.TorusGeometry(.12,.012,4,10),this.mat.hot);glow.position.z=.9;cluster.add(glow);
+  for(let i=0;i<6;i++){const a=i/6*Math.PI*2,b=new THREE.Mesh(geoX(THREE.CylinderGeometry,.025,.025,.85,5),this.mat.steel);b.position.set(Math.cos(a)*.08,Math.sin(a)*.08,.45);cluster.add(b);}
+  const spindle=new THREE.Mesh(geoX(THREE.CylinderGeometry,.05,.05,.9,6),this.mat.dark);spindle.position.z=.45;cluster.add(spindle);
+  const shroud=new THREE.Mesh(geo(THREE.TorusGeometry,.12,.025,5,10),this.mat.dark);shroud.position.z=.78;cluster.add(shroud);
+  const glow=new THREE.Mesh(geo(THREE.TorusGeometry,.12,.012,4,10),this.mat.hot);glow.position.z=.9;cluster.add(glow);
   const muzzle=new THREE.Object3D();muzzle.position.z=.95;pitch.add(muzzle);
   return {id,mount,yaw,pitch,cluster,muzzle,lens,glow,yawAngle:0,pitchAngle:0};
  }
@@ -188,12 +192,12 @@ export class DreadnoughtModel {
  // Dorsal VLS block: armoured box, a glowing cell grid and a hatch hinged on its outer edge.
  buildVLS({x,z}){
   const [w,h,l]=HARDPOINTS.vlsSize,group=new THREE.Group();group.position.set(x,1.25,z);this.hull.add(group);
-  const box=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),this.mat.dark);box.position.y=h/2;group.add(box);
-  const rim=new THREE.Mesh(new THREE.BoxGeometry(w+.06,.04,l+.06),this.mat.steel);rim.position.y=h-.01;group.add(rim);
-  const cells=new THREE.Mesh(new THREE.PlaneGeometry(w*.86,l*.92),cellsMaterial());cells.rotation.x=-Math.PI/2;cells.position.y=h+.012;cells.renderOrder=4;group.add(cells);
+  const box=new THREE.Mesh(geo(THREE.BoxGeometry,w,h,l),this.mat.dark);box.position.y=h/2;group.add(box);
+  const rim=new THREE.Mesh(geo(THREE.BoxGeometry,w+.06,.04,l+.06),this.mat.steel);rim.position.y=h-.01;group.add(rim);
+  const cells=new THREE.Mesh(geo(THREE.PlaneGeometry,w*.86,l*.92),cellsMaterial());cells.rotation.x=-Math.PI/2;cells.position.y=h+.012;cells.renderOrder=4;group.add(cells);
   const side=Math.sign(x),hinge=new THREE.Group();hinge.position.set(side*w/2,h+.02,0);group.add(hinge);
-  const lid=new THREE.Mesh(new THREE.BoxGeometry(w,.05,l),this.mat.steel);lid.position.set(-side*w/2,.025,0);hinge.add(lid);
-  const stripe=new THREE.Mesh(new THREE.BoxGeometry(.06,.012,l*.8),this.mat.lens);stripe.position.set(-side*w*.82,.056,0);hinge.add(stripe);
+  const lid=new THREE.Mesh(geo(THREE.BoxGeometry,w,.05,l),this.mat.steel);lid.position.set(-side*w/2,.025,0);hinge.add(lid);
+  const stripe=new THREE.Mesh(geo(THREE.BoxGeometry,.06,.012,l*.8),this.mat.lens);stripe.position.set(-side*w*.82,.056,0);hinge.add(stripe);
   // Launch points: one per cell (2 x 5 grid).
   const cellsAt=[];for(let i=0;i<10;i++)cellsAt.push(new THREE.Vector3((i%2-.5)*w*.43,h+.05,((Math.floor(i/2)+.5)/5-.5)*l*.92));
   return {group,hinge,lid,cells,stripe,side,cellsAt,dead:false};
@@ -201,24 +205,24 @@ export class DreadnoughtModel {
  // Ventral hangar: an inner bay (lit only when open) behind two bomb-bay doors hinged on their outer edges.
  buildHangar(){
   const A=HARDPOINTS.hangar,len=A.z[1]-A.z[0],cz=(A.z[0]+A.z[1])/2,group=new THREE.Group();group.position.set(0,A.y,cz);this.hull.add(group);
-  const bay=new THREE.Mesh(new THREE.PlaneGeometry(A.x*2-.1,len-.1),bayMaterial());bay.rotation.x=Math.PI/2;bay.position.y=.02;bay.renderOrder=4;group.add(bay);
-  const frame=new THREE.Mesh(new THREE.BoxGeometry(A.x*2+.16,.06,len+.16),this.mat.steel);frame.position.y=.0;group.add(frame);
+  const bay=new THREE.Mesh(geo(THREE.PlaneGeometry,A.x*2-.1,len-.1),bayMaterial());bay.rotation.x=Math.PI/2;bay.position.y=.02;bay.renderOrder=4;group.add(bay);
+  const frame=new THREE.Mesh(geo(THREE.BoxGeometry,A.x*2+.16,.06,len+.16),this.mat.steel);frame.position.y=.0;group.add(frame);
   const doors=[-1,1].map(side=>{const hinge=new THREE.Group();hinge.position.set(side*A.x,-.05,0);group.add(hinge);
-   const door=new THREE.Mesh(new THREE.BoxGeometry(A.x,.07,len),this.mat.dark);door.position.set(-side*A.x/2,-.035,0);hinge.add(door);
-   const chevron=new THREE.Mesh(new THREE.BoxGeometry(.08,.012,len*.86),this.mat.lens);chevron.position.set(-side*A.x*.85,-.075,0);hinge.add(chevron);
+   const door=new THREE.Mesh(geo(THREE.BoxGeometry,A.x,.07,len),this.mat.dark);door.position.set(-side*A.x/2,-.035,0);hinge.add(door);
+   const chevron=new THREE.Mesh(geo(THREE.BoxGeometry,.08,.012,len*.86),this.mat.lens);chevron.position.set(-side*A.x*.85,-.075,0);hinge.add(chevron);
    return {hinge,door,chevron,side};});
   const light=glowBillboard(DREADNOUGHT_LOOK.warn,7);light.visible=false;light.position.set(0,-.3,0);group.add(light);
   this.hangar={group,bay,doors,light,launch:new THREE.Vector3(...A.launch)};
  }
  // Keel ion cannon: a long housing under the bow and a barrel that pitches down onto its target.
  buildCannon(){
-  const C=HARDPOINTS.cannon,housing=new THREE.Mesh(new THREE.BoxGeometry(.95,.42,3.4),this.mat.dark);housing.position.set(0,-1.36,5.9);this.hull.add(housing);
-  const keel=new THREE.Mesh(new THREE.BoxGeometry(.5,.08,3.1),this.mat.lens);keel.position.set(0,-1.58,5.9);this.hull.add(keel);
+  const C=HARDPOINTS.cannon,housing=new THREE.Mesh(geo(THREE.BoxGeometry,.95,.42,3.4),this.mat.dark);housing.position.set(0,-1.36,5.9);this.hull.add(housing);
+  const keel=new THREE.Mesh(geo(THREE.BoxGeometry,.5,.08,3.1),this.mat.lens);keel.position.set(0,-1.58,5.9);this.hull.add(keel);
   const pivot=new THREE.Group();pivot.position.set(...C.hinge);this.hull.add(pivot);
   const breech=new THREE.Mesh(octagon(.34,.7),this.mat.steel);breech.rotation.z=Math.PI/2;pivot.add(breech);
-  const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.17,.22,C.length,8).rotateX(Math.PI/2),this.mat.steel);barrel.position.z=C.length/2;pivot.add(barrel);
+  const barrel=new THREE.Mesh(geoX(THREE.CylinderGeometry,.17,.22,C.length,8),this.mat.steel);barrel.position.z=C.length/2;pivot.add(barrel);
   const rings=[.9,1.7,2.5].map(z=>{const ring=new THREE.Mesh(octagon(.27,.12),this.mat.dark);ring.rotation.x=Math.PI/2;ring.position.z=z;pivot.add(ring);return ring;});
-  const coil=new THREE.Mesh(new THREE.TorusGeometry(.26,.05,6,12),this.mat.lens);coil.position.z=C.length-.05;pivot.add(coil);
+  const coil=new THREE.Mesh(geo(THREE.TorusGeometry,.26,.05,6,12),this.mat.lens);coil.position.z=C.length-.05;pivot.add(coil);
   const muzzle=new THREE.Object3D();muzzle.position.z=C.length+.15;pivot.add(muzzle);
   pivot.rotation.order='YXZ';this.cannon={fixed:[housing,keel],pivot,barrel,coil,rings,length:C.length,muzzle,pitch:.25,yaw:0,yawMax:.6};pivot.rotation.x=.25;
  }
@@ -226,13 +230,13 @@ export class DreadnoughtModel {
  buildEngines(){
   const L=DREADNOUGHT_LOOK;
   this.engines=HARDPOINTS.engines.map(e=>{
-   const mouth=new THREE.Mesh(new THREE.PlaneGeometry(...e.size),mouthMaterial(L.neon,L.hot));mouth.position.set(...e.at);mouth.position.z-=.02;mouth.rotation.y=Math.PI;mouth.renderOrder=6;this.hull.add(mouth);
+   const mouth=new THREE.Mesh(geo(THREE.PlaneGeometry,...e.size),mouthMaterial(L.neon,L.hot));mouth.position.set(...e.at);mouth.position.z-=.02;mouth.rotation.y=Math.PI;mouth.renderOrder=6;this.hull.add(mouth);
    const r=Math.min(...e.size)*.5,plume=new THREE.Mesh(new THREE.CylinderGeometry(r*.25,r,1,12,1,true),plumeMaterial(L.neon));
    plume.geometry.translate(0,-.5,0);plume.geometry.rotateX(-Math.PI/2);plume.scale.set(e.size[0]/(2*r),e.size[1]/(2*r),1);plume.position.set(...e.at);plume.renderOrder=6;plume.frustumCulled=false;this.hull.add(plume);
    return {mouth,plume,main:!!e.main,length:e.main?5:3.5};
   });
   this.lifts=HARDPOINTS.lifts.map(at=>{
-   const pad=new THREE.Mesh(new THREE.CircleGeometry(.42,16),mouthMaterial(L.cyan,'#e8ffff'));pad.rotation.x=Math.PI/2;pad.position.set(...at);pad.position.y-=.03;pad.renderOrder=6;this.hull.add(pad);
+   const pad=new THREE.Mesh(geo(THREE.CircleGeometry,.42,16),mouthMaterial(L.cyan,'#e8ffff'));pad.rotation.x=Math.PI/2;pad.position.set(...at);pad.position.y-=.03;pad.renderOrder=6;this.hull.add(pad);
    const jet=new THREE.Mesh(new THREE.CylinderGeometry(.12,.42,1,12,1,true),plumeMaterial(L.cyan));jet.geometry.translate(0,-.5,0);jet.position.copy(pad.position);jet.renderOrder=6;jet.frustumCulled=false;this.hull.add(jet);
    return {pad,jet};
   });

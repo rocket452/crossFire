@@ -2,7 +2,7 @@ import * as THREE from './vendor/three.module.js';
 import {DREADNOUGHT} from './dreadnought-config.js?v=r3x';
 import {DreadnoughtModel} from './dreadnought-model.js?v=r2x';
 import {DreadnoughtFX} from './dreadnought-fx.js?v=r3x';
-import {DreadnoughtDebris} from './dreadnought-debris.js?v=r76x';
+import {DreadnoughtDebris} from './dreadnought-debris.js?v=r77x';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
 // battery at once: four ventral turrets launch slow photon torpedoes with a wide blast, two dorsal gatling deck
@@ -44,7 +44,7 @@ export class Dreadnought {
  }
  reset(){
   this.damage.units=this.damage.units.filter(u=>u.entity!==this);this.combatUnit=null;
-  this.spawned=false;this.mode='inactive';this.root.visible=false;this.debris?.clear();this.fx.clear();this.fx.setEnabled(false);
+  this.spawned=false;this.mode='inactive';this.lastImpact=null;this.root.visible=false;this.debris?.clear();this.fx.clear();this.fx.setEnabled(false);
   this.root.position.set(0,0,0);this.root.rotation.set(0,0,0);this.ship.body.position.set(0,0,0);this.ship.body.rotation.set(0,0,0);
   this.vel=new THREE.Vector3();this.blockAt=Infinity;this.yawRate=0;this.lean=0;this.dip=0;this.prevAlong=undefined;this.time=0;this.target=null;this.retarget=0;
   this.state={name:'inactive',t:0,duration:0};this.attack=null;this.lastAttack=null;this.forced=null;
@@ -130,7 +130,13 @@ export class Dreadnought {
   }
   return hits;
  }
- impact(point,radius,hit=null){this.stats.worldImpacts++;this.options.onImpact?.(point,radius,hit);}
+ // World impacts (building damage + debris physics) are merged: a second one inside the same blast radius within a short window
+ // is skipped, so a burst of bolts on one spot costs one destruction pass instead of many. Crash and ground impacts differ in place or time, so they pass.
+ impact(point,radius,hit=null){
+  const last=this.lastImpact,near=last&&this.time-last.t<.18&&Math.hypot(point.x-last.x,point.y-last.y,point.z-last.z)<Math.max(radius,last.radius)*.5;
+  if(near){this.stats.mergedImpacts=(this.stats.mergedImpacts||0)+1;return;}
+  this.lastImpact={x:point.x,y:point.y,z:point.z,radius,t:this.time};this.stats.worldImpacts++;this.options.onImpact?.(point,radius,hit);
+ }
  setState(name,duration=0,extra={}){this.state={name,t:0,duration,...extra};}
  // Weak points: hit part -> damage multiplier. A turret also loses its own health; cannon damage while it charges
  // builds the overload; the hangar is only soft while its doors are open.

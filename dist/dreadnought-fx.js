@@ -22,7 +22,7 @@ export class DreadnoughtFX {
    body.frustumCulled=false;g.add(body,glow,halo);this.group.add(g);return{group:g,body,glow,halo,trailAt:0};
   });
   // Gatling tracers: thin bright streaks.
-  this.tracers=Array.from({length:48},()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,2.4,6),new THREE.MeshBasicMaterial({color:DREADNOUGHT_FX.tracer,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));
+  const tracerGeometry=new THREE.CylinderGeometry(.13,.13,2.4,6);this.tracers=Array.from({length:48},()=>{const m=new THREE.Mesh(tracerGeometry,new THREE.MeshBasicMaterial({color:DREADNOUGHT_FX.tracer,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));
    m.visible=false;m.frustumCulled=false;this.group.add(m);return m;});
   this.missiles=Array.from({length:14},()=>{
    const g=new THREE.Group();g.visible=false;const model=buildCyberMissileModel();model.scale.setScalar(1.25);g.add(model);
