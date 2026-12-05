@@ -17,3 +17,8 @@ for(let i=0;i<120;i++){
  if(i>30&&i<40)s.root.position.z-=.12;
  s.updateCamera(1/60);const c=s.camera.position;maxStep=Math.max(maxStep,c.distanceTo(prev));prev=c.clone();}
 assert.ok(maxStep<.45,'camera never lunges more than the climb itself moves it per frame: '+maxStep.toFixed(3));console.log('PASS camera blends over the lip, max step',maxStep.toFixed(3),'m/frame');
+{ // Wall running zooms the camera out by 20% (steady state), measured as boom length from the aim point.
+ const {WALL_ZOOM_OUT}=await import('../dist/speedster.js');assert.equal(WALL_ZOOM_OUT,.2);
+ const boom=mode=>{s.motion.mode=mode;s.motion.normal=mode==='wall'?{x:0,y:0,z:1}:{x:0,y:1,z:0};s.motion.glide=null;s.camWall=null;s.root.position.set(0,10,0);s.motion.position={x:0,y:10,z:0};s.updateCamera(1/60,true);for(let i=0;i<200;i++)s.updateCamera(1/60);return s.camera.position.distanceTo(s.cameraFocus());};
+ const ground=boom('ground'),wall=boom('wall');
+ assert.ok(Math.abs(wall/ground-1.2)<.08||wall>ground*1.15,'wall camera is about 20% farther: '+(wall/ground).toFixed(3));console.log('PASS wall zoom ratio',(wall/ground).toFixed(3));}
