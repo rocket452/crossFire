@@ -34,7 +34,9 @@ function butte(x,z,w,d,h,{layers=5,lobe=w>=18,y0=0}={}){
  let y=y0,wi=w,di=d,ox=0,oz=0;
  for(let i=0;i<layers;i++){
   const lh=(h-y0)*weights[i]/sum,last=i===layers-1;
-  if(i>0){wi=last?Math.min(w,wi*1.3):wi*between(.76,.92);di=last?Math.min(d,di*1.3):di*between(.78,.93);ox+=between(-.05,.05)*w;oz+=between(-.05,.05)*d;}
+  // Each level steps in well past the one below (the 45 degree slopes added at the end turn every step into a sloped shoulder); the top
+  // is no longer an overhanging caprock, it is the narrowest level.
+  if(i>0){wi*=between(.62,.8);di*=between(.64,.82);ox+=between(-.04,.04)*w;oz+=between(-.04,.04)*d;}
   layer(x+ox,z+oz,wi,di,y,lh);
   if(lobe&&i<2){const s=rand()<.5?-1:1,t=rand()<.5?-1:1;layer(x+ox+s*wi*.36,z+oz+t*di*.3,wi*.5,di*.5,y,lh*(i?.7:.9));}
   y+=lh;
@@ -87,6 +89,7 @@ function range(xIn,dir,z0,z1,H,depth,{layers=6,segment=[44,76],y0=0}={}){
   for(let i=0;i<layers;i++){
    const lh=segH*weights[i]/sum,w=depth*(1-.15*i)*between(.92,1),pad=1.5,zi=i*between(.5,2.6);
    const minZ=Math.max(z0,z-pad+zi*(z>z0?1:0)),maxZ=Math.min(z1,z+len+pad-zi*(z+len<z1?1:0));
+   if(maxZ-minZ<3)break; // the upper levels have shrunk away: the ridge ends in a point
    layer(xIn+dir*w/2,(minZ+maxZ)/2,w,maxZ-minZ,y,lh);y+=lh;
   }
   z+=len;
@@ -176,10 +179,15 @@ export const SLOPE_DEGREES=45;
    if(gap<MIN_GAP)continue;
    const h=Math.min(gap,U.h*.8,MAX_H);if(h<MIN_H)continue;
    const alongX=side==='S'||side==='N',width=(alongX?U.sx:U.sz)-.6;if(width<2)continue;
-   const run=h,edge=side==='S'?ub.maxZ:side==='N'?ub.minZ:side==='E'?ub.maxX:ub.minX,sgn=side==='S'||side==='E'?1:-1,a=edge,b=edge+sgn*run;
-   const foot=alongX?{minX:ub.minX,maxX:ub.maxX,minZ:Math.min(a,b),maxZ:Math.max(a,b)}:{minX:Math.min(a,b),maxX:Math.max(a,b),minZ:ub.minZ,maxZ:ub.maxZ};
+   // The 45 degree slope starts at the lower level's own edge (no flat ledge at its foot). When the ledge is wider than the slope can
+   // climb, the slope runs up to a raised shoulder (a solid block of the same height) that meets the upper level's wall.
+   const sgn=side==='S'||side==='E'?1:-1,wall=side==='S'?ub.maxZ:side==='N'?ub.minZ:side==='E'?ub.maxX:ub.minX,lowEdge=wall+sgn*gap,top=lowEdge-sgn*h,shoulder=Math.max(0,gap-h);
+   const lo=Math.min(lowEdge,top),hi=Math.max(lowEdge,top);
+   const foot=alongX?{minX:ub.minX,maxX:ub.maxX,minZ:lo,maxZ:hi}:{minX:lo,maxX:hi,minZ:ub.minZ,maxZ:ub.maxZ};
    if(RAMPS.some(r=>hit(foot,{minX:r.foot.minX-1.5,maxX:r.foot.maxX+1.5,minZ:r.foot.minZ-1.5,maxZ:r.foot.maxZ+1.5})))continue;
-   ramp({...ub,cx:U.cx,cz:U.cz},side,0,width,U.y0+h,U.y0,U.tone,{deg:SLOPE_DEGREES,register:false,fine:true});
+   const at={...ub,cx:U.cx,cz:U.cz};if(side==='S')at.maxZ=top;else if(side==='N')at.minZ=top;else if(side==='E')at.maxX=top;else at.minX=top;
+   ramp(at,side,0,width,U.y0+h,U.y0,U.tone,{deg:SLOPE_DEGREES,register:false,fine:true});
+   if(shoulder>.4){const mid=(wall+top)/2;out.push({kind:'stone',tone:U.tone,type:'wall',filler:true,x:alongX?U.cx:mid,y:U.y0+h/2,z:alongX?mid:U.cz,sx:alongX?width:shoulder,sy:h,sz:alongX?shoulder:width});}
   }
  }
 }

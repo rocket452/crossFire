@@ -102,7 +102,7 @@ const BOOST=process.env.BOOST!=='0';{const {DestructionWorld}=await import('../d
  assert.ok(slopes.every(s=>Math.abs(s.pitch-SLOPE_DEGREES*Math.PI/180)<1e-9),'every terrace slope is 45 degrees');
  const world=new DestructionWorld();addMission2Sections(world);let climbed=0,tried=0;
  for(const s of slopes.filter(s=>s.sx>6).slice(0,12)){const dir=Math.abs(Math.sin(s.yaw))>.7?{x:Math.sign(Math.sin(s.yaw)),z:0}:{x:0,z:Math.sign(Math.cos(s.yaw))},half=s.sz/2*Math.cos(s.pitch),rise=s.sz*Math.sin(s.pitch)-1;
-  const foot=s.y-s.sz/2*Math.sin(s.pitch),from={x:s.x+dir.x*(half+2.5),z:s.z+dir.z*(half+2.5)};
-  const m=new RunnerMotion();m.bounds={minX:-190,maxX:190,minZ:-480,maxZ:20};m.reset({x:from.x,y:foot,z:from.z});m.yaw=Math.atan2(-dir.x,-dir.z);let peak=0;
+  const foot=s.y-s.sz/2*Math.sin(s.pitch),from={x:s.x+dir.x*(half-.6),z:s.z+dir.z*(half-.6)};
+  const m=new RunnerMotion();m.bounds={minX:-190,maxX:190,minZ:-480,maxZ:20};m.reset({x:from.x,y:foot+.7,z:from.z});m.yaw=Math.atan2(-dir.x,-dir.z);let peak=0;
   for(let i=0;i<60*3;i++){m.step({forward:1,boost:false,player:true},1/60,world.chunks);peak=Math.max(peak,m.position.y);}tried++;if(peak>=foot+rise*.8)climbed++;}
  assert.ok(climbed>=tried*.5,'Volt runs up 45-degree terrace slopes ('+climbed+'/'+tried+')');console.log('slopes PASS',climbed+'/'+tried);}
