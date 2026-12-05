@@ -85,7 +85,8 @@ function range(xIn,dir,z0,z1,H,depth,{layers=6,segment=[44,76],y0=0}={}){
   let y=y0;
   for(let i=0;i<layers;i++){
    const lh=segH*weights[i]/sum,w=depth*(1-.15*i)*between(.92,1),pad=1.5,zi=i*between(.5,2.6);
-   const minZ=Math.max(z0,z-pad+zi*(z>z0?1:0)),maxZ=Math.min(z1,z+len+pad-zi*(z+len<z1?1:0));
+   void zi; // (the old per-layer taper cut V-shaped slits, up to 14 m wide, in the valley face at every segment joint: a wall runner lost his grip there)
+   const minZ=Math.max(z0,z-pad),maxZ=Math.min(z1,z+len+pad);
    layer(xIn+dir*w/2,(minZ+maxZ)/2,w,maxZ-minZ,y,lh);y+=lh;
   }
   z+=len;
@@ -157,6 +158,8 @@ mesa([
  {rect:[-64,-30,-376,-286],rise:14,tone:1,ramp:{side:'S',at:4,width:9}}
 ]);
 range(-64,1,-462,-380,120,40,{layers:6});range(-64,1,-376,-286,118,32,{layers:5,y0:26});range(-64,1,-286,-242,130,30,{layers:5,y0:12});
+// The two Mid Ridge ranges leave a 4 m slit in the valley face at z -380: fill it so the face runs unbroken.
+layer(-60,-378,8,8,0,73,toneAt(36));
 // Horizon buttes behind the fleet's start.
 butte(-34,-438,22,20,102,{layers:6,lobe:false});butte(104,-440,20,18,80,{layers:5});butte(160,-420,16,14,60);
 

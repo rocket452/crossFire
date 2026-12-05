@@ -343,7 +343,7 @@ export class Dreadnought {
   this.vel.y+=THREE.MathUtils.clamp(wantClimb-this.vel.y,-M.climbAccel*dt,M.climbAccel*dt);
   p.addScaledVector(this.vel,dt);
   // Safety net only (the look-ahead normally keeps it clear): never sink into a roof under the hull.
-  const floor=this.stationHeight(p.x,p.z,true);if(p.y<floor){p.y=floor;this.vel.y=Math.max(this.vel.y,0);}
+  const floor=this.stationHeight(p.x,p.z,true);if(p.y<floor){p.y=Math.min(floor,p.y+Math.max(M.climb*4,22)*dt);this.vel.y=Math.max(this.vel.y,0);} // a bounded emergency lift, never a snap to the roof
   // Yaw with angular inertia: the turn rate eases toward what the heading error asks for.
   const err=wrap(wantYaw-this.root.rotation.y),wantRate=stunned?0:THREE.MathUtils.clamp(err*.45,-M.turn,M.turn);
   this.yawRate+=THREE.MathUtils.clamp(wantRate-this.yawRate,-M.turnAccel*dt,M.turnAccel*dt);this.root.rotation.y+=this.yawRate*dt;
