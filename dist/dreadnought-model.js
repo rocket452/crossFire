@@ -164,7 +164,14 @@ export class DreadnoughtModel {
  buildGatling({id,at}){
   const mount=new THREE.Group();mount.position.set(...at);this.hull.add(mount);
   const base=new THREE.Mesh(octagon(.36,.14),this.mat.steel);base.position.y=.07;mount.add(base);
-  const rise=Math.max(0,at[1]-1.15);if(rise>.05){const pylon=new THREE.Mesh(geo(THREE.BoxGeometry,.34,rise,.34),this.mat.dark);pylon.position.y=-rise/2;mount.add(pylon);const foot=new THREE.Mesh(octagon(.5,.1),this.mat.steel);foot.position.y=-rise+.05;mount.add(foot);}
+  const rise=Math.max(0,at[1]-1.15);if(rise>.05){
+   // A broad armoured tower: a wide plinth bedded into the deck, a thick tapering column with four buttress ribs, and a ringed platform.
+   const plinth=new THREE.Mesh(octagon(1.3,.36),this.mat.steel);plinth.position.y=-rise+.18;mount.add(plinth);
+   const h=rise-.36-.12,column=new THREE.Mesh(geo(THREE.CylinderGeometry,.66,1,h,8),this.mat.dark);column.position.y=-rise+.36+h/2;mount.add(column);
+   const rh=h*.8,ry=-rise+.36+rh/2;
+   for(const [x,z,w,d] of [[.92,0,.5,.16],[-.92,0,.5,.16],[0,.92,.16,.5],[0,-.92,.16,.5]]){const rib=new THREE.Mesh(geo(THREE.BoxGeometry,w,rh,d),this.mat.steel);rib.position.set(x*.82,ry,z*.82);rib.rotation.set(z?(z>0?-.2:.2):0,0,x?(x>0?.2:-.2):0);mount.add(rib);}
+   const ring=new THREE.Mesh(octagon(.84,.1),this.mat.steel);ring.position.y=-.2;mount.add(ring);
+   const platform=new THREE.Mesh(octagon(.78,.14),this.mat.steel);platform.position.y=-.07;mount.add(platform);}
   const yaw=new THREE.Group();yaw.position.y=.16;mount.add(yaw);
   const housing=new THREE.Mesh(geo(THREE.BoxGeometry,.46,.26,.5),this.mat.dark);housing.position.y=.13;yaw.add(housing);
   const lens=new THREE.Mesh(geo(THREE.BoxGeometry,.3,.05,.03),this.mat.lens);lens.position.set(0,.2,.26);yaw.add(lens);
