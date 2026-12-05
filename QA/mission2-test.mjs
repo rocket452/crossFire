@@ -69,7 +69,10 @@ step(.2);assert.ok(battle.ships.every(s=>s.engaged&&s.ship.mode==='active'&&!s.a
 step(60);assert.ok(battle.ships.every(s=>s.engaged&&s.ship.mode==='active'),'every ship engages at its line');assert.equal(battle.fleetHud().remaining,4);
 {const r=lines.findIndex(l=>/in range/.test(l)),t=lines.indexOf(MISSION2.tipLine);assert.ok(r>=0&&t>r&&lines.filter(l=>l===MISSION2.tipLine).length===1,'the weapons tip follows the in-range line once');assert.equal(MISSION2.tipDelay,8);}
 for(const s of battle.ships.slice(0,3))battle.disable(s.ship.combatUnit);step(1);assert.equal(completed,0);assert.equal(battle.fleetHud().remaining,1);
-battle.disable(battle.ships[3].ship.combatUnit);step(1);assert.equal(completed,1,'won when all four are down');step(MISSION2.reportDelay+1);assert.equal(reported,1);
+// A Bruiser still alive after the fleet falls: the mission waits, says so once, and ends when it is dead.
+const straggler={spawned:true,dead:false,combatUnit:{alive:true},update(){},reset(){},destroy(){this.combatUnit.alive=false;this.dead=true;}};battle.carrierDrones.push(straggler);
+battle.disable(battle.ships[3].ship.combatUnit);step(1);assert.equal(completed,0,'not won while an enemy remains');step(3);assert.equal(lines.filter(l=>l===MISSION2.mopUpLine).length,1,'"Defeat remaining enemies!" shown once');assert.equal(battle.enemiesLeft(),1);
+straggler.combatUnit.alive=false;step(1);assert.equal(completed,1,'won when all four are down and the stragglers are dead');step(MISSION2.reportDelay+1);assert.equal(reported,1);
 // No rock structure stands on the highway (x = 0, 22 m wide with pavement), on the board or in the backdrop beyond it.
 {const {mission2Solids,MISSION2_MAP}=await import('../dist/mission2-map.js');const {backdropLayout}=await import('../dist/map-backdrop.js');
  const onRoad=(x,w)=>Math.abs(x)-w/2<11;

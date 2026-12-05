@@ -1,9 +1,9 @@
 import * as THREE from './vendor/three.module.js';
-import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r53x';
+import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r54x';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=hazard-red-355';
 import {Dreadnought} from './dreadnought.js?v=r14x';
-import {Mission1Battle} from './mission1-battle.js?v=r53x';
-import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=r53x';
+import {Mission1Battle} from './mission1-battle.js?v=r54x';
+import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=r54x';
 // Mission 2 — Dreadnought fleet. Four DREADNOUGHT battleships cruise in from the open ground north of the city in
 // formation. Each one joins the fight (its full boss AI) when it crosses its engagement line; the mission is won when
 // all four are down.
@@ -13,7 +13,7 @@ export const MISSION2=Object.freeze({
  ships:[[18,-380,-214],[88,-410,-240],[-92,-455,-250],[158,-395,-226]],
  cruiseSpeed:6,health:4200,bruisers:2,
  openingLine:"We can't let them reach the city!",
- tipDelay:8,tipLine:'Target the dreadnought weapons and we can cripple them!',
+ mopUpLine:'Defeat remaining enemies!',tipDelay:8,tipLine:'Target the dreadnought weapons and we can cripple them!',
  revealLine:'Dreadnoughts — four of them, heading straight for us!',
  intro:{dialogue:.3,turnAt:2.2,reveal:4.4,seconds:8.5},
  reportDelay:8,
@@ -99,7 +99,7 @@ export class Mission2Battle{
  get bolts(){return this.carrierDrones.flatMap(d=>d.b.bolts||[]);}
  get started(){return this.phase!=='waiting';}
  reset(){
-  this.phase='waiting';this.hero=null;this.result=null;this.reportIn=0;this.elapsed=0;this.tipIn=null;
+  this.phase='waiting';this.hero=null;this.result=null;this.reportIn=0;this.elapsed=0;this.tipIn=null;this.mopUp=false;
   this.banner?.remove();this.banner=null;this.dialogue?.remove();this.dialogue=null;this.intro?.stop();
   const walker=this.options.walker;
   if(walker){walker.dead=true;walker.root.visible=false;if(walker.combatUnit){walker.combatUnit.alive=false;walker.combatUnit.shapes=[];}}
@@ -110,7 +110,7 @@ export class Mission2Battle{
  start(id,hero){
   this.hero=hero||null;
   if(this.phase!=='waiting')return false;
-  this.phase='approach';this.elapsed=0;this.tipIn=null;
+  this.phase='approach';this.elapsed=0;this.tipIn=null;this.mopUp=false;
   for(const s of this.ships){s.engaged=false;s.arrived=false;this.placeApproach(s,0);s.ship.root.visible=true;}
   this.intro.start();
   this.onEvent('Four Dreadnoughts are approaching the city from the north.');
@@ -149,7 +149,11 @@ export class Mission2Battle{
   for(const d of this.carrierDrones)if(d.spawned)d.update(dt,time);
   this.energyEffects?.update(dt,this.bolts);
   if(this.phase==='approach'&&this.ships.every(s=>s.arrived||s.ship.mode!=='active'&&s.engaged))this.phase='battle';
-  if(!this.result&&this.ships.length&&this.ships.every(s=>s.engaged&&s.ship.mode!=='active'))this.complete();
+  if(!this.result&&this.ships.length&&this.ships.every(s=>s.engaged&&s.ship.mode!=='active')){
+   // With the fleet down, the mission only ends once every Bruiser that is still out there is dead too.
+   if(this.enemiesLeft()>0){if(!this.mopUp){this.mopUp=true;this.tipIn=null;this.showDialogue(MISSION2.mopUpLine);}}
+   else this.complete();
+  }
   this.stepDialogue(dt);
   if(this.reportIn>0&&(this.reportIn-=dt)<=0)this.options.onMissionReport?.();
  }
@@ -159,6 +163,7 @@ export class Mission2Battle{
   for(const d of this.carrierDrones)if(d.spawned&&!d.dead)d.destroy();
   this.options.onMissionComplete?.();this.reportIn=MISSION2.reportDelay;
  }
+ enemiesLeft(){return this.carrierDrones.filter(d=>d.spawned&&!d.dead&&d.combatUnit?.alive).length;}
  remaining(){return this.ships.filter(s=>!s.engaged||s.ship.mode==='active').length;}
  // Combined fleet health for the boss bar.
  fleetHud(){
