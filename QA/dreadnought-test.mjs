@@ -315,7 +315,7 @@ const height=S=>S.root.position.y;
  assert(A.impacts.length>=3&&A.events.some(e=>/DREADNOUGHT destroyed/.test(e)),'crash blasts the city');
  {const yc=S.root.position.y;let up=0,skid=0;const x0=S.root.position.clone();A.step(3,1/60,()=>{up=Math.max(up,S.root.position.y-yc);});skid=S.root.position.distanceTo(x0);assert(up<3,'a heavy wreck does not bounce back up ('+up.toFixed(2)+' m)');assert(S.slide===null||S.slide.length()<1.5,'it skids to a halt');report.skid=+skid.toFixed(1);}
  assert(S.debris.pieces.length>=18&&S.debris.torn.length===0,'the hull sheds plates; the gun mounts ride on the two halves ('+S.debris.pieces.length+' pieces)');
- {const before=S.debris.pieces.map(q=>q.mesh.position.y);A.step(.5);assert(S.debris.pieces.some((q,i)=>q.mesh.position.y!==before[i]),'debris is in flight');A.step(4);assert(S.debris.pieces.every(q=>q.rest||q.mesh.position.y<q.half+60),'plates come down');assert(S.debris.pieces.filter(q=>q.own&&q.age<=q.life).every(q=>q.mesh.position.y>=-1&&q.mesh.position.y<30),'plates land on the street, not through it (until they start to sink)');}
+ {const before=S.debris.pieces.map(q=>q.mesh.position.y);A.step(.5);assert(S.debris.pieces.every(q=>q.rest||q.sliding||q.mesh.position.y!==before[S.debris.pieces.indexOf(q)]),'debris is settling or in flight');A.step(4);assert(S.debris.pieces.every(q=>q.rest||q.mesh.position.y<q.half+60),'plates come down');assert(S.debris.pieces.filter(q=>q.own&&q.age<=q.life).every(q=>q.mesh.position.y>=-1&&q.mesh.position.y<30),'plates land on the street, not through it (until they start to sink)');}
  {assert(S.split.active&&S.split.halves.length===2,'it broke in half');const low=S.split.clearance();assert(low<1.5&&low>-3,'both halves rest on the ground ('+low.toFixed(1)+' m)');}
  A.step(DREADNOUGHT.death.sinkAfter+DREADNOUGHT.death.sinkSeconds+.5);assert(!S.root.visible,'the wreck sinks away');assert(S.walkableDecks().length===0,'and its decks go with it');
  assert(S.debris.pieces.length===0,'debris sinks away with the wreck');
@@ -368,5 +368,12 @@ const height=S=>S.root.position.y;
  const x0=S.root.position.x;A.step(8,1/30);
  assert(S.root.position.x>x0+.5,'drifts toward the last-seen side ('+(S.root.position.x-x0).toFixed(1)+' m)');
  report.lostLock='ok';
+}
+// ---- the 2.4 m beam is stopped by the edge of a tower it would only graze with a thin line ----------------------------------------------------
+{
+ const wall=section(1.4,30,32,1,80,4),h=hero('a',0,70),A=await arena({heroes:[h],sections:[wall]}),S=A.ship;S.spawn({x:0,z:0},0,{intro:'none'});S.state.duration=1e9;A.step(.1);
+ S.force('cannon');A.until(()=>S.beam&&S.beam.phase==='fire',30);A.step(.4);
+ assert(S.beam.end.z<35,'the beam stops at the tower edge it only grazes ('+S.beam.end.toArray().map(v=>v.toFixed(1))+')');
+ report.beamGraze='ok';
 }
 console.log('PASS DREADNOUGHT battleship:',JSON.stringify(report));

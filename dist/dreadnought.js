@@ -1,10 +1,10 @@
 import * as THREE from './vendor/three.module.js';
-import {DREADNOUGHT} from './dreadnought-config.js?v=r83x';
-import {DreadnoughtModel} from './dreadnought-model.js?v=r83x';
-import {DreadnoughtFX} from './dreadnought-fx.js?v=r83x';
-import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r83x';
-import {DreadnoughtDebris} from './dreadnought-debris.js?v=r83x';
-import {HullSplit} from './dreadnought-split.js?v=r83x';
+import {DREADNOUGHT} from './dreadnought-config.js?v=r84x';
+import {DreadnoughtModel} from './dreadnought-model.js?v=r84x';
+import {DreadnoughtFX} from './dreadnought-fx.js?v=r84x';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r84x';
+import {DreadnoughtDebris} from './dreadnought-debris.js?v=r84x';
+import {HullSplit} from './dreadnought-split.js?v=r84x';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
 // battery at once: four ventral turrets launch slow photon torpedoes with a wide blast, two dorsal gatling deck
@@ -536,7 +536,7 @@ export class Dreadnought {
   // Firing: the beam runs from the muzzle through the aim point to whatever it hits first.
   const span=this.overdrive?C.overdriveFire:C.fire,fade=Math.min(1,B.t/.15,(span-B.t)/.25);
   const dir=B.aim.clone().sub(muzzle).normalize(),far=muzzle.clone().addScaledVector(dir,C.range);
-  const hit=this.options.trace?.(muzzle,far,this.id,.6),end=hit?new THREE.Vector3().copy(hit.point):B.aim.clone();B.end=end;
+  const hit=this.beamHit(muzzle,far,dir,C),end=hit?new THREE.Vector3().copy(hit.point):B.aim.clone();B.end=end;
   this.fx.setBeam(muzzle,end,Math.max(0,fade),C.beamRadius);
   // Heroes under the beam: near its burn point, or crossing the beam line itself.
   const back=end.clone().addScaledVector(dir,-.8),ticked=this.hurtArea(end,C.radius,C.power,{key:'beam',interval:C.tick,knock:C.knock,lift:C.lift,attack:'cannon',sight:hit?back:null});
@@ -546,6 +546,17 @@ export class Dreadnought {
   if(B.t>=B.worldAt&&hit&&(hit.kind==='building'||hit.kind==='ground')){B.worldAt=B.t+C.worldTick;if(hit.kind==='building')this.impact(end,C.worldRadius,hit);this.fx.kit.kit.spark(end,16,6,3,{life:.5,size:.14,gravity:10});}
   if(B.t>=B.scorchAt){B.scorchAt=B.t+.2;this.fx.kit.decal('scorch',end.clone(),2.6,5);this.fx.kit.puff(end,2.4,.5,4);}
   if(B.t>=span)this.toIdle();
+ }
+ // The beam is 2.4 m in radius, so a single thin trace let it sweep through the edges and corners of towers and rocks: the centre line
+ // and four lines offset by most of the beam radius are traced, and the nearest solid hit on any of them stops it.
+ beamHit(muzzle,far,dir,C){
+  const trace=this.options.trace;if(!trace)return null;let hit=trace(muzzle,far,this.id,.6);
+  const right=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0));if(right.lengthSq()<1e-4)right.set(1,0,0);right.normalize();const up=new THREE.Vector3().crossVectors(right,dir).normalize(),r=C.beamRadius*.75,range=far.distanceTo(muzzle);
+  for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1]]){
+   const off=right.clone().multiplyScalar(x*r).addScaledVector(up,y*r),h=trace(muzzle.clone().add(off),far.clone().add(off),this.id,.25);
+   if(h&&h.kind==='building'&&(!hit||h.t<hit.t-.002)){const t=h.t,point=muzzle.clone().addScaledVector(dir,t*range);hit={...h,point:{x:point.x,y:point.y,z:point.z},t};}
+  }
+  return hit;
  }
  updateVolley(dt){
   const M=this.config.missiles,V=this.volley;V.t+=dt;
@@ -635,9 +646,9 @@ export class Dreadnought {
  // crashes in a long blast, settles and sinks out of sight.
  /* Wreck fire: towering black smoke columns and rolling flames along the hull; `k` scales how much. */
  burn(dt,k,explode=true){
-  const n=dt*k*26,m=Math.floor(n)+(this.random()<n%1?1:0);
-  for(let i=0;i<m;i++){const q=this.ship.point([(this.random()-.5)*7,.5+this.random()*2,(this.random()-.5)*18]);this.fx.smoke(q,9+this.random()*9,5+this.random()*3,5+this.random()*4);}
-  if(explode&&this.random()<dt*k*7){const q=this.ship.point([(this.random()-.5)*6,.8+this.random()*1.5,(this.random()-.5)*16]);this.fx.weaponBlast(q,3+this.random()*3);}
+  const n=dt*k*13,m=Math.floor(n)+(this.random()<n%1?1:0);
+  for(let i=0;i<m;i++){const q=this.ship.point([(this.random()-.5)*7,.5+this.random()*2,(this.random()-.5)*18]);this.fx.smoke(q,9+this.random()*9,5+this.random()*3,6+this.random()*4);}
+  if(explode&&this.random()<dt*k*3.5){const q=this.ship.point([(this.random()-.5)*6,.8+this.random()*1.5,(this.random()-.5)*16]);this.fx.weaponBlast(q,3+this.random()*3);}
  }
  // Below half health the hull smokes and burns, worse the lower it gets, and its trim runs red and flickers.
  damageSeverity(){const u=this.combatUnit;return u&&u.maxHealth>0?Math.max(0,Math.min(1,1-u.health/(u.maxHealth*this.config.damageState.at))):0;}
@@ -672,18 +683,17 @@ export class Dreadnought {
   }
   this.deathTime+=dt;this.ship.setHeat(Math.min(1,this.deathTime/1.2));this.ship.setThrust(this.random()<.5?.05:.4,this.random()<.4?0:.3);
   body.rotation.x=Math.min(.32,body.rotation.x+dt*.12);body.rotation.z+=(.22-body.rotation.z)*dt*.6;
-  const fwd=this.forward();this.vel.x+=(fwd.x*4-this.vel.x)*dt*.5;this.vel.z+=(fwd.z*4-this.vel.z)*dt*.5;
+  const fwd=this.forward();this.vel.x+=(fwd.x*16-this.vel.x)*dt*1.1;this.vel.z+=(fwd.z*16-this.vel.z)*dt*1.1;
   if(this.deathTime>.8)this.vel.y-=D.fallAccel*dt;else this.vel.y*=.9;
   p.addScaledVector(this.vel,dt);
-  if(this.random()<dt*14){const q=this.ship.point([(this.random()-.5)*7,(this.random()-.3)*2.5,(this.random()-.5)*17]);this.fx.explosion(q,4+this.random()*5,{ground:false});}
+  if(this.random()<dt*7){const q=this.ship.point([(this.random()-.5)*7,(this.random()-.3)*2.5,(this.random()-.5)*17]);this.fx.explosion(q,4+this.random()*5,{ground:false});}
   this.burn(dt,1);
   // Falling through the skyline: every building the hull reaches takes a hit.
   if(this.random()<dt*6){const q=this.ship.point([(this.random()-.5)*6,-1.2,(this.random()-.5)*16]),top=this.options.rainLanding?.(q.x,q.z);if(top&&q.y-top.y<4)this.impact(q,6,null);}
   const nose=this.ship.point([0,-1.2,9]),tail=this.ship.point([0,-1.2,-6.5]),low=this.split.active?this.split.clearance():Math.min(nose.y-this.groundAt(nose.x,nose.z),tail.y-this.groundAt(tail.x,tail.z));
   const gun=this.split.active||this.sys.cannon.dead?null:this.ship.cannonMuzzle(),gunLow=gun?gun.y-this.groundAt(gun.x,gun.z):Infinity; // the keel cannon hangs well below the hull: it strikes first
   if(low<=0||gunLow<=0||this.deathTime>D.seconds*3){
-   this.breakApart(); // the keel hits the street: the bow digs in, the stern's momentum snaps the back
-   this.crashBreakup();
+   this.crashBreakup(); // the keel hits the street: guns shear off, then the bow digs in and the stern's momentum snaps the back
    this.slide=this.split.active?null:new THREE.Vector3(this.vel.x,0,this.vel.z).multiplyScalar(.9);this.mode='dead';this.crashed=true;this.vel.set(0,0,0);this.restY=p.y;this.sinkTime=0;
    for(const q of this.split.active?this.split.points(3):[8,1.5,-5].map(z=>this.ship.point([0,-1.2,z]))){q.y=this.groundAt(q.x,q.z);this.fx.explosion(q,D.crashRadius*.7,{scorch:true});this.impact(q,D.crashRadius*.6,null);}
    const c=this.groundPoint(p);this.hurtArea(c,D.crashRadius,D.crashPower,{groundOnly:true,knock:22,lift:9,attack:'crash'});
@@ -697,6 +707,7 @@ export class Dreadnought {
   for(const t of this.turrets)if(!t.dead)this.killTurret(t);
   for(const g of this.gatlings)if(!g.dead)this.killGatling(g);
   if(!this.sys.cannon.dead)this.killSystem('cannon');
+  this.breakApart(); // after the guns are gone, so the halves are cloned without their barrels
   this.throwDebris();
  }
  // The hull sheds hot plates and the gun mounts (fake, scripted ballistics: see dreadnought-debris.js).
