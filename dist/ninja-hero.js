@@ -18,8 +18,11 @@ import {HeroRagdoll} from './hero-ragdoll.js?v=face1';
 import * as THREE from './vendor/three.module.js';
 import {HumanoidCharacter} from './humanoid-character.js?v=kage-eyes-558';
 import {NinjaMotion,NINJA} from './ninja-motion.js?v=509';
-import {fixKageElbows} from './kage-elbow.js?v=r48x';
-import {swingArms} from './kage-arm-swing.js?v=r48x';
+import {useKageSprint} from './kage-sprint.js?v=r49x';
+import {fixKageElbows} from './kage-elbow.js?v=r49x';
+import {swingArms} from './kage-arm-swing.js?v=r49x';
+// Which animation drives Kage's forward run: 'pack' (Explosive LLC Unarmed-Run-Forward, arm swing remapped) or 'ual1-sprint'.
+const KAGE_RUN='ual1-sprint';
 import {terrainHeight} from './runner-motion.js?v=424';
 import {TouchStick} from './touch-stick.js?v=twin-stick-22';
 import {inputMode} from './input-mode.js?v=device-controls-59';
@@ -82,6 +85,7 @@ export class NinjaHero {
   if(!next){
    // Proportions sit 20% of the way from the original Kage (2.25m, 1.30x wide) toward Volt Rush (2.59m, 1x).
    if(model.scene.userData.character?.textured)fixKageElbows(model); // the textured rig's elbow belongs at the ball beyond the white sleeve
+   if(KAGE_RUN==='ual1-sprint')useKageSprint(model,{keepArms:false}); // forward run: the whole UAL1 sprint, arms included
    this.character=new HumanoidCharacter(model,{variant:'ninja',height:2.318});
    this.character.root.position.y=-1.1;
    // The Cyber Ninja body is widened; a textured model is built at its own proportions.
@@ -234,7 +238,7 @@ export class NinjaHero {
   // Scrub a single airborne pose through takeoff/apex/fall, rather than looping a full jump.
   const airborne=m.mode==='air',duration=this.character.clips.get(clip)?.duration||1,airProgress=clip==='Jump'?Math.min(.58,this.motion.airAge/.32*.58):Math.min(.7,Math.max(0,-m.velocity.y)/NINJA.terminalSpeed*.7);
   this.character.update(clip,dt,{rate:clip.startsWith('Run')?1.8*NINJA.runSpeed/46:1,loop:!airborne,time:airborne?duration*airProgress:null});const n=this.character.nodes;if(this.active)this.hurt.applyPose();
-  if(clip==='Run'&&m.mode==='ground'&&!this.motion.active)swingArms(this.character);
+  if(KAGE_RUN==='pack'&&clip==='Run'&&m.mode==='ground'&&!this.motion.active)swingArms(this.character);
   if(moving&&m.mode==='ground')n.B_Spine1?.rotateX(-.16);if(this.motion.active){n.B_Spine1?.rotateX(.4);n.B_L_Thigh.rotateX(-.8);n.B_R_Thigh.rotateX(.3);n.B_L_Calf.rotateX(.9);n.B_R_Calf.rotateX(.5);}
   const tuck=this.airTuck>0?Math.sin((1-this.airTuck/.5)*Math.PI):0,land=this.landing>0?Math.sin((1-this.landing/.24)*Math.PI)*this.landingStrength:0;
   if(airborne&&!this.motion.active){n.B_L_Thigh.rotateX(-.35*tuck);n.B_R_Thigh.rotateX(-.2*tuck);n.B_L_Calf.rotateX(.6*tuck);n.B_R_Calf.rotateX(.4*tuck);}

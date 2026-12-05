@@ -85,10 +85,10 @@ function ownArms(old,clip){
   return new t.constructor(t.name,t.times,v);});
  clip.tracks=keep.concat(arms);
 }
-export function useKageSprint(gltf){
+export function useKageSprint(gltf,{keepArms=true}={}){
  if(done.has(gltf))return done.get(gltf);
  const old=gltf.animations.find(c=>c.name==='Run'),clip=buildKageSprint(gltf.scene,{duration:old?.duration||.8});
- if(clip)ownArms(old,clip);
+ if(clip&&keepArms)ownArms(old,clip);
  if(clip)gltf.animations=gltf.animations.filter(c=>c.name!=='Run').concat(clip);
  done.set(gltf,!!clip);return !!clip;
 }
