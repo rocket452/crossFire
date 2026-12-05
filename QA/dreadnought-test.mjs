@@ -262,6 +262,7 @@ const height=S=>S.root.position.y;
  assert(S.stats.dronesLaunched===DREADNOUGHT.drones.perLaunch&&S.ship.bay===0&&!S.combatUnit.shapes.some(s=>s.part==='hangar'),'hangar closed and no longer a target');
  A.step(10);
  for(const d of live){const p=d.root.position;assert(Math.hypot(p.x-10,p.z-50)<40&&p.y<DREADNOUGHT.cruise-10,'drone flew down to the hero ('+p.toArray().map(v=>v.toFixed(0))+')');}
+ A.until(()=>height(S)>DREADNOUGHT.cruise-2,40); // vertical moves are slow (move.climb 1.4 m/s)
  assert(height(S)>DREADNOUGHT.cruise-2,'climbed back to station ('+height(S).toFixed(1)+')');
  // Cap and cooldown: no relaunch right away, and never more than the cap alive.
  assert.notEqual(S.chooseAttack(),'drones','hangar cooling down');
@@ -314,7 +315,7 @@ const height=S=>S.root.position.y;
  assert(A.impacts.length>=3&&A.events.some(e=>/DREADNOUGHT destroyed/.test(e)),'crash blasts the city');
  {const yc=S.root.position.y;let up=0,skid=0;const x0=S.root.position.clone();A.step(3,1/60,()=>{up=Math.max(up,S.root.position.y-yc);});skid=S.root.position.distanceTo(x0);assert(up<.01,'a heavy wreck never bounces back up');assert(S.slide===null||S.slide.length()<1.5,'it skids to a halt');report.skid=+skid.toFixed(1);}
  assert(S.debris.pieces.length>=18&&S.debris.torn.length===S.turrets.length+S.gatlings.length&&S.debris.torn.length>=5,'the hull breaks into plates and sheds its gun mounts ('+S.debris.pieces.length+' pieces)');
- {const before=S.debris.pieces.map(q=>q.mesh.position.y);A.step(.5);assert(S.debris.pieces.some((q,i)=>q.mesh.position.y!==before[i]),'debris is in flight');A.step(4);assert(S.debris.pieces.every(q=>q.rest||q.mesh.position.y<q.half+60),'plates come down');assert(S.debris.pieces.filter(q=>q.own).every(q=>q.mesh.position.y>=-1&&q.mesh.position.y<30),'plates land on the street, not through it');}
+ {const before=S.debris.pieces.map(q=>q.mesh.position.y);A.step(.5);assert(S.debris.pieces.some((q,i)=>q.mesh.position.y!==before[i]),'debris is in flight');A.step(4);assert(S.debris.pieces.every(q=>q.rest||q.mesh.position.y<q.half+60),'plates come down');assert(S.debris.pieces.filter(q=>q.own&&q.age<=q.life).every(q=>q.mesh.position.y>=-1&&q.mesh.position.y<30),'plates land on the street, not through it (until they start to sink)');}
  {S.root.updateMatrixWorld(true);const low=new THREE.Box3().setFromObject(S.ship.meshes[0]).min.y;assert(low<.5&&low>-3,'the wreck rests on its hull, not propped up on the keel cannon ('+low.toFixed(1)+' m)');}
  A.step(DREADNOUGHT.death.sinkAfter+DREADNOUGHT.death.sinkSeconds+.5);assert(!S.root.visible,'the wreck sinks away');assert(S.walkableDecks().length===0,'and its decks go with it');
  assert(S.debris.pieces.length===0,'debris sinks away with the wreck');

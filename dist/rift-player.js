@@ -39,6 +39,16 @@ export function riftRoofTarget(feet,from,to,{trace,roofBelow,getBuilding,buildin
   if(f===null||f<=.005||f>=nearest)continue;
   nearest=f;topBox=t;building=null;aim=from.clone().lerp(to,f);
  }
+ // Aiming anywhere on a rock face (not only its top few metres) targets that formation's summit: the highest flat top straight above the
+ // point the ray hit, if the player can reach it. Without this the marker only showed when the crosshair sat on the rim.
+ if(!topBox&&tops.length&&hit?.point&&hit.point.y>.6){
+  const p=from.clone().lerp(to,hit.t).addScaledVector(to.clone().sub(from).normalize(),.4);let best=null;
+  for(const t of tops){
+   if(p.x<t.minX||p.x>t.maxX||p.z<t.minZ||p.z>t.maxZ||t.top<p.y-.5||t.top-feet.y>ROOF_BLINK_HEIGHT)continue;
+   if(!best||t.top>best.top)best=t;
+  }
+  if(best){topBox=best;aim=p;}
+ }
  if(topBox)return topLanding(topBox,aim,feet,isClear,onOutOfRange);
  return building?roofLanding(building,aim,feet,roofBelow,isClear,onOutOfRange):null;
 }

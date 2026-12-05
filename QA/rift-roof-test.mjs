@@ -66,4 +66,19 @@ Object.assign(player,{
 });
 player.blink(point(0,0,1));
 assert.equal(player.hero.root.position.z,28,'regular Blink remains 28 m');
+// Open-terrain formations (Mission 2 rock): aiming anywhere on a tall face targets its summit, not just the rim.
+{
+ const rock={minX:-10,maxX:10,minZ:20,maxZ:40,top:60,kind:'stone'};
+ const face={type:'wall',state:'intact',size:[20,60,20],body:{position:point(0,30,30)}};
+ const opts={trace:(a,b,r)=>traceImpact(a,b,{sections:[face],ground:false,radius:r}),roofBelow:()=>null,getBuilding:()=>null,buildings:[],tops:[rock],standingBuilding:null,isClear:()=>true};
+ const feet=point(0,0,0),eye=point(0,3,0);
+ const low=riftRoofTarget(feet,eye,point(0,3,60),opts);
+ assert(low&&Math.abs(low.landing.y-60.08)<.01,'aiming at the foot of a rock face targets its summit');
+ const mid=riftRoofTarget(feet,eye.clone(),point(0,30,50).multiplyScalar(1),opts);
+ assert(mid,'aiming at the middle of the face targets its summit');
+ const ground=riftRoofTarget(feet,point(0,3,0),point(0,-30,20),opts);
+ assert.equal(ground,null,'aiming at open ground shows no marker');
+ const tall={...rock,top:200};
+ assert.equal(riftRoofTarget(feet,eye,point(0,3,60),{...opts,tops:[tall]}),null,'a summit beyond the vertical Blink reach is not offered');
+}
 console.log('PASS 112 m rooftop Blink, 28 m regular Blink, aim tolerance, height and clear landings');

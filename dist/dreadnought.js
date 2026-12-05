@@ -1,8 +1,8 @@
 import * as THREE from './vendor/three.module.js';
-import {DREADNOUGHT} from './dreadnought-config.js?v=r78x';
-import {DreadnoughtModel} from './dreadnought-model.js?v=r78x';
-import {DreadnoughtFX} from './dreadnought-fx.js?v=r78x';
-import {DreadnoughtDebris} from './dreadnought-debris.js?v=r78x';
+import {DREADNOUGHT} from './dreadnought-config.js?v=r79x';
+import {DreadnoughtModel} from './dreadnought-model.js?v=r79x';
+import {DreadnoughtFX} from './dreadnought-fx.js?v=r79x';
+import {DreadnoughtDebris} from './dreadnought-debris.js?v=r79x';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
 // battery at once: four ventral turrets launch slow photon torpedoes with a wide blast, two dorsal gatling deck
@@ -348,7 +348,7 @@ export class Dreadnought {
   let alt=this.stationHeight(p.x,p.z,this.deploying);const cap=this.groundAt(p.x,p.z)+this.config.cruise+M.climbOver;
   for(let k=1;k<=4;k++){const t=M.lookAhead*k/4;alt=Math.max(alt,this.stationHeight(p.x+this.vel.x*t,p.z+this.vel.z*t,this.deploying,cap));}
   if(this.stationAt&&dist<M.standoff*2)alt=Math.max(alt,this.stationHeight(this.stationAt.x,this.stationAt.z,this.deploying));
-  const wantClimb=THREE.MathUtils.clamp((alt-p.y)*.6,-M.climb,M.climb);
+  const wantClimb=THREE.MathUtils.clamp((alt-p.y)*.3,-M.climb,M.climb);
   this.vel.y+=THREE.MathUtils.clamp(wantClimb-this.vel.y,-M.climbAccel*dt,M.climbAccel*dt);
   p.addScaledVector(this.vel,dt);
   // Safety net only (the look-ahead normally keeps it clear): never sink into a roof under the hull.
