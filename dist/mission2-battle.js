@@ -1,9 +1,10 @@
 import * as THREE from './vendor/three.module.js';
-import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r94x';
+import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r95x';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=hazard-red-355';
-import {Dreadnought} from './dreadnought.js?v=r94x';
-import {Mission1Battle} from './mission1-battle.js?v=r94x';
-import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=r94x';
+import {Dreadnought} from './dreadnought.js?v=r95x';
+import {MissionMusic} from './mission-music.js?v=r95x';
+import {Mission1Battle} from './mission1-battle.js?v=r95x';
+import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=r95x';
 // Mission 2 — Dreadnought fleet. Four DREADNOUGHT battleships cruise in from the open ground north of the city in
 // formation. Each one joins the fight (its full boss AI) when it crosses its engagement line; the mission is won when
 // all four are down.
@@ -94,12 +95,13 @@ export class Mission2Battle{
   this.dreadnoughts=this.ships.map(s=>s.ship);
   this.members=this.carrierDrones.map(d=>d.b);this.flightDrones=[];
   this.intro=new Mission2Intro({getFleetCenter:()=>this.fleetCenter(),onLine:text=>this.showDialogue(text)});
+  this.music=new MissionMusic('./audio/hyperchrome-assault.mp3?v=1',{volume:.5});
   this.reset();
  }
  get bolts(){return this.carrierDrones.flatMap(d=>d.b.bolts||[]);}
  get started(){return this.phase!=='waiting';}
  reset(){
-  this.phase='waiting';this.hero=null;this.result=null;this.reportIn=0;this.elapsed=0;this.tipIn=null;this.mopUp=false;
+  this.music?.stop();this.phase='waiting';this.hero=null;this.result=null;this.reportIn=0;this.elapsed=0;this.tipIn=null;this.mopUp=false;
   this.banner?.remove();this.banner=null;this.dialogue?.remove();this.dialogue=null;this.intro?.stop();
   const walker=this.options.walker;
   if(walker){walker.dead=true;walker.root.visible=false;if(walker.combatUnit){walker.combatUnit.alive=false;walker.combatUnit.shapes=[];}}
@@ -110,7 +112,7 @@ export class Mission2Battle{
  start(id,hero){
   this.hero=hero||null;
   if(this.phase!=='waiting')return false;
-  this.phase='approach';this.elapsed=0;this.tipIn=null;this.mopUp=false;
+  this.phase='approach';this.elapsed=0;this.tipIn=null;this.mopUp=false;this.music.play();
   for(const s of this.ships){s.engaged=false;s.arrived=false;this.placeApproach(s,0);s.ship.root.visible=true;}
   this.intro.start();
   this.onEvent('Four Dreadnoughts are approaching the city from the north.');
@@ -158,7 +160,7 @@ export class Mission2Battle{
   if(this.reportIn>0&&(this.reportIn-=dt)<=0)this.options.onMissionReport?.();
  }
  complete(){
-  this.result='victory';this.phase='complete';this.onEvent('Mission complete — the Dreadnought fleet is destroyed.');
+  this.music?.stop(4);this.result='victory';this.phase='complete';this.onEvent('Mission complete — the Dreadnought fleet is destroyed.');
   this.showBanner('MISSION COMPLETE','The Dreadnought fleet is destroyed.');
   for(const d of this.carrierDrones)if(d.spawned&&!d.dead)d.destroy();
   this.options.onMissionComplete?.();this.reportIn=MISSION2.reportDelay;

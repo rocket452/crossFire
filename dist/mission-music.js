@@ -3,7 +3,7 @@
 // page is hidden.
 export class MissionMusic {
  constructor(url,{volume=.5,loop=true}={}){this.url=url;this.volume=volume;this.loop=loop;this.audio=null;this.fade=null;this.wasPlaying=false;
-  if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>this.visibility());}
+  if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>this.visibility());}
  ensure(){
   if(this.audio||typeof Audio==='undefined')return this.audio;
   const a=new Audio(this.url);a.loop=this.loop;a.preload='auto';a.volume=this.volume;this.audio=a;return a;
@@ -24,6 +24,6 @@ export class MissionMusic {
  cancelFade(){if(this.fade){clearInterval(this.fade);this.fade=null;}}
  visibility(){
   const a=this.audio;if(!a)return;
-  if(document.hidden)a.pause();else if(this.wasPlaying)a.play?.()?.catch?.(()=>{});
+  if(document?.hidden)a.pause();else if(this.wasPlaying)a.play?.()?.catch?.(()=>{});
  }
 }
