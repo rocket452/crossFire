@@ -3,7 +3,7 @@ import {VoltMomentum,VOLT_MOMENTUM} from '../dist/runner-momentum.js';
 import {RunnerEnergy,RUNNER_ENERGY} from '../dist/runner-energy.js';
 import {RunnerMotion} from '../dist/runner-motion.js';
 const run=(m,secs,over={})=>{const dt=1/60;for(let t=0;t<secs;t+=dt)m.update(dt,{forward:1,strafe:0,grounded:true,allowed:true,yaw:0,speed:14*m.speedScale,base:14,...over});};
-{const m=new VoltMomentum();run(m,1.6);assert.ok(m.level>.4&&m.level<.6,'builds gradually '+m.level);run(m,3);assert.equal(m.level,1,'caps at full');
+{const m=new VoltMomentum();run(m,1.1);assert.ok(m.level>.4&&m.level<.6,'builds gradually '+m.level);run(m,3);assert.equal(m.level,1,'caps at full');
  assert.ok(Math.abs(m.speedScale-VOLT_MOMENTUM.maxSpeedScale)<1e-9);assert.equal(m.fx,1);
  run(m,.3,{strafe:1});assert.ok(m.level<.8,'strafing bleeds momentum');
  const n=new VoltMomentum();run(n,5);n.update(1/60,{forward:1,allowed:false});assert.equal(n.level,0,'a hit/attack resets');

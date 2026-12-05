@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {desertStoneTexture,desertStoneMaterial} from './desert-stone.js?v=1';
-import {BADLANDS,RAMP_DEGREES,BADLANDS_CRUISE} from './mission2-badlands.js?v=r56x';
+import {BADLANDS,RAMP_DEGREES,BADLANDS_CRUISE} from './mission2-badlands.js?v=r57x';
 // Mission 2 — the city's northern edge. The last row of the city stands at the south end (z > -60); everything north of
 // it is open, flat ground broken only by tall rock spires and large flat-topped rocks. The Dreadnought fleet comes in
 // from the north (-z) towards the city.
@@ -19,15 +19,15 @@ export const mission2MovementBounds=(inset=4)=>({minX:MISSION2_MAP.minX+inset,ma
 // cap?, ramp?, pitch?, yaw?}; see that file for the geography.
 export const MISSION2_VALLEY=Object.freeze({minX:-120,maxX:-64,minZ:-462,maxZ:-250});
 export {RAMP_DEGREES,BADLANDS_CRUISE};
-// The desert's outer edge is a sheer sandstone rock wall (west, east, north): tall strata whose inner face sits just outside the
-// movement bounds, topped like every other formation. Segment heights vary deterministically so the skyline is ragged, not a fence.
+// The desert's outer edge is a sheer sandstone rock wall (west, east, north): tall strata whose inner face sits exactly on the
+// movement bounds (so a runner meets it and can wall-run up it), topped like every other formation. Segment heights vary deterministically so the skyline is ragged, not a fence.
 export const MISSION2_BORDER=Object.freeze({thickness:20,minHeight:70,maxHeight:104,segment:30});
 function borderWalls(map=MISSION2_MAP){
  const {thickness:t,minHeight:lo,maxHeight:hi,segment:seg}=MISSION2_BORDER,out=[],edge=MISSION2_CITY_EDGE;
  const height=i=>lo+(hi-lo)*(((Math.sin(i*12.9898)*43758.5453)%1+1)%1);
  const add=(x,z,sx,sz,h,i)=>{const cap=.5,tone=h>88?2:1;
   out.push({kind:'stone',tone,type:'wall',border:true,x,y:(h-cap)/2,z,sx,sy:h-cap,sz},{kind:'stone',tone,type:'slab',cap:true,border:true,x,y:h-cap/2,z,sx,sy:cap,sz});};
- const west=map.minX-t/2+2,east=map.maxX+t/2-2,north=map.minZ-t/2+2,span=edge-map.minZ,count=Math.ceil((span+t)/seg);
+ const west=map.minX+4-t/2,east=map.maxX-4+t/2,north=map.minZ+4-t/2,span=edge-map.minZ,count=Math.ceil((span+t)/seg);
  for(let i=0;i<count;i++){const z0=map.minZ-t+i*seg,z1=Math.min(edge,z0+seg),zc=(z0+z1)/2,d=z1-z0+1;
   add(west,zc,t,d,height(i),i);add(east,zc,t,d,height(i+97),i+97);}
  // The north wall leaves the highway open (the road runs on through the pass; the movement bounds stop everyone short of it).

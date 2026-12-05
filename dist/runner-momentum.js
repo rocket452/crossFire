@@ -1,13 +1,13 @@
 // Volt's momentum: running in a straight line builds speed (and a faster charge rate); turning, stopping, jumping,
 // attacking or being hit bleeds it away. level is 0..1, shown on screen as a light blur and streaking speed lines.
 export const VOLT_MOMENTUM=Object.freeze({
- buildSeconds:3.2,   // straight running time to reach full momentum
- decaySeconds:.9,    // time to lose it all once the run is broken
+ buildSeconds:2.2,   // straight running time to reach full momentum
+ decaySeconds:1.3,    // time to lose it all once the run is broken
  maxSpeedScale:1.75, // run speed at full momentum (x base 14 -> ~24.5, still below the 46 boost)
  maxEarnScale:2,     // charge per metre at full momentum
- turnLimit:1.1,      // rad/s of heading change that still counts as straight
- minStrafe:.3,
- fxStart:.12         // level where the screen effect begins to show
+ turnLimit:2.4,      // rad/s of heading change that still counts as straight
+ minStrafe:.5,
+ fxStart:.04         // level where the screen effect begins to show
 });
 export class VoltMomentum {
  level=0;straightFor=0;

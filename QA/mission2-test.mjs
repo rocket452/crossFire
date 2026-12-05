@@ -87,5 +87,13 @@ console.log('PASS Mission 2: open map with spires and flat rocks, soldiers line 
  const cover=(x,z)=>b.some(s=>Math.abs(x-s.x)<=s.sx/2&&Math.abs(z-s.z)<=s.sz/2);
  for(let z=M.minZ;z<=MISSION2_CITY_EDGE;z+=3){assert.ok(cover(M.minX-1,z),'west rock wall at z='+z);assert.ok(cover(M.maxX+1,z),'east rock wall at z='+z);}
  for(let x=M.minX;x<=M.maxX;x+=3)if(Math.abs(x)>13)assert.ok(cover(x,M.minZ-1),'north rock wall at x='+x);
- assert.ok(b.every(s=>s.sy>=69),'wall is tall');assert.ok(!b.some(s=>s.sx===20&&s.x<0&&s.x+s.sx/2>M.minX+4),'wall stays outside the playable area');
+ assert.ok(b.every(s=>s.sy>=69),'wall is tall');assert.ok(!b.some(s=>s.sx===20&&s.x<0&&s.x+s.sx/2>M.minX+4.01),'wall stays outside the playable area');
  console.log('border wall PASS');}
+
+const BOOST=process.env.BOOST!=='0';{const {DestructionWorld}=await import('../dist/destruction.js');const {RunnerMotion}=await import('../dist/runner-motion.js');const {mission2MovementBounds}=await import('../dist/mission2-map.js');
+ const world=new DestructionWorld();addMission2Sections(world);const B=mission2MovementBounds();
+ for(const [name,from,yaw,vx] of [['west',{x:-120,z:-200},-Math.PI/2],['east',{x:120,z:-200},Math.PI/2],['north',{x:150,z:-380},Math.PI]])for(const dt of [1/30,1/60]){
+  const m=new RunnerMotion();m.bounds=B;m.reset({x:from.x,y:.08,z:from.z});m.yaw=yaw;let peak=0;
+  for(let i=0;i<Math.ceil(9/dt);i++){m.step({forward:1,boost:BOOST,player:true},dt,world.chunks);peak=Math.max(peak,m.position.y);}
+  assert.ok(peak>40,'Volt boost-runs up the '+name+' rock wall (peak '+peak.toFixed(1)+') at dt '+dt.toFixed(3));}
+ console.log('border wall climbable PASS');}
