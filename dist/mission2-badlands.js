@@ -20,9 +20,8 @@ const toneAt=y=>{const base=y<18?0:y<56?1:2;return rand()<.22?Math.max(0,Math.mi
 
 const out=[];
 // One stratum: a cliff body with a thin walkable cap.
-const LAYERS=[];
 function layer(cx,cz,sx,sz,y0,h,tone=toneAt(y0+h/2)){
- const cap=Math.min(.5,h/3);LAYERS.push({cx,cz,sx,sz,y0,h,tone,cap,wall:out.length});
+ const cap=Math.min(.5,h/3);
  out.push({kind:'stone',tone,type:'wall',x:cx,y:y0+(h-cap)/2,z:cz,sx,sy:h-cap,sz},
   {kind:'stone',tone,type:'slab',cap:true,x:cx,y:y0+h-cap/2,z:cz,sx,sy:cap,sz});
 }
@@ -34,9 +33,7 @@ function butte(x,z,w,d,h,{layers=5,lobe=w>=18,y0=0}={}){
  let y=y0,wi=w,di=d,ox=0,oz=0;
  for(let i=0;i<layers;i++){
   const lh=(h-y0)*weights[i]/sum,last=i===layers-1;
-  // Each level steps in well past the one below (the 45 degree slopes added at the end turn every step into a sloped shoulder); the top
-  // is no longer an overhanging caprock, it is the narrowest level.
-  if(i>0){wi*=between(.62,.8);di*=between(.64,.82);ox+=between(-.04,.04)*w;oz+=between(-.04,.04)*d;}
+  if(i>0){wi=last?Math.min(w,wi*1.3):wi*between(.76,.92);di=last?Math.min(d,di*1.3):di*between(.78,.93);ox+=between(-.05,.05)*w;oz+=between(-.05,.05)*d;}
   layer(x+ox,z+oz,wi,di,y,lh);
   if(lobe&&i<2){const s=rand()<.5?-1:1,t=rand()<.5?-1:1;layer(x+ox+s*wi*.36,z+oz+t*di*.3,wi*.5,di*.5,y,lh*(i?.7:.9));}
   y+=lh;
@@ -48,8 +45,8 @@ function outcrop(x,z,w,d,h){layer(x,z,w,d,0,h*.55);layer(x+w*.06,z-d*.05,w*.62,d
 // Ramp climbing onto a level whose rectangle is `r` (top at yTop) from `yBottom` below it, running out from the `side` edge.
 // `at` is the offset along that edge from the rectangle's centre. Returns the ramp footprint for validation.
 export const RAMPS=[];
-function ramp(r,side,at,width,yTop,yBottom,tone,{deg=RAMP_DEGREES,register=true,fine=false}={}){
- const rad=deg*Math.PI/180,TAN=Math.tan(rad),SIN=Math.sin(rad),COS=Math.cos(rad),rise=yTop-yBottom,L=rise/TAN,dir={S:[0,1],N:[0,-1],E:[1,0],W:[-1,0]}[side],alongX=side==='S'||side==='N';
+function ramp(r,side,at,width,yTop,yBottom,tone){
+ const rise=yTop-yBottom,L=rise/TAN,dir={S:[0,1],N:[0,-1],E:[1,0],W:[-1,0]}[side],alongX=side==='S'||side==='N';
  const edge=side==='S'?r.maxZ:side==='N'?r.minZ:side==='E'?r.maxX:r.minX;
  const lat=(alongX?r.cx:r.cz)+at,t=1.4,yaw=Math.atan2(dir[0],dir[1]);
  const sIn=.8,len=(L+sIn)/COS,sMid=(L-sIn)/2; // slab runs 0.8 m into the cliff so there is no gap at the top
@@ -57,15 +54,14 @@ function ramp(r,side,at,width,yTop,yBottom,tone,{deg=RAMP_DEGREES,register=true,
  const px=alongX?lat:mid+0,pz=alongX?mid:lat;
  // The slab's normal leans outward (away from the rising side), so its centre is shifted back along the slope.
  const cxs=alongX?px:px-dir[0]*off,czs=alongX?pz-dir[1]*off:pz;
- out.push({kind:'stone',tone,type:'slab',ramp:true,x:cxs,y:yMid,z:czs,sx:width,sy:t,sz:len,pitch:rad,yaw,...(register?{}:{slope:true})});
+ out.push({kind:'stone',tone,type:'slab',ramp:true,x:cxs,y:yMid,z:czs,sx:width,sy:t,sz:len,pitch:RAMP_DEGREES*Math.PI/180,yaw});
  // Stepped sandstone wedge under the slope, so the ramp reads as a solid natural ramp from the side.
  const step=5.5;
- // (A slope laid on top of a stratum is sealed against its roof: no wedge of filler is needed beneath it.)
- for(let s=0;s<L&&!fine;s+=step){const s1=Math.min(L,s+step),top=yTop-s1*TAN-t/COS-.05,h=top-yBottom;if(h<.6)continue;
+ for(let s=0;s<L;s+=step){const s1=Math.min(L,s+step),top=yTop-s1*TAN-t/COS-.05,h=top-yBottom;if(h<.6)continue;
   const m=edge+(s+s1)/2*(alongX?dir[1]:dir[0]);
   out.push({kind:'stone',tone,type:'wall',filler:true,x:alongX?lat:m,y:yBottom+h/2,z:alongX?m:lat,sx:alongX?width:s1-s,sy:h,sz:alongX?s1-s:width});}
  const foot=alongX?{minX:lat-width/2,maxX:lat+width/2,minZ:Math.min(edge,edge+dir[1]*L),maxZ:Math.max(edge,edge+dir[1]*L)}:{minX:Math.min(edge,edge+dir[0]*L),maxX:Math.max(edge,edge+dir[0]*L),minZ:lat-width/2,maxZ:lat+width/2};
- if(register)RAMPS.push({side,yTop,yBottom,length:L,width,foot});return foot;
+ RAMPS.push({side,yTop,yBottom,length:L,width,foot});return foot;
 }
 
 // Terraced mesa: stacked levels (each with its own rectangle and rise) joined by ramps. level.ramp = {side, at, width} climbs onto that level.
@@ -88,10 +84,9 @@ function range(xIn,dir,z0,z1,H,depth,{layers=6,segment=[44,76],y0=0}={}){
   const len=Math.min(z1-z,between(...segment)),segH=H*between(.62,1),weights=Array.from({length:layers},()=>between(.7,1.3)),sum=weights.reduce((a,b)=>a+b,0);
   let y=y0;
   for(let i=0;i<layers;i++){
-   const lh=segH*weights[i]/sum,w=depth*(1-.17*i)*between(.94,1),pad=1.5,zi=i*between(5,7);
+   const lh=segH*weights[i]/sum,w=depth*(1-.15*i)*between(.92,1),pad=1.5,zi=i*between(.5,2.6);
    const minZ=Math.max(z0,z-pad+zi*(z>z0?1:0)),maxZ=Math.min(z1,z+len+pad-zi*(z+len<z1?1:0));
-   let a=minZ,b=maxZ;if(b-a<8){const c=Math.min(z1-4,Math.max(z0+4,z+len/2));a=c-4;b=c+4;} // the crest narrows to a tower of at least 8 m
-   layer(xIn+dir*w/2,(a+b)/2,w,b-a,y,lh);y+=lh;
+   layer(xIn+dir*w/2,(minZ+maxZ)/2,w,maxZ-minZ,y,lh);y+=lh;
   }
   z+=len;
  }
@@ -165,43 +160,5 @@ range(-64,1,-462,-380,120,40,{layers:6});range(-64,1,-376,-286,118,32,{layers:5,
 // Horizon buttes behind the fleet's start.
 butte(-34,-438,22,20,102,{layers:6,lobe:false});butte(104,-440,20,18,80,{layers:5});butte(160,-420,16,14,60);
 
-// 45-degree slopes between levels: wherever a stratum stands on a larger one, the ledge around its foot becomes a 45 degree slope (rise = run)
-// instead of a 90 degree step, so every terrace can be run up. Skipped where it would cut across a mesa ramp.
-export const SLOPE_DEGREES=45;
-{
- const eps=.02,MIN_GAP=.5,MIN_H=.5,MAX_H=14,boxOf=l=>({minX:l.cx-l.sx/2,maxX:l.cx+l.sx/2,minZ:l.cz-l.sz/2,maxZ:l.cz+l.sz/2});
- const hit=(a,b)=>a.minX<b.maxX&&a.maxX>b.minX&&a.minZ<b.maxZ&&a.maxZ>b.minZ;
- const planned=LAYERS.slice(),covered=new Set();
- for(const U of planned){
-  const ub=boxOf(U);
-  const L=planned.filter(l=>l!==U&&Math.abs(l.y0+l.h-U.y0)<eps).map(l=>({l,b:boxOf(l)})).filter(({b})=>b.minX<=ub.minX+eps&&b.maxX>=ub.maxX-eps&&b.minZ<=ub.minZ+eps&&b.maxZ>=ub.maxZ-eps).sort((a,b)=>a.l.sx*a.l.sz-b.l.sx*b.l.sz)[0];
-  if(!L)continue;
-  for(const [side,gap] of [['S',L.b.maxZ-ub.maxZ],['N',ub.minZ-L.b.minZ],['E',L.b.maxX-ub.maxX],['W',ub.minX-L.b.minX]]){
-   if(gap<MIN_GAP)continue;
-   const h=Math.min(gap,U.h*.8,MAX_H);if(h<MIN_H)continue;
-   const alongX=side==='S'||side==='N',width=(alongX?U.sx:U.sz)-.6;if(width<2)continue;
-   // The 45 degree slope starts at the lower level's own edge (no flat ledge at its foot). When the ledge is wider than the slope can
-   // climb, the slope runs up to a raised shoulder (a solid block of the same height) that meets the upper level's wall.
-   const sgn=side==='S'||side==='E'?1:-1,wall=side==='S'?ub.maxZ:side==='N'?ub.minZ:side==='E'?ub.maxX:ub.minX,lowEdge=wall+sgn*gap,top=lowEdge-sgn*h,shoulder=Math.max(0,gap-h);
-   const lo=Math.min(lowEdge,top),hi=Math.max(lowEdge,top);
-   const foot=alongX?{minX:ub.minX,maxX:ub.maxX,minZ:lo,maxZ:hi}:{minX:lo,maxX:hi,minZ:ub.minZ,maxZ:ub.maxZ};
-   if(RAMPS.some(r=>hit(foot,{minX:r.foot.minX-1.5,maxX:r.foot.maxX+1.5,minZ:r.foot.minZ-1.5,maxZ:r.foot.maxZ+1.5})))continue;
-   const at={...ub,cx:U.cx,cz:U.cz};if(side==='S')at.maxZ=top;else if(side==='N')at.minZ=top;else if(side==='E')at.maxX=top;else at.minX=top;
-   ramp(at,side,0,width,U.y0+h,U.y0,U.tone,{deg:SLOPE_DEGREES,register:false,fine:true});covered.add(L.l);
-   if(shoulder>.4){const mid=(wall+top)/2;out.push({kind:'stone',tone:U.tone,type:'wall',filler:true,x:alongX?U.cx:mid,y:U.y0+h/2,z:alongX?mid:U.cz,sx:alongX?width:shoulder,sy:h,sz:alongX?shoulder:width});}
-  }
- }
- // The slope now stands where the flat cap used to be, so a covered stratum absorbs its cap: one taller box, same walkable top.
- for(const l of covered){const w=out[l.wall];out[l.wall]={...w,y:l.y0+l.h/2,sy:l.h,capless:true};out[l.wall+1]=null;}
-
-}
-
-// Test structure of the OLD design (kept for comparison): a stack of plain boxes with 90 degree steps and flat caps, no slopes.
-// Built after the slope pass so it stays square. It stands in the near field, west of the road.
-export const LEGACY_TOWER=Object.freeze({x:-32,z:-104,levels:[[26,22,0,11],[21,18,11,11],[16,14,22,11],[11,10,33,11],[7,6,44,11]]});
-for(const [w,d,y0,h] of LEGACY_TOWER.levels){const cap=.5,tone=y0<12?0:y0<34?1:2;
- out.push({kind:'stone',tone,type:'wall',legacy:true,x:LEGACY_TOWER.x,y:y0+(h-cap)/2,z:LEGACY_TOWER.z,sx:w,sy:h-cap,sz:d},
-  {kind:'stone',tone,type:'slab',cap:true,legacy:true,x:LEGACY_TOWER.x,y:y0+h-cap/2,z:LEGACY_TOWER.z,sx:w,sy:cap,sz:d});}
-
-export const BADLANDS=Object.freeze(out.filter(Boolean).map(Object.freeze));
+export const BADLANDS=Object.freeze(out.map(Object.freeze));
 export const BADLANDS_RAMPS=Object.freeze(RAMPS);
