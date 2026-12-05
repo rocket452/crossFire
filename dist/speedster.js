@@ -19,7 +19,7 @@ import {inputMode} from './input-mode.js?v=device-controls-59';
 import * as THREE from './vendor/three.module.js';
 import {VOLT_STUN} from './hero-powers.js?v=428';
 import {RunnerEnergy,RUNNER_ENERGY} from './runner-energy.js?v=bst1';
-import {VoltMomentum} from './runner-momentum.js?v=r64x';
+import {VoltMomentum} from './runner-momentum.js?v=r65x';
 import {RunnerHeading} from './runner-heading.js?v=runner-camera-27';
 import {RunnerMotion,terrainHeight} from './runner-motion.js?v=424';
 import {RunnerAnimator} from './runner-animation.js?v=runner-ai-7';
@@ -342,7 +342,7 @@ export class Speedster {
   this.energy.spend(VOLT_STUN.cost);this.stunCooldown=VOLT_STUN.cooldown;this.stunFlash=.35;this.stunShots++;this.stunTarget=new THREE.Vector3(hit.point.x,hit.point.y,hit.point.z);this.charge.cancel();this.playerBeam.cancel();this.damageClock=0;this.pulse=0;return true;
  }
  pose(dt){
-  const p=this.motion.position,b=this.basis();this.root.position.set(p.x,p.y,p.z);this.bodyUp.copy(b.normal);let forward=b.forward;
+  const p=this.motion.position,b=this.basis(),g=this.motion.glideOffset?.()||{x:0,y:0,z:0};this.root.position.set(p.x+g.x,p.y+g.y,p.z+g.z);this.bodyUp.copy(b.normal);let forward=b.forward;
   if(this.motion.mode!=='wall'&&(this.active||!this.firing&&!this.charging)&&Math.hypot(this.motion.velocity.x,this.motion.velocity.z)>.2)forward=new THREE.Vector3(this.motion.velocity.x,0,this.motion.velocity.z).normalize().addScaledVector(b.normal,-new THREE.Vector3(this.motion.velocity.x,0,this.motion.velocity.z).normalize().dot(b.normal)).normalize();
   const right=new THREE.Vector3().crossVectors(b.normal,forward).normalize(),matrix=new THREE.Matrix4().makeBasis(right,b.normal,forward);this.root.quaternion.slerp(new THREE.Quaternion().setFromRotationMatrix(matrix),dt?1-Math.exp(-14*dt):1);
   this.bodyForward.copy(forward);this.animator.update(dt,this.motion,this.firing||this.charging);if(this.character){let clip=this.motion.mode==='air'?(this.motion.velocity.y>1?'Jump':'Fall'):this.motion.speed>.6?'Run':'Idle';if(clip==='Run'&&!this.active&&(this.firing||this.charging)){const localVelocity=new THREE.Vector3(this.motion.velocity.x,this.motion.velocity.y,this.motion.velocity.z).applyQuaternion(this.root.quaternion.clone().invert());if(localVelocity.z< -Math.abs(localVelocity.x)*.7)clip='RunBack';else if(Math.abs(localVelocity.x)>Math.abs(localVelocity.z)*1.25)clip=localVelocity.x<0?'RunLeft':'RunRight';}this.character.update(clip,dt,{rate:clip.startsWith('Run')?THREE.MathUtils.clamp(this.motion.speed/4.5,.8,2.4):1});}

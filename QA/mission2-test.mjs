@@ -8,7 +8,7 @@ const {Mission2Battle,MISSION2,Mission2Intro}=await import('../dist/mission2-bat
 {const turned=s=>Math.abs(Math.sin(s.yaw||0))>.7,solids=mission2Solids().filter(s=>!s.border).map(s=>turned(s)?{...s,sx:s.sz,sz:s.sx}:s),strata=solids.filter(s=>!s.cap&&!s.ramp&&!s.filler);
  for(const s of solids){assert.ok(Math.abs(s.x)-s.sx/2>11||s.z>-46,'features stay off the approach road');assert.ok(Math.hypot(s.x-MISSION2_HERO_START.x,s.z-MISSION2_HERO_START.z)>20,'clear of the hero start');
   assert.ok(s.x-s.sx/2>=MISSION2_MAP.minX-.01&&s.x+s.sx/2<=MISSION2_MAP.maxX+.01&&s.z-s.sz/2>=MISSION2_MAP.minZ-.01&&s.z+s.sz/2<-60,'inside the map');assert.ok(s.y-s.sy/2>-.6||s.ramp,'resting on the desert floor');}
- assert.ok(solids.length<=540,'a bounded number of physics sections ('+solids.length+')');
+ assert.ok(solids.length<=560,'a bounded number of physics sections ('+solids.length+')');
  const top=s=>s.y+s.sy/2;
  // Monumental scale and variety: ridges well over 100 m, flat-topped buttes, mid-height mesas and low outcrops.
  assert.ok(strata.some(s=>top(s)>=140),'ridges rise well over 100 m');
@@ -106,3 +106,18 @@ const BOOST=process.env.BOOST!=='0';{const {DestructionWorld}=await import('../d
   const m=new RunnerMotion();m.bounds={minX:-190,maxX:190,minZ:-480,maxZ:20};m.reset({x:from.x,y:foot+.7,z:from.z});m.yaw=Math.atan2(-dir.x,-dir.z);let peak=0;
   for(let i=0;i<60*3;i++){m.step({forward:1,boost:false,player:true},1/60,world.chunks);peak=Math.max(peak,m.position.y);}tried++;if(peak>=foot+rise*.8)climbed++;}
  assert.ok(climbed>=tried*.5,'Volt runs up 45-degree terrace slopes ('+climbed+'/'+tried+')');console.log('slopes PASS',climbed+'/'+tried);}
+{const {LEGACY_TOWER}=await import('../dist/mission2-badlands.js');const L=mission2Solids().filter(s=>s.legacy);
+ assert.equal(L.length,LEGACY_TOWER.levels.length*2,'old-design test tower present');assert.ok(L.every(s=>!s.pitch),'the old tower has only square steps (no slopes)');
+ assert.ok(!mission2Solids().some(s=>s.slope&&Math.hypot(s.x-LEGACY_TOWER.x,s.z-LEGACY_TOWER.z)<20),'no slopes were added to the old tower');console.log('legacy tower PASS');}
+{const {RunnerMotion}=await import('../dist/runner-motion.js');const {DestructionWorld}=await import('../dist/destruction.js');const {LEGACY_TOWER}=await import('../dist/mission2-badlands.js');
+ const world=new DestructionWorld();addMission2Sections(world);
+ // Wall-run the old tower's first face: at the lip the view glides instead of popping, and the climb speed carries over.
+ const m=new RunnerMotion();m.bounds={minX:-190,maxX:190,minZ:-480,maxZ:20};m.reset({x:LEGACY_TOWER.x,y:.08,z:-70});m.yaw=Math.PI;
+ let crest=null,prev=null,maxJump=0,maxRenderJump=0;
+ for(let i=0;i<60*8&&!crest;i++){const before={...m.position},roofs=m.roofs;m.step({forward:1,boost:true,player:true},1/60,world.chunks);
+  if(m.roofs>roofs){crest={before,after:{...m.position}};const g=m.glideOffset();const pop=Math.hypot(crest.after.x-before.x,crest.after.y-before.y,crest.after.z-before.z);
+   assert.ok(pop>.5,'the crest relocates the body ('+pop.toFixed(2)+' m)');assert.ok(Math.hypot(before.x-(crest.after.x+g.x),before.y-(crest.after.y+g.y),before.z-(crest.after.z+g.z))<1.5,'the rendered position starts where he was');
+   assert.ok(Math.hypot(m.velocity.x,m.velocity.z)>=7,'climb speed carries forward over the lip');
+   for(let j=0;j<30;j++){m.step({forward:1,boost:true,player:true},1/60,world.chunks);}
+   const g2=m.glideOffset();assert.ok(Math.hypot(g2.x,g2.y,g2.z)<1e-6&&!m.glide,'the glide has ended after 0.3 s');}}
+ assert.ok(crest,'Volt wall-runs over the lip of the old tower');console.log('crest glide PASS');}

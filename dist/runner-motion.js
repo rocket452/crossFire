@@ -17,9 +17,10 @@ function faceNormal(c,p,radius=0,prefer=null){
  for(let i=0;i<3;i++){const axis=['x','y','z'][i],distance=Math.abs(Math.abs(local[axis])-(c.size[i]/2+radius)),n={x:0,y:0,z:0};n[axis]=local[axis]>=0?1:-1;const world=rotate(n,q);const score=distance-(prefer?dot(world,prefer)*1e-5:0);if(score<best){best=score;result=world;}}
  return result;
 }
+export const RUNNER_GLIDE_SECONDS=.3;
 export class RunnerMotion {
- constructor({runSpeed=14,boostSpeed=46,wallRun=true}={}){this.runSpeed=runSpeed;this.boostSpeed=boostSpeed;this.wallRun=wallRun;this.bounds={minX:-56,maxX:56,minZ:-56,maxZ:56};this.reset();}
- reset(position={x:-3,y:.08,z:12}){this.position={...position};this.velocity={x:0,y:0,z:0};this.normal={x:0,y:1,z:0};this.mode='ground';this.yaw=Math.PI;this.speed=0;this.distance=0;this.wallSeconds=0;this.idleGrip=0;this.jumping=false;this.support=null;this.climbs=0;this.roofs=0;this.coyote=0;this.jumpBuffer=0;this.assistedLandings=0;this.airTime=0;this.wallLock=0;this.wallIntent=0;this.intentNormal=null;this.slides=0;this.overlapRecoveries=0;this.wallReleases=0;this.stepUps=0;this.departedSupportY=null;this.escapeNormal=null;this.stickyWall=false;this.airClimbs=0;this.knockback=null;this.platform=null;}
+ constructor({runSpeed=14,boostSpeed=46,wallRun=true}={}){this.runSpeed=runSpeed;this.boostSpeed=boostSpeed;this.wallRun=wallRun;this.bounds={minX:-56,maxX:56,minZ:-56,maxZ:56};this.glide=null;this.reset();}
+ reset(position={x:-3,y:.08,z:12}){this.glide=null;this.position={...position};this.velocity={x:0,y:0,z:0};this.normal={x:0,y:1,z:0};this.mode='ground';this.yaw=Math.PI;this.speed=0;this.distance=0;this.wallSeconds=0;this.idleGrip=0;this.jumping=false;this.support=null;this.climbs=0;this.roofs=0;this.coyote=0;this.jumpBuffer=0;this.assistedLandings=0;this.airTime=0;this.wallLock=0;this.wallIntent=0;this.intentNormal=null;this.slides=0;this.overlapRecoveries=0;this.wallReleases=0;this.stepUps=0;this.departedSupportY=null;this.escapeNormal=null;this.stickyWall=false;this.airClimbs=0;this.knockback=null;this.platform=null;}
  // External blast momentum is additive to normal steering and uses the existing swept collisions.
  applyKnockback(velocity,{duration=1,drag=1.4}={}){this.knockback={x:velocity.x,z:velocity.z,remaining:duration,drag};this.velocity.y=Math.max(this.velocity.y,velocity.y);this.mode='air';this.normal={x:0,y:1,z:0};this.support=null;this.stickyWall=false;this.wallLock=Math.max(this.wallLock,duration);this.jumpBuffer=this.coyote=0;}
  trace(a,b,radius=0,prefer=null){const hit=traceImpact(a,b,{sections:this.near,radius,ground:false});if(hit)hit.normal=faceNormal(hit.section,hit.point,radius,prefer);return hit;}
@@ -57,15 +58,20 @@ export class RunnerMotion {
    const from={x,y:hit.height+.85,z},to={x:x+dx,y:hit.height+.85,z:z+dz};if(this.trace(from,to,.34))continue;return{...hit,x:x+dx,z:z+dz,assisted:true};}
   return null;
  }
+ // Render-only offset (add it to `position` for the body and camera): decays to zero over the glide, so a crest never pops the view.
+ glideOffset(out={x:0,y:0,z:0}){const g=this.glide;if(!g){out.x=out.y=out.z=0;return out;}const t=Math.min(1,g.age/g.dur),k=Math.pow(1-t,3);out.x=g.x*k;out.y=g.y*k;out.z=g.z*k;return out;}
  crest(candidate,normal,speed){
   const x=candidate.x-normal.x*.95,z=candidate.z-normal.z*.95,roof=this.floor(x,z,candidate.y+RUNNER_FORGIVENESS.mantleRise,candidate.y-.35);
   if(!roof?.section||roof.section.type!=='slab'||roof.normal.y<.65||roof.height<=terrainHeight(x,z)+.5)return false;
   // The chest must clear the lip: an intermediate floor behind a facade is not a rooftop.
   for(const height of this.player?[.85,2.25]:[.85]){const y=Math.max(candidate.y,roof.height)+height;if(this.trace({x:candidate.x,y,z:candidate.z},{x,y,z},.34))return false;}
-  this.stickyWall=false;this.position={x,y:roof.height,z};this.normal=roof.normal;this.support=roof.section;this.mode='ground';if(!this.player)this.yaw=Math.atan2(-normal.x,-normal.z);this.roofs++;this.coyote=RUNNER_FORGIVENESS.coyoteSeconds;this.velocity={x:-normal.x*Math.min(7,speed*.25),y:0,z:-normal.z*Math.min(7,speed*.25)};return true;
+  const from={...this.position};this.stickyWall=false;this.position={x,y:roof.height,z};this.normal=roof.normal;this.support=roof.section;this.mode='ground';if(!this.player)this.yaw=Math.atan2(-normal.x,-normal.z);this.roofs++;this.coyote=RUNNER_FORGIVENESS.coyoteSeconds;
+  // Quarter-pipe: the climb speed carries over the lip as forward speed, and the render position glides from where he was to where he now stands.
+  const out=this.player?Math.min(this.runSpeed,Math.max(7,speed*.6)):Math.min(7,speed*.25);this.velocity={x:-normal.x*out,y:0,z:-normal.z*out};
+  if(this.player)this.glide={x:from.x-x,y:from.y-roof.height,z:from.z-z,age:0,dur:RUNNER_GLIDE_SECONDS};return true;
  }
  step(input,dt,sections=[]){
-  if(!(dt>0))return;this.player=!!input.player;if(!this.player)this.stickyWall=false;dt=Math.min(dt,.15);
+  if(!(dt>0))return;if(this.glide){this.glide.age+=dt;if(this.glide.age>=this.glide.dur)this.glide=null;}this.player=!!input.player;if(!this.player)this.stickyWall=false;dt=Math.min(dt,.15);
   if(this.platform&&this.mode==='ground'&&this.support===this.platform.deck){
    if(!carryPlatform(this.platform,this.position)){this.mode='air';this.support=null;}
   }

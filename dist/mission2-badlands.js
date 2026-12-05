@@ -196,5 +196,12 @@ export const SLOPE_DEGREES=45;
 
 }
 
+// Test structure of the OLD design (kept for comparison): a stack of plain boxes with 90 degree steps and flat caps, no slopes.
+// Built after the slope pass so it stays square. It stands in the near field, west of the road.
+export const LEGACY_TOWER=Object.freeze({x:-32,z:-104,levels:[[26,22,0,11],[21,18,11,11],[16,14,22,11],[11,10,33,11],[7,6,44,11]]});
+for(const [w,d,y0,h] of LEGACY_TOWER.levels){const cap=.5,tone=y0<12?0:y0<34?1:2;
+ out.push({kind:'stone',tone,type:'wall',legacy:true,x:LEGACY_TOWER.x,y:y0+(h-cap)/2,z:LEGACY_TOWER.z,sx:w,sy:h-cap,sz:d},
+  {kind:'stone',tone,type:'slab',cap:true,legacy:true,x:LEGACY_TOWER.x,y:y0+h-cap/2,z:LEGACY_TOWER.z,sx:w,sy:cap,sz:d});}
+
 export const BADLANDS=Object.freeze(out.filter(Boolean).map(Object.freeze));
 export const BADLANDS_RAMPS=Object.freeze(RAMPS);
