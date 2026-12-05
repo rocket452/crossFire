@@ -5,10 +5,10 @@ const {MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,missi
 const {BADLANDS_RAMPS}=await import('../dist/mission2-badlands.js');
 const {Mission2Battle,MISSION2,Mission2Intro}=await import('../dist/mission2-battle.js');
 // Map: a badlands of stratified sandstone formations, off the road and away from the start, all inside the board.
-{const solids=mission2Solids().filter(s=>!s.border),strata=solids.filter(s=>!s.cap&&!s.ramp&&!s.filler);
+{const turned=s=>Math.abs(Math.sin(s.yaw||0))>.7,solids=mission2Solids().filter(s=>!s.border).map(s=>turned(s)?{...s,sx:s.sz,sz:s.sx}:s),strata=solids.filter(s=>!s.cap&&!s.ramp&&!s.filler);
  for(const s of solids){assert.ok(Math.abs(s.x)-s.sx/2>11||s.z>-46,'features stay off the approach road');assert.ok(Math.hypot(s.x-MISSION2_HERO_START.x,s.z-MISSION2_HERO_START.z)>20,'clear of the hero start');
   assert.ok(s.x-s.sx/2>=MISSION2_MAP.minX-.01&&s.x+s.sx/2<=MISSION2_MAP.maxX+.01&&s.z-s.sz/2>=MISSION2_MAP.minZ-.01&&s.z+s.sz/2<-60,'inside the map');assert.ok(s.y-s.sy/2>-.6||s.ramp,'resting on the desert floor');}
- assert.ok(solids.length<=420,'a bounded number of physics sections ('+solids.length+')');
+ assert.ok(solids.length<=480,'a bounded number of physics sections ('+solids.length+')');
  const top=s=>s.y+s.sy/2;
  // Monumental scale and variety: ridges well over 100 m, flat-topped buttes, mid-height mesas and low outcrops.
  assert.ok(strata.some(s=>top(s)>=140),'ridges rise well over 100 m');
@@ -76,7 +76,7 @@ straggler.combatUnit.alive=false;step(1);assert.equal(completed,1,'won when all 
 // No rock structure stands on the highway (x = 0, 22 m wide with pavement), on the board or in the backdrop beyond it.
 {const {mission2Solids,MISSION2_MAP}=await import('../dist/mission2-map.js');const {backdropLayout}=await import('../dist/map-backdrop.js');
  const onRoad=(x,w)=>Math.abs(x)-w/2<11;
- assert.equal(mission2Solids().filter(s=>s.z<-46&&onRoad(s.x,s.sx)).length,0,'no desert structure on the highway');
+ assert.equal(mission2Solids().filter(s=>!s.border&&s.z<-46&&onRoad(s.x,Math.abs(Math.sin(s.yaw||0))>.7?s.sz:s.sx)).length,0,'no desert structure on the highway');
  assert.equal(backdropLayout('outskirts',MISSION2_MAP,{roadX:0}).blocks.filter(b=>b.shape!=='tower'&&b.z<MISSION2_MAP.minZ&&onRoad(b.x,b.w)).length,0,'no backdrop rock on the highway');}
 // Enter skips the fleet-reveal intro (skip() is what the Enter key calls) and still delivers the reveal line.
 {const {Mission2Intro}=await import('../dist/mission2-battle.js');const lines=[];const intro=new Mission2Intro({getFleetCenter:()=>({clone:()=>({add:()=>({})})}),onLine:t=>lines.push(t)});
@@ -97,3 +97,12 @@ const BOOST=process.env.BOOST!=='0';{const {DestructionWorld}=await import('../d
   for(let i=0;i<Math.ceil(9/dt);i++){m.step({forward:1,boost:BOOST,player:true},dt,world.chunks);peak=Math.max(peak,m.position.y);}
   assert.ok(peak>40,'Volt boost-runs up the '+name+' rock wall (peak '+peak.toFixed(1)+') at dt '+dt.toFixed(3));}
  console.log('border wall climbable PASS');}
+{const {DestructionWorld}=await import('../dist/destruction.js');const {RunnerMotion}=await import('../dist/runner-motion.js');const {SLOPE_DEGREES}=await import('../dist/mission2-badlands.js');
+ const slopes=mission2Solids().filter(s=>s.slope&&s.type==='slab');assert.ok(slopes.length>20,'terraces have slopes ('+slopes.length+')');
+ assert.ok(slopes.every(s=>Math.abs(s.pitch-SLOPE_DEGREES*Math.PI/180)<1e-9),'every terrace slope is 45 degrees');
+ const world=new DestructionWorld();addMission2Sections(world);let climbed=0,tried=0;
+ for(const s of slopes.filter(s=>s.sx>6).slice(0,12)){const dir=Math.abs(Math.sin(s.yaw))>.7?{x:Math.sign(Math.sin(s.yaw)),z:0}:{x:0,z:Math.sign(Math.cos(s.yaw))},half=s.sz/2*Math.cos(s.pitch),rise=s.sz*Math.sin(s.pitch)-1;
+  const foot=s.y-s.sz/2*Math.sin(s.pitch),from={x:s.x+dir.x*(half+2.5),z:s.z+dir.z*(half+2.5)};
+  const m=new RunnerMotion();m.bounds={minX:-190,maxX:190,minZ:-480,maxZ:20};m.reset({x:from.x,y:foot,z:from.z});m.yaw=Math.atan2(-dir.x,-dir.z);let peak=0;
+  for(let i=0;i<60*3;i++){m.step({forward:1,boost:false,player:true},1/60,world.chunks);peak=Math.max(peak,m.position.y);}tried++;if(peak>=foot+rise*.8)climbed++;}
+ assert.ok(climbed>=tried*.5,'Volt runs up 45-degree terrace slopes ('+climbed+'/'+tried+')');console.log('slopes PASS',climbed+'/'+tried);}

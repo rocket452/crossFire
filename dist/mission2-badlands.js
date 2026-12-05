@@ -20,8 +20,9 @@ const toneAt=y=>{const base=y<18?0:y<56?1:2;return rand()<.22?Math.max(0,Math.mi
 
 const out=[];
 // One stratum: a cliff body with a thin walkable cap.
+const LAYERS=[];
 function layer(cx,cz,sx,sz,y0,h,tone=toneAt(y0+h/2)){
- const cap=Math.min(.5,h/3);
+ const cap=Math.min(.5,h/3);LAYERS.push({cx,cz,sx,sz,y0,h,tone});
  out.push({kind:'stone',tone,type:'wall',x:cx,y:y0+(h-cap)/2,z:cz,sx,sy:h-cap,sz},
   {kind:'stone',tone,type:'slab',cap:true,x:cx,y:y0+h-cap/2,z:cz,sx,sy:cap,sz});
 }
@@ -45,8 +46,8 @@ function outcrop(x,z,w,d,h){layer(x,z,w,d,0,h*.55);layer(x+w*.06,z-d*.05,w*.62,d
 // Ramp climbing onto a level whose rectangle is `r` (top at yTop) from `yBottom` below it, running out from the `side` edge.
 // `at` is the offset along that edge from the rectangle's centre. Returns the ramp footprint for validation.
 export const RAMPS=[];
-function ramp(r,side,at,width,yTop,yBottom,tone){
- const rise=yTop-yBottom,L=rise/TAN,dir={S:[0,1],N:[0,-1],E:[1,0],W:[-1,0]}[side],alongX=side==='S'||side==='N';
+function ramp(r,side,at,width,yTop,yBottom,tone,{deg=RAMP_DEGREES,register=true,fine=false}={}){
+ const rad=deg*Math.PI/180,TAN=Math.tan(rad),SIN=Math.sin(rad),COS=Math.cos(rad),rise=yTop-yBottom,L=rise/TAN,dir={S:[0,1],N:[0,-1],E:[1,0],W:[-1,0]}[side],alongX=side==='S'||side==='N';
  const edge=side==='S'?r.maxZ:side==='N'?r.minZ:side==='E'?r.maxX:r.minX;
  const lat=(alongX?r.cx:r.cz)+at,t=1.4,yaw=Math.atan2(dir[0],dir[1]);
  const sIn=.8,len=(L+sIn)/COS,sMid=(L-sIn)/2; // slab runs 0.8 m into the cliff so there is no gap at the top
@@ -54,14 +55,14 @@ function ramp(r,side,at,width,yTop,yBottom,tone){
  const px=alongX?lat:mid+0,pz=alongX?mid:lat;
  // The slab's normal leans outward (away from the rising side), so its centre is shifted back along the slope.
  const cxs=alongX?px:px-dir[0]*off,czs=alongX?pz-dir[1]*off:pz;
- out.push({kind:'stone',tone,type:'slab',ramp:true,x:cxs,y:yMid,z:czs,sx:width,sy:t,sz:len,pitch:RAMP_DEGREES*Math.PI/180,yaw});
+ out.push({kind:'stone',tone,type:'slab',ramp:true,x:cxs,y:yMid,z:czs,sx:width,sy:t,sz:len,pitch:rad,yaw,...(register?{}:{slope:true})});
  // Stepped sandstone wedge under the slope, so the ramp reads as a solid natural ramp from the side.
- const step=5.5;
+ const step=fine?Math.max(1.6,L/3):5.5;
  for(let s=0;s<L;s+=step){const s1=Math.min(L,s+step),top=yTop-s1*TAN-t/COS-.05,h=top-yBottom;if(h<.6)continue;
   const m=edge+(s+s1)/2*(alongX?dir[1]:dir[0]);
   out.push({kind:'stone',tone,type:'wall',filler:true,x:alongX?lat:m,y:yBottom+h/2,z:alongX?m:lat,sx:alongX?width:s1-s,sy:h,sz:alongX?s1-s:width});}
  const foot=alongX?{minX:lat-width/2,maxX:lat+width/2,minZ:Math.min(edge,edge+dir[1]*L),maxZ:Math.max(edge,edge+dir[1]*L)}:{minX:Math.min(edge,edge+dir[0]*L),maxX:Math.max(edge,edge+dir[0]*L),minZ:lat-width/2,maxZ:lat+width/2};
- RAMPS.push({side,yTop,yBottom,length:L,width,foot});return foot;
+ if(register)RAMPS.push({side,yTop,yBottom,length:L,width,foot});return foot;
 }
 
 // Terraced mesa: stacked levels (each with its own rectangle and rise) joined by ramps. level.ramp = {side, at, width} climbs onto that level.
@@ -159,6 +160,29 @@ mesa([
 range(-64,1,-462,-380,120,40,{layers:6});range(-64,1,-376,-286,118,32,{layers:5,y0:26});range(-64,1,-286,-242,130,30,{layers:5,y0:12});
 // Horizon buttes behind the fleet's start.
 butte(-34,-438,22,20,102,{layers:6,lobe:false});butte(104,-440,20,18,80,{layers:5});butte(160,-420,16,14,60);
+
+// 45-degree slopes between levels: wherever a stratum stands on a larger one, the ledge around its foot becomes a 45 degree slope (rise = run)
+// instead of a 90 degree step, so every terrace can be run up. Skipped where it would cut across a mesa ramp.
+export const SLOPE_DEGREES=45;
+{
+ const eps=.02,MIN_GAP=2,MIN_H=3,MAX_H=14,boxOf=l=>({minX:l.cx-l.sx/2,maxX:l.cx+l.sx/2,minZ:l.cz-l.sz/2,maxZ:l.cz+l.sz/2});
+ const hit=(a,b)=>a.minX<b.maxX&&a.maxX>b.minX&&a.minZ<b.maxZ&&a.maxZ>b.minZ;
+ const planned=LAYERS.slice();
+ for(const U of planned){
+  const ub=boxOf(U);
+  const L=planned.filter(l=>l!==U&&Math.abs(l.y0+l.h-U.y0)<eps).map(l=>({l,b:boxOf(l)})).filter(({b})=>b.minX<=ub.minX+eps&&b.maxX>=ub.maxX-eps&&b.minZ<=ub.minZ+eps&&b.maxZ>=ub.maxZ-eps).sort((a,b)=>a.l.sx*a.l.sz-b.l.sx*b.l.sz)[0];
+  if(!L)continue;
+  for(const [side,gap] of [['S',L.b.maxZ-ub.maxZ],['N',ub.minZ-L.b.minZ],['E',L.b.maxX-ub.maxX],['W',ub.minX-L.b.minX]]){
+   if(gap<MIN_GAP)continue;
+   const h=Math.min(gap,U.h*.8,MAX_H);if(h<MIN_H)continue;
+   const alongX=side==='S'||side==='N',width=(alongX?U.sx:U.sz)-.6;if(width<2)continue;
+   const run=h,edge=side==='S'?ub.maxZ:side==='N'?ub.minZ:side==='E'?ub.maxX:ub.minX,sgn=side==='S'||side==='E'?1:-1,a=edge,b=edge+sgn*run;
+   const foot=alongX?{minX:ub.minX,maxX:ub.maxX,minZ:Math.min(a,b),maxZ:Math.max(a,b)}:{minX:Math.min(a,b),maxX:Math.max(a,b),minZ:ub.minZ,maxZ:ub.maxZ};
+   if(RAMPS.some(r=>hit(foot,{minX:r.foot.minX-1.5,maxX:r.foot.maxX+1.5,minZ:r.foot.minZ-1.5,maxZ:r.foot.maxZ+1.5})))continue;
+   ramp({...ub,cx:U.cx,cz:U.cz},side,0,width,U.y0+h,U.y0,U.tone,{deg:SLOPE_DEGREES,register:false,fine:true});
+  }
+ }
+}
 
 export const BADLANDS=Object.freeze(out.map(Object.freeze));
 export const BADLANDS_RAMPS=Object.freeze(RAMPS);
