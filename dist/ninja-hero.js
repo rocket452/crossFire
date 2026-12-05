@@ -18,7 +18,8 @@ import {HeroRagdoll} from './hero-ragdoll.js?v=face1';
 import * as THREE from './vendor/three.module.js';
 import {HumanoidCharacter} from './humanoid-character.js?v=kage-eyes-558';
 import {NinjaMotion,NINJA} from './ninja-motion.js?v=509';
-import {swingArms} from './kage-arm-swing.js?v=r47x';
+import {fixKageElbows} from './kage-elbow.js?v=r48x';
+import {swingArms} from './kage-arm-swing.js?v=r48x';
 import {terrainHeight} from './runner-motion.js?v=424';
 import {TouchStick} from './touch-stick.js?v=twin-stick-22';
 import {inputMode} from './input-mode.js?v=device-controls-59';
@@ -80,6 +81,7 @@ export class NinjaHero {
   }
   if(!next){
    // Proportions sit 20% of the way from the original Kage (2.25m, 1.30x wide) toward Volt Rush (2.59m, 1x).
+   if(model.scene.userData.character?.textured)fixKageElbows(model); // the textured rig's elbow belongs at the ball beyond the white sleeve
    this.character=new HumanoidCharacter(model,{variant:'ninja',height:2.318});
    this.character.root.position.y=-1.1;
    // The Cyber Ninja body is widened; a textured model is built at its own proportions.
