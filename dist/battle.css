@@ -268,3 +268,11 @@ dialog.pause-menu[open]{position:fixed;inset:0;margin:auto;width:min(92vw,380px)
 .pause-eyebrow{margin:0 0 8px;font-size:9px;letter-spacing:1.6px;color:#8cecff}.pause-card h2{margin:0 0 16px;font:500 28px 'Playfair Display',Georgia,serif}.pause-card p{font-size:13px;line-height:1.5;color:#b8cfcb}
 .pause-actions{display:grid;gap:10px;margin:6px 0 14px}.pause-actions button{padding:11px 14px;border:1px solid #64a7b6;border-radius:6px;background:#195469;color:#e4fbff;font:600 13px 'DM Sans',sans-serif;cursor:pointer}.pause-actions button:hover,.pause-actions button:focus-visible{background:#22708a;outline:2px solid #8cecff;outline-offset:2px}.pause-actions button.danger{background:#6b2530;border-color:#d96a78}.pause-actions button.danger:hover{background:#8a2f3d}
 .pause-hint{margin:0!important;font-size:11px!important}.pause-hint kbd{padding:2px 6px;border:1px solid #88b2b566;border-radius:4px;background:#1d3b43}
+
+/* Volt momentum: a little edge blur plus streaking speed lines; --speed is 0..1. */
+#runner-speed-fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;display:none;z-index:2;opacity:calc(var(--speed,0))}
+#runner-speed-fx .sfx-blur{position:absolute;inset:0;backdrop-filter:blur(2.2px);-webkit-backdrop-filter:blur(2.2px);-webkit-mask-image:radial-gradient(ellipse at center,transparent 42%,#000 100%);mask-image:radial-gradient(ellipse at center,transparent 42%,#000 100%)}
+#runner-speed-fx .sfx-lines{position:absolute;inset:-12%;background:repeating-conic-gradient(from 0deg at 50% 50%,transparent 0 3.1deg,#d8f6ffcc 3.3deg 3.55deg,transparent 3.75deg 7.9deg,#ffffff99 8.05deg 8.2deg,transparent 8.4deg 13deg);-webkit-mask-image:radial-gradient(ellipse at center,transparent 48%,#000 88%);mask-image:radial-gradient(ellipse at center,transparent 48%,#000 88%);animation:sfx-rush .32s linear infinite}
+#runner-speed-fx .sfx-b{background:repeating-conic-gradient(from 5deg at 50% 50%,transparent 0 5.4deg,#9fe8ffaa 5.55deg 5.75deg,transparent 5.9deg 11.3deg);animation-duration:.47s;animation-delay:-.2s}
+@keyframes sfx-rush{from{transform:scale(.92)}to{transform:scale(1.22)}}
+@media(prefers-reduced-motion:reduce){#runner-speed-fx .sfx-lines{animation:none}}

@@ -6,11 +6,11 @@ export class RunnerEnergy {
  reset(){this.amount=0;this.gained=0;this.spent=0;this.discharges=0;this.beamSpent=0;}
  get beamReady(){return this.amount>1e-8;}
  get ready(){return this.amount>=RUNNER_ENERGY.attackCost-1e-8;}
- earn(distance,dt,{surface=true,moving=true,dashing=false,dashMultiplier=0,boost=false}={}){
+ earn(distance,dt,{surface=true,moving=true,dashing=false,dashMultiplier=0,boost=false,momentum=1}={}){
   // Count real surface travel; reject teleports, passive falls and wall pushing.
   if(!surface||dt<=0||!Number.isFinite(distance)||distance<=0)return 0;
   if(dashing?dashMultiplier<=0:!moving||distance>48*dt+.02)return 0;
-  const scale=this.liberation?.earnScale?.()??1;let next=Math.min(RUNNER_ENERGY.capacity,this.amount+distance*RUNNER_ENERGY.perMetre*(dashing?dashMultiplier:boost?RUNNER_ENERGY.boostEarnRate:1)*scale);if(RUNNER_ENERGY.capacity-next<1e-8)next=RUNNER_ENERGY.capacity;const gain=next-this.amount;
+  const scale=(this.liberation?.earnScale?.()??1)*(dashing?1:Math.max(1,momentum));let next=Math.min(RUNNER_ENERGY.capacity,this.amount+distance*RUNNER_ENERGY.perMetre*(dashing?dashMultiplier:boost?RUNNER_ENERGY.boostEarnRate:1)*scale);if(RUNNER_ENERGY.capacity-next<1e-8)next=RUNNER_ENERGY.capacity;const gain=next-this.amount;
   this.liberation?.overflow(distance*RUNNER_ENERGY.perMetre*(dashing?dashMultiplier:boost?RUNNER_ENERGY.boostEarnRate:1)-gain);
   this.amount=next;this.gained+=gain;return gain;
  }
