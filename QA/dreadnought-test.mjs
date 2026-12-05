@@ -283,6 +283,22 @@ const height=S=>S.root.position.y;
  assert.equal(S.droneCap(),DREADNOUGHT.drones.overdriveCap,'more drones at battle stations');
 }
 
+// ---- thunder punch and damage state ----------------------------------------------------------------------------------------------------
+{
+ const A=await arena({heroes:[hero('a',0,50)]}),S=A.ship;S.spawn({x:0,z:0},0,{intro:'none'});A.step(.1);
+ const at=p=>S.combatUnit.shapes.find(s=>s.part===p).center,max=S.combatUnit.maxHealth;
+ assert.equal(S.damageSeverity(),0,'no damage state at full health');
+ for(const part of ['hull','bridge','engine'])assert.ok(S.punchPower(1500,part)*S.config.parts[part]>=max*.5,'a full punch removes half its health through the '+part);
+ assert.equal(S.punchPower(300,'turret'),300,'hardpoints keep their own health pools');
+ assert.ok(S.punchPower(300,'hull')*S.config.parts.hull<max*.2,'a weak punch stays weak');
+ A.damage.hurt(S.combatUnit,S.punchPower(1500,'hull'),at('hull'),'hull');A.step(.1);
+ assert.ok(S.combatUnit.alive&&S.damageSeverity()>0&&S.damageSeverity()<.1,'first full punch leaves it just under half and smoking');
+ const smoke=S.fx.diagnostics?.();A.step(1);
+ A.damage.hurt(S.combatUnit,S.punchPower(1500,'hull'),at('hull'),'hull');assert.ok(!S.combatUnit.alive,'second full punch destroys it');
+ const B=await arena({heroes:[hero('a',0,50)]}),T=B.ship;T.spawn({x:0,z:0},0,{intro:'none'});B.step(.1);T.combatUnit.health=T.combatUnit.maxHealth*.25;B.step(.1);
+ assert.ok(Math.abs(T.damageSeverity()-.5)<.01&&T.ship.hullMaterial.userData.uniforms.uHeat.value>.3,'half-dead hull glows red');
+}
+
 // ---- death: it falls, crashes into the city and sinks away ----------------------------------------------------------------------------------
 {
  const a=hero('a',0,20),A=await arena({heroes:[a]}),S=A.ship;S.spawn({x:0,z:0},0,{intro:'none'});A.step(.2);

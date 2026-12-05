@@ -18,6 +18,8 @@ export const DREADNOUGHT=Object.freeze({
  // blazing, with a downwash shock when it settles.
  intro:{height:190,seconds:8.5,downwashPower:.5,downwashRadius:22},
  openingDelay:2.5,
+ // Below `at` of max health the hull smokes and shows damage. Thunder Punch: a full charge (`full` damage) removes `fraction` of max health, so two kill.
+ damageState:{at:.5},punch:{full:1500,fraction:.51},
  // Weak points: damage multiplier by hit part. The hangar only takes hits while open; hitting the keel cannon
  // while it charges builds an overload (a fraction of max health) that blows the shot and stuns the ship.
  parts:{vls:1,hull:.55,prow:.55,bridge:1.4,engine:1.25,turret:1,gatling:1,cannon:1,cannonCharging:2.6,hangar:2.2},
