@@ -1,10 +1,10 @@
 import * as THREE from './vendor/three.module.js';
-import {DREADNOUGHT} from './dreadnought-config.js?v=r93x';
-import {DreadnoughtModel} from './dreadnought-model.js?v=r93x';
-import {DreadnoughtFX} from './dreadnought-fx.js?v=r93x';
-import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r93x';
-import {DreadnoughtDebris} from './dreadnought-debris.js?v=r93x';
-import {HullSplit} from './dreadnought-split.js?v=r93x';
+import {DREADNOUGHT} from './dreadnought-config.js?v=r94x';
+import {DreadnoughtModel} from './dreadnought-model.js?v=r94x';
+import {DreadnoughtFX} from './dreadnought-fx.js?v=r94x';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r94x';
+import {DreadnoughtDebris} from './dreadnought-debris.js?v=r94x';
+import {HullSplit} from './dreadnought-split.js?v=r94x';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
 // battery at once: four ventral turrets launch slow photon torpedoes with a wide blast, two dorsal gatling deck

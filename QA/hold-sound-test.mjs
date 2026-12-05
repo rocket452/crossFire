@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+const log=[];
+globalThis.Audio=class{constructor(u){this.url=u;this.paused=true;this.currentTime=3;this.volume=1;}play(){this.paused=false;log.push('play@'+this.currentTime);return Promise.resolve();}pause(){this.paused=true;log.push('pause');}};
+const {HoldSound}=await import('../dist/hold-sound.js');
+const h=new HoldSound('x.mp3',{volume:.6,fadeSeconds:.1});
+h.hold(false);assert.equal(log.length,0,'nothing loads until the first hold');
+h.hold(true);assert.deepEqual(log,['play@0'],'starts from the beginning');
+h.hold(true);h.hold(true);assert.equal(log.length,1,'holding does not restart the sound');
+h.hold(false);await new Promise(r=>setTimeout(r,60));assert(h.audio.volume<.6&&!h.audio.paused,'fades out on release');
+await new Promise(r=>setTimeout(r,120));assert(h.audio.paused&&h.audio.currentTime===0&&h.audio.volume===.6,'stopped, rewound, volume restored');
+h.hold(true);h.hold(true,false);assert(h.on===false,'the sound preference mutes it');
+h.hold(true,true);assert.equal(log.filter(l=>l.startsWith('play')).length,3,'plays again on the next hold');
+globalThis.Audio=class{play(){return Promise.reject(new Error('blocked'));}pause(){}};new HoldSound('y').hold(true);await new Promise(r=>setTimeout(r,10));
+console.log('PASS hold sound: lazy load, start/stop with the hold, no restarts, fade out, preference mute, blocked playback harmless');
