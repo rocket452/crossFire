@@ -11,8 +11,9 @@ dialog.loadout-screen[open] { display: block; }
 .loadout-screen::backdrop { background: #050c16; }
 /* battle.css styles bare dialog, header, footer and p for the page chrome; reset them inside the builder. */
 .loadout-screen :where(p, h2, h3, h4) { margin: 0; }
-.loadout-screen .loadout-head { height: auto; padding: 0; border: 0; }
-.loadout-screen .loadout-foot { height: auto; justify-content: normal; font-size: inherit; letter-spacing: normal; color: inherit; }
+.loadout-screen .loadout-head { height: auto; padding: 1.1rem 2rem 1rem; border: 0; border-bottom: 1px solid var(--line); }
+.loadout-screen .loadout-slot > header { height: auto; padding: 0; border: 0; }
+.loadout-screen .loadout-foot { height: auto; padding: .9rem 2rem; justify-content: normal; font-size: inherit; letter-spacing: normal; color: inherit; }
 .loadout-screen h2:focus { outline: none; }
 .loadout-inner { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
 .loadout-screen button { font-family: inherit; cursor: pointer; }
