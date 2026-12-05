@@ -6,7 +6,7 @@ const GRAVITY=26,GEO=new THREE.BoxGeometry(1,1,1);
 export class DreadnoughtDebris{
  constructor(scene,{groundAt=()=>0,random=Math.random,smoke=null}={}){this.scene=scene;this.groundAt=groundAt;this.random=random;this.smoke=smoke;this.pieces=[];this.torn=[];}
  // `from` is the crash centre; `points` are world positions on the hull to break plates from; `detach` are gun-mount objects to tear off.
- spawn(material,from,points,detach=[],{count=18,size=[2,6],speed=[7,20],life=9,sink=3}={}){
+ spawn(material,from,points,detach=[],{count=18,size=[2,6],speed=[7,20],life=4.5,sink=3}={}){
   const r=this.random;
   const add=(mesh,half,at,own)=>{
    const out=new THREE.Vector3(at.x-from.x,0,at.z-from.z);if(out.lengthSq()<.01)out.set(r()-.5,0,r()-.5);out.normalize();
