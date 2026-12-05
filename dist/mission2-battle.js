@@ -1,9 +1,9 @@
 import * as THREE from './vendor/three.module.js';
-import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r85x';
+import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r86x';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=hazard-red-355';
-import {Dreadnought} from './dreadnought.js?v=r85x';
-import {Mission1Battle} from './mission1-battle.js?v=r85x';
-import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=r85x';
+import {Dreadnought} from './dreadnought.js?v=r86x';
+import {Mission1Battle} from './mission1-battle.js?v=r86x';
+import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=r86x';
 // Mission 2 — Dreadnought fleet. Four DREADNOUGHT battleships cruise in from the open ground north of the city in
 // formation. Each one joins the fight (its full boss AI) when it crosses its engagement line; the mission is won when
 // all four are down.

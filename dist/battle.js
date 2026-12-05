@@ -1,6 +1,6 @@
 import {alertEnemiesToAttacker,inFrontOfEnemy} from './enemy-alert.js?v=421';
 import {Luxmancer,LuxPlayer} from './luxmancer.js?v=r11x';
-import {RiftPlayer} from './rift-player.js?v=r85x';
+import {RiftPlayer} from './rift-player.js?v=r86x';
 import {VioletPlayer} from './violet-player.js?v=zoom1';
 import {MissionStats,MissionReport} from './mission-report.js?v=pts1';
 import {DefenseTitle} from './defense-title.js?v=nosub1';
@@ -12,9 +12,9 @@ import {AssetCity} from './asset-city.js?v=475';
 import {modelOptions} from './model-options.js?v=1';
 import {ModelStrip} from './model-strip.js?v=1';
 import {HeroGuide} from './hero-guide.js?v=r16x';
-import {PauseMenu} from './pause-menu.js?v=r85x';
+import {PauseMenu} from './pause-menu.js?v=r86x';
 import {RUNNER_BEAM} from './runner-beam.js?v=bst10';
-import {WELDING_BEAM,weldStun} from './runner-welder.js?v=r85x';
+import {WELDING_BEAM,weldStun} from './runner-welder.js?v=r86x';
 import {VOLT_STORM} from './runner-storm.js?v=bst10';
 import {massContacts,CRITICAL_MASS} from './critical-mass.js?v=mass-charge-369';
 import {WALKER_WEAPON_HEALTH_SCALE} from './walker-weapons.js?v=415';
@@ -68,7 +68,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {damageRoninBuildings} from './ronin-building-damage.js?v=307';
-import {DestructionWorld} from './destruction.js?v=r85x';
+import {DestructionWorld} from './destruction.js?v=r86x';
 import {InfantryCrowd} from './infantry.js?v=perf-4';
 import {HelicopterPilot,HELICOPTER_PILOT_ENABLED} from './helicopter-pilot.js?v=560';
 import {traceImpact,UnitDamage} from './combat-collision.js?v=evac-performance-233';
@@ -81,8 +81,8 @@ import {Speedster} from './speedster.js?v=bst10';
 import {missionSkyMaterial} from './mission-sky.js?v=1';
 import {MapBackdrop} from './map-backdrop.js?v=b131';
 import {Mission1Battle} from './mission1-battle.js?v=b135';
-import {Mission2Battle} from './mission2-battle.js?v=r85x';
-import {Mission2Terrain,MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2MovementBounds} from './mission2-map.js?v=r85x';
+import {Mission2Battle} from './mission2-battle.js?v=r86x';
+import {Mission2Terrain,MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2MovementBounds} from './mission2-map.js?v=r86x';
 import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSILE_UNIT_BLAST_RADIUS} from './robot-missiles.js?v=r18x';
 import {MissileExplosions} from './missile-explosions.js?v=neon-missiles-318';
 import {PortalHero} from './portal-hero.js?v=397';
@@ -104,20 +104,20 @@ const convoyConfig=convoyMode?await fetch('convoy-config.json?v=argus-sustained-
 // roguelike run progression. liberationMode covers both; loadoutMode switches the progression.
 const loadoutMode=new URLSearchParams(location.search).get('scene')==='city-liberation-loadout';
 const liberationMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='city-liberation'||loadoutMode;
-const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=r85x'):{};
+const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=r86x'):{};
 const {LiberationUI}=liberationMode?await import('./liberation-ui.js?v=508'):{};
-const {LoadoutScreen,LoadoutLiberationUI}=loadoutMode?await import('./loadout-ui.js?v=r85x'):{};
+const {LoadoutScreen,LoadoutLiberationUI}=loadoutMode?await import('./loadout-ui.js?v=r86x'):{};
 const defenseMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='wave-defense';
 // Mission 2 (the Dreadnought fleet at the city's northern edge) runs on Mission 1's army-battle setup with its own map.
 const mission2Mode=new URLSearchParams(location.search).get('scene')==='mission-2';
 const mission1Mode=liberationMode||defenseMode||mission2Mode||(new URLSearchParams(location.search).get('scene')||'mission-1')==='mission-1';
 // Mission 1 (the EDF-style city battle): the scene=mission-1 option only, not City Liberation or Wave Defense.
 const armyMission=mission2Mode||(new URLSearchParams(location.search).get('scene')||'mission-1')==='mission-1';
-const {LoadoutStore}=loadoutMode||armyMission?await import('./loadout-store.js?v=r85x'):{};
+const {LoadoutStore}=loadoutMode||armyMission?await import('./loadout-store.js?v=r86x'):{};
 const loadoutStore=loadoutMode?new LoadoutStore():null;
 // Missions: after the hero is chosen, the hero's loadout (saved progress, mission points) is picked and applied in the
 // field through the same wrapper Combat Testing uses.
-const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission?await Promise.all([import('./testing-loadout.js?v=r85x'),import('./loadout-ui.js?v=r85x'),import('./loadout-catalog.js?v=r85x')]):[];
+const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission?await Promise.all([import('./testing-loadout.js?v=r86x'),import('./loadout-ui.js?v=r86x'),import('./loadout-catalog.js?v=r86x')]):[];
 // The two towers on the sightline between the player's start (0, 96) and the Walker (0, 0) that are farthest from the player.
 // B02 and B03 stand directly behind the Walker's street: with them gone a 60 m wide lane runs from the Walker north to the map edge, where the second force arrives.
 const MISSION1_CLEARED_TOWERS=['EVAC-ROUTE-TOWER-1','EVAC-ROUTE-TOWER-2','B02','B03'];
@@ -1257,7 +1257,7 @@ minimap.setWorld({bounds:testingMode?COMBAT_ARENA.bounds:convoyMode?convoyConfig
 const actorSilhouettes=new ActorSilhouettes();
 function updateActorSilhouettes(){
  if(!loaded)return;
- actorSilhouettes.setEnemyVisibility(!openingTitle?.active&&!evacuationCinematic?.active);
+ actorSilhouettes.setEnemyVisibility(false); // enemies are no longer outlined through buildings (civilians still are)
  const people=civilianScene()?.civilians||[],danger=targetedCivilianGroups(people,{walker:robot,missiles:robotMissiles?.missiles,plasma:walkerSniper?.shells,plasmaClock:walkerSniper?.clock,predictCivilian:(unit,seconds)=>evacuation?.predictCivilian(unit,seconds),raiders:activeRaiders()?.members});for(const c of people)if(c.silhouetteHitUntil>simTime)danger.add(c.group||c);actorSilhouettes.update([robot,...(argus?[argus,...argus.drones.alive,...argus.attacks.pylons.members.filter(p=>p.unit?.alive).map(p=>p.unit.entity)]:[]),...(bastionTest()?[bastionTest().boss]:[]),...(activeRaiders()?.members||[]),...(activeRaiders()?.flightDrones||[]),...(armyMission&&missionRaiders?.ronin?.spawned&&!missionRaiders.ronin.dead?[missionRaiders.ronin]:[])],civilianScene(),danger,simTime,[runner,hero,solara,portalHero,mochi,ninja,prism,axo,ember]);}
 // The controlled hero's camera swings toward a point for a few seconds (the Astra Ronin's arrival). Mouse input still works
 // but the turn keeps pulling the view round until it has been held for `seconds`.
@@ -1370,7 +1370,7 @@ function testingEnemies(){const heroes=new Set([runner,ninja,lux,hero,solara,por
 async function openTestingLoadout(){
  const id=$('test-hero').value;if(!TESTING_LOADOUT_HEROES.includes(id))return;
  if(!testingLoadoutScreen){
-  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=r85x'),import('./loadout-ui.js?v=r85x'),import('./liberation-ui.js?v=508')]);
+  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=r86x'),import('./loadout-ui.js?v=r86x'),import('./liberation-ui.js?v=508')]);
   testingLoadoutUI=new EffectsUI(viewer,scene,{release(){},resume(){},restart(){}});testingLoadoutUI.reset();
   testingLoadout=new TestingLoadout({enemies:testingEnemies,damage:unitDamage,applyHit:(hit,power,kind)=>damageRobotHit(hit,power,kind,true),
    visible:(a,b)=>!traceImpact(a,b,{sections:physics.chunks,ground:false}),ring:(p,r,c)=>testingLoadoutUI.ring(p,r,c),arc:(a,b,c)=>testingLoadoutUI.arc(a,b,c),
