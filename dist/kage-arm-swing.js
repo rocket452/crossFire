@@ -1,13 +1,13 @@
 import * as THREE from './vendor/three.module.js';
-// Kage's run arms, in the style of Mega Man X's run (worked out from how that cycle reads, not traced from frames):
-// compact and pumped. The upper arm hangs close to the body and swings through a modest arc, and the elbow stays bent
-// near 90 degrees the whole time, so the fists travel between hip and chest in front of the torso.
+// Kage's run arms, after the Mega Man X run-cycle sprite strip the user supplied: both elbows stay bent in an L (about 90
+// to 110 degrees) and tucked against the torso. The back arm swings far back, nearly horizontal, with the fist hanging
+// behind the hip; the front arm comes up in front of the chest until the fist reaches chin height.
 // The clip only supplies the phase: how far forward the upper arm is, measured along the body's forward axis.
 export const KAGE_ARM_SWING=Object.freeze({
  centre:-.45,half:.42,            // the clip's upper-arm forward component runs about -0.86 (back) to -0.02 (front)
- pitch:.10,pitchAmp:.62,          // upper arm pitch from straight down, rad: +forward; about -30 to +42 degrees
+ pitch:-.245,pitchAmp:.975,      // upper arm pitch from straight down, rad: +forward; about -70 (back) to +42 degrees (front)
  side:.10,                        // sideways part of the upper-arm direction (outward), kept small to hug the body
- bend:1.65,bendAmp:-.10,          // elbow bend, rad: about 100 degrees with the arm back, 89 with it forward
+ bend:1.75,bendAmp:.20,           // elbow bend, rad: about 89 degrees with the arm back, 112 with it forward (fist up to the chin)
  inward:.06,                      // forearm drifts toward the body's centre line
  arms:[['B_L_UpperArm','B_L_Forearm','B_L_Hand',1],['B_R_UpperArm','B_R_Forearm','B_R_Hand',-1]]
 });
