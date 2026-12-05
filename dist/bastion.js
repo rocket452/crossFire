@@ -1,9 +1,9 @@
 import {ENEMY_ALERT,inFrontOfEnemy} from './enemy-alert.js?v=421';
-import {ROBOT_WRECK_SECONDS} from './destruction.js?v=r99x';
+import {ROBOT_WRECK_SECONDS} from './destruction.js?v=r100x';
 import {BastionBeamWalls} from './bastion-beam-walls.js?v=wall-facing-322';
 import {BastionRain} from './bastion-rain.js?v=390';
 import * as THREE from './vendor/three.module.js';
-import {BastionModel} from './bastion-model.js?v=r99x';
+import {BastionModel} from './bastion-model.js?v=r100x';
 import {BastionState} from './bastion-state.js?v=bastion-weapons-278';
 import {BastionProjectiles} from './bastion-projectiles.js?v=392';
 import {BastionEffects} from './bastion-effects.js?v=432';
@@ -24,6 +24,8 @@ export class Bastion {
  walkableDecks(){return this.decks.filter(deck=>deck.isActive());}
  get dead(){return this.state.phase==='defeated';}
  get coreOpen(){return this.state.exposed&&this.stunRemaining<=0;}
+ // Sections that take individual damage flash red when hit: the arms and the two destructible weapon mounts.
+ flashNodes(part){if(this.dead)return null;if(part==='arm-left'||part==='arm-right')return[this.model.arms[part==='arm-left'?0:1]];if(part&&part.startsWith('launcher-')){const i=Number(part.slice(9));if((i===this.config.beamWalls.module||i===this.config.rain.module)&&!this.state.launchers[i]?.destroyed)return[this.model.launchers[i]];}return null;}
  aimWeakPoint(){return'chest';}
  aimPoint(){return this.model.weakPointPosition(this.aimWeakPoint());}
  noticeDamageFrom(hero){this.retaliation={hero,until:this.perceptionTime+ENEMY_ALERT.seconds};}

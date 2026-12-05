@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 export const ENEMY_FLASH=Object.freeze({enabled:true,seconds:.20,retriggerSeconds:.12,intensity:1.8,color:'#ff233d',maxTargets:20});
-// Red feedback belongs to a specific Walker weapon or an entire small robot.
+// Red feedback belongs to a specific damageable section (Walker weapon, Bastion arm/weapon, Dreadnought turret...) or an entire small robot.
 // Restore overlays before simulation so warning lights retain current ownership.
 export class EnemyDamageFlash {
  dashMaterials=new Map();
@@ -46,14 +46,15 @@ export class EnemyDamageFlash {
   // Shield absorption owns its blue flash, including reduced hull damage.
   if(unit.entity.suppressDamageFlash||unit.entity.pulseCharging){const old=this.states.get(unit.id);if(old){this.restore(old);this.states.delete(unit.id);}return;}
   const walker=!!unit.entity.weapons,module=walker?unit.entity.weapons.forPart(part):null;if(walker&&(!module||module.destroyed))return;
-  const armNode=unit.entity.model?.arms&&(part==='arm-left'||part==='arm-right')?unit.entity.model.arms[part==='arm-left'?0:1]:null;
-  const id=unit.id+(walker||armNode?':'+part:''),root=walker?unit.entity.meshes[part]:armNode||unit.entity.root;
+  // Bosses with individually damageable sections name that section (flashNodes); hits on plain hull flash nothing.
+  const sections=unit.entity.flashNodes?unit.entity.flashNodes(part):null;if(unit.entity.flashNodes&&!sections?.length)return;
+  const id=unit.id+(walker||sections?':'+part:''),root=walker?unit.entity.meshes[part]:unit.entity.root;
   let s=this.states.get(id);
   if(!s){
    if(this.states.size>=ENEMY_FLASH.maxTargets){const first=this.states.keys().next().value;this.restore(this.states.get(first));this.states.delete(first);}
    const materials=[],seen=new Set();
    // A Bastion arm shares materials with the rest of the hull: flash a private copy swapped onto just that arm's meshes.
-   if(armNode)root.traverse(mesh=>{if(mesh.isMesh&&mesh.material?.emissive&&!Array.isArray(mesh.material))materials.push({material:mesh.material.clone(),orig:mesh.material,mesh,emissive:null,intensity:0});});
+   if(sections)for(const node of sections)node.traverse(mesh=>{if(mesh.isMesh&&mesh.material?.emissive&&!Array.isArray(mesh.material))materials.push({material:mesh.material.clone(),orig:mesh.material,mesh,emissive:null,intensity:0});});
    else root.traverse(mesh=>{for(const material of mesh.isMesh?[].concat(mesh.material):[])if(material.emissive&&!seen.has(material)){seen.add(material);materials.push({material,emissive:material.emissive.clone(),intensity:material.emissiveIntensity});}});
    s={unit,part:walker?part:null,materials,life:ENEMY_FLASH.seconds,age:0,painted:false};this.states.set(id,s);
   }else{if(s.age>=ENEMY_FLASH.retriggerSeconds-1e-8)s.age=0;s.life=ENEMY_FLASH.seconds;s.emphasis=1;}

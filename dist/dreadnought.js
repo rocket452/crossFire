@@ -1,12 +1,12 @@
 import * as THREE from './vendor/three.module.js';
-import {DREADNOUGHT} from './dreadnought-config.js?v=r99x';
-import {DreadnoughtModel} from './dreadnought-model.js?v=r99x';
-import {DreadnoughtFX} from './dreadnought-fx.js?v=r99x';
-import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r99x';
-import {DreadnoughtDebris} from './dreadnought-debris.js?v=r99x';
-import {HullSplit} from './dreadnought-split.js?v=r99x';
+import {DREADNOUGHT} from './dreadnought-config.js?v=r100x';
+import {DreadnoughtModel} from './dreadnought-model.js?v=r100x';
+import {DreadnoughtFX} from './dreadnought-fx.js?v=r100x';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r100x';
+import {DreadnoughtDebris} from './dreadnought-debris.js?v=r100x';
+import {HullSplit} from './dreadnought-split.js?v=r100x';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
-import {sfx} from './sfx.js?v=r99x';
+import {sfx} from './sfx.js?v=r100x';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
 // battery at once: four ventral turrets launch slow photon torpedoes with a wide blast, two dorsal gatling deck
 // guns hose any hero who lands on its walkable upper deck (knocking them off), and the main attacks take turns:
@@ -148,6 +148,8 @@ export class Dreadnought {
  setState(name,duration=0,extra={}){this.state={name,t:0,duration,...extra};}
  // Weak points: hit part -> damage multiplier. A turret also loses its own health; cannon damage while it charges
  // builds the overload; the hangar is only soft while its doors are open.
+ // Individually damageable hardware flashes red when hit; plain hull does not.
+ flashNodes(part){if(this.mode!=='active')return null;const t=this.turrets.find(x=>x.id===part);if(t)return t.dead?null:[t.art.mount];const g=this.gatlings.find(x=>x.id===part);if(g)return g.dead?null:[g.art.mount];const v=this.sys.vls.find(x=>x.id===part);if(v)return v.dead?null:[v.v.group];if(part==='cannon')return this.sys.cannon.dead?null:[this.ship.cannon.pivot,...this.ship.cannon.fixed];if(part==='hangar')return !this.sys.hangar.dead&&this.ship.bay>.5?[this.ship.hangar.group]:null;return null;}
  modifyDamage(power,point,part){
   if(this.mode!=='active')return 0;
   const P=this.config.parts,turret=this.turrets.find(t=>t.id===part),gatling=this.gatlings.find(g=>g.id===part);

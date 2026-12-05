@@ -48,6 +48,22 @@ const overlaps=(P,b)=>{const Q=[[b.minX,b.minZ],[b.maxX,b.minZ],[b.maxX,b.maxZ],
 const report={};
 const height=S=>S.root.position.y;
 
+// ---- damage feedback: individually damageable hardware flashes red, plain hull does not ---------------------------------
+{
+ const {EnemyDamageFlash}=await import('../dist/enemy-damage-flash.js');
+ const A=await arena({heroes:[hero('a',0,60)]}),S=A.ship;S.spawn({x:0,z:0},0,{intro:'none'});A.step(.2);assert.equal(S.mode,'active');
+ const red=n=>{let r=0;n.traverse(m=>{if(m.isMesh)for(const x of[].concat(m.material))if(x.emissive)r=Math.max(r,x.emissive.r-x.emissive.g);});return r;};
+ const flash=new EnemyDamageFlash(),unit=S.combatUnit;
+ const parts={'turret-fl':S.turrets[0].art.mount,'gatling-a':S.gatlings[0].art.mount,'vls-0':S.sys.vls[0].v.group,'cannon':S.ship.cannon.pivot};
+ for(const [part,node] of Object.entries(parts)){
+  flash.clear();const base=red(node);flash.hit(unit,10,part);assert.equal(flash.states.size,1,part+' flashes');flash.update(0);flash.paint(flash.states.values().next().value);
+  assert(red(node)>base+.3,part+' turns red');flash.beginFrame();assert(Math.abs(red(node)-base)<1e-9,part+' colours restored');
+ }
+ flash.clear();flash.hit(unit,10,'hull');flash.hit(unit,10,'armour');flash.hit(unit,10);assert.equal(flash.states.size,0,'plain hull does not flash');
+ S.killTurret(S.turrets[1]);flash.clear();flash.hit(unit,10,'turret-fr');assert.equal(flash.states.size,0,'a destroyed turret no longer flashes');
+ console.log('PASS Dreadnought turrets, gatling, VLS and cannon flash red individually; hull and destroyed hardware do not');
+}
+
 // ---- model: the CC0 hull plus hardware, and the hit boxes on it --------------------------------------------------------
 {
  const A=await arena({heroes:[hero('a',0,60)]}),S=A.ship;S.spawn({x:0,z:0},0,{intro:'none'});A.step(.1);

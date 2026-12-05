@@ -18,4 +18,8 @@ for(const [i,part] of[[0,'arm-left'],[1,'arm-right']]){
  assert(flash.states.size===1);
  flash.beginFrame();assert(Math.abs(redness(arm)-base)<1e-9,'colours restored after the flash');flash.clear();
 }
+// Destructible weapon mounts flash individually; plain hull and the (non-destructible) gatling do not.
+b.reset();for(const m of[config.beamWalls.module,config.rain.module]){flash.clear();const node=b.model.launchers[m],base=redness(node);flash.hit(b.combatUnit,20,'launcher-'+m);assert.equal(flash.states.size,1,'launcher '+m+' flashes');flash.update(0);flash.paint(flash.states.values().next().value);assert(redness(node)>base+.3);flash.beginFrame();}
+flash.clear();flash.hit(b.combatUnit,20,'armour');flash.hit(b.combatUnit,20,'chest');assert.equal(flash.states.size,0,'plain hull does not flash');
+b.destroyWeapon(config.rain.module);flash.clear();flash.hit(b.combatUnit,20,'launcher-'+config.rain.module);assert.equal(flash.states.size,0,'a destroyed weapon no longer flashes');
 console.log('PASS Bastion arms: no weak point or destruction, hits wear the hull, and only the struck arm flashes red');
