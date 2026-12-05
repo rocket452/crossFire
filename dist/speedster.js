@@ -19,7 +19,7 @@ import {inputMode} from './input-mode.js?v=device-controls-59';
 import * as THREE from './vendor/three.module.js';
 import {VOLT_STUN} from './hero-powers.js?v=428';
 import {RunnerEnergy,RUNNER_ENERGY} from './runner-energy.js?v=bst1';
-import {VoltMomentum} from './runner-momentum.js?v=r69x';
+import {VoltMomentum} from './runner-momentum.js?v=r70x';
 import {RunnerHeading} from './runner-heading.js?v=runner-camera-27';
 import {RunnerMotion,terrainHeight} from './runner-motion.js?v=424';
 import {RunnerAnimator} from './runner-animation.js?v=runner-ai-7';

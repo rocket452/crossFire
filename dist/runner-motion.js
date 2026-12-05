@@ -1,7 +1,7 @@
 import {carryPlatform,platformAttachment} from './moving-platform.js?v=385';
 import {traceImpact} from './combat-collision.js?v=robot-experiments-108';
 export const RUNNER_FORGIVENESS={coyoteSeconds:.12,jumpBufferSeconds:.15,landingReach:.28,mantleRise:1.05};
-export const RUNNER_CONTROL={radius:.34,skin:.015,stepHeight:.46,wallIntentSeconds:.10,wallReleaseLock:.3,playerWallSpeed:12,playerWallBoost:24,airWallMinNormalSpeed:3,airWallMinInto:.18,stickyMinClimb:.65};
+export const RUNNER_CONTROL={radius:.34,skin:.015,stepHeight:.46,wallIntentSeconds:.10,wallReleaseLock:.3,playerWallSpeed:12,playerWallBoost:24,airWallMinNormalSpeed:3,airWallMinInto:.18,airReach:1.5,airAssistMaxSpeed:16,stickyMinClimb:.65};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const length=v=>Math.hypot(v.x,v.y,v.z);
 const unit=v=>{const l=length(v)||1;return{x:v.x/l,y:v.y/l,z:v.z/l};};
@@ -58,6 +58,20 @@ export class RunnerMotion {
    const from={x,y:hit.height+.85,z},to={x:x+dx,y:hit.height+.85,z:z+dz};if(this.trace(from,to,.34))continue;return{...hit,x:x+dx,z:z+dz,assisted:true};}
   return null;
  }
+ // Nearest climbable wall within RUNNER_CONTROL.airReach of an airborne player (probes along the input and to both sides).
+ airWallAssist(p,desired,magnitude){
+  const len=Math.hypot(desired.x,desired.z)||1,d={x:desired.x/len,z:desired.z/len};let best=null;
+  for(const dir of [d,{x:-d.z,z:d.x},{x:d.z,z:-d.x}]){
+   const hit=this.sweep(p,{x:p.x+dir.x*RUNNER_CONTROL.airReach,y:p.y,z:p.z+dir.z*RUNNER_CONTROL.airReach},true);
+   if(!hit||!hit.section||hit.section.type!=='wall'||hit.section.state!=='intact'||!hit.section.building)continue;
+   const n=hit.normal;if(Math.abs(n.y)>=.2)continue;
+   if(-(desired.x*n.x+desired.z*n.z)/(magnitude||1)<-.25)continue; // steering away from it
+   const at={x:p.x+dir.x*RUNNER_CONTROL.airReach*hit.t,y:p.y,z:p.z+dir.z*RUNNER_CONTROL.airReach*hit.t}; // where his body would touch it
+   if(!(this.top(hit.section)-p.y>1.8&&this.wallAbove(at,n,hit.section)))continue;
+   if(!best||hit.t<best.t)best=hit;
+  }
+  return best;
+ }
  // Render-only offset (add it to `position` for the body and camera): decays to zero over the glide, so a crest never pops the view.
  glideOffset(out={x:0,y:0,z:0}){const g=this.glide;if(!g){out.x=out.y=out.z=0;return out;}const t=Math.min(1,g.age/g.dur),k=Math.pow(1-t,3);out.x=g.x*k;out.y=g.y*k;out.z=g.z*k;return out;}
  crest(candidate,normal,speed){
@@ -107,6 +121,10 @@ export class RunnerMotion {
      if(this.wallRun&&(deliberate||airCatch)&&tall&&Math.abs(n.y)<.2&&this.wallLock<=0){if(!this.intentNormal||dot(this.intentNormal,n)<.9)this.wallIntent=0;this.intentNormal={...n};this.wallIntent+=h;if(airCatch||!this.player||this.wallIntent>=RUNNER_CONTROL.wallIntentSeconds){this.stickyWall=!!airCatch;if(airCatch)this.airClimbs++;this.mode='wall';this.normal=n;this.support=hit.section;this.idleGrip=0;this.wallIntent=0;this.climbs++;p.x=hit.point.x-n.x*(RUNNER_CONTROL.radius-.06);p.z=hit.point.z-n.z*(RUNNER_CONTROL.radius-.06);this.velocity={x:0,y:0,z:0};}}
      else this.wallIntent=0;
     }else this.wallIntent=0;
+    // Falling alongside a wall with boost held: a wall within arm's reach (ahead or to either side) is grabbed without having to hit it
+    // at speed, unless he is steering away from it.
+    if(this.player&&this.wallRun&&this.mode==='air'&&input.boost&&magnitude>.15&&this.wallLock<=0&&this.airTime>.05&&Math.hypot(this.velocity.x,this.velocity.z)<RUNNER_CONTROL.airAssistMaxSpeed){const a=this.airWallAssist(p,desired,magnitude);
+     if(a){this.stickyWall=true;this.airClimbs++;this.airAssists=(this.airAssists||0)+1;this.mode='wall';this.normal=a.normal;this.support=a.section;this.idleGrip=0;this.wallIntent=0;this.climbs++;p.x=a.point.x-a.normal.x*(RUNNER_CONTROL.radius-.06);p.z=a.point.z-a.normal.z*(RUNNER_CONTROL.radius-.06);this.velocity={x:0,y:Math.max(this.velocity.y,-2),z:0};}}
     if(this.mode==='ground'){
      const floor=this.floor(p.x,p.z,p.y+RUNNER_CONTROL.stepHeight,p.y-.65);if(floor){this.departedSupportY=null;if(floor.height-p.y>.12)this.stepUps++;p.y=floor.height;this.normal=floor.normal;this.support=floor.section;this.velocity.y=0;}else{this.departedSupportY=p.y;this.mode='air';this.normal={x:0,y:1,z:0};this.support=null;}
     }
