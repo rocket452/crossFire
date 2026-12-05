@@ -45,24 +45,8 @@ function outcrop(x,z,w,d,h){layer(x,z,w,d,0,h*.55);layer(x+w*.06,z-d*.05,w*.62,d
 // Ramp climbing onto a level whose rectangle is `r` (top at yTop) from `yBottom` below it, running out from the `side` edge.
 // `at` is the offset along that edge from the rectangle's centre. Returns the ramp footprint for validation.
 export const RAMPS=[];
-function ramp(r,side,at,width,yTop,yBottom,tone){
- const rise=yTop-yBottom,L=rise/TAN,dir={S:[0,1],N:[0,-1],E:[1,0],W:[-1,0]}[side],alongX=side==='S'||side==='N';
- const edge=side==='S'?r.maxZ:side==='N'?r.minZ:side==='E'?r.maxX:r.minX;
- const lat=(alongX?r.cx:r.cz)+at,t=1.4,yaw=Math.atan2(dir[0],dir[1]);
- const sIn=.8,len=(L+sIn)/COS,sMid=(L-sIn)/2; // slab runs 0.8 m into the cliff so there is no gap at the top
- const mid=edge+sMid*(alongX?dir[1]:dir[0]),yMid=yTop-sMid*TAN-t/2*COS,off=t/2*SIN;
- const px=alongX?lat:mid+0,pz=alongX?mid:lat;
- // The slab's normal leans outward (away from the rising side), so its centre is shifted back along the slope.
- const cxs=alongX?px:px-dir[0]*off,czs=alongX?pz-dir[1]*off:pz;
- out.push({kind:'stone',tone,type:'slab',ramp:true,x:cxs,y:yMid,z:czs,sx:width,sy:t,sz:len,pitch:RAMP_DEGREES*Math.PI/180,yaw});
- // Stepped sandstone wedge under the slope, so the ramp reads as a solid natural ramp from the side.
- const step=5.5;
- for(let s=0;s<L;s+=step){const s1=Math.min(L,s+step),top=yTop-s1*TAN-t/COS-.05,h=top-yBottom;if(h<.6)continue;
-  const m=edge+(s+s1)/2*(alongX?dir[1]:dir[0]);
-  out.push({kind:'stone',tone,type:'wall',filler:true,x:alongX?lat:m,y:yBottom+h/2,z:alongX?m:lat,sx:alongX?width:s1-s,sy:h,sz:alongX?s1-s:width});}
- const foot=alongX?{minX:lat-width/2,maxX:lat+width/2,minZ:Math.min(edge,edge+dir[1]*L),maxZ:Math.max(edge,edge+dir[1]*L)}:{minX:Math.min(edge,edge+dir[0]*L),maxX:Math.max(edge,edge+dir[0]*L),minZ:lat-width/2,maxZ:lat+width/2};
- RAMPS.push({side,yTop,yBottom,length:L,width,foot});return foot;
-}
+// Ramps were removed (heroes passed straight through them): mesas are climbed with mobility, so this builds nothing.
+function ramp(){return null;}
 
 // Terraced mesa: stacked levels (each with its own rectangle and rise) joined by ramps. level.ramp = {side, at, width} climbs onto that level.
 function mesa(levels){
