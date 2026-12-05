@@ -8,6 +8,7 @@ import {Skitter} from './skitter.js?v=520';
 import {SKITTER} from './skitter-config.js?v=520';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
 import {EVACUATION_LANDING as center} from './evacuation-config.js?v=compact-evac-237';
+import {MissionMusic} from './mission-music.js?v=r91x';
 
 // Mission 1 — an EDF-style city battle. The Siege Walker stands in the middle of the district with Bruisers and
 // Combat Drones, already fighting an allied force of tanks, soldiers and helicopters. The player joins from far away.
@@ -60,7 +61,7 @@ const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Mission1Battle extends MissionEnemyWaves {
  constructor(scene,damage,options){
   super(scene,damage,{...options,formationSize:MISSION1.bruisers.length,droneCount:MISSION1.drones.length,droneBounds:mission1MovementBounds(4)});
-  this.options=options;this.damage=damage;this.scene=scene;this.flow=new Mission1Flow();this.taken=[];
+  this.options=options;this.damage=damage;this.scene=scene;this.flow=new Mission1Flow();this.music=new MissionMusic('./audio/steelbreaker-rush.mp3?v=1',{volume:.5});this.taken=[];
   const R=MISSION1.reinforcements;
   this.reinforcements=new EvacRaiderSquad(scene,damage,{
    ...options.bruiser,idPrefix:'mission-reinforcement',landing:center,count:R.bruisers,lanes:[-4,4],stopZ:center.z,
@@ -88,6 +89,7 @@ export class Mission1Battle extends MissionEnemyWaves {
  get started(){return this.flow.phase!=='waiting';}
  reset(){
   super.reset?.();
+  this.music?.stop();
   this.flow?.reset();this.taken=[];this.hero=null;this.secondSpawned=false;this.bastionReleased=false;this.bastionIn=0;this.announced=false;this.reportIn=0;this.result=null;this.banner?.remove();this.banner=null;
   this.reinforcements?.reset();
   for(const drone of this.reinforcementDrones||[])drone.reset();
@@ -99,6 +101,7 @@ export class Mission1Battle extends MissionEnemyWaves {
  start(id,hero){
   this.hero=hero||null;
   if(!this.flow.start())return false;
+  this.music.play();
   this.taken=[];
   for(const [i,member] of this.bruisers.members.entries())this.place(member,MISSION1.bruisers[i%MISSION1.bruisers.length],false);
   this.bruisers.spawn();
@@ -205,6 +208,7 @@ export class Mission1Battle extends MissionEnemyWaves {
   this.showDialogue('Another signal — a heavy dropship is bringing in a Bastion! Everyone brace!');
  }
  complete(subtitle='The second force is defeated.'){
+  this.music?.stop(4);
   this.result='victory';this.onEvent('Mission complete — the city is secure.');this.options.onMissionComplete?.();this.reportIn=MISSION1.reportDelay;
   this.showBanner('MISSION COMPLETE',subtitle);
  }

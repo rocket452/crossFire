@@ -1,0 +1,29 @@
+// Looping background music for a mission. The file is optional: if it is missing or the browser blocks playback, the mission
+// simply runs without it. Playback starts from the mission's start (a user gesture), fades out on completion and pauses while the
+// page is hidden.
+export class MissionMusic {
+ constructor(url,{volume=.5,loop=true}={}){this.url=url;this.volume=volume;this.loop=loop;this.audio=null;this.fade=null;this.wasPlaying=false;
+  if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>this.visibility());}
+ ensure(){
+  if(this.audio||typeof Audio==='undefined')return this.audio;
+  const a=new Audio(this.url);a.loop=this.loop;a.preload='auto';a.volume=this.volume;this.audio=a;return a;
+ }
+ play(){
+  const a=this.ensure();if(!a)return;this.cancelFade();a.volume=this.volume;
+  if(a.paused&&a.currentTime>0&&!a.ended){/* resume where it stopped */}
+  a.play?.()?.catch?.(()=>{});this.wasPlaying=true;
+ }
+ // Stops and rewinds; with `seconds` the volume ramps down first.
+ stop(seconds=0){
+  const a=this.audio;this.wasPlaying=false;if(!a)return;this.cancelFade();
+  const done=()=>{a.pause();a.currentTime=0;a.volume=this.volume;};
+  if(seconds<=0||a.paused){done();return;}
+  const start=a.volume,t0=Date.now();
+  this.fade=setInterval(()=>{const k=Math.min(1,(Date.now()-t0)/(seconds*1000));a.volume=start*(1-k);if(k>=1){this.cancelFade();done();}},50);
+ }
+ cancelFade(){if(this.fade){clearInterval(this.fade);this.fade=null;}}
+ visibility(){
+  const a=this.audio;if(!a)return;
+  if(document.hidden)a.pause();else if(this.wasPlaying)a.play?.()?.catch?.(()=>{});
+ }
+}
