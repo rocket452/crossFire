@@ -1,10 +1,10 @@
 import * as THREE from './vendor/three.module.js';
-import {DREADNOUGHT} from './dreadnought-config.js?v=r82x';
-import {DreadnoughtModel} from './dreadnought-model.js?v=r82x';
-import {DreadnoughtFX} from './dreadnought-fx.js?v=r82x';
-import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r82x';
-import {DreadnoughtDebris} from './dreadnought-debris.js?v=r82x';
-import {HullSplit} from './dreadnought-split.js?v=r82x';
+import {DREADNOUGHT} from './dreadnought-config.js?v=r83x';
+import {DreadnoughtModel} from './dreadnought-model.js?v=r83x';
+import {DreadnoughtFX} from './dreadnought-fx.js?v=r83x';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r83x';
+import {DreadnoughtDebris} from './dreadnought-debris.js?v=r83x';
+import {HullSplit} from './dreadnought-split.js?v=r83x';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
 // battery at once: four ventral turrets launch slow photon torpedoes with a wide blast, two dorsal gatling deck
@@ -676,13 +676,13 @@ export class Dreadnought {
   if(this.deathTime>.8)this.vel.y-=D.fallAccel*dt;else this.vel.y*=.9;
   p.addScaledVector(this.vel,dt);
   if(this.random()<dt*14){const q=this.ship.point([(this.random()-.5)*7,(this.random()-.3)*2.5,(this.random()-.5)*17]);this.fx.explosion(q,4+this.random()*5,{ground:false});}
-  if(!this.split.active&&this.deathTime>D.breakAt)this.breakApart();
-  if(this.split.active){this.split.update(dt);p.copy(this.split.centre());}else this.burn(dt,1);
+  this.burn(dt,1);
   // Falling through the skyline: every building the hull reaches takes a hit.
   if(this.random()<dt*6){const q=this.ship.point([(this.random()-.5)*6,-1.2,(this.random()-.5)*16]),top=this.options.rainLanding?.(q.x,q.z);if(top&&q.y-top.y<4)this.impact(q,6,null);}
   const nose=this.ship.point([0,-1.2,9]),tail=this.ship.point([0,-1.2,-6.5]),low=this.split.active?this.split.clearance():Math.min(nose.y-this.groundAt(nose.x,nose.z),tail.y-this.groundAt(tail.x,tail.z));
   const gun=this.split.active||this.sys.cannon.dead?null:this.ship.cannonMuzzle(),gunLow=gun?gun.y-this.groundAt(gun.x,gun.z):Infinity; // the keel cannon hangs well below the hull: it strikes first
   if(low<=0||gunLow<=0||this.deathTime>D.seconds*3){
+   this.breakApart(); // the keel hits the street: the bow digs in, the stern's momentum snaps the back
    this.crashBreakup();
    this.slide=this.split.active?null:new THREE.Vector3(this.vel.x,0,this.vel.z).multiplyScalar(.9);this.mode='dead';this.crashed=true;this.vel.set(0,0,0);this.restY=p.y;this.sinkTime=0;
    for(const q of this.split.active?this.split.points(3):[8,1.5,-5].map(z=>this.ship.point([0,-1.2,z]))){q.y=this.groundAt(q.x,q.z);this.fx.explosion(q,D.crashRadius*.7,{scorch:true});this.impact(q,D.crashRadius*.6,null);}
@@ -690,8 +690,8 @@ export class Dreadnought {
    this.options.onDeath?.(c.clone().setY(c.y+3),{large:true});this.options.onEvent?.('DREADNOUGHT destroyed.');
   }
  }
- // The hull breaks its back in the air: two rigid halves (dreadnought-split.js) carry on from the ship's momentum.
- breakApart(){this.split.start(this.ship.hull,this.config.death.splitAt,this.vel,{fwd:this.forward()});this.options.onEvent?.('DREADNOUGHT broke in half!');}
+ // On impact the hull breaks its back: two rigid halves (dreadnought-split.js) carry on from the ship's momentum.
+ breakApart(){this.split.start(this.ship.hull,this.config.death.splitAt,this.vel,{fwd:this.forward()});}
  // The impact shears off every gun still standing (turrets, deck guns and the keel cannon) so the wreck settles on its hull, not on a barrel.
  crashBreakup(){
   for(const t of this.turrets)if(!t.dead)this.killTurret(t);

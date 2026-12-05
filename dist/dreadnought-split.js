@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-// The Dreadnought breaking its back. When it is killed the hull is cut at a plane just ahead of amidships into two copies of the
+// The Dreadnought breaking its back. When it hits the ground the hull is cut at a plane just ahead of amidships into two copies of the
 // same model (one clipping plane each, so the cut is a ragged open hull, no new geometry). Each half is then a real rigid body:
 // gravity, a velocity and spin from the break, and contact impulses with the ground/roofs at the corners of its box (restitution and
 // friction), so the bow digs in and the stern tumbles and drags. Two bodies, ~12 contact points: a few microseconds a frame.
@@ -43,8 +43,8 @@ export class HullSplit{
   const right=new THREE.Vector3(1,0,0).applyQuaternion(wq),f=(fwd||new THREE.Vector3(0,0,1).applyQuaternion(wq)).clone().setY(0).normalize();
   const pitchAxis=new THREE.Vector3().crossVectors(UP,f).normalize();
   const parts=[
-   {sign:1,z0:split,z1:box.max.z,spin:.24,push:3.2,drop:-2.5,twist:.18},
-   {sign:-1,z0:box.min.z,z1:split,spin:-.16,push:-3.6,drop:1.2,twist:-.22}];
+   {sign:1,z0:split,z1:box.max.z,spin:.06,push:-1.5,drop:0,twist:.08},
+   {sign:-1,z0:box.min.z,z1:split,spin:.3,push:3.8,drop:.5,twist:-.12}];
   this.halves=parts.map(P=>{
    const planeLocal=new THREE.Plane(),plane=new THREE.Plane(),g=new THREE.Group(),copy=this.cloneHull(hull,plane);
    copy.position.set(0,0,0);copy.quaternion.identity();copy.scale.setScalar(1);this.cull(copy,P);g.add(copy);g.scale.setScalar(S);this.scene.add(g);
@@ -77,7 +77,7 @@ export class HullSplit{
    h.pos.y+=pen*.5;
    const vp=new THREE.Vector3().crossVectors(h.w,r).add(h.vel),vn=vp.y;if(vn>=0)continue;
    const ra=new THREE.Vector3().crossVectors(r,UP),k=1+new THREE.Vector3().crossVectors(this.invI(h,ra,new THREE.Vector3()),r).y;
-   const e=vn<-4?.12:0,j=-(1+e)*vn/k;
+   const e=vn<-4?.04:0,j=-(1+e)*vn/k;
    h.vel.y+=j;h.w.add(this.invI(h,new THREE.Vector3().crossVectors(r,new THREE.Vector3(0,j,0)),new THREE.Vector3()));
    const vt=new THREE.Vector3(vp.x,0,vp.z),sp=vt.length();
    if(sp>1e-3){const t=vt.divideScalar(sp),rt=new THREE.Vector3().crossVectors(r,t),kt=1+new THREE.Vector3().crossVectors(this.invI(h,rt,new THREE.Vector3()),r).dot(t),jt=Math.min(.7*j,sp/kt);
