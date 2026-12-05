@@ -1,5 +1,5 @@
 import {ENEMY_ALERT,inFrontOfEnemy} from './enemy-alert.js?v=421';
-import {ROBOT_WRECK_SECONDS} from './destruction.js?v=r81x';
+import {ROBOT_WRECK_SECONDS} from './destruction.js?v=r82x';
 import {BastionBeamWalls} from './bastion-beam-walls.js?v=wall-facing-322';
 import {BastionRain} from './bastion-rain.js?v=390';
 import * as THREE from './vendor/three.module.js';
