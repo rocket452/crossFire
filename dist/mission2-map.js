@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {desertStoneTexture,desertStoneMaterial} from './desert-stone.js?v=1';
-import {BADLANDS,RAMP_DEGREES,BADLANDS_CRUISE} from './mission2-badlands.js?v=r75x';
+import {BADLANDS,RAMP_DEGREES,BADLANDS_CRUISE} from './mission2-badlands.js?v=r76x';
 // Mission 2 — the city's northern edge. The last row of the city stands at the south end (z > -60); everything north of
 // it is open, flat ground broken only by tall rock spires and large flat-topped rocks. The Dreadnought fleet comes in
 // from the north (-z) towards the city.
@@ -19,20 +19,25 @@ export const mission2MovementBounds=(inset=4)=>({minX:MISSION2_MAP.minX+inset,ma
 // cap?, ramp?, pitch?, yaw?}; see that file for the geography.
 export const MISSION2_VALLEY=Object.freeze({minX:-120,maxX:-64,minZ:-462,maxZ:-250});
 export {RAMP_DEGREES,BADLANDS_CRUISE};
-// The desert's outer edge is a sheer sandstone rock wall (west, east, north): tall strata whose inner face sits exactly on the
-// movement bounds (so a runner meets it and can wall-run up it), topped like every other formation. Segment heights vary deterministically so the skyline is ragged, not a fence.
-export const MISSION2_BORDER=Object.freeze({thickness:20,minHeight:70,maxHeight:104,segment:30});
+// The desert's outer edge (west, east, north) is a low, ragged run of weathered rock outcrops, not a fence: stratified formations of
+// varying length and height (about 18-40 m), a broad lower shelf under a narrower upper course. Every inner face sits exactly on the
+// movement bounds and runs flush across the joints, so a runner still meets the rock and can wall-run up it and over the top.
+export const MISSION2_BORDER=Object.freeze({shelf:16,course:9,minHeight:18,maxHeight:40,minLength:18,maxLength:36});
 function borderWalls(map=MISSION2_MAP){
- const {thickness:t,minHeight:lo,maxHeight:hi,segment:seg}=MISSION2_BORDER,out=[],edge=MISSION2_CITY_EDGE;
- const height=i=>lo+(hi-lo)*(((Math.sin(i*12.9898)*43758.5453)%1+1)%1);
- const add=(x,z,sx,sz,h,i)=>{const tone=h>88?2:1;
-  out.push({kind:'stone',tone,type:'wall',border:true,capless:true,x,y:h/2,z,sx,sy:h,sz});};
- const west=map.minX+4-t/2,east=map.maxX-4+t/2,north=map.minZ+4-t/2,span=edge-map.minZ,count=Math.ceil((span+t)/seg);
- for(let i=0;i<count;i++){const z0=map.minZ-t+i*seg,z1=Math.min(edge,z0+seg),zc=(z0+z1)/2,d=z1-z0+1;
-  add(west,zc,t,d,height(i),i);add(east,zc,t,d,height(i+97),i+97);}
+ const B=MISSION2_BORDER,out=[],edge=MISSION2_CITY_EDGE;
+ const hash=i=>((Math.sin(i*12.9898)*43758.5453)%1+1)%1;
+ // One outcrop: lower shelf + upper course (+ an occasional spire), inner face flush at `face`.
+ const outcrop=(axis,sign,face,c0,c1,k)=>{
+  const len=c1-c0+1,mid=(c0+c1)/2,tall=hash(k+.5)>.82,H=B.minHeight+(B.maxHeight-B.minHeight)*hash(k)*(tall?1:.7)+(tall?4:0),h1=H*(.42+.16*hash(k+2)),h2=H-h1;
+  const layer=(depth,y0,h,tone,l=len,cc=mid)=>{const off=sign*depth/2;
+   out.push({kind:'stone',tone,type:'wall',border:true,capless:true,x:axis==='x'?face+off:cc,y:y0+h/2,z:axis==='x'?cc:face+off,sx:axis==='x'?depth:l,sy:h,sz:axis==='x'?l:depth});};
+  layer(B.shelf*(.9+.2*hash(k+3)),0,h1,hash(k+4)>.5?0:1);
+  layer(B.course*(.85+.3*hash(k+5)),h1,h2,hash(k+6)>.35?1:2);
+ };
+ const run=(axis,sign,face,from,to,seed)=>{let c=from,i=0;while(c<to-1){const len=Math.min(to-c,B.minLength+(B.maxLength-B.minLength)*hash(seed+i*3.1));outcrop(axis,sign,face,c,c+len,seed+i);c+=len;i++;}};
+ run('x',-1,map.minX+4,map.minZ-24,edge,3);run('x',1,map.maxX-4,map.minZ-24,edge,401);
  // The north wall leaves the highway open (the road runs on through the pass; the movement bounds stop everyone short of it).
- for(const [lo,hi] of [[map.minX-t,-12],[12,map.maxX+t]]){const n=Math.ceil((hi-lo)/seg),w=(hi-lo)/n;
-  for(let i=0;i<n;i++){const k=211+i+(lo<0?0:100);add(lo+w*(i+.5),north,w+1,t,height(k),k);}}
+ run('z',-1,map.minZ+4,map.minX-24,-12,811);run('z',-1,map.minZ+4,12,map.maxX+24,1201);
  return out;
 }
 export function mission2Solids(){return BADLANDS.map(s=>({...s})).concat(borderWalls());}
