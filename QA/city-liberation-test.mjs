@@ -91,7 +91,7 @@ function pick(){while(run.upgradePending){run.build.draft();run.build.choose(run
 pick();run.stageTime=DISTRICTS[0].seconds;tick(.1);
 if(run.miniBossActive){assert.equal(arsenal,0,'no Walker during a mini-boss');const b=run.miniBoss;damage.hurt(b.combatUnit,1e6,b.root.position,'torso');tick(.1);pick();tick(.1);}
 assert.equal(arsenal,1);assert(walker.root.visible);assert.equal(walker.root.position.z,edges.maxZ);assert(walker.spawnOrigin.z<edges.maxZ);
-assert.equal(damage.hurt(walker.combatUnit,1e6,walker.root.position,'head'),0);
+assert.equal(damage.hurt(walker.combatUnit,25,walker.root.position,'head'),25,'body hits wear the Walker health pool');walker.combatUnit.health=walker.combatUnit.maxHealth;
 for(const m of walker.weapons.modules)damage.hurt(walker.combatUnit,1e6,walker.meshes[m.part].getWorldPosition(new THREE.Vector3()),m.part);
 tick(.1);assert(walker.dead);assert.equal(run.stage,1);assert.equal(run.build.rewards[0],'boss');pick();
 run.stageTime=DISTRICTS[1].seconds;tick(.1);assert.equal(run.phase,'boss');finalDead=true;tick(.1);assert.equal(run.phase,'cleared');tick(5.1);assert.equal(run.phase,'won');

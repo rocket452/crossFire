@@ -1,6 +1,8 @@
 // Only the three heavy mounts are destructible; their combined durability is boss health.
 // TEMPORARY testing override. Set back to 1 to restore normal weapon durability.
 export const WALKER_WEAPON_HEALTH_SCALE=.1;
+// Hits that land on a working weapon mount deal this much more damage to the Walker's health pool.
+export const WALKER_WEAPON_HIT_MULTIPLIER=1.25;
 export const WALKER_WEAPONS=Object.freeze([
  Object.freeze({id:'beam',part:'forearm_r',label:'BEAM CANNON',short:'BEAM',health:1800*WALKER_WEAPON_HEALTH_SCALE}),
  Object.freeze({id:'missiles',part:'rocket_pod',label:'ROCKET POD',short:'ROCKETS',health:1600*WALKER_WEAPON_HEALTH_SCALE}),

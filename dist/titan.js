@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r97x';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r98x';
 import {TITAN} from './titan-config.js?v=511';
 import {TitanFX,TITAN_HOT} from './titan-fx.js?v=489';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';

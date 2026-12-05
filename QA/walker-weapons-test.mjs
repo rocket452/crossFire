@@ -59,8 +59,8 @@ for(const dt of[1/30,1/60,1/120]){
  const damage=new UnitDamage(u=>u.entity.destroy()),boss=damage.add('boss','robot',robot,robot.weapons.maxHealth);boss.shapes=robot.shapes();
  // The eye strip is visual only; direct visor damage cannot contribute to defeat.
  const visor=robot.meshes.visor.localToWorld(robot.boxes.visor.center.clone()),eyeFrom=visor.clone().add(new THREE.Vector3(0,0,25));eyeFrom.y=1.65;
- assert(!boss.shapes.some(s=>s.part==='visor'));assert.notEqual(traceImpact(eyeFrom,visor,{targets:[boss],ground:false,radius:.1})?.part,'visor');assert.equal(damage.hurt(boss,1e6,visor,'visor'),0);assert(robot.isWeaponWorking('eyes'));
- const originalHealth=boss.health;damage.hurt(boss,20,null,'pelvis');damage.hurt(boss,100);assert.equal(boss.health,originalHealth,'hull and untargeted damage cannot defeat the Walker');assert.equal(robot.weapons.forPart('forearm_r').health,WALKER_WEAPONS.find(m=>m.id==='beam').health,'global burst and other armor never wear a weapon');
+ assert(!boss.shapes.some(s=>s.part==='visor'));assert.notEqual(traceImpact(eyeFrom,visor,{targets:[boss],ground:false,radius:.1})?.part,'visor');assert.equal(damage.hurt(boss,50,visor,'visor'),50,'the eye strip is body armor: it wears the health pool 1:1');assert(robot.isWeaponWorking('eyes'));boss.health=boss.maxHealth;
+ const originalHealth=boss.health;damage.hurt(boss,20,null,'pelvis');damage.hurt(boss,100);assert.equal(boss.health,originalHealth-120,'hits anywhere on the body wear the health pool 1:1');boss.health=originalHealth;assert.equal(robot.weapons.forPart('forearm_r').health,WALKER_WEAPONS.find(m=>m.id==='beam').health,'global burst and other armor never wear a weapon');
  for(const m of WALKER_WEAPONS){
   boss.shapes=robot.shapes();const shape=boss.shapes.find(s=>s.part===m.part);assert(shape,'each of the three heavy weapons has real hit geometry');
   const q=new THREE.Quaternion().copy(shape.rotation),c=new THREE.Vector3().copy(shape.center),axis=new THREE.Vector3(0,0,1).applyQuaternion(q),from=c.clone().addScaledVector(axis,20),hit=traceImpact(from,c,{targets:[{...boss,shapes:[shape]}],ground:false,radius:.1});assert.equal(hit.part,m.part);
@@ -81,7 +81,7 @@ for(const dt of[1/30,1/60,1/120]){
   if(m.id==='beam'){assert.equal(robot.weapon.phase,'off');assert.equal(arsenal.phase,'recovery');}
   if(m.id==='missiles'){assert.equal(pod.pending,0);arsenal.update(dt,robot,pod,artillery);assert.equal(arsenal.phase,'clear','launched missiles survive and block the next heavy weapon');pod.missiles=[];arsenal.update(dt,robot,pod,artillery);assert.equal(arsenal.phase,'recovery');}
   if(m.id==='plasma'){assert.equal(artillery.cancelled,1);assert.equal(artillery.shells.length,1);assert.equal(artillery.shells[0].state,'flying');assert(!artillery.muzzleGlow.visible);arsenal.update(dt,robot,pod,artillery);assert.equal(arsenal.phase,robot.dead?'off':'plasma-clear');artillery.shells=[];}
-  const n=broken.length;robot.damageWeapon(9999,point,m.part);assert.equal(broken.length,n,'one break callback per module');if(robot.weapons.remaining){assert(boss.alive&&!robot.dead);assert(Math.abs(boss.health-robot.weapons.health)<1e-7);}else{assert(!boss.alive&&robot.dead);assert.equal(boss.health,0);}
+  const n=broken.length;robot.damageWeapon(9999,point,m.part);assert.equal(broken.length,n,'one break callback per module');if(robot.weapons.remaining){assert(boss.alive&&!robot.dead);assert(boss.health>0&&boss.health<boss.maxHealth,'weapon hits drained the shared health pool');}else{assert(!boss.alive&&robot.dead);assert.equal(boss.health,0);}
  }
  assert.equal(boss.health,0,'all weapon durability consumed once; hull damage contributes nothing');
  for(let i=0;i<Math.ceil(6/dt);i++){arsenal.beforeBeam(robot,pod,artillery);robot.update(dt,i*dt,[]);arsenal.update(dt,robot,pod,artillery);physics.step(dt);robot.syncWrecks();fx.update(dt);}

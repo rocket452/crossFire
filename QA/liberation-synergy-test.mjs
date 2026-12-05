@@ -150,7 +150,7 @@ for(const [heroId,kind,power,builds] of [
    const h={unit,point:new Vector3().copy(shape.center),part:shape.part},n=c.before(h,power,kind);
    const dealt=boss?boss.applyHit(h,n,'test'):damage.hurt(unit,n,h.point,h.part);c.after(h,dealt);return dealt;
   };
-  assert.equal(strike(walker.combatUnit,{center:v(),part:'head'}),0);
+  assert(strike(walker.combatUnit,{center:v(),part:'head'})>0,'body hits wear the Walker health pool');walker.combatUnit.maxHealth=walker.combatUnit.health=1e9;
   for(const weapon of walker.weapons.modules){
    const shape=walker.combatUnit.shapes.find(s=>s.part===weapon.part);
    for(let i=0;i<1500&&!weapon.destroyed;i++)strike(walker.combatUnit,shape);

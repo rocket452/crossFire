@@ -1,5 +1,5 @@
 import {ENEMY_ALERT} from './enemy-alert.js?v=421';
-import {WalkerWeapons} from './walker-weapons.js?v=415';
+import {WalkerWeapons,WALKER_WEAPON_HIT_MULTIPLIER} from './walker-weapons.js?v=r98x';
 import {CannonTracking,CANNON_TRACKING} from './cannon-tracking.js?v=beam-tracking-150';
 import * as THREE from './vendor/three.module.js';
 import {trackedBeamWarningPlan} from './beam-aim.js?v=beam-tracking-61';
@@ -180,7 +180,9 @@ export class SiegeWalker {
   for(const m of Object.values(this.meshes)){m.material.color.set('#ffffff');if(m.material.emissive)m.material.emissiveIntensity=m===this.meshes.reactor||m===this.meshes.visor?2:0;}
   this.root.updateMatrixWorld(true);
  }
- modifyDamage(power,point,part){const damage=this.damageWeapon(power,point,part);return this.weapons.remaining===0&&!this.dead?(this.combatUnit?.health??damage):damage;}
+ // Any hit on the body wears the Walker's health pool. A hit that lands on a working weapon mount costs the pool
+ // WALKER_WEAPON_HIT_MULTIPLIER x as much and also wears that weapon down until it breaks; losing all three still defeats him.
+ modifyDamage(power,point,part){if(this.dead)return 0;const worn=this.damageWeapon(power,point,part);if(this.weapons.remaining===0)return this.combatUnit?.health??power;return worn>0?power*WALKER_WEAPON_HIT_MULTIPLIER:power;}
  // Eyes are an auxiliary attack, not a durability-bearing mount.
  isWeaponWorking(id){return !this.dead&&(id==='eyes'||this.weapons.working(id));}
  isPartAvailable(part){return !this.detachedParts.has(part);}
