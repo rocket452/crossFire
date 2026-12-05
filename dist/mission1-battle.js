@@ -8,8 +8,7 @@ import {Skitter} from './skitter.js?v=520';
 import {SKITTER} from './skitter-config.js?v=520';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
 import {EVACUATION_LANDING as center} from './evacuation-config.js?v=compact-evac-237';
-import {MissionMusic} from './mission-music.js?v=r96x';
-import {sfx} from './sfx.js?v=r96x';
+import {MissionMusic} from './mission-music.js?v=r97x';
 
 // Mission 1 — an EDF-style city battle. The Siege Walker stands in the middle of the district with Bruisers and
 // Combat Drones, already fighting an allied force of tanks, soldiers and helicopters. The player joins from far away.
@@ -157,7 +156,6 @@ export class Mission1Battle extends MissionEnemyWaves {
   return out;
  }
  spawnReinforcements(){
-  sfx.play('computerNoise',{volume:1,priority:true});
   const R=MISSION1.reinforcements,C=MISSION1.corridor;
   const ronin=this.ronin,edge={x:C.x,z:bounds.minZ+C.edgeInset};ronin.spawnPosition={x:edge.x,y:.1,z:edge.z};ronin.reset();ronin.spawn();
   const bruiserSpots=this.corridorSpots(this.reinforcements.members.length,C.rowSpacing,C.bruiserSpread,1);
@@ -207,7 +205,6 @@ export class Mission1Battle extends MissionEnemyWaves {
   this.complete('The second force is defeated.');
  }
  releaseBastion(){
-  sfx.play('computerNoise',{volume:1,variant:1,priority:true});
   // The Bastion's theme starts here, silent, and swells over the dropship's approach (about 17 s to touch-down).
   this.bastionMusic.play({fadeIn:MISSION1.bastionMusicSwell});
   this.bastionIn=0;this.bastionReleased=true;this.onEvent('Heavy transport inbound · Bastion reinforcement detected.');

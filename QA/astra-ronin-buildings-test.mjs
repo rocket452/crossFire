@@ -52,3 +52,10 @@ for(let i=0;i<600;i++)live.world.step(1/60);
 const fallen=live.world.buildings.get('tower');assert(fallen.chunks.every(c=>c.hasDetached));assert.equal(neighbor.hp,neighbor.maxHp);assert(!neighbor.hasDetached);
 live.world.reset();assert(fallen.chunks.every(c=>c.hp===c.maxHp&&c.state==='intact'&&!c.hasDetached));
 console.log('PASS live dash cleave collapses a 348-section 12-storey city tower, keeps an outside neighbor intact, and rebuilds cleanly');
+// Destroyed panels are blown out with real force (they used to tumble away at a few m/s).
+{const w2=new DestructionWorld({maxDynamic:30});for(let i=0;i<60;i++)panel(w2,150+i,150);const ps=[0,1,2,3,4,5].map(i=>panel(w2,3+i*1.5,i%2?2:-2,1.5,[2,2,.3]));
+ const r2=damageRoninBuildings(w2,{center:new THREE.Vector3(0,.24,0),radius:18,height:6,damage:RONIN.dashBuildingDamage,edgeMultiplier:RONIN.buildingEdgeMultiplier});
+ assert.equal(r2.destroyed,6,'all six panels shattered');let peak=0,moved=0;for(let i=0;i<30;i++){w2.step(1/60);for(const c of w2.dynamic){peak=Math.max(peak,c.body.velocity.length());}}
+ for(const c of ps)if(Math.abs(c.body.position.x)>Math.abs(c.x)+.5)moved++;
+ assert(w2.dynamic.length>=4,'panels were detached ('+w2.dynamic.length+')');assert(peak>=12,'panels fly: peak '+peak.toFixed(1)+' m/s');assert(moved>=4,'blown away from the strike ('+moved+')');
+ console.log('PASS Ronin building blast launches panels, peak '+peak.toFixed(1)+' m/s');}

@@ -1,5 +1,7 @@
 // Sword volumes use the city's existing panel health, supports and bounded debris pool.
 // Called once at impact, never once per frame of the animation.
+// Blast strength handed to the destruction system: before this was power*.14, a gentle tumble.
+export const RONIN_BLAST_MIN=7,RONIN_BLAST_SCALE=.5;
 export function damageRoninBuildings(physics,{center,radius,height,damage,edgeMultiplier=.5,forward=null,minDot=-1}){
  if(!physics||!(radius>0)||!(damage>0))return{panels:0,destroyed:0,buildings:0};
  const from={x:center.x,y:center.y-height,z:center.z},to={x:center.x,y:center.y+height,z:center.z};
@@ -19,7 +21,8 @@ export function damageRoninBuildings(physics,{center,radius,height,damage,edgeMu
   }
   const power=damage*(1-(1-edgeMultiplier)*distance/radius);
   physics.damageChunk(c,power,{source:'astra-ronin'});panels++;affected.add(c.building);
-  if(c.hp<=0){destroyed++;physics.queueDetach(c,center,power*.14);}
+  // A destroyed panel is blown outward and upward like a power hit (strength above 3.5 launches it at up to 26 m/s with spin).
+  if(c.hp<=0){destroyed++;physics.queueDetach(c,center,Math.max(RONIN_BLAST_MIN,power*RONIN_BLAST_SCALE));}
  }
  if(panels)physics.impacts++;
  for(const id of affected)physics.checkSupports(id);

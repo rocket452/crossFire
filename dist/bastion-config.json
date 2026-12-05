@@ -43,7 +43,7 @@
     "gapExtension": 0.4
   },
   "core": {
-    "health": 7800,
+    "health": 15600,
     "damageMultiplier": 3,
     "radius": 1.15,
     "locations": [
