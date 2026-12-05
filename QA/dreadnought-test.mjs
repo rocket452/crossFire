@@ -310,8 +310,10 @@ const height=S=>S.root.position.y;
  assert(S.walkableDecks().length>0,'the wreck can still be stood on');
  assert(S.crashed&&A.deaths.length===1&&height(S)<y0-25,'crashed into the street ('+height(S).toFixed(1)+' m)');
  assert(S.ship.body.rotation.x>.1,'nosed over as it fell');
+ assert(S.turrets.every(t=>t.dead)&&S.gatlings.every(g=>g.dead)&&S.sys.cannon.dead,'the crash destroys every surviving turret, deck gun and the keel cannon');
  assert(A.impacts.length>=3&&A.events.some(e=>/DREADNOUGHT destroyed/.test(e)),'crash blasts the city');
  {const yc=S.root.position.y;let up=0,skid=0;const x0=S.root.position.clone();A.step(3,1/60,()=>{up=Math.max(up,S.root.position.y-yc);});skid=S.root.position.distanceTo(x0);assert(up<.01,'a heavy wreck never bounces back up');assert(S.slide===null||S.slide.length()<1.5,'it skids to a halt');report.skid=+skid.toFixed(1);}
+ {S.root.updateMatrixWorld(true);const low=new THREE.Box3().setFromObject(S.ship.meshes[0]).min.y;assert(low<.5&&low>-3,'the wreck rests on its hull, not propped up on the keel cannon ('+low.toFixed(1)+' m)');}
  A.step(DREADNOUGHT.death.sinkAfter+DREADNOUGHT.death.sinkSeconds+.5);assert(!S.root.visible,'the wreck sinks away');assert(S.walkableDecks().length===0,'and its decks go with it');
  S.reset();assert(!S.spawned&&!S.root.visible&&!A.damage.units.some(u=>u.entity===S),'reset clears it');
  report.death={impacts:A.impacts.length};

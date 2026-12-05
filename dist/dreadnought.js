@@ -633,7 +633,11 @@ export class Dreadnought {
   if(this.mode==='dead'){
    /* A hull this heavy does not bounce: it ploughs forward on its keel, grinding to a stop, and settles nose-down without rebounding. */
    if(this.slide){const k=Math.exp(-dt*1.3);p.x+=this.slide.x*dt;p.z+=this.slide.z*dt;this.slide.multiplyScalar(k);body.rotation.x+=(.07-body.rotation.x)*Math.min(1,dt*1.2);body.rotation.z+=(.05-body.rotation.z)*Math.min(1,dt*.8);if(this.random()<dt*14*Math.min(1,this.slide.length()/3))this.fx.kit.puff(this.ship.point([(this.random()-.5)*7,-1.4,(this.random()-.5)*18]),6,1.8,5);if(this.slide.length()<.05)this.slide=null;}
-   if(this.sinkTime<D.sinkAfter)this.burn(dt,.7);
+   if(this.sinkTime<D.sinkAfter){ // the keel cannon struck first: the hull drops the last metre onto the street
+    const n=this.ship.point([0,-1.7,9]),t=this.ship.point([0,-1.7,-6.5]),gap=Math.min(n.y-this.groundAt(n.x,n.z),t.y-this.groundAt(t.x,t.z));
+    if(gap>.05){const d=Math.min(gap,dt*14);p.y-=d;this.restY=p.y;}
+    this.burn(dt,.7);
+   }
    this.sinkTime+=dt;if(this.sinkTime>D.sinkAfter){const k=Math.min(1,(this.sinkTime-D.sinkAfter)/D.sinkSeconds);p.y=this.restY-k*(this.keel+6);if(k>=1)this.root.visible=false;}
    if(this.sinkTime<D.sinkAfter+D.sinkSeconds&&this.random()<dt*5)this.fx.kit.puff(this.ship.point([(this.random()-.5)*6,1.5,(this.random()-.5)*16]),5,1.6,5);
    return;
@@ -648,12 +652,20 @@ export class Dreadnought {
   // Falling through the skyline: every building the hull reaches takes a hit.
   if(this.random()<dt*6){const q=this.ship.point([(this.random()-.5)*6,-1.2,(this.random()-.5)*16]),top=this.options.rainLanding?.(q.x,q.z);if(top&&q.y-top.y<4)this.impact(q,6,null);}
   const nose=this.ship.point([0,-1.2,9]),tail=this.ship.point([0,-1.2,-6.5]),low=Math.min(nose.y-this.groundAt(nose.x,nose.z),tail.y-this.groundAt(tail.x,tail.z));
-  if(low<=0||this.deathTime>D.seconds*3){
+  const gun=this.sys.cannon.dead?null:this.ship.cannonMuzzle(),gunLow=gun?gun.y-this.groundAt(gun.x,gun.z):Infinity; // the keel cannon hangs well below the hull: it strikes first
+  if(low<=0||gunLow<=0||this.deathTime>D.seconds*3){
+   this.crashBreakup();
    this.slide=new THREE.Vector3(this.vel.x,0,this.vel.z).multiplyScalar(.9);this.mode='dead';this.crashed=true;this.vel.set(0,0,0);this.restY=p.y;this.sinkTime=0;
    for(const z of [8,1.5,-5]){const q=this.ship.point([0,-1.2,z]);q.y=this.groundAt(q.x,q.z);this.fx.explosion(q,D.crashRadius*.7,{scorch:true});this.impact(q,D.crashRadius*.6,null);}
    const c=this.groundPoint(p);this.hurtArea(c,D.crashRadius,D.crashPower,{groundOnly:true,knock:22,lift:9,attack:'crash'});
    this.options.onDeath?.(c.clone().setY(c.y+3),{large:true});this.options.onEvent?.('DREADNOUGHT destroyed.');
   }
+ }
+ // The impact shears off every gun still standing (turrets, deck guns and the keel cannon) so the wreck settles on its hull, not on a barrel.
+ crashBreakup(){
+  for(const t of this.turrets)if(!t.dead)this.killTurret(t);
+  for(const g of this.gatlings)if(!g.dead)this.killGatling(g);
+  if(!this.sys.cannon.dead)this.killSystem('cannon');
  }
  // Combat Testing / QA hook: the next main attack.
  force(name){this.forced=name;if(this.state.name==='idle'||this.state.name==='opening')this.state.t=this.state.duration;}

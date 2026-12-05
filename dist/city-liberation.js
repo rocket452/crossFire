@@ -2,7 +2,7 @@ import * as THREE from './vendor/three.module.js';
 import {MissionEnemyWaves} from './mission-enemy-waves.js?v=510';
 import {HeroEvolutionCombat} from './liberation-evolutions.js?v=439';
 import {LiberationBuild} from './liberation-build.js?v=488';
-import {LoadoutBuild,LoadoutSession,LoadoutCombat} from './loadout-run.js?v=r70x';
+import {LoadoutBuild,LoadoutSession,LoadoutCombat} from './loadout-run.js?v=r71x';
 import {installLoadout} from './loadout-heroes.js?v=r9x';
 import {AstraRonin} from './astra-ronin.js?v=b132';
 import {Pyroclast} from './pyroclast.js?v=561';
