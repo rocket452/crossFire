@@ -25,9 +25,11 @@ export class RunnerWelder {
   this.beam=new Arc(this.fx,24);this.wraps=Array.from({length:CONE_EDGE_RAYS},()=>new Arc(this.fx,20));this.rays=coneRays();this.hitPoints=[];this.coneClock=0;
   this.muzzle=glowBillboard('#7fe6ff',8);this.hotCore=glowBillboard(HOTSPOT,9);this.hotHalo=glowBillboard('#2fb8ff',7);this.molten=glowBillboard(MOLTEN,8);
   for(const g of [this.muzzle,this.hotCore,this.hotHalo,this.molten]){g.material.depthTest=false;g.visible=false;this.fx.add(g);}
+  // The ball of electricity held between both hands: a white-hot core in a pulsing blue shell, with arcs crawling over it and flung out into the cone.
+  this.ball=new THREE.Group();this.ball.name='Volt shock ball';this.ballCore=new THREE.Mesh(new THREE.IcosahedronGeometry(1,2),mat('#ffffff'));this.ballShell=new THREE.Mesh(new THREE.IcosahedronGeometry(1,2),mat('#36cdff',.4));this.ballHaze=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),mat('#7fe6ff',.14));this.ball.add(this.ballCore,this.ballShell,this.ballHaze);this.ball.visible=false;this.fx.add(this.ball);this.fanClock=0;this.fanTargets=this.wraps.map(()=>null);
   this.sprayClock=0;this.arcClock=0;this.reset();}
  reset(){this.electrify.clear();this.kit?.clear();this.activations=0;this.hits=0;this.damage=0;this.secondsFired=0;this.lastHit=null;this.cancel();}
- cancel(){this.active=false;if(this.core)this.core.visible=this.glow.visible=false;this.damageSeconds=0;this.sparks.count=0;this.beamOn=false;this.beam?.hide();this.wraps?.forEach(a=>a.hide());for(const g of [this.muzzle,this.hotCore,this.hotHalo,this.molten])if(g)g.visible=false;this.root.visible=false;}
+ cancel(){this.active=false;if(this.core)this.core.visible=this.glow.visible=false;this.damageSeconds=0;this.sparks.count=0;this.beamOn=false;if(this.ball)this.ball.visible=false;this.beam?.hide();this.wraps?.forEach(a=>a.hide());for(const g of [this.muzzle,this.hotCore,this.hotHalo,this.molten])if(g)g.visible=false;this.root.visible=false;}
  step(dt,requested,energy){if(!requested||!(dt>0)||!energy.beamReady){this.cancel();return;}const seconds=energy.drainBeam(dt*WELDING_BEAM.drainPerSecond)/WELDING_BEAM.drainPerSecond;if(!this.active&&seconds>0)this.activations++;this.active=seconds>0;this.damageSeconds=seconds;this.secondsFired+=seconds;}
  update(dt,time,{from,direction,trace,onHit}){this.electrify.update(dt,time);this.kit.step(Math.max(0,dt));if(!this.active){this.cancel();return;}const c=WELDING_BEAM,dir=direction.clone().normalize(),far=from.clone().addScaledVector(dir,c.range),hit=trace(from,far,c.radius),end=hit?new THREE.Vector3().copy(hit.point):far;this.lastHit=hit?.unit?.id||hit?.kind||null;
   // The cone: sample rays across its width. Only units and missiles are damaged by the rim; cover and terrain are hit by the centre ray alone.
@@ -42,19 +44,26 @@ export class RunnerWelder {
  }
  drawTorch(dt,time,from,end,dir,hit){
   const flick=.85+.15*Math.sin(time*97)*Math.sin(time*41),robot=hit?.unit?.kind==='robot';
-  for(const m of[this.core,this.glow])m.visible=true;this.glow.material.opacity=.12+.06*flick;this.core.material.opacity=.07+.05*flick;
+  for(const m of[this.core,this.glow])m.visible=false; // (the old translucent cone read as a flashlight; the damage cone is unchanged)
   const keep=(arc,a,b,options)=>{if(!this.beamOn){arc.fire(a,b,options);return;}const moved=arc.from.distanceToSquared(a)+arc.to.distanceToSquared(b)>.0025;arc.from.copy(a);arc.to.copy(b);arc.age=0;arc.life=1e9;if(moved)arc.reshape=0;arc.step(dt);};
-  // Bright central arc plus one arc racing out to each point on the cone's rim; the rim arcs are re-rolled quickly so they thrash.
-  keep(this.beam,from,end,{life:1e9,width:.9,jag:.05,maxJag:.12,flicker:.04,coreWidth:1.4});
-  this.wraps.forEach((w,i)=>{keep(w,from,this.edges[i].end,{life:1e9,width:.34,jag:.16,maxJag:.34,flicker:.07+(i%3)*.02});w.glow.material.uniforms.opacity.value=.5*flick;w.core.material.uniforms.opacity.value=.75;});
-  this.beam.glow.material.uniforms.opacity.value=.75+.25*flick;this.beam.core.material.uniforms.opacity.value=1;
+  // A ball of electricity at the joined hands; arcs thrash out of it into a cone (re-aimed constantly, so the cone is felt rather than drawn).
+  const len=this.coneLen||WELDING_BEAM.range,spread=Math.tan(WELDING_BEAM.coneHalfAngle),upv=Math.abs(dir.y)>.98?new THREE.Vector3(1,0,0):new THREE.Vector3(0,1,0),u=upv.clone().cross(dir).normalize(),w=dir.clone().cross(u);
+  const coneDir=(out,k=1)=>{const a=Math.atan(spread)*1.15*Math.sqrt(Math.random())*k,ph=Math.random()*Math.PI*2,sa=Math.sin(a);return out.copy(dir).multiplyScalar(Math.cos(a)).addScaledVector(u,Math.cos(ph)*sa).addScaledVector(w,Math.sin(ph)*sa);};
+  const pulse=.9+.1*Math.sin(time*61)+.08*Math.sin(time*23),R=.2*pulse;
+  this.ball.visible=true;this.ball.position.copy(from);this.ballCore.scale.setScalar(R*.55);this.ballShell.scale.setScalar(R*(1.05+.12*Math.sin(time*47)));this.ballHaze.scale.setScalar(R*2.1);this.ball.rotation.set(time*3,time*4.3,time*2.1);
+  this.ballShell.material.opacity=.32+.14*flick;this.ballHaze.material.opacity=.1+.06*flick;
+  keep(this.beam,from,end,{life:1e9,width:.5,jag:.08,maxJag:.2,flicker:.05,coreWidth:1.1});
+  this.beam.glow.material.uniforms.opacity.value=.55+.2*flick;this.beam.core.material.uniforms.opacity.value=.9;
+  this.fanClock-=dt;const reroll=this.fanClock<=0;if(reroll)this.fanClock=.045;
+  const tip=new THREE.Vector3(),rd=new THREE.Vector3();
+  this.wraps.forEach((wr,i)=>{if(reroll||!this.fanTargets[i]){coneDir(rd);this.fanTargets[i]=from.clone().addScaledVector(rd,len*(.45+Math.random()*.55));}
+   tip.copy(this.fanTargets[i]);keep(wr,from.clone().addScaledVector(dir,R*.6),tip,{life:1e9,width:.3,jag:.22,maxJag:.5,flicker:.09+(i%3)*.02});wr.glow.material.uniforms.opacity.value=.5*flick;wr.core.material.uniforms.opacity.value=.8;});
   this.beamOn=true;
-  this.muzzle.visible=true;this.muzzle.position.copy(from);this.muzzle.scale.setScalar(.8*flick);this.muzzle.material.uniforms.opacity.value=.9;
-  // Crackle: short bright arcs leap around inside the cone and along its rim, with a few blue sparks.
-  this.coneClock-=dt;if(this.coneClock<=0){this.coneClock=.025+Math.random()*.03;const len=this.coneLen||WELDING_BEAM.range,spread=Math.tan(WELDING_BEAM.coneHalfAngle),up=Math.abs(dir.y)>.98?new THREE.Vector3(1,0,0):new THREE.Vector3(0,1,0),u=up.clone().cross(dir).normalize(),w=dir.clone().cross(u);
-   for(let k=0;k<2;k++){const t0=.15+Math.random()*.7,t1=Math.min(1,t0+.1+Math.random()*.25),a0=Math.random()*Math.PI*2,a1=a0+(Math.random()-.5)*1.4,pt=(t,a,r)=>from.clone().addScaledVector(dir,len*t).addScaledVector(u,Math.cos(a)*len*t*spread*r).addScaledVector(w,Math.sin(a)*len*t*spread*r);
-    this.kit.arc(pt(t0,a0,Math.random()),pt(t1,a1,.8+Math.random()*.25),{life:.07,width:.4,jag:.3,maxJag:.3,flicker:.03});}
-   this.kit.spark(from.clone().addScaledVector(dir,len*(.3+Math.random()*.6)),2,4,2.4,{life:.3,lifeSpread:.4,size:.09,sizeSpread:.08,gravity:6});}
+  this.muzzle.visible=true;this.muzzle.position.copy(from);this.muzzle.scale.setScalar(1.9*pulse);this.muzzle.material.uniforms.opacity.value=.85;
+  this.coneClock-=dt;if(this.coneClock<=0){this.coneClock=.02+Math.random()*.025;
+   for(let k=0;k<3;k++){const a=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize(),b=a.clone().add(new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(1.1)).normalize();this.kit.arc(from.clone().addScaledVector(a,R*1.05),from.clone().addScaledVector(b,R*1.05),{life:.06,width:.45,jag:.1,maxJag:.15,flicker:.03});}
+   for(let k=0;k<3;k++){coneDir(rd,.9);const t0=.1+Math.random()*.3,t1=Math.min(1,t0+.15+Math.random()*.4);this.kit.arc(from.clone().addScaledVector(rd,len*t0),from.clone().addScaledVector(coneDir(rd.clone(),1),len*t1),{life:.08,width:.38,jag:.35,maxJag:.5,flicker:.03});}
+   this.kit.spark(from.clone().addScaledVector(dir,.3+Math.random()*len*.8),2,4.5,2.6,{life:.35,lifeSpread:.4,size:.09,sizeSpread:.08,gravity:5});}
   const contact=!!hit;
   for(const g of [this.hotCore,this.hotHalo,this.molten])g.visible=contact;
   // Every enemy caught in the cone sparks where the cone touches it.

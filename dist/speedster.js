@@ -19,7 +19,7 @@ import {inputMode} from './input-mode.js?v=device-controls-59';
 import * as THREE from './vendor/three.module.js';
 import {VOLT_STUN} from './hero-powers.js?v=428';
 import {RunnerEnergy,RUNNER_ENERGY} from './runner-energy.js?v=bst1';
-import {VoltMomentum} from './runner-momentum.js?v=r74x';
+import {VoltMomentum} from './runner-momentum.js?v=r75x';
 import {RunnerHeading} from './runner-heading.js?v=runner-camera-27';
 import {RunnerMotion,terrainHeight} from './runner-motion.js?v=424';
 import {RunnerAnimator} from './runner-animation.js?v=runner-ai-7';
@@ -289,14 +289,24 @@ export class Speedster {
   this.updateCamera(0);
   const trace=(from,to,radius)=>this.traceAim(from,to,{radius,allied:true,livingOnly:true});
   const target=weldAimPoint(this.camera.position,this.camera.getWorldDirection(new THREE.Vector3()),trace);
-  const arm=this.nodes.upperarm_r;
-  const local=arm.parent.worldToLocal(target.clone()).sub(arm.position).normalize();
-  arm.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),local);
-  this.nodes.forearm_r.rotation.set(-.25,0,0);
-  this.nodes.upperarm_l.rotation.x=-.5;
-  this.root.updateMatrixWorld(true);
-  this.character?.syncArms(this.nodes);
-  const from=this.character?this.character.hand('R'):this.nodes.forearm_r.localToWorld(new THREE.Vector3(0,-.47,.05));
+  let from;
+  if(this.character){
+   // Both hands out in front and together: the shock ball forms between them.
+   const sh=this.nodes.upperarm_r.getWorldPosition(new THREE.Vector3()).add(this.nodes.upperarm_l.getWorldPosition(new THREE.Vector3())).multiplyScalar(.5),
+    aim=target.clone().sub(sh).normalize(),ball=sh.clone().addScaledVector(aim,.78).add(new THREE.Vector3(0,-.14,0)),side=new THREE.Vector3().crossVectors(aim,new THREE.Vector3(0,1,0)).normalize().multiplyScalar(.035);
+   this.root.updateMatrixWorld(true);
+   this.character.arm('R',ball.clone().add(side));this.character.arm('L',ball.clone().sub(side));
+   this.root.updateMatrixWorld(true);
+   from=this.character.hand('R').add(this.character.hand('L')).multiplyScalar(.5).addScaledVector(aim,.1);
+  }else{
+   const arm=this.nodes.upperarm_r;
+   const local=arm.parent.worldToLocal(target.clone()).sub(arm.position).normalize();
+   arm.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),local);
+   this.nodes.forearm_r.rotation.set(-.25,0,0);
+   this.nodes.upperarm_l.rotation.x=-.5;
+   this.root.updateMatrixWorld(true);
+   from=this.nodes.forearm_r.localToWorld(new THREE.Vector3(0,-.47,.05));
+  }
   this.welder.update(dt,time,{from,direction:target.sub(from),trace,onHit:(hit,power)=>{
    const result=this.onWeldHit(hit,power)||{};
    this.damage+=result.damage||0;
