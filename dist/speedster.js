@@ -1,5 +1,5 @@
 import {ThunderPunch,THUNDER_PUNCH} from './thunder-punch.js?v=blast1';
-import {HoldSound} from './hold-sound.js?v=r95x';
+import {HoldSound} from './hold-sound.js?v=r96x';
 import {ThunderPunchFX} from './thunder-punch-fx.js?v=blast1';
 import {VoltOvercharge} from './volt-overcharge.js?v=520';
 const SKY_STRIKE_SELF_STUN=1.5;
@@ -15,12 +15,12 @@ import {CriticalMass,CRITICAL_MASS} from './critical-mass.js?v=mass-charge-369';
 import {CriticalMassFX} from './critical-mass-fx.js?v=mass-charge-369';
 import {HeroHurt} from './hero-hurt.js?v=hero-hurt-118';
 import {HeroRagdoll} from './hero-ragdoll.js?v=face1';
-import {RunnerWelder,WELDING_BEAM,weldAimPoint} from './runner-welder.js?v=r95x';
+import {RunnerWelder,WELDING_BEAM,weldAimPoint} from './runner-welder.js?v=r96x';
 import {inputMode} from './input-mode.js?v=device-controls-59';
 import * as THREE from './vendor/three.module.js';
 import {VOLT_STUN} from './hero-powers.js?v=428';
 import {RunnerEnergy,RUNNER_ENERGY} from './runner-energy.js?v=bst1';
-import {VoltMomentum} from './runner-momentum.js?v=r95x';
+import {VoltMomentum} from './runner-momentum.js?v=r96x';
 import {RunnerHeading} from './runner-heading.js?v=runner-camera-27';
 import {RunnerMotion,terrainHeight} from './runner-motion.js?v=424';
 import {RunnerAnimator} from './runner-animation.js?v=runner-ai-7';
@@ -34,6 +34,7 @@ import {TouchStick} from './touch-stick.js?v=twin-stick-22';
 import {selectRunnerAim} from './runner-aim.js?v=bst1';
 import {RunnerFeedback} from './runner-feedback.js?v=437';
 import {HumanoidCharacter} from './humanoid-character.js?v=kage-armor-323';
+import {sfx} from './sfx.js?v=r96x';
 export const WALL_ZOOM_OUT=.2;
 export class Speedster {
  constructor({scene,camera,controls,canvas,model,spec,characterModel=null,getSections,traceAim,onElectric,onThunderHit,thunderBlastTargets,onThunderImpact,onBarrageHit=()=>0,onBarrageImpact=()=>{},dashChargeMultiplier=()=>0,getStormTarget=()=>null,getStormSections=null,onStormHit=()=>0,onStormStrikeBuildings=()=>{},onCriticalMass=()=>[],onStun=()=>false,onWeldHit=()=>({}),onDashHit=()=>({}),robotPreparing=()=>false,isPaused,onEnter,onExit,getRobot,getAimTargets=()=>[],getMissileTarget=()=>null,getBuildings=()=>[],getUnits=()=>[],getThreats=()=>[],traceThreat=()=>null,onMoveUnit=()=>{},onPhaseUnit=()=>{},onEvent=()=>{}}){
@@ -93,7 +94,7 @@ export class Speedster {
   for(const id of ['runner-stick','runner-fire'])document.getElementById(id).addEventListener('pointerdown',e=>{this.touchAim=e.pointerType==='touch';});
   document.getElementById('runner-settings-toggle').onclick=()=>{this.clearInput();this.setSettings(!this.settingsOpen);};document.getElementById('runner-settings-close').onclick=()=>this.setSettings(false);
   const sensitivity=document.getElementById('runner-sensitivity');sensitivity.value=this.preferences.sensitivity;const label=document.getElementById('runner-sensitivity-value');label.value=this.preferences.sensitivity.toFixed(1)+'×';sensitivity.oninput=()=>{this.preferences.sensitivity=Number(sensitivity.value);label.value=this.preferences.sensitivity.toFixed(1)+'×';this.savePreferences();};
-  for(const[id,key]of [['runner-assist-setting','aimAssist'],['runner-sound-setting','sound']]){const input=document.getElementById(id);input.checked=this.preferences[key];input.onchange=()=>{this.preferences[key]=input.checked;if(key==='sound'&&input.checked)this.feedback.unlock();this.savePreferences();};}
+  for(const[id,key]of [['runner-assist-setting','aimAssist'],['runner-sound-setting','sound']]){const input=document.getElementById(id);input.checked=this.preferences[key];input.onchange=()=>{this.preferences[key]=input.checked;if(key==='sound'){sfx.enabled=input.checked;if(input.checked){this.feedback.unlock();sfx.unlock();}}this.savePreferences();};}
   window.addEventListener('resize',()=>{this.moveStick.reset();});
   const ability=(id,action)=>{const button=document.getElementById(id),activate=()=>{if(this.active&&!this.settingsOpen&&!this.isPaused()&&!this.critical.stunned&&!button.disabled)action();};button.onpointerdown=e=>{e.preventDefault();activate();};button.onclick=e=>{if(e.detail===0)activate();};};
   this.massPointer=null;
@@ -256,6 +257,7 @@ export class Speedster {
   if(this.thunderBlastTargets)for(const other of this.thunderBlastTargets(fist,c.blast,hit?.unit||null))this.onThunderHit(other,c.damage,c.stagger,c,direction);
   this.thunderFX.impact(fist,direction,{connected:!!hit,detonated:false,unit:hit?.unit,groundY:this.motion.mode==='air'?null:this.root.position.y,charge:c.p,blast:c.blast});
   this.onThunderImpact?.(hit?.point||end,!!hit,c.p);
+  sfx.play(hit?'impactMetal':'laserRetro',{at:hit?.point||end,volume:hit?1.2+c.p*.6:.7,rate:hit?.75-c.p*.2:.8,priority:!!hit});if(hit&&c.p>.4)sfx.play('explosionCrunch',{at:hit.point,volume:.5+c.p*.6,rate:.8});
   this.feedback.thunder(this.preferences.sound,!!hit);
  }
  fistPosition(){return this.character?.hand('R')??this.massOrigin();}

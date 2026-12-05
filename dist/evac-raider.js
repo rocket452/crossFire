@@ -5,6 +5,7 @@ import * as THREE from './vendor/three.module.js';
 import {DroneTracks} from './drone-tracks.js?v=tracked-drones-64';
 import {EVACUATION_CONFIG} from './evacuation-config.js?v=evacuation-57';
 import {projectileSilhouette} from './projectile-silhouette.js?v=charged-shuriken-130';
+import {sfx} from './sfx.js?v=r96x';
 export const RAIDER_COMBAT=Object.freeze({modelScale:1.3,headshotMultiplier:2,heroRange:42,weaponRange:47.6,turnRate:120*Math.PI/180,pitchRate:120*Math.PI/180,alignment:7*Math.PI/180,switchMargin:5,windup:.5,cooldown:1.25,burstSize:4,leadChance:.33,burstInterval:.25,maxLeadSeconds:1,maxLeadDistance:24,maxTrackedSpeed:65,projectileSpeed:36,projectileRadius:1.32});
 const angleDelta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 export class EvacRaider {
@@ -71,7 +72,7 @@ export class EvacRaider {
   const from=this.barrel.localToWorld(new THREE.Vector3(0,0,.9)),shot=this.shotPoint(from),direction=shot.point.clone().sub(from).normalize(),forward=new THREE.Vector3(0,0,1).transformDirection(this.barrel.matrixWorld);this.aimError=Math.acos(THREE.MathUtils.clamp(forward.dot(direction),-1,1));return{from,...shot,direction};
  }
  cancelBurst(){if(this.burstRemaining>0)this.cooldown=Math.max(this.cooldown,RAIDER_COMBAT.cooldown);this.burstRemaining=0;this.burstTimer=0;this.burstTarget=null;this.burstPlan=[];}
- fireBolt(aim){this.art?.fire();const mesh=new THREE.Mesh(this.boltGeometry,this.boltMaterial);projectileSilhouette(mesh,'#ff3440',1.35);mesh.position.copy(aim.from);this.scene.add(mesh);const bolt={id:this.id+'-bolt-'+this.shots,owner:this.id,mesh,dir:aim.direction,life:this.projectileLifetime,speed:this.projectileSpeed,radius:RAIDER_COMBAT.projectileRadius,target:this.target.id,firedAt:this.age,aimMode:aim.mode||'direct',aimPoint:aim.point?.clone(),leadSeconds:aim.leadSeconds||0};this.bolts.push(bolt);this.shots++;if(bolt.aimMode==='lead')this.leadShots++;else this.directShots++;this.lastShot={mode:bolt.aimMode,point:aim.point?.toArray()||null,target:aim.current?.toArray()||null,leadSeconds:bolt.leadSeconds};return bolt;}
+ fireBolt(aim){this.art?.fire();sfx.play('laserSmall',{at:aim.from,volume:.9,rate:.85});const mesh=new THREE.Mesh(this.boltGeometry,this.boltMaterial);projectileSilhouette(mesh,'#ff3440',1.35);mesh.position.copy(aim.from);this.scene.add(mesh);const bolt={id:this.id+'-bolt-'+this.shots,owner:this.id,mesh,dir:aim.direction,life:this.projectileLifetime,speed:this.projectileSpeed,radius:RAIDER_COMBAT.projectileRadius,target:this.target.id,firedAt:this.age,aimMode:aim.mode||'direct',aimPoint:aim.point?.clone(),leadSeconds:aim.leadSeconds||0};this.bolts.push(bolt);this.shots++;if(bolt.aimMode==='lead')this.leadShots++;else this.directShots++;this.lastShot={mode:bolt.aimMode,point:aim.point?.toArray()||null,target:aim.current?.toArray()||null,leadSeconds:bolt.leadSeconds};return bolt;}
  fireBurstShot(aim){this.fireBolt(aim);this.burstRemaining--;this.windup=0;if(this.burstRemaining>0)this.burstTimer+=RAIDER_COMBAT.burstInterval;else{this.burstTimer=0;this.burstTarget=null;this.burstPlan=[];this.cooldown=RAIDER_COMBAT.cooldown;}}
  updateWeapon(dt,aim,origin){
   this.cooldown=Math.max(0,this.cooldown-dt);const clear=aim&&origin.distanceTo(aim.current||aim.point)<this.weaponRange&&this.visible(aim.from,aim.current||aim.point)&&this.visible(aim.from,aim.point);

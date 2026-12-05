@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=hazard-red-355';
+import {sfx} from './sfx.js?v=r96x';
 const UP=new THREE.Vector3(0,1,0),FORWARD=new THREE.Vector3(0,0,1);
 const smooth=(a,b,t)=>THREE.MathUtils.smoothstep(t,a,b);
 
@@ -49,9 +50,10 @@ export class EvacuationBastionCinematic {
   const fired=t>=c.fireStart&&t<c.fireEnd;
   const shotState={...b.state,phase:fired?'barrage':t<c.fireStart?'windup':'reset',patterns:['gatling'],elapsed:t,duration:c.fireStart};
   b.model.art.aimPoint=shieldCenter.clone();b.model.animate(dt,t,shieldCenter,false,shotState,false);b.sync();
-  if(previous<1.1&&t>=1.1)this.tone(90,260,.8);
-  if(fired){this.shotClock+=dt;while(this.shotClock>=c.shotInterval){this.shotClock-=c.shotInterval;for(const gun of b.model.art.guns){const from=b.model.art.muzzle(this.shots,gun.module),target=shieldCenter.clone().add(new THREE.Vector3(Math.sin(this.shots*2.4)*2,Math.cos(this.shots*3.1)*1.6,0)),dir=target.clone().sub(from).normalize(),mesh=new THREE.Mesh(this.geometry,this.material);mesh.position.copy(from);mesh.scale.setScalar(c.shotRadius);this.group.add(mesh);this.bolts.push({mesh,dir,radius:c.shotRadius,target});b.model.art.shot(this.shots++,gun.module);}this.tone(150,65,.07);}}
-  for(let i=this.bolts.length-1;i>=0;i--){const p=this.bolts[i],distance=p.mesh.position.distanceTo(p.target);if(distance<=c.shotSpeed*dt){this.effects.impact(p.target,p.dir,1);this.lastImpact=t;this.impacts++;this.group.remove(p.mesh);this.bolts.splice(i,1);}else p.mesh.position.addScaledVector(p.dir,c.shotSpeed*dt);}
+  if(previous<1.1&&t>=1.1){this.tone(90,260,.8);sfx.play('doorOpen',{volume:1.2,rate:.6,priority:true});}
+  if(previous<c.violetArrivalEnd&&t>=c.violetArrivalEnd)sfx.play('forceField',{volume:1.3,rate:.8,priority:true});
+  if(fired){this.shotClock+=dt;while(this.shotClock>=c.shotInterval){this.shotClock-=c.shotInterval;sfx.play('laserSmall',{volume:1.1,rate:.8});for(const gun of b.model.art.guns){const from=b.model.art.muzzle(this.shots,gun.module),target=shieldCenter.clone().add(new THREE.Vector3(Math.sin(this.shots*2.4)*2,Math.cos(this.shots*3.1)*1.6,0)),dir=target.clone().sub(from).normalize(),mesh=new THREE.Mesh(this.geometry,this.material);mesh.position.copy(from);mesh.scale.setScalar(c.shotRadius);this.group.add(mesh);this.bolts.push({mesh,dir,radius:c.shotRadius,target});b.model.art.shot(this.shots++,gun.module);}this.tone(150,65,.07);}}
+  for(let i=this.bolts.length-1;i>=0;i--){const p=this.bolts[i],distance=p.mesh.position.distanceTo(p.target);if(distance<=c.shotSpeed*dt){this.effects.impact(p.target,p.dir,1);sfx.play('impactMetal',{volume:.7,rate:1.3});this.lastImpact=t;this.impacts++;this.group.remove(p.mesh);this.bolts.splice(i,1);}else p.mesh.position.addScaledVector(p.dir,c.shotSpeed*dt);}
   this.effects.update(dt,this.bolts);
   const portalProgress=smooth(c.riftArrivalStart,c.riftArrivalStart+.45,t),portalClose=1-smooth(c.riftArrivalEnd+.6,c.riftArrivalEnd+1.2,t);this.portal.visible=t>=c.riftArrivalStart&&portalClose>0;this.portal.position.copy(this.stage).add(new THREE.Vector3(-c.stageHalfWidth,2,1));this.portal.scale.setScalar(Math.max(.001,portalProgress*portalClose));this.portal.children[0].rotation.z=t;this.portal.children[1].rotation.z=-t*.7;
   for(let i=0;i<48;i++){const a=i/48*Math.PI*2+t*.6;this.dummy.position.set(Math.cos(a)*(1.9+.12*Math.sin(t*12+i)),Math.sin(a)*2,.06);this.dummy.scale.setScalar(.7+.5*Math.sin(t*7+i)**2);this.dummy.updateMatrix();this.portalSparks.setMatrixAt(i,this.dummy.matrix);}this.portalSparks.instanceMatrix.needsUpdate=true;

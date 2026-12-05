@@ -1,8 +1,9 @@
 import {LiberationUI,roundClock} from './liberation-ui.js?v=508';
-import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=r95x';
-import {validateLoadout,loadoutComplete} from './loadout-store.js?v=r95x';
+import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=r96x';
+import {validateLoadout,loadoutComplete} from './loadout-store.js?v=r96x';
 import {HEROES as ROSTER} from './hero-roster.js?v=441';
 import {guideFor} from './hero-guide.js?v=r16x';
+import {sfx} from './sfx.js?v=r96x';
 // City Liberation Loadout screens: the pre-deployment loadout builder and the in-mission HUD (no XP, credits, shop
 // or upgrade drafts; the build, passive states and the mission's mastery instead).
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -120,7 +121,7 @@ export class LoadoutScreen{
     <div class="loadout-actions"><button type="button" class="secondary" data-back>${this.testing?'Cancel':'Back to briefing'}</button><button type="button" data-deploy ${this.complete()?'':'disabled aria-disabled="true"'}>${this.testing?'Apply to':'Deploy'} ${esc(hero.name)}</button></div></footer>
   </div>`;
   const q=s=>[...this.dialog.querySelectorAll(s)];
-  q('[data-hero]').forEach(b=>b.onclick=()=>this.switchHero(b.dataset.hero));
+  q('[data-hero]').forEach(b=>b.onclick=()=>{sfx.play('laserRetro',{volume:.5,rate:1.6});this.switchHero(b.dataset.hero);});
   q('[data-basic]').forEach(b=>b.onclick=()=>{this.toggleBasic(b.dataset.basic);});
   q('[data-ultimate]').forEach(b=>b.onclick=()=>this.setUltimate(b.dataset.ultimate));
   q('[data-remove-basic]').forEach(b=>b.onclick=()=>this.toggleBasic(b.dataset.removeBasic));
@@ -131,7 +132,7 @@ export class LoadoutScreen{
   this.bindInspect();
   const random=this.dialog.querySelector('[data-random-passive]');if(random)random.onclick=()=>this.randomPassive();
   this.dialog.querySelector('[data-back]').onclick=()=>this.back();
-  this.dialog.querySelector('[data-deploy]').onclick=()=>this.deploy();
+  this.dialog.querySelector('[data-deploy]').onclick=()=>{sfx.play('impactMetal',{volume:1,rate:.8,priority:true});this.deploy();};
  }
  // ---- inspector: details of the focused ability or passive, or the hero's controls
  inspect(key){const [kind,id]=key.split(':');if(this.focus?.kind===kind&&this.focus.id===id&&this.itab==='details')return;

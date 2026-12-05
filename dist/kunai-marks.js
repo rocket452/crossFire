@@ -1,4 +1,5 @@
 import {Group,Mesh,MeshBasicMaterial,OctahedronGeometry,Vector3} from './vendor/three.module.js';
+import {sfx} from './sfx.js?v=r96x';
 
 export const KUNAI_MARKS_REQUIRED=3;
 // Marks fade 15 s after the latest one lands, so the teleport has to be finished promptly.
@@ -67,6 +68,7 @@ export class KunaiMarks {
  teleport(){
   const unit=this.marked(),h=this.hero;
   if(this.count(unit)<KUNAI_MARKS_REQUIRED)return false;
+  sfx.play('forceField',{volume:.9,rate:1.4,priority:true});
   const shape=unit.shapes[0],center=shape?new Vector3().copy(shape.center):unit.entity.root.getWorldPosition(new Vector3());
   const landing=h.shurikenWorld.rearLanding(unit,center);
   if(!landing.valid){this.blocked=true;return false;}

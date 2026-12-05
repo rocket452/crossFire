@@ -2,6 +2,7 @@ import * as THREE from './vendor/three.module.js';
 import {TitanFX} from './titan-fx.js?v=489';
 import {glowBillboard} from './lightning-kit.js?v=451';
 import {buildCyberMissileModel} from './cyber-missile-model.js?v=338';
+import {sfx} from './sfx.js?v=r96x';
 // DREADNOUGHT effects. TitanFX supplies the explosion/smoke/spark kit, ground decals and the beam pieces (sheath,
 // core, charge bloom, sight line) for the keel ion cannon; this adds magenta turret bolts, VLS micro-missiles
 // with exhaust glows, photon torpedoes (glowing orbs that shed a sparkling trail) and gatling tracers.
@@ -52,7 +53,10 @@ export class DreadnoughtFX {
  setSight(from,to){this.base.setSight(from,to);}
  setBeam(from,to,fade,radius){this.base.setBeam(from,to,fade,radius);}
  setRing(center,radius,height,opacity){this.base.setRing(center,radius,height,opacity);}
- explosion(point,radius,o){this.kit.explosion(point,radius,o);}
+ explosion(point,radius,o){this.kit.explosion(point,radius,o);
+  // Small bursts crack, big ones boom (and rumble).
+  if(radius>=9)sfx.play('lowFrequency_explosion',{at:point,volume:Math.min(1.5,.6+radius/20),rate:Math.max(.6,1.2-radius/40)});
+  else if(radius>=2)sfx.play('explosionCrunch',{at:point,volume:Math.min(1.4,.5+radius/10),rate:Math.max(.55,1.3-radius/12)});}
  // Weapon destruction: a white-hot flash, a fireball, a ring of fire racing outward, a spray of sparks and a burst of black smoke.
  // `size` is the fireball radius in metres; it is readable from the ground at ~100 m.
  weaponBlast(p,size=4){

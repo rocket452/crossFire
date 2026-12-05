@@ -8,10 +8,11 @@ export class MissionMusic {
   if(this.audio||typeof Audio==='undefined')return this.audio;
   const a=new Audio(this.url);a.loop=this.loop;a.preload='auto';a.volume=this.volume;this.audio=a;return a;
  }
- play(){
-  const a=this.ensure();if(!a)return;this.cancelFade();a.volume=this.volume;
-  if(a.paused&&a.currentTime>0&&!a.ended){/* resume where it stopped */}
+ // `fadeIn` (seconds) starts silent and swells to full volume (slowly at first, faster towards the end).
+ play({fadeIn=0}={}){
+  const a=this.ensure();if(!a)return;this.cancelFade();a.volume=fadeIn>0?0:this.volume;
   a.play?.()?.catch?.(()=>{});this.wasPlaying=true;
+  if(fadeIn>0){const t0=Date.now();this.fade=setInterval(()=>{const k=Math.min(1,(Date.now()-t0)/(fadeIn*1000));a.volume=this.volume*k*k;if(k>=1)this.cancelFade();},50);}
  }
  // Stops and rewinds; with `seconds` the volume ramps down first.
  stop(seconds=0){

@@ -4,8 +4,9 @@ import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-2
 import {HeroRagdoll} from './hero-ragdoll.js?v=face1';
 import {LuxEffects} from './luxmancer-effects.js?v=455';
 import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=452';
-import {RiftPlayer} from './rift-player.js?v=r95x';
+import {RiftPlayer} from './rift-player.js?v=r96x';
 import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=1';
+import {sfx} from './sfx.js?v=r96x';
 
 const spells={
  lance:{speed:205,life:1.8,damage:350,gap:.85,charge:1.5,length:3,width:.12,color:0xffdc53},
@@ -171,7 +172,7 @@ export class Luxmancer {
   this.shots.push({mesh,kind,target,aimPart:options.aimPart,v:velocity,life:s.life,trail:[],sampleTime:0,cast,power:s.damage*(options.scale||1),
    pierced:new Set(),pierce:(this.liberation?.v('Phase Ammunition')||0)+(kind==='lance'&&this.liberation?.v('Prismatic Lance')?8:0)+(kind==='lance'?this.liberation?.loadout?.param('sunlance','pierce',0)||0:0),
    falloff:kind==='lance'?this.liberation?.loadout?.param('sunlance','falloff',1)??1:1});
-  this.castKind=kind;this.castRemaining=kind==='comet'?.36:.23;
+  this.castKind=kind;this.castRemaining=kind==='comet'?.36:.23;sfx.play(kind==='comet'?'laserLarge':'laserRetro',{volume:.8,rate:kind==='comet'?1.15:1.3});
   if(kind!=='comet')this.effects.burst(kind,origin,direction,false);else this.effects.solar?.('comet',origin,direction,false);
   return true;
  }

@@ -12,3 +12,8 @@ m.play();m.stop(.2);await new Promise(r=>setTimeout(r,120));assert(m.audio.volum
 globalThis.Audio=class{constructor(){this.paused=true;}play(){return Promise.reject(new Error('blocked'));}pause(){}};
 new MissionMusic('y.mp3').play();await new Promise(r=>setTimeout(r,10));
 console.log('PASS mission music: lazy load, loop, reuse, rewind on stop, fade out, blocked playback is harmless');
+// Fade-in swell: starts silent, grows, ends at full volume.
+{const log=[];globalThis.Audio=class{constructor(){this.paused=true;this.currentTime=0;this.volume=1;}play(){this.paused=false;return Promise.resolve();}pause(){this.paused=true;}};
+ const {MissionMusic:M}=await import('../dist/mission-music.js');const m=new M('z.mp3',{volume:.5});m.play({fadeIn:.3});assert.equal(m.audio.volume,0,'starts silent');
+ await new Promise(r=>setTimeout(r,150));const mid=m.audio.volume;assert(mid>0&&mid<.5,'swelling');await new Promise(r=>setTimeout(r,250));assert.equal(m.audio.volume,.5,'reaches full volume');m.stop();
+ console.log('PASS mission music fade-in swell');}

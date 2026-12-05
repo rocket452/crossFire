@@ -1,0 +1,93 @@
+// Sound effects (Kenney Sci-Fi Sounds, CC0). One shared WebAudio player: clips are fetched and decoded on first use, played from
+// buffers with random variant/pitch, attenuated by distance from the listener (the camera) and panned left/right, with a cap
+// on simultaneous voices and a minimum gap per sound so a burst of explosions cannot turn into noise. Everything is optional:
+// missing files, a blocked AudioContext or a muted game simply play nothing.
+export const SFX_BANK={
+ laserSmall:5,laserRetro:5,laserLarge:5,explosionCrunch:5,lowFrequency_explosion:2,forceField:5,impactMetal:5,doorOpen:3,computerNoise:2,
+ spaceEngineLarge:2,thrusterFire:1
+};
+// Per-sound defaults: gain, how far it carries (metres), minimum seconds between plays, random pitch spread.
+const DEFAULTS={
+ laserSmall:{volume:.22,range:140,gap:.045,spread:.12},laserRetro:{volume:.3,range:180,gap:.05,spread:.1},laserLarge:{volume:.4,range:260,gap:.1,spread:.08},
+ explosionCrunch:{volume:.55,range:320,gap:.07,spread:.12},lowFrequency_explosion:{volume:.8,range:420,gap:.4,spread:.05},
+ forceField:{volume:.4,range:240,gap:.2,spread:.06},impactMetal:{volume:.45,range:150,gap:.05,spread:.1},doorOpen:{volume:.4,range:200,gap:.2,spread:.05},
+ computerNoise:{volume:.3,range:0,gap:.5,spread:0},spaceEngineLarge:{volume:.35,range:300,gap:0,spread:0},thrusterFire:{volume:.2,range:120,gap:0,spread:0}
+};
+export class Sfx {
+ constructor({base='./sfx/',maxVoices=28}={}){
+  this.base=base;this.maxVoices=maxVoices;this.enabled=true;this.master=.9;this.ctx=null;this.out=null;this.buffers=new Map();this.pending=new Map();
+  this.voices=new Set();this.last=new Map();this.loops=new Map();this.listener=null;this.camPos={x:0,y:0,z:0};this.camRight={x:1,y:0,z:0};
+ }
+ // Call from a user gesture (pointer/key). Safe to call repeatedly.
+ unlock(){
+  try{
+   if(!this.ctx){const A=globalThis.AudioContext||globalThis.webkitAudioContext;if(!A)return;this.ctx=new A();this.out=this.ctx.createGain();this.out.gain.value=this.master;this.out.connect(this.ctx.destination);}
+   if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
+  }catch{}
+ }
+ get ready(){return !!this.ctx&&this.ctx.state==='running';}
+ // `camera` is a THREE camera (or anything with position and quaternion); read every frame via update().
+ setListener(camera){this.listener=camera;}
+ update(){
+  const c=this.listener;if(!c?.position)return;this.camPos=c.position;
+  if(c.matrixWorld?.elements){const e=c.matrixWorld.elements;this.camRight={x:e[0],y:e[1],z:e[2]};}
+  for(const [key,l] of this.loops)this.stepLoop(key,l);
+ }
+ file(name,variant){return this.base+name+'_'+String(variant).padStart(3,'0')+'.mp3';}
+ load(url){
+  if(this.buffers.has(url))return Promise.resolve(this.buffers.get(url));
+  if(this.pending.has(url))return this.pending.get(url);
+  const p=fetch(url).then(r=>r.ok?r.arrayBuffer():Promise.reject(new Error('missing'))).then(b=>this.ctx.decodeAudioData(b)).then(buf=>{this.buffers.set(url,buf);this.pending.delete(url);return buf;}).catch(()=>{this.pending.delete(url);this.buffers.set(url,null);return null;});
+  this.pending.set(url,p);return p;
+ }
+ // Distance gain (0..1) and stereo pan (-1..1) for a world point; no point means a flat, centred sound.
+ spatial(at,range){
+  if(!at||!range)return {gain:1,pan:0};
+  const dx=at.x-this.camPos.x,dy=at.y-this.camPos.y,dz=at.z-this.camPos.z,d=Math.hypot(dx,dy,dz);
+  const k=Math.max(0,1-d/range),gain=k*k;
+  const pan=d>1?Math.max(-1,Math.min(1,(dx*this.camRight.x+dy*this.camRight.y+dz*this.camRight.z)/d))*.8:0;
+  return {gain,pan};
+ }
+ // Plays one clip. opts: at (a Vector3-like), volume (multiplier), rate (playback rate multiplier), variant (fixed index).
+ play(name,opts={}){
+  if(!this.enabled||!this.ready||!(name in SFX_BANK))return null;
+  const D=DEFAULTS[name]||{},now=this.ctx.currentTime;
+  if(D.gap&&now-(this.last.get(name)??-1e9)<D.gap)return null;
+  const sp=this.spatial(opts.at,opts.range??D.range);if(sp.gain<.01)return null;
+  if(this.voices.size>=this.maxVoices&&!opts.priority)return null;
+  this.last.set(name,now);
+  const n=SFX_BANK[name],v=opts.variant??Math.floor(Math.random()*n),url=this.file(name,v);
+  const gain=(opts.volume??1)*(D.volume??.3)*sp.gain,rate=(opts.rate??1)*(1+((Math.random()-.5)*2)*(D.spread||0));
+  this.load(url).then(buf=>{if(!buf||!this.enabled)return;this.start(buf,gain,rate,sp.pan,false);});
+  return true;
+ }
+ start(buf,gain,rate,pan,loop){
+  const c=this.ctx,src=c.createBufferSource(),g=c.createGain();src.buffer=buf;src.playbackRate.value=rate;src.loop=loop;g.gain.value=gain;
+  let tail=g;if(c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=pan;g.connect(p);tail=p;}
+  src.connect(g);tail.connect(this.out);const voice={src,g,pan:tail===g?null:tail};this.voices.add(voice);
+  src.onended=()=>{this.voices.delete(voice);try{src.disconnect();g.disconnect();voice.pan?.disconnect();}catch{}};src.start();return voice;
+ }
+ // A looping sound tied to a key (for example an engine). Call every frame while it should sound: loop(key,name,{at,volume}).
+ // It fades out by itself shortly after the calls stop (or call stopLoop).
+ loop(key,name,opts={}){
+  if(!this.enabled||!this.ready||!(name in SFX_BANK))return;
+  let l=this.loops.get(key);
+  if(!l){l={name,voice:null,loading:false,last:0,opts};this.loops.set(key,l);}
+  l.opts=opts;l.last=this.ctx.currentTime;
+  if(!l.voice&&!l.loading){l.loading=true;this.load(this.file(name,opts.variant??0)).then(buf=>{l.loading=false;if(!buf||!this.loops.has(key))return;l.voice=this.start(buf,0,opts.rate??1,0,true);this.stepLoop(key,l);});}
+ }
+ stepLoop(key,l){
+  const now=this.ctx?.currentTime??0;
+  if(!l.voice){if(now-l.last>.6&&!l.loading)this.loops.delete(key);return;}
+  const alive=now-l.last<.25&&this.enabled,D=DEFAULTS[l.name]||{},sp=this.spatial(l.opts.at,l.opts.range??D.range);
+  const target=alive?(l.opts.volume??1)*(D.volume??.3)*sp.gain:0;
+  l.voice.g.gain.setTargetAtTime(target,now,.12);if(l.voice.pan)l.voice.pan.pan.setTargetAtTime(sp.pan,now,.12);
+  if(l.opts.rate)l.voice.src.playbackRate.setTargetAtTime(l.opts.rate,now,.2);
+  if(!alive&&now-l.last>1){try{l.voice.src.stop();}catch{}this.loops.delete(key);}
+ }
+ stopLoop(key){const l=this.loops.get(key);if(l)l.last=-9;}
+ stopAll(){for(const key of [...this.loops.keys()])this.stopLoop(key);for(const v of [...this.voices])try{v.src.stop();}catch{}}
+}
+export const sfx=new Sfx();
+// First user gesture unlocks audio (browsers block it before that).
+if(typeof window!=='undefined'){const go=()=>sfx.unlock();for(const e of ['pointerdown','keydown','touchstart'])window.addEventListener(e,go,{passive:true});}

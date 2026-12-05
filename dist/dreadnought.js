@@ -1,11 +1,12 @@
 import * as THREE from './vendor/three.module.js';
-import {DREADNOUGHT} from './dreadnought-config.js?v=r95x';
-import {DreadnoughtModel} from './dreadnought-model.js?v=r95x';
-import {DreadnoughtFX} from './dreadnought-fx.js?v=r95x';
-import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r95x';
-import {DreadnoughtDebris} from './dreadnought-debris.js?v=r95x';
-import {HullSplit} from './dreadnought-split.js?v=r95x';
+import {DREADNOUGHT} from './dreadnought-config.js?v=r96x';
+import {DreadnoughtModel} from './dreadnought-model.js?v=r96x';
+import {DreadnoughtFX} from './dreadnought-fx.js?v=r96x';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r96x';
+import {DreadnoughtDebris} from './dreadnought-debris.js?v=r96x';
+import {HullSplit} from './dreadnought-split.js?v=r96x';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
+import {sfx} from './sfx.js?v=r96x';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
 // battery at once: four ventral turrets launch slow photon torpedoes with a wide blast, two dorsal gatling deck
 // guns hose any hero who lands on its walkable upper deck (knocking them off), and the main attacks take turns:
@@ -256,6 +257,7 @@ export class Dreadnought {
    this.droneCooldown-=dt;
    // `hold`: a scripted fly-in (Mission 2) already owns the hull's position; it is damageable but neither flies nor fires.
    if(!this.hold){this.updateBrain(dt,stunned);this.updateFlight(dt,stunned);}
+   sfx.loop('dread:'+this.id,'spaceEngineLarge',{at:this.root.position,volume:1,rate:.8});
    this.root.updateMatrixWorld(true);
    if(!this.hold){this.updateTurrets(dt,stunned);this.updateGatlings(dt,stunned);}
   }
@@ -308,7 +310,7 @@ export class Dreadnought {
    const start=this.groundPoint(tp.clone().addScaledVector(back,9));this.beam={aim:start,phase:'aim',t:0,worldAt:0,scorchAt:0,end:null};this.overload=0;}
   if(name==='missiles'){this.stats.missileVolleys++;this.volley={phase:'open',t:0,launched:0,next:0,count:this.overdrive?this.config.missiles.overdriveCount:this.config.missiles.count};
    this.options.onEvent?.('Missile ripple incoming: watch the red rings!');}
-  if(name==='drones'){this.stats.launches++;this.launch={phase:'descend',t:0,launched:0,next:0};this.deploying=true;this.options.onEvent?.('The DREADNOUGHT is dropping to launch drones: its hangar is exposed!');}
+  if(name==='drones'){sfx.play('doorOpen',{at:this.root.position,volume:1.3,rate:.7});this.stats.launches++;this.launch={phase:'descend',t:0,launched:0,next:0};this.deploying=true;this.options.onEvent?.('The DREADNOUGHT is dropping to launch drones: its hangar is exposed!');}
  }
  endAttack(){
   if(this.attack==='cannon'){this.fx.setBeam(null);this.fx.setCharge(null);this.fx.setSight(null);this.charging=false;}
@@ -451,7 +453,7 @@ export class Dreadnought {
  fireRound(t,aim){
   const C=this.config.turrets,muzzle=this.ship.muzzle(t.art,t.shots),dir=aim.clone().sub(muzzle).normalize();
   dir.x+=(this.random()-.5)*C.spread*2;dir.y+=(this.random()-.5)*C.spread;dir.z+=(this.random()-.5)*C.spread*2;dir.normalize();
-  const art=this.fx.bolt();if(!art)return;this.stats.turretShots++;this.fx.muzzle(muzzle,4.5);
+  const art=this.fx.bolt();if(!art)return;this.stats.turretShots++;this.fx.muzzle(muzzle,4.5);sfx.play('laserRetro',{at:muzzle,rate:.6,volume:1.3});
   this.rounds.push({art,position:muzzle.clone().addScaledVector(dir,1.2),direction:dir,age:0,owner:this.id,redirected:false});
  }
  updateRounds(dt){
@@ -508,7 +510,7 @@ export class Dreadnought {
  fireTracer(g){
   const G=this.config.gatlings,from=g.art.muzzle.getWorldPosition(new THREE.Vector3()),dir=this.heroPosition(g.target).clone().sub(from).normalize();
   dir.x+=(this.random()-.5)*G.spread*2;dir.y+=(this.random()-.5)*G.spread*2;dir.z+=(this.random()-.5)*G.spread*2;dir.normalize();
-  const mesh=this.fx.tracer();g.shots++;this.stats.gatlingShots++;if(this.random()<.35)this.fx.muzzle(from,1.4);if(!mesh)return;
+  const mesh=this.fx.tracer();g.shots++;this.stats.gatlingShots++;if(g.shots%2===0)sfx.play('laserSmall',{at:from,rate:1.3,volume:.8});if(this.random()<.35)this.fx.muzzle(from,1.4);if(!mesh)return;
   this.tracers.push({mesh,position:from.clone(),direction:dir,age:0});
  }
  updateTracers(dt){
@@ -538,15 +540,16 @@ export class Dreadnought {
   if(tp){const d=tp.clone().sub(B.aim).setY(0),step=(B.phase==='fire'?sweep:sweep*.5)*dt;if(d.length()>step)d.setLength(step);B.aim.add(d);B.aim.y=this.impactGround(B.aim.x,B.aim.z);}
   this.ship.aimCannon(B.aim,dt,1.1,C.pitchMax);
   if(B.phase==='aim'){
-   if(B.t>2.6||Math.abs(wrap(this.bearing(B.aim)-this.root.rotation.y))<C.maxYaw*.5){B.phase='charge';B.t=0;this.charging=true;this.options.onEvent?.('Ion cannon charging: hit the keel cannon to overload it!');}
+   if(B.t>2.6||Math.abs(wrap(this.bearing(B.aim)-this.root.rotation.y))<C.maxYaw*.5){B.phase='charge';B.t=0;this.charging=true;sfx.play('forceField',{at:muzzle,rate:.5,volume:1.4});this.options.onEvent?.('Ion cannon charging: hit the keel cannon to overload it!');}
    return;
   }
   if(B.phase==='charge'){
    const k=Math.min(1,B.t/C.charge);this.fx.setCharge(muzzle,k);this.fx.setSight(muzzle,B.aim);
-   if(B.t>=C.charge){B.phase='fire';B.t=0;this.charging=false;this.fx.setCharge(null);this.fx.setSight(null);this.fx.explosion(muzzle,3,{ground:false});}
+   if(B.t>=C.charge){B.phase='fire';B.t=0;this.charging=false;sfx.play('laserLarge',{at:muzzle,rate:.45,volume:1.4,priority:true});this.fx.setCharge(null);this.fx.setSight(null);this.fx.explosion(muzzle,3,{ground:false});}
    return;
   }
   // Firing: the beam runs from the muzzle through the aim point to whatever it hits first.
+  if((B.pulse=(B.pulse||0)-dt)<=0){B.pulse=.45;sfx.play('laserLarge',{at:muzzle,rate:.5,volume:1.1});}
   const span=this.overdrive?C.overdriveFire:C.fire,fade=Math.min(1,B.t/.15,(span-B.t)/.25);
   const dir=B.aim.clone().sub(muzzle).normalize(),far=muzzle.clone().addScaledVector(dir,C.range);
   const hit=this.beamHit(muzzle,far,dir,C),end=hit?new THREE.Vector3().copy(hit.point):B.aim.clone();B.end=end;
@@ -583,7 +586,7 @@ export class Dreadnought {
   this.ship.setHatches(Math.max(0,1-V.t/M.closeSeconds));if(V.t>=M.closeSeconds)this.toIdle();
  }
  launchMissile(i){
-  const M=this.config.missiles,art=this.fx.missile();if(!art)return;this.stats.missiles++;
+  const M=this.config.missiles,art=this.fx.missile();if(!art)return;this.stats.missiles++;sfx.play('laserLarge',{at:this.root.position,rate:.55,volume:.9});
   const live=this.ship.vls.filter(v=>!v.dead);if(!live.length)return;const vls=live[i%live.length],from=this.ship.vlsCell(vls,Math.floor(i/2)),u=this.target;
   let goal=u?this.heroPosition(u).clone():this.root.position.clone().addScaledVector(this.forward(),30);
   if(u&&i===0){const v=u.entity?.motion?.velocity||u.entity?.velocity;if(v)goal.add(new THREE.Vector3(v.x||0,0,v.z||0).multiplyScalar(M.lead*(M.climbSeconds+M.flight)));}

@@ -8,14 +8,15 @@ import {Skitter} from './skitter.js?v=520';
 import {SKITTER} from './skitter-config.js?v=520';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
 import {EVACUATION_LANDING as center} from './evacuation-config.js?v=compact-evac-237';
-import {MissionMusic} from './mission-music.js?v=r95x';
+import {MissionMusic} from './mission-music.js?v=r96x';
+import {sfx} from './sfx.js?v=r96x';
 
 // Mission 1 — an EDF-style city battle. The Siege Walker stands in the middle of the district with Bruisers and
 // Combat Drones, already fighting an allied force of tanks, soldiers and helicopters. The player joins from far away.
 // Phase 1: defeat the Walker, the Bruisers and the Drones. Phase 2: an Astra Ronin with more Bruisers, Drones and
 // The Skitters no longer come; two lines of Bruisers come straight for the player while the allies keep fighting. Defeat that force to win.
 export const MISSION1=Object.freeze({
- message:'Robots are attacking! We need help!',reportDelay:4,bastionDelay:6,dialogueSeconds:5.5,
+ message:'Robots are attacking! We need help!',reportDelay:4,bastionDelay:6,musicFadeSeconds:3,bastionMusicSwell:22,dialogueSeconds:5.5,
  // Seconds the field must stay clear before the next phase starts (so a last wreck does not flicker the state).
  clearDelay:2.5,openingDelay:.6,
  // Breathing room after the Walker force falls before the second force is spawned.
@@ -61,7 +62,7 @@ const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Mission1Battle extends MissionEnemyWaves {
  constructor(scene,damage,options){
   super(scene,damage,{...options,formationSize:MISSION1.bruisers.length,droneCount:MISSION1.drones.length,droneBounds:mission1MovementBounds(4)});
-  this.options=options;this.damage=damage;this.scene=scene;this.flow=new Mission1Flow();this.music=new MissionMusic('./audio/steelbreaker-rush.mp3?v=1',{volume:.5});this.taken=[];
+  this.options=options;this.damage=damage;this.scene=scene;this.flow=new Mission1Flow();this.music=new MissionMusic('./audio/steelbreaker-rush.mp3?v=1',{volume:.5});this.bastionMusic=new MissionMusic('./audio/iron-seraph-clash.mp3?v=1',{volume:.55});this.taken=[];
   const R=MISSION1.reinforcements;
   this.reinforcements=new EvacRaiderSquad(scene,damage,{
    ...options.bruiser,idPrefix:'mission-reinforcement',landing:center,count:R.bruisers,lanes:[-4,4],stopZ:center.z,
@@ -89,7 +90,7 @@ export class Mission1Battle extends MissionEnemyWaves {
  get started(){return this.flow.phase!=='waiting';}
  reset(){
   super.reset?.();
-  this.music?.stop();
+  this.music?.stop();this.bastionMusic?.stop();
   this.flow?.reset();this.taken=[];this.hero=null;this.secondSpawned=false;this.bastionReleased=false;this.bastionIn=0;this.announced=false;this.reportIn=0;this.result=null;this.banner?.remove();this.banner=null;
   this.reinforcements?.reset();
   for(const drone of this.reinforcementDrones||[])drone.reset();
@@ -156,6 +157,7 @@ export class Mission1Battle extends MissionEnemyWaves {
   return out;
  }
  spawnReinforcements(){
+  sfx.play('computerNoise',{volume:1,priority:true});
   const R=MISSION1.reinforcements,C=MISSION1.corridor;
   const ronin=this.ronin,edge={x:C.x,z:bounds.minZ+C.edgeInset};ronin.spawnPosition={x:edge.x,y:.1,z:edge.z};ronin.reset();ronin.spawn();
   const bruiserSpots=this.corridorSpots(this.reinforcements.members.length,C.rowSpacing,C.bruiserSpread,1);
@@ -200,15 +202,19 @@ export class Mission1Battle extends MissionEnemyWaves {
  // The second force is down. With a Bastion transport available (the same drop-in cinematic as Wave Defense), it is called
  // in to the Walker's wreck and the mission continues until it is destroyed.
  secondForceDefeated(){
-  if(this.options.hasBastion){this.bastionIn=MISSION1.bastionDelay;return;}
+  // The Ronin wave is beaten: the battle track fades out and a few seconds of quiet follow before the Bastion's theme.
+  if(this.options.hasBastion){this.music.stop(MISSION1.musicFadeSeconds);this.bastionIn=MISSION1.bastionDelay;return;}
   this.complete('The second force is defeated.');
  }
  releaseBastion(){
+  sfx.play('computerNoise',{volume:1,variant:1,priority:true});
+  // The Bastion's theme starts here, silent, and swells over the dropship's approach (about 17 s to touch-down).
+  this.bastionMusic.play({fadeIn:MISSION1.bastionMusicSwell});
   this.bastionIn=0;this.bastionReleased=true;this.onEvent('Heavy transport inbound · Bastion reinforcement detected.');
   this.showDialogue('Another signal — a heavy dropship is bringing in a Bastion! Everyone brace!');
  }
  complete(subtitle='The second force is defeated.'){
-  this.music?.stop(4);
+  this.music?.stop(4);this.bastionMusic?.stop(4);
   this.result='victory';this.onEvent('Mission complete — the city is secure.');this.options.onMissionComplete?.();this.reportIn=MISSION1.reportDelay;
   this.showBanner('MISSION COMPLETE',subtitle);
  }
