@@ -5,7 +5,7 @@ const {MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,missi
 const {BADLANDS_RAMPS}=await import('../dist/mission2-badlands.js');
 const {Mission2Battle,MISSION2,Mission2Intro}=await import('../dist/mission2-battle.js');
 // Map: a badlands of stratified sandstone formations, off the road and away from the start, all inside the board.
-{const solids=mission2Solids(),strata=solids.filter(s=>!s.cap&&!s.ramp&&!s.filler);
+{const solids=mission2Solids().filter(s=>!s.border),strata=solids.filter(s=>!s.cap&&!s.ramp&&!s.filler);
  for(const s of solids){assert.ok(Math.abs(s.x)-s.sx/2>11||s.z>-46,'features stay off the approach road');assert.ok(Math.hypot(s.x-MISSION2_HERO_START.x,s.z-MISSION2_HERO_START.z)>20,'clear of the hero start');
   assert.ok(s.x-s.sx/2>=MISSION2_MAP.minX-.01&&s.x+s.sx/2<=MISSION2_MAP.maxX+.01&&s.z-s.sz/2>=MISSION2_MAP.minZ-.01&&s.z+s.sz/2<-60,'inside the map');assert.ok(s.y-s.sy/2>-.6||s.ramp,'resting on the desert floor');}
  assert.ok(solids.length<=420,'a bounded number of physics sections ('+solids.length+')');
@@ -82,3 +82,10 @@ straggler.combatUnit.alive=false;step(1);assert.equal(completed,1,'won when all 
 {const {Mission2Intro}=await import('../dist/mission2-battle.js');const lines=[];const intro=new Mission2Intro({getFleetCenter:()=>({clone:()=>({add:()=>({})})}),onLine:t=>lines.push(t)});
  intro.start();assert(intro.active);assert.equal(intro.skip(),true);assert.equal(intro.active,false,'skip ends the intro');assert.equal(lines.length,1,'the reveal line is still spoken');assert.equal(intro.skip(),false,'nothing to skip afterwards');}
 console.log('PASS Mission 2: open map with spires and flat rocks, soldiers line then fleet reveal, four Dreadnoughts approach and engage, win on all four down');
+{const b=mission2Solids().filter(s=>s.border&&!s.cap),M=MISSION2_MAP;
+ assert.ok(b.length>20,'border wall built');
+ const cover=(x,z)=>b.some(s=>Math.abs(x-s.x)<=s.sx/2&&Math.abs(z-s.z)<=s.sz/2);
+ for(let z=M.minZ;z<=MISSION2_CITY_EDGE;z+=3){assert.ok(cover(M.minX-1,z),'west rock wall at z='+z);assert.ok(cover(M.maxX+1,z),'east rock wall at z='+z);}
+ for(let x=M.minX;x<=M.maxX;x+=3)if(Math.abs(x)>13)assert.ok(cover(x,M.minZ-1),'north rock wall at x='+x);
+ assert.ok(b.every(s=>s.sy>=69),'wall is tall');assert.ok(!b.some(s=>s.sx===20&&s.x<0&&s.x+s.sx/2>M.minX+4),'wall stays outside the playable area');
+ console.log('border wall PASS');}

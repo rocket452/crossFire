@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {desertStoneTexture,desertStoneMaterial} from './desert-stone.js?v=1';
-import {BADLANDS,RAMP_DEGREES,BADLANDS_CRUISE} from './mission2-badlands.js?v=r54x';
+import {BADLANDS,RAMP_DEGREES,BADLANDS_CRUISE} from './mission2-badlands.js?v=r55x';
 // Mission 2 — the city's northern edge. The last row of the city stands at the south end (z > -60); everything north of
 // it is open, flat ground broken only by tall rock spires and large flat-topped rocks. The Dreadnought fleet comes in
 // from the north (-z) towards the city.
@@ -19,7 +19,23 @@ export const mission2MovementBounds=(inset=4)=>({minX:MISSION2_MAP.minX+inset,ma
 // cap?, ramp?, pitch?, yaw?}; see that file for the geography.
 export const MISSION2_VALLEY=Object.freeze({minX:-120,maxX:-64,minZ:-462,maxZ:-250});
 export {RAMP_DEGREES,BADLANDS_CRUISE};
-export function mission2Solids(){return BADLANDS.map(s=>({...s}));}
+// The desert's outer edge is a sheer sandstone rock wall (west, east, north): tall strata whose inner face sits just outside the
+// movement bounds, topped like every other formation. Segment heights vary deterministically so the skyline is ragged, not a fence.
+export const MISSION2_BORDER=Object.freeze({thickness:20,minHeight:70,maxHeight:104,segment:30});
+function borderWalls(map=MISSION2_MAP){
+ const {thickness:t,minHeight:lo,maxHeight:hi,segment:seg}=MISSION2_BORDER,out=[],edge=MISSION2_CITY_EDGE;
+ const height=i=>lo+(hi-lo)*(((Math.sin(i*12.9898)*43758.5453)%1+1)%1);
+ const add=(x,z,sx,sz,h,i)=>{const cap=.5,tone=h>88?2:1;
+  out.push({kind:'stone',tone,type:'wall',border:true,x,y:(h-cap)/2,z,sx,sy:h-cap,sz},{kind:'stone',tone,type:'slab',cap:true,border:true,x,y:h-cap/2,z,sx,sy:cap,sz});};
+ const west=map.minX-t/2+2,east=map.maxX+t/2-2,north=map.minZ-t/2+2,span=edge-map.minZ,count=Math.ceil((span+t)/seg);
+ for(let i=0;i<count;i++){const z0=map.minZ-t+i*seg,z1=Math.min(edge,z0+seg),zc=(z0+z1)/2,d=z1-z0+1;
+  add(west,zc,t,d,height(i),i);add(east,zc,t,d,height(i+97),i+97);}
+ // The north wall leaves the highway open (the road runs on through the pass; the movement bounds stop everyone short of it).
+ for(const [lo,hi] of [[map.minX-t,-12],[12,map.maxX+t]]){const n=Math.ceil((hi-lo)/seg),w=(hi-lo)/n;
+  for(let i=0;i<n;i++){const k=211+i+(lo<0?0:100);add(lo+w*(i+.5),north,w+1,t,height(k),k);}}
+ return out;
+}
+export function mission2Solids(){return BADLANDS.map(s=>({...s})).concat(borderWalls());}
 // Quaternion (x,y,z,w) of a tilted slab: pitch about its own X axis, then yaw (three's 'YXZ' Euler).
 export function slabQuaternion(pitch=0,yaw=0){
  const cx=Math.cos(pitch/2),sx=Math.sin(pitch/2),cy=Math.cos(yaw/2),sy=Math.sin(yaw/2);
@@ -72,6 +88,6 @@ export class Mission2Terrain{
  // Flat tops the Luxmancer's Solar Blink can land on: every stratum's upper face (caps), never a ramp.
  tops(){return this._tops??=this.solids.filter(s=>s.cap).map(s=>({minX:s.x-s.sx/2,maxX:s.x+s.sx/2,minZ:s.z-s.sz/2,maxZ:s.z+s.sz/2,top:s.y+s.sy/2,kind:'stone'}));}
  // Footprints with heights, for the Dreadnoughts' flight avoidance (strata only: caps, ramps and their wedges are never taller than what they sit on).
- boxes(){return this._boxes??=this.solids.map((s,i)=>({s,i})).filter(({s})=>!s.cap&&!s.ramp&&!s.filler).map(({s,i})=>({id:'MISSION-2-STONE-'+i,minX:s.x-s.sx/2,maxX:s.x+s.sx/2,minZ:s.z-s.sz/2,maxZ:s.z+s.sz/2,top:s.y+s.sy/2+(s.type==='wall'?.5:0)}));}
+ boxes(){return this._boxes??=this.solids.map((s,i)=>({s,i})).filter(({s})=>!s.cap&&!s.ramp&&!s.filler&&!s.border).map(({s,i})=>({id:'MISSION-2-STONE-'+i,minX:s.x-s.sx/2,maxX:s.x+s.sx/2,minZ:s.z-s.sz/2,maxZ:s.z+s.sz/2,top:s.y+s.sy/2+(s.type==='wall'?.5:0)}));}
 }
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
