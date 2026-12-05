@@ -21,6 +21,8 @@ export class KunaiMarks {
  // Only one enemy carries kunai marks at a time: marking a new one clears the others.
  marked(){for(const unit of this.marks.keys())if(this.valid(unit))return unit;return null;}
  place(unit,count=1,seconds=KUNAI_MARK_SECONDS){
+  // Without Shadow Arrival in the loadout, kunai never mark (the hero reports false from allows()).
+  if(this.hero.allows&&!this.hero.allows('shadow-arrival'))return;
   if(!this.valid(unit))return;
   for(const other of [...this.marks.keys()])if(other!==unit)this.remove(other);
   let mark=this.marks.get(unit);

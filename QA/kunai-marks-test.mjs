@@ -38,4 +38,7 @@ marks.place(a,3,3);marks.step(3);assert(!marks.teleport());
 // Default marks fade 15 s after the latest one lands.
 assert.equal(KUNAI_MARK_SECONDS,15);
 marks.place(a);marks.place(a);marks.place(a);marks.step(14.5);assert.equal(marks.count(a),3);marks.step(1);assert.equal(marks.count(a),0);assert(!marks.teleport());
-console.log('PASS 15 s mark expiry; single marked target, three-mark cap, ready feedback, Q teleport without aiming, landing validation, safe rear arrival, dash refresh, consumption and cleanup');
+// Not in the loadout: no marks at all.
+hero.allows=id=>id!=='shadow-arrival';marks.reset();marks.place(a);marks.place(a,3,3);assert.equal(marks.count(a),0);assert.equal(marks.marks.size,0);
+hero.allows=()=>true;marks.place(a);assert.equal(marks.count(a),1,'marks return once Shadow Arrival is equipped');marks.reset();delete hero.allows;
+console.log('PASS no marks without Shadow Arrival; 15 s mark expiry; single marked target, three-mark cap, ready feedback, Q teleport without aiming, landing validation, safe rear arrival, dash refresh, consumption and cleanup');
