@@ -22,7 +22,7 @@ const out=[];
 // One stratum: a cliff body with a thin walkable cap.
 const LAYERS=[];
 function layer(cx,cz,sx,sz,y0,h,tone=toneAt(y0+h/2)){
- const cap=Math.min(.5,h/3);LAYERS.push({cx,cz,sx,sz,y0,h,tone});
+ const cap=Math.min(.5,h/3);LAYERS.push({cx,cz,sx,sz,y0,h,tone,cap,wall:out.length});
  out.push({kind:'stone',tone,type:'wall',x:cx,y:y0+(h-cap)/2,z:cz,sx,sy:h-cap,sz},
   {kind:'stone',tone,type:'slab',cap:true,x:cx,y:y0+h-cap/2,z:cz,sx,sy:cap,sz});
 }
@@ -59,8 +59,9 @@ function ramp(r,side,at,width,yTop,yBottom,tone,{deg=RAMP_DEGREES,register=true,
  const cxs=alongX?px:px-dir[0]*off,czs=alongX?pz-dir[1]*off:pz;
  out.push({kind:'stone',tone,type:'slab',ramp:true,x:cxs,y:yMid,z:czs,sx:width,sy:t,sz:len,pitch:rad,yaw,...(register?{}:{slope:true})});
  // Stepped sandstone wedge under the slope, so the ramp reads as a solid natural ramp from the side.
- const step=fine?Math.max(2,L/2):5.5;
- for(let s=0;s<L&&!(fine&&L<3);s+=step){const s1=Math.min(L,s+step),top=yTop-s1*TAN-t/COS-.05,h=top-yBottom;if(h<.6)continue;
+ const step=5.5;
+ // (A slope laid on top of a stratum is sealed against its roof: no wedge of filler is needed beneath it.)
+ for(let s=0;s<L&&!fine;s+=step){const s1=Math.min(L,s+step),top=yTop-s1*TAN-t/COS-.05,h=top-yBottom;if(h<.6)continue;
   const m=edge+(s+s1)/2*(alongX?dir[1]:dir[0]);
   out.push({kind:'stone',tone,type:'wall',filler:true,x:alongX?lat:m,y:yBottom+h/2,z:alongX?m:lat,sx:alongX?width:s1-s,sy:h,sz:alongX?s1-s:width});}
  const foot=alongX?{minX:lat-width/2,maxX:lat+width/2,minZ:Math.min(edge,edge+dir[1]*L),maxZ:Math.max(edge,edge+dir[1]*L)}:{minX:Math.min(edge,edge+dir[0]*L),maxX:Math.max(edge,edge+dir[0]*L),minZ:lat-width/2,maxZ:lat+width/2};
@@ -170,7 +171,7 @@ export const SLOPE_DEGREES=45;
 {
  const eps=.02,MIN_GAP=.5,MIN_H=.5,MAX_H=14,boxOf=l=>({minX:l.cx-l.sx/2,maxX:l.cx+l.sx/2,minZ:l.cz-l.sz/2,maxZ:l.cz+l.sz/2});
  const hit=(a,b)=>a.minX<b.maxX&&a.maxX>b.minX&&a.minZ<b.maxZ&&a.maxZ>b.minZ;
- const planned=LAYERS.slice();
+ const planned=LAYERS.slice(),covered=new Set();
  for(const U of planned){
   const ub=boxOf(U);
   const L=planned.filter(l=>l!==U&&Math.abs(l.y0+l.h-U.y0)<eps).map(l=>({l,b:boxOf(l)})).filter(({b})=>b.minX<=ub.minX+eps&&b.maxX>=ub.maxX-eps&&b.minZ<=ub.minZ+eps&&b.maxZ>=ub.maxZ-eps).sort((a,b)=>a.l.sx*a.l.sz-b.l.sx*b.l.sz)[0];
@@ -186,11 +187,14 @@ export const SLOPE_DEGREES=45;
    const foot=alongX?{minX:ub.minX,maxX:ub.maxX,minZ:lo,maxZ:hi}:{minX:lo,maxX:hi,minZ:ub.minZ,maxZ:ub.maxZ};
    if(RAMPS.some(r=>hit(foot,{minX:r.foot.minX-1.5,maxX:r.foot.maxX+1.5,minZ:r.foot.minZ-1.5,maxZ:r.foot.maxZ+1.5})))continue;
    const at={...ub,cx:U.cx,cz:U.cz};if(side==='S')at.maxZ=top;else if(side==='N')at.minZ=top;else if(side==='E')at.maxX=top;else at.minX=top;
-   ramp(at,side,0,width,U.y0+h,U.y0,U.tone,{deg:SLOPE_DEGREES,register:false,fine:true});
+   ramp(at,side,0,width,U.y0+h,U.y0,U.tone,{deg:SLOPE_DEGREES,register:false,fine:true});covered.add(L.l);
    if(shoulder>.4){const mid=(wall+top)/2;out.push({kind:'stone',tone:U.tone,type:'wall',filler:true,x:alongX?U.cx:mid,y:U.y0+h/2,z:alongX?mid:U.cz,sx:alongX?width:shoulder,sy:h,sz:alongX?shoulder:width});}
   }
  }
+ // The slope now stands where the flat cap used to be, so a covered stratum absorbs its cap: one taller box, same walkable top.
+ for(const l of covered){const w=out[l.wall];out[l.wall]={...w,y:l.y0+l.h/2,sy:l.h,capless:true};out[l.wall+1]=null;}
+
 }
 
-export const BADLANDS=Object.freeze(out.map(Object.freeze));
+export const BADLANDS=Object.freeze(out.filter(Boolean).map(Object.freeze));
 export const BADLANDS_RAMPS=Object.freeze(RAMPS);
