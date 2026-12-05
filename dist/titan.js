@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.js';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r80x';
 import {TITAN} from './titan-config.js?v=511';
 import {TitanFX,TITAN_HOT} from './titan-fx.js?v=489';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
@@ -73,7 +74,7 @@ export class TitanBoss {
   return Math.atan2(d.x,d.z);
  }
  // ---- lifecycle ----------------------------------------------------------
- reset(){
+ reset(){this._aware?.reset();
   this.damage.units=this.damage.units.filter(u=>u.entity!==this);this.combatUnit=null;
   this.spawned=false;this.mode='inactive';this.root.visible=false;this.fx.clear();this.fx.setEnabled(false);
   this.mixer.stopAllAction();this.current=null;this.clip=null;
@@ -133,7 +134,9 @@ export class TitanBoss {
  // ---- helpers ------------------------------------------------------------
  groundAt(x,z){return this.options.groundHeight?.(x,z)??0;}
  impactGround(x,z){const p=this.options.rainLanding?.(x,z);return p?p.y:this.groundAt(x,z);}
- targets(){return (this.options.getTargets?.()||[]).filter(u=>u.alive&&u.shapes?.length);}
+ // Heroes out of sight for 15 s are forgotten (see target-awareness.js).
+ targets(){return this.aware().filter((this.options.getTargets?.()||[]).filter(u=>u.alive&&u.shapes?.length));}
+ aware(){return this._aware??=new TargetAwareness({blocked:coverBlocked((a,b,o,r)=>this.options.trace?.(a,b,o,r),this.id),origin:()=>({x:this.root.position.x,y:this.root.position.y+Math.max(2,this.config.eyeHeight||0),z:this.root.position.z})});}
  heroPosition(u){return u.shapes[0].center;}
  heroFeet(u){return u.entity?.root?.position.y??this.heroPosition(u).y-1.4;}
  grounded(u,height=1.4){const p=this.heroPosition(u);return this.heroFeet(u)-this.groundAt(p.x,p.z)<height;}
@@ -179,7 +182,7 @@ export class TitanBoss {
  // ---- update -----------------------------------------------------------------
  update(dt,time=0){
   if(!this.spawned)return;
-  this.time+=dt;let runBefore=null;
+  this.time+=dt;this.aware().update(dt);let runBefore=null;
   if(this.mode==='dying'||this.mode==='dead')this.updateDeath(dt);
   else{
    if(!this.overdrive&&this.combatUnit.health<=this.combatUnit.maxHealth*this.config.overdrive.at)this.enterOverdrive();

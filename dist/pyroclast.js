@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.js';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r80x';
 import {PYROCLAST} from './pyroclast-config.js?v=461';
 import {buildPyroclast} from './pyroclast-model.js?v=559';
 import {PyroclastFX,FlameTornado,flame,meteorTail,FIRE} from './pyroclast-fx.js?v=461';
@@ -48,7 +49,7 @@ export class Pyroclast {
   this.tmp=new THREE.Vector3();this.reset();
  }
  // ---- lifecycle --------------------------------------------------------
- reset(){
+ reset(){this._aware?.reset();
   this.damage.units=this.damage.units.filter(u=>u.entity!==this);this.combatUnit=null;
   this.spawned=false;this.mode='inactive';this.root.visible=false;this.fx.clear();this.fx.setEnabled(false);this.fireTrail?.clear();
   for(const t of this.tornadoPool)t.root.visible=false;for(const a of [...this.fireballArt,this.charge,...this.meteorArt])a.group.visible=false;
@@ -92,7 +93,9 @@ export class Pyroclast {
  setModelLook(value){const t=this.model.textured;if(!t)return 'original';t.set(value!=='original');return value==='original'?'original':'textured';}
  get texturedAvailable(){return !!this.model.textured;}
  // ---- helpers ----------------------------------------------------------
- targets(){return (this.options.getTargets?.()||[]).filter(u=>u.alive&&u.shapes?.length);}
+ // Heroes out of sight for 15 s are forgotten (see target-awareness.js).
+ targets(){return this.aware().filter((this.options.getTargets?.()||[]).filter(u=>u.alive&&u.shapes?.length));}
+ aware(){return this._aware??=new TargetAwareness({blocked:coverBlocked((a,b,o,r)=>this.options.trace?.(a,b,o,r),this.id),origin:()=>({x:this.root.position.x,y:this.root.position.y+Math.max(2,this.config.eyeHeight||0),z:this.root.position.z})});}
  heroPosition(u){return u.shapes[0].center;}
  pickTarget(){
   const list=this.targets();if(!list.length)return null;
@@ -186,7 +189,7 @@ export class Pyroclast {
  // ---- update -----------------------------------------------------------
  update(dt,time=0){
   if(!this.spawned)return;
-  this.time+=dt;const c=this.config;
+  this.time+=dt;this.aware().update(dt);const c=this.config;
   if(this.mode==='dying')this.updateDeath(dt);
   else if(this.mode==='flying'){
    if(this.ragdoll){this.updateRagdoll(dt);}else{

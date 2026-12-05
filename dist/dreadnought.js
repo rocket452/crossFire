@@ -1,8 +1,9 @@
 import * as THREE from './vendor/three.module.js';
-import {DREADNOUGHT} from './dreadnought-config.js?v=r79x';
-import {DreadnoughtModel} from './dreadnought-model.js?v=r79x';
-import {DreadnoughtFX} from './dreadnought-fx.js?v=r79x';
-import {DreadnoughtDebris} from './dreadnought-debris.js?v=r79x';
+import {DREADNOUGHT} from './dreadnought-config.js?v=r80x';
+import {DreadnoughtModel} from './dreadnought-model.js?v=r80x';
+import {DreadnoughtFX} from './dreadnought-fx.js?v=r80x';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r80x';
+import {DreadnoughtDebris} from './dreadnought-debris.js?v=r80x';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
 // battery at once: four ventral turrets launch slow photon torpedoes with a wide blast, two dorsal gatling deck
@@ -33,6 +34,8 @@ export class Dreadnought {
   this.random=options.random||Math.random;
   this.ship=new DreadnoughtModel(model,config);this.root=this.ship.root;this.root.visible=false;scene.add(this.root);
   this.fx=new DreadnoughtFX(scene);this.fx.setEnabled(false);
+  // It loses track of a hero it has not seen for 15 s and keeps flying the way it last saw them (see target-awareness.js).
+  this.aware=new TargetAwareness({blocked:coverBlocked((a,b,o,r)=>this.options.trace?.(a,b,o,r),this.id),origin:()=>this.ship.point([0,2,2])});
   this.debris=new DreadnoughtDebris(scene,{groundAt:(x,z)=>this.impactGround(x,z),random:()=>this.random(),smoke:(p,s,l,r)=>this.fx.smoke(p,s,l,r)});
   // Combat drones the hangar launches. Their owner (Combat Testing / City Liberation) updates them.
   this.drones=options.drones||[];
@@ -44,7 +47,7 @@ export class Dreadnought {
  }
  reset(){
   this.damage.units=this.damage.units.filter(u=>u.entity!==this);this.combatUnit=null;
-  this.spawned=false;this.mode='inactive';this.lastImpact=null;this.root.visible=false;this.debris?.clear();this.fx.clear();this.fx.setEnabled(false);
+  this.spawned=false;this.mode='inactive';this.lastImpact=null;this.aware.reset();this.root.visible=false;this.debris?.clear();this.fx.clear();this.fx.setEnabled(false);
   this.root.position.set(0,0,0);this.root.rotation.set(0,0,0);this.ship.body.position.set(0,0,0);this.ship.body.rotation.set(0,0,0);
   this.vel=new THREE.Vector3();this.blockAt=Infinity;this.yawRate=0;this.lean=0;this.dip=0;this.prevAlong=undefined;this.time=0;this.target=null;this.retarget=0;
   this.state={name:'inactive',t:0,duration:0};this.attack=null;this.lastAttack=null;this.forced=null;
@@ -81,7 +84,7 @@ export class Dreadnought {
  // ---- helpers ------------------------------------------------------------------
  groundAt(x,z){return this.options.groundHeight?.(x,z)??0;}
  impactGround(x,z){const p=this.options.rainLanding?.(x,z);return p?p.y:this.groundAt(x,z);}
- targets(){return (this.options.getTargets?.()||[]).filter(u=>u.alive&&u.shapes?.length);}
+ targets(){return this.aware.filter((this.options.getTargets?.()||[]).filter(u=>u.alive&&u.shapes?.length));}
  // Always a Vector3: allied soldiers (Missions 1 and 2) carry plain {x,y,z} shape centres.
  heroPosition(u){return new THREE.Vector3().copy(u.shapes[0].center);}
  heroFeet(u){return u.entity?.root?.position.y??this.heroPosition(u).y-1.4;}
@@ -229,14 +232,14 @@ export class Dreadnought {
  update(dt,time=0){
   if(!this.spawned)return;
   this.debris.update(dt);
-  this.time+=dt;
+  this.time+=dt;this.aware.update(dt);
   if(this.mode==='dying'||this.mode==='dead')this.updateDeath(dt);
   else{
    if(!this.overdrive&&this.combatUnit.health<=this.combatUnit.maxHealth*this.config.overdrive.at)this.enterOverdrive();
    this.updateDamageState(dt);
    if(this.pending)this.resolvePending();
    const stunned=this.stunRemaining>0;this.stunRemaining=Math.max(0,this.stunRemaining-dt);
-   this.retarget-=dt;if(this.retarget<=0||!this.target?.alive||!this.target.shapes?.length){this.target=this.pickTarget();this.retarget=3;}
+   this.retarget-=dt;if(this.retarget<=0||!this.target?.alive||!this.target.shapes?.length||this.aware.lost(this.target)){this.target=this.pickTarget();this.retarget=3;}
    this.droneCooldown-=dt;
    // `hold`: a scripted fly-in (Mission 2) already owns the hull's position; it is damageable but neither flies nor fires.
    if(!this.hold){this.updateBrain(dt,stunned);this.updateFlight(dt,stunned);}
@@ -332,6 +335,11 @@ export class Dreadnought {
    want.copy(this.stationAt).setY(p.y);
    wantYaw=this.attack==='cannon'&&this.beam?this.bearing(this.beam.aim):this.bearing(tp);
   }
+  else if(!tp&&!stunned){
+   // No target because it lost sight of every hero for 15 s: keep flying the way it last saw one.
+   const h=this.aware.heading((this.options.getTargets?.()||[]).filter(u=>u.alive&&u.shapes?.length));
+   if(h){want.set(p.x+h.x*60,p.y,p.z+h.z*60);wantYaw=Math.atan2(h.x,h.z);}
+  }
   if(b){const m=M.boundsMargin;want.x=THREE.MathUtils.clamp(want.x,b.minX+m,b.maxX-m);want.z=THREE.MathUtils.clamp(want.z,b.minZ+m,b.maxZ-m);}
   // Horizontal: speed limited by what it can still brake from (v^2 = 2 a d), plus a push away from obstacles.
   const to=want.sub(p).setY(0),dist=to.length(),slow=this.attack==='cannon'&&this.beam?.phase!=='aim'?.35:1;
@@ -339,6 +347,11 @@ export class Dreadnought {
   const desired=dist>.01?to.multiplyScalar(speed/dist):new THREE.Vector3(),push=this.avoidance(M,desired);
   // A tower ahead that it will not climb over: brake so it could stop short of it while the push slides it round.
   if(this.blockAt<Infinity){const free=Math.max(0,this.blockAt-4);desired.clampLength(0,Math.max(.6,Math.sqrt(2*M.accel*.7*free)));}
+  // Roofs or rock ahead that it has to climb: slow down so the (slow) climb gets there in time, instead of ramming the terrain
+  // and being lifted out of it. It may need only (rise / climb rate) seconds, so the forward speed is capped at what allows that.
+  {const hv=Math.hypot(desired.x,desired.z);if(hv>.05){const dx=desired.x/hv,dz=desired.z/hv,reach=this.groundAt(p.x,p.z)+this.config.cruise+M.climbOver;let limit=Infinity;
+   for(let d=10;d<=120;d+=10){const rise=this.stationHeight(p.x+dx*d,p.z+dz*d,this.deploying,reach)-p.y-1;if(rise>0)limit=Math.min(limit,M.climb*.6*d/rise);}
+   if(limit<hv)desired.setLength(Math.max(.7,limit));}}
   desired.add(push).clampLength(0,M.speed);
   const dv=desired.sub(new THREE.Vector3(this.vel.x,0,this.vel.z)),step=M.accel*dt*(stunned?.4:1);if(dv.length()>step)dv.setLength(step);
   this.vel.x+=dv.x;this.vel.z+=dv.z;
@@ -352,7 +365,7 @@ export class Dreadnought {
   this.vel.y+=THREE.MathUtils.clamp(wantClimb-this.vel.y,-M.climbAccel*dt,M.climbAccel*dt);
   p.addScaledVector(this.vel,dt);
   // Safety net only (the look-ahead normally keeps it clear): never sink into a roof under the hull.
-  const floor=this.stationHeight(p.x,p.z,true);if(p.y<floor){p.y=Math.min(floor,p.y+Math.max(M.climb*4,22)*dt);this.vel.y=Math.max(this.vel.y,0);} // a bounded emergency lift, never a snap to the roof
+  const floor=this.stationHeight(p.x,p.z,true);if(p.y<floor){p.y=Math.min(floor,p.y+Math.max(M.climb*2,3)*dt);this.vel.y=Math.max(this.vel.y,0);} // a bounded emergency lift, never a snap to the roof
   // Yaw with angular inertia: the turn rate eases toward what the heading error asks for.
   const err=wrap(wantYaw-this.root.rotation.y),wantRate=stunned?0:THREE.MathUtils.clamp(err*.45,-M.turn,M.turn);
   this.yawRate+=THREE.MathUtils.clamp(wantRate-this.yawRate,-M.turnAccel*dt,M.turnAccel*dt);this.root.rotation.y+=this.yawRate*dt;
