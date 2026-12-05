@@ -1,10 +1,10 @@
 import * as THREE from './vendor/three.module.js';
-import {DREADNOUGHT} from './dreadnought-config.js?v=r84x';
-import {DreadnoughtModel} from './dreadnought-model.js?v=r84x';
-import {DreadnoughtFX} from './dreadnought-fx.js?v=r84x';
-import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r84x';
-import {DreadnoughtDebris} from './dreadnought-debris.js?v=r84x';
-import {HullSplit} from './dreadnought-split.js?v=r84x';
+import {DREADNOUGHT} from './dreadnought-config.js?v=r85x';
+import {DreadnoughtModel} from './dreadnought-model.js?v=r85x';
+import {DreadnoughtFX} from './dreadnought-fx.js?v=r85x';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r85x';
+import {DreadnoughtDebris} from './dreadnought-debris.js?v=r85x';
+import {HullSplit} from './dreadnought-split.js?v=r85x';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
 // battery at once: four ventral turrets launch slow photon torpedoes with a wide blast, two dorsal gatling deck
@@ -121,7 +121,8 @@ export class Dreadnought {
   away.normalize().multiplyScalar(knock);away.y=lift;(h.motion?.body||h.motion)?.applyKnockback?.(away,{duration:.5,drag:1.6});
   return true;
  }
- // Solid cover between a point on the beam and a hero (a tower, rock or wall): the cannon does not burn through it.
+ // Solid cover between a point and a hero (a tower, rock or wall): the cannon does not burn through it. The beam's damage is checked from the
+ // muzzle itself, so the splash around the burn point cannot leak round a corner onto a hero who is hiding from the gun.
  covered(from,c){
   const hit=this.options.trace?.(from,c,this.id,.15);
   return !!hit&&hit.kind==='building'&&hit.t<.97;
@@ -539,9 +540,9 @@ export class Dreadnought {
   const hit=this.beamHit(muzzle,far,dir,C),end=hit?new THREE.Vector3().copy(hit.point):B.aim.clone();B.end=end;
   this.fx.setBeam(muzzle,end,Math.max(0,fade),C.beamRadius);
   // Heroes under the beam: near its burn point, or crossing the beam line itself.
-  const back=end.clone().addScaledVector(dir,-.8),ticked=this.hurtArea(end,C.radius,C.power,{key:'beam',interval:C.tick,knock:C.knock,lift:C.lift,attack:'cannon',sight:hit?back:null});
+  const ticked=this.hurtArea(end,C.radius,C.power,{key:'beam',interval:C.tick,knock:C.knock,lift:C.lift,attack:'cannon',sight:muzzle});
   for(const u of this.targets()){const c=this.heroPosition(u),line=new THREE.Line3(muzzle,end).closestPointToPoint(c,true,new THREE.Vector3());
-   if(c.distanceTo(line)<=C.beamRadius+.6&&!(hit&&this.covered(line.clone().addScaledVector(dir,-.8),c))){const id='beam:'+u.id;if(this.time>=(this.hitClock.get(id)||0)){this.hitClock.set(id,this.time+C.tick);if(this.hurtHero(u,c,C.power,{knock:C.knock,lift:C.lift,from:line,attack:'cannon'}))this.stats.beamTicks++;}}}
+   if(c.distanceTo(line)<=C.beamRadius+.6&&!this.covered(muzzle,c)){const id='beam:'+u.id;if(this.time>=(this.hitClock.get(id)||0)){this.hitClock.set(id,this.time+C.tick);if(this.hurtHero(u,c,C.power,{knock:C.knock,lift:C.lift,from:line,attack:'cannon'}))this.stats.beamTicks++;}}}
   if(ticked)this.stats.beamTicks+=ticked;
   if(B.t>=B.worldAt&&hit&&(hit.kind==='building'||hit.kind==='ground')){B.worldAt=B.t+C.worldTick;if(hit.kind==='building')this.impact(end,C.worldRadius,hit);this.fx.kit.kit.spark(end,16,6,3,{life:.5,size:.14,gravity:10});}
   if(B.t>=B.scorchAt){B.scorchAt=B.t+.2;this.fx.kit.decal('scorch',end.clone(),2.6,5);this.fx.kit.puff(end,2.4,.5,4);}

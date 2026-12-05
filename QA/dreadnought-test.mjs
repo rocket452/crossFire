@@ -376,4 +376,14 @@ const height=S=>S.root.position.y;
  assert(S.beam.end.z<35,'the beam stops at the tower edge it only grazes ('+S.beam.end.toArray().map(v=>v.toFixed(1))+')');
  report.beamGraze='ok';
 }
+// ---- a hero who moves behind cover while the beam is tracking him is not burnt, even right at the edge of the burn splash --------------------
+{
+ const wall=section(0,30,30,20,70,3),h=hero('a',26,70),A=await arena({heroes:[h],sections:[wall]}),S=A.ship;S.spawn({x:0,z:0},0,{intro:'none'});S.state.duration=1e9;A.step(.1);
+ S.force('cannon');A.until(()=>S.beam&&S.beam.phase==='fire',30);
+ for(let i=0;i<30;i++)A.step(1/30);assert(S.stats.beamTicks>0,'the exposed hero is burnt first');
+ for(let i=0;i<60;i++){A.step(1/30);if(h.root.position.x>0)h.root.position.x-=14/30;}
+ const ticks=S.stats.beamTicks;for(let i=0;i<30;i++)A.step(1/30);
+ assert.equal(S.stats.beamTicks,ticks,'no more damage once he is behind the tower');
+ report.beamCover='ok';
+}
 console.log('PASS DREADNOUGHT battleship:',JSON.stringify(report));
