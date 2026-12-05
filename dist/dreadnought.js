@@ -1,10 +1,10 @@
 import * as THREE from './vendor/three.module.js';
-import {DREADNOUGHT} from './dreadnought-config.js?v=r86x';
-import {DreadnoughtModel} from './dreadnought-model.js?v=r86x';
-import {DreadnoughtFX} from './dreadnought-fx.js?v=r86x';
-import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r86x';
-import {DreadnoughtDebris} from './dreadnought-debris.js?v=r86x';
-import {HullSplit} from './dreadnought-split.js?v=r86x';
+import {DREADNOUGHT} from './dreadnought-config.js?v=r87x';
+import {DreadnoughtModel} from './dreadnought-model.js?v=r87x';
+import {DreadnoughtFX} from './dreadnought-fx.js?v=r87x';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r87x';
+import {DreadnoughtDebris} from './dreadnought-debris.js?v=r87x';
+import {HullSplit} from './dreadnought-split.js?v=r87x';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
 // battery at once: four ventral turrets launch slow photon torpedoes with a wide blast, two dorsal gatling deck
@@ -124,6 +124,7 @@ export class Dreadnought {
  // Solid cover between a point and a hero (a tower, rock or wall): the cannon does not burn through it. The beam's damage is checked from the
  // muzzle itself, so the splash around the burn point cannot leak round a corner onto a hero who is hiding from the gun.
  covered(from,c){
+  if(this.hullBlocks(from,c))return true;
   const hit=this.options.trace?.(from,c,this.id,.15);
   return !!hit&&hit.kind==='building'&&hit.t<.97;
  }
@@ -206,6 +207,15 @@ export class Dreadnought {
   this.wreck(g.art.yaw.getWorldPosition(new THREE.Vector3()),3,()=>g.art.yaw.getWorldPosition(new THREE.Vector3()));this.options.onEvent?.('Dreadnought deck gun destroyed.');
  }
  // Hull-local (source units) position of a world point, and whether it is on or over the walkable deck.
+ // The ship's own armour between two points: its guns hang under the keel, so they cannot fire through the hull at someone on top of it.
+ hullBlocks(from,to){
+  const shapes=this.combatUnit?.shapes;if(!shapes)return false;
+  for(const s of shapes){if(!['hull','prow','bridge','engine'].includes(s.part))continue;const f=segmentBoxFraction(from,to,s.center,s.half,s.rotation,.15);if(f!==null&&f<.97)return true;}
+  return false;
+ }
+ gatlingEye(){const g=this.gatlings[0];return g?g.art.muzzle.getWorldPosition(new THREE.Vector3()):this.root.position.clone();}
+ // A hero standing on the upper deck (within a few metres of it).
+ riding(u){if(!u?.shapes?.length)return false;const f=u.entity?.root?.position;if(!f)return false;const l=this.ship.hull.worldToLocal(f.clone());return Math.abs(l.x)<4.2&&l.z>-7.2&&l.z<12.2&&l.y>.9&&l.y<2+3/this.config.scale;}
  overDeck(point,{rear=false}={}){const l=this.ship.hull.worldToLocal(point.clone()),G=this.config.gatlings,above=G.above/this.config.scale;return Math.abs(l.x)<4.2&&l.z>-7.2&&l.z<(rear?G.rearZ??12.2:12.2)&&l.y>.9&&l.y<2+above;}
  // A wreck can still be stood on (falling, crashed or sinking) until it has disappeared.
  walkableDecks(){return this.spawned&&this.root.visible&&(this.mode==='active'?this.state.name!=='intro':this.mode==='dying'||this.mode==='dead')?this.decks:[];}
@@ -282,6 +292,8 @@ export class Dreadnought {
  // ripple in turn (never the same attack twice running).
  chooseAttack(){
   if(this.forced){const f=this.forced;this.forced=null;return f;}
+  // Someone standing on its back: the keel guns cannot reach them, so the ship rains missiles down on its own deck to drive them off.
+  if(this.target&&this.riding(this.target)&&this.sys.vls.some(x=>!x.dead))return 'missiles';
   const options=ATTACKS.filter(a=>a!==this.lastAttack&&(a!=='cannon'||!this.sys.cannon.dead)&&(a!=='missiles'||this.sys.vls.some(x=>!x.dead))&&(a!=='drones'||(!this.sys.hangar.dead&&this.drones.length&&this.droneCooldown<=0&&this.aliveDrones()<this.droneCap()&&this.freeDrone())));
   if(options.includes('drones'))return 'drones';
   if(options.length)return options[Math.floor(this.random()*options.length)];
@@ -422,7 +434,7 @@ export class Dreadnought {
   const ready=[];
   for(const t of live){
    if(!tp||stunned||this.state.name==='intro')continue;
-   const muzzle=this.ship.muzzle(t.art,0);if(muzzle.distanceTo(tp)>C.range)continue;
+   const muzzle=this.ship.muzzle(t.art,0);if(muzzle.distanceTo(tp)>C.range||this.hullBlocks(muzzle,tp))continue;
    const v=u.entity?.motion?.velocity||u.entity?.velocity,aim=tp.clone();if(v)aim.add(new THREE.Vector3(v.x||0,v.y||0,v.z||0).multiplyScalar(muzzle.distanceTo(tp)/C.speed*C.lead));
    if(this.ship.aimTurret(t.art,aim,dt,C.turnRate,{pitchMin:C.pitchMin,pitchMax:C.pitchMax})&&(!this.options.visible||this.options.visible(muzzle,tp)))ready.push({t,aim});
   }
@@ -474,7 +486,7 @@ export class Dreadnought {
  // Each gun picks the nearest hero on or over the deck within range, spins up, fires for a while, cools, and repeats
  // while someone is up there. Off-deck heroes are never engaged (the hull hides them).
  updateGatlings(dt,stunned){
-  const G=this.config.gatlings,on=this.targets().filter(u=>this.overDeck(this.heroPosition(u),{rear:true}));
+  const G=this.config.gatlings,on=this.targets().filter(u=>this.overDeck(this.heroPosition(u))&&!this.hullBlocks(this.gatlingEye(),this.heroPosition(u)));
   for(const g of this.gatlings){
    if(g.dead)continue;const muzzle=g.art.muzzle.getWorldPosition(new THREE.Vector3());
    g.target=on.filter(u=>this.heroPosition(u).distanceTo(muzzle)<=G.range).sort((a,b)=>this.heroPosition(a).distanceTo(muzzle)-this.heroPosition(b).distanceTo(muzzle))[0]||null;
@@ -576,10 +588,13 @@ export class Dreadnought {
   let goal=u?this.heroPosition(u).clone():this.root.position.clone().addScaledVector(this.forward(),30);
   if(u&&i===0){const v=u.entity?.motion?.velocity||u.entity?.velocity;if(v)goal.add(new THREE.Vector3(v.x||0,0,v.z||0).multiplyScalar(M.lead*(M.climbSeconds+M.flight)));}
   else if(u){const a=this.random()*Math.PI*2,r=M.spread*(.35+.65*Math.sqrt(this.random()));goal.x+=Math.cos(a)*r;goal.z+=Math.sin(a)*r;}
-  goal=this.groundPoint(goal);
+  const rider=!!u&&this.riding(u);
+  if(rider){ // aimed at the hero's feet on the deck, with a tight scatter around them; the goal rides along with the hull
+   goal=this.heroPosition(u).clone();goal.y=u.entity.root.position.y;if(i>0){const a=this.random()*Math.PI*2,r=M.deckSpread*(.3+.7*Math.sqrt(this.random()));goal.x+=Math.cos(a)*r;goal.z+=Math.sin(a)*r;}
+  }else goal=this.groundPoint(goal);
   const out=from.clone().sub(this.root.position).setY(0).normalize();
   const m={art,pos:from.clone(),vel:new THREE.Vector3(out.x*4,M.speed*.5,out.z*4),phase:'climb',t:0,goal,apex:null,
-   decal:this.fx.kit.decal('warn',goal,M.radius*.8,1e9),life:M.climbSeconds+M.flight+.6};
+   decal:this.fx.kit.decal('warn',goal,M.radius*.8,1e9),life:M.climbSeconds+M.flight+.6,rel:rider?this.ship.hull.worldToLocal(goal.clone()):null};
   this.missiles.push(m);this.fx.placeMissile(art,m.pos,UP);this.fx.muzzle(from,3);
  }
  updateMissiles(dt){
@@ -590,6 +605,7 @@ export class Dreadnought {
     m.vel.y+=M.speed*1.2*dt;m.pos.addScaledVector(m.vel,dt);
     if(m.t>=M.climbSeconds){m.phase='dive';m.t=0;m.apex=m.pos.clone();m.control=m.apex.clone().add(new THREE.Vector3(0,M.climb*.6,0)).lerp(m.goal,.25);m.control.y=Math.max(m.control.y,m.apex.y+4);}
    }else{
+    if(m.rel){this.ship.hull.localToWorld(m.goal.copy(m.rel));m.decal?.mesh.position.copy(m.goal);}
     const k=Math.min(1,m.t/M.flight),q=1-k;m.pos.copy(m.apex).multiplyScalar(q*q).addScaledVector(m.control,2*q*k).addScaledVector(m.goal,k*k);
    }
    if(m.decal)m.decal.mesh.material.uniforms.progress.value=m.phase==='dive'?Math.min(1,m.t/M.flight):0;
@@ -603,8 +619,8 @@ export class Dreadnought {
   const M=this.config.missiles,p=hit?new THREE.Vector3().copy(hit.point):m.pos.clone(),direct=hit?.kind==='unit'&&hit.unit?.kind==='hero'?hit.unit:null;
   if(direct)this.hurtHero(direct,p,M.power,{knock:M.knock,lift:M.lift,attack:'missiles'});
   this.hurtArea(p,M.radius,M.power,{knock:M.knock,lift:M.lift,attack:'missiles',exclude:direct});
-  this.fx.explosion(p,M.radius,{ground:true,groundY:this.impactGround(p.x,p.z)});
-  if(hit?.kind==='building'||p.y-this.groundAt(p.x,p.z)>2)this.impact(p,M.worldRadius,hit);
+  this.fx.explosion(p,M.radius,{ground:true,groundY:m.rel?p.y:this.impactGround(p.x,p.z)});
+  if(!m.rel&&(hit?.kind==='building'||p.y-this.groundAt(p.x,p.z)>2))this.impact(p,M.worldRadius,hit);
   this.removeMissile(m);
  }
  removeMissile(m){m.art.group.visible=false;if(m.decal){this.fx.kit.removeDecal(m.decal);m.decal=null;}const i=this.missiles.indexOf(m);if(i>=0)this.missiles.splice(i,1);}

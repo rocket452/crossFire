@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {Group,Scene,Quaternion,Vector3} from '../dist/vendor/three.module.js';
-import {KunaiMarks} from '../dist/kunai-marks.js';
+import {KunaiMarks,KUNAI_MARK_SECONDS} from '../dist/kunai-marks.js';
 import {ShurikenWorld} from '../dist/shuriken-world.js';
 
 const shurikenConfig=JSON.parse(fs.readFileSync('dist/ninja-shuriken-config.json'));
@@ -35,4 +35,7 @@ assert(hero.arrival.point.z<6);assert(hero.arrival.faceOrigin);assert(hero.arriv
 assert.equal(marks.count(a),0);assert.equal(marks.marks.size,0);assert.equal(hero.shuriken.crosscutTarget,a);
 marks.place(b);b.alive=false;marks.step(.1);assert.equal(scene.children.length,0);
 marks.place(a,3,3);marks.step(3);assert(!marks.teleport());
-console.log('PASS single marked target, three-mark cap, ready feedback, Q teleport without aiming, landing validation, safe rear arrival, dash refresh, consumption and cleanup');
+// Default marks fade 15 s after the latest one lands.
+assert.equal(KUNAI_MARK_SECONDS,15);
+marks.place(a);marks.place(a);marks.place(a);marks.step(14.5);assert.equal(marks.count(a),3);marks.step(1);assert.equal(marks.count(a),0);assert(!marks.teleport());
+console.log('PASS 15 s mark expiry; single marked target, three-mark cap, ready feedback, Q teleport without aiming, landing validation, safe rear arrival, dash refresh, consumption and cleanup');

@@ -169,10 +169,10 @@ const height=S=>S.root.position.y;
  const deckHero=hero('deck',rider.x,rider.z,{y:rider.y});const B=await arena({heroes:[deckHero]}),T=B.ship;T.spawn({x:0,z:0},0,{intro:'none'});T.lastAttack='x';T.state.duration=1e9;B.step(.1);
  const spot=T.ship.point([1.5,1.25,3]);deckHero.root.position.copy(spot);
  B.step(DREADNOUGHT.gatlings.spin+1.2,1/60,()=>{const p=T.ship.point([1.5,1.25,3]);if(!deckHero.knocks.length)deckHero.root.position.copy(p);});
- // One rear deck gun, which leaves the fore deck alone.
- assert.equal(T.gatlings.length,1,'one rear deck gun');assert.equal(T.stats.gatlingShots,0,'fore deck hero not engaged');
+ // One rear deck gun, raised so that it covers the fore deck as well.
+ assert.equal(T.gatlings.length,1,'one rear deck gun');assert(T.stats.gatlingShots>0,'the raised gun now reaches a hero on the fore deck');
  // On the back of the ship it winds up slowly (barrels accelerating, no rounds yet), then hoses the hero off.
- const rear=()=>T.ship.point([1.2,1.15,-4.6]),g=T.gatlings[0];deckHero.root.position.copy(rear());
+ const rear=()=>T.ship.point([1.2,1.15,-4.6]),g=T.gatlings[0];T.stats.gatlingShots=0;T.stats.heroHits.gatling=0;deckHero.knocks.length=0;g.state="idle";g.spin=0;g.clock=0;deckHero.root.position.copy(rear());
  const spins=[];B.step(DREADNOUGHT.gatlings.spin*.8,1/60,()=>{deckHero.root.position.copy(rear());spins.push(g.spin);});
  assert.equal(T.stats.gatlingShots,0,'no rounds during the wind-up');assert(g.state==='spin','winding up');
  const q=Math.floor(spins.length/4);assert(spins[q]<spins[q*3]*.6&&spins[q*3]>3,'barrels accelerate gradually: '+spins[q].toFixed(1)+' -> '+spins[q*3].toFixed(1));
@@ -385,5 +385,33 @@ const height=S=>S.root.position.y;
  const ticks=S.stats.beamTicks;for(let i=0;i<30;i++)A.step(1/30);
  assert.equal(S.stats.beamTicks,ticks,'no more damage once he is behind the tower');
  report.beamCover='ok';
+}
+// ---- a hero riding the deck: the keel guns cannot fire through the hull; missiles come down on the deck, never on the ship ----------------------
+{
+ const h=hero('a',0,60),A=await arena({heroes:[h]}),S=A.ship;S.spawn({x:0,z:0},0,{intro:'none'});S.state.duration=1e9;A.step(.5);
+ const stand=()=>{h.root.position.copy(S.ship.point([0,1.3,-4.7]));};stand();A.step(.1);stand();
+ assert(S.riding(S.targets()[0]),'standing on the rear deck counts as riding');
+ const hp0=S.combatUnit.health;let rounds=0,missiles=0,exploded=0;
+ const orig=S.explodeMissile.bind(S);S.explodeMissile=(m,hit)=>{if(m.rel)exploded++;return orig(m,hit);};
+ const of=S.fireRound.bind(S);S.fireRound=(t,aim)=>{rounds++;return of(t,aim);};
+ S.toIdle?.();S.state.t=S.state.duration;
+ for(let i=0;i<60*14;i++){stand();A.step(1/60);if(S.missiles.some(m=>m.rel))missiles++;}
+ assert.equal(rounds,0,'no torpedo is fired up through the hull at a rider');
+ assert(missiles>0&&exploded>0,'deck-defence missiles were launched and came down ('+exploded+' exploded)');
+ assert.equal(S.combatUnit.health,hp0,'the ship takes no damage from its own missiles');
+ assert(h.knocks.length+h.hits.length>0,'the rider is hit and thrown');
+ report.rider='ok';
+}
+// ---- the dorsal gatling sits high enough to see a hero on the foredeck over the bridge (checked against the real hull mesh) --------------------
+{
+ const A=await arena({heroes:[hero('a',0,60)]}),S=A.ship;S.spawn({x:0,z:0},0,{intro:'none'});A.step(.2);S.root.updateMatrixWorld(true);
+ const eye=S.gatlingEye(),ray=new THREE.Raycaster(),blocked=[];
+ for(const [x,z] of [[0,6.6],[0,9],[-1.5,5],[1.5,5],[0,3],[-2,7.5],[2,7.5]]){
+  const to=S.ship.point([x,1.9,z]),dir=to.clone().sub(eye),dist=dir.length();ray.set(eye,dir.normalize());ray.far=dist-.3;
+  const hits=ray.intersectObjects(S.ship.meshes,true).filter(h=>h.object!==undefined&&!h.object.userData.actorSilhouette);
+  if(hits.length)blocked.push([x,z,+hits[0].distance.toFixed(1),+dist.toFixed(1)]);
+ }
+ assert.equal(blocked.length,0,'the gatling sees the whole foredeck: '+JSON.stringify(blocked));
+ report.gatlingSight='ok';
 }
 console.log('PASS DREADNOUGHT battleship:',JSON.stringify(report));

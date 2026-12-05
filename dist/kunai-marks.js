@@ -1,6 +1,8 @@
 import {Group,Mesh,MeshBasicMaterial,OctahedronGeometry,Vector3} from './vendor/three.module.js';
 
 export const KUNAI_MARKS_REQUIRED=3;
+// Marks fade 15 s after the latest one lands, so the teleport has to be finished promptly.
+export const KUNAI_MARK_SECONDS=15;
 
 export class KunaiMarks {
  constructor(hero){
@@ -18,7 +20,7 @@ export class KunaiMarks {
  }
  // Only one enemy carries kunai marks at a time: marking a new one clears the others.
  marked(){for(const unit of this.marks.keys())if(this.valid(unit))return unit;return null;}
- place(unit,count=1,seconds=Infinity){
+ place(unit,count=1,seconds=KUNAI_MARK_SECONDS){
   if(!this.valid(unit))return;
   for(const other of [...this.marks.keys()])if(other!==unit)this.remove(other);
   let mark=this.marks.get(unit);

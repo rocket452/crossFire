@@ -19,7 +19,7 @@ export const HARDPOINTS=Object.freeze({
  turrets:[{id:'turret-fl',at:[-1.75,-1.15,6.2]},{id:'turret-fr',at:[1.75,-1.15,6.2]},{id:'turret-al',at:[-2.6,-1.2,-4.85]},{id:'turret-ar',at:[2.6,-1.2,-4.85]}],
  vls:[{x:-1.2,z:4.7},{x:1.2,z:4.7}],
  // One dorsal gatling on the rear deck (it only guards the back half of the upper hull).
- gatlings:[{id:'gatling-a',at:[0,1.15,-5.7]}],
+ gatlings:[{id:'gatling-a',at:[0,3.1,-5.7]}], // raised on a pylon so it can see over the bridge to the foredeck
  vlsSize:[.9,.22,2.6],
  hangar:{z:[-4.3,-1.5],x:1.3,y:-1.21,launch:[0,-1.9,-2.9]},
  cannon:{hinge:[0,-1.5,7.4],length:3.1},
@@ -164,6 +164,7 @@ export class DreadnoughtModel {
  buildGatling({id,at}){
   const mount=new THREE.Group();mount.position.set(...at);this.hull.add(mount);
   const base=new THREE.Mesh(octagon(.36,.14),this.mat.steel);base.position.y=.07;mount.add(base);
+  const rise=Math.max(0,at[1]-1.15);if(rise>.05){const pylon=new THREE.Mesh(geo(THREE.BoxGeometry,.34,rise,.34),this.mat.dark);pylon.position.y=-rise/2;mount.add(pylon);const foot=new THREE.Mesh(octagon(.5,.1),this.mat.steel);foot.position.y=-rise+.05;mount.add(foot);}
   const yaw=new THREE.Group();yaw.position.y=.16;mount.add(yaw);
   const housing=new THREE.Mesh(geo(THREE.BoxGeometry,.46,.26,.5),this.mat.dark);housing.position.y=.13;yaw.add(housing);
   const lens=new THREE.Mesh(geo(THREE.BoxGeometry,.3,.05,.03),this.mat.lens);lens.position.set(0,.2,.26);yaw.add(lens);
