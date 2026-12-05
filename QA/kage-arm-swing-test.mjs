@@ -8,13 +8,13 @@ for(const side of [1,-1]){
  for(let s=-1;s<=1;s+=.25){
   const p=armPose(s,side),pitch=Math.atan2(p.upper.z,-p.upper.y);minPitch=Math.min(minPitch,pitch);maxPitch=Math.max(maxPitch,pitch);
   const bend=angle(p.upper,p.fore);assert.ok(bend>80&&bend<118,'elbow stays bent, '+bend.toFixed(0)+' deg');
-  assert.ok(Math.abs(p.upper.x)<.15,'upper arm close to the body');
+  assert.ok(p.upper.x*side<=.001&&Math.abs(p.upper.x)<.15,'upper arm close to the body, leaning in');
   assert.ok(Math.abs(p.upper.length()-1)<1e-6&&Math.abs(p.fore.length()-1)<1e-6);
  }
- assert.ok(deg(minPitch)<-60&&deg(maxPitch)>35,'swing runs from behind to well in front: '+deg(minPitch).toFixed(0)+'..'+deg(maxPitch).toFixed(0));
+ assert.ok(deg(minPitch)<-55&&deg(maxPitch)>50,'swing runs from behind to well in front: '+deg(minPitch).toFixed(0)+'..'+deg(maxPitch).toFixed(0));
  assert.ok(armPose(1,side).fore.y>0,'at the front of the swing the fist rises toward the chest');
  assert.ok(armPose(-1,side).fore.z>0,'even with the arm back, the forearm points forward');
- assert.ok(armPose(-1,side).upper.z<-.8,'the back arm swings out nearly horizontal behind the body');assert.ok(armPose(1,side).fore.y>.5,'the front fist reaches chin height');
+ assert.ok(armPose(-1,side).upper.z<-.75,'the back arm swings out nearly horizontal behind the body');assert.ok(armPose(1,side).fore.y>.5,'the front fist reaches chin height');
 }
 assert.equal(armPhase(new THREE.Vector3(0,-1,-.02)),1);assert.equal(armPhase(new THREE.Vector3(0,-.5,-.9)),-1);
 // Posing a skeleton: bones end up pointing along the wanted directions, in any yaw.

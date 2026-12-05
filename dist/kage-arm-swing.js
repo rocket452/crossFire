@@ -5,10 +5,10 @@ import * as THREE from './vendor/three.module.js';
 // The clip only supplies the phase: how far forward the upper arm is, measured along the body's forward axis.
 export const KAGE_ARM_SWING=Object.freeze({
  centre:-.45,half:.42,            // the clip's upper-arm forward component runs about -0.86 (back) to -0.02 (front)
- pitch:-.245,pitchAmp:.975,      // upper arm pitch from straight down, rad: +forward; about -70 (back) to +42 degrees (front)
- side:.10,                        // sideways part of the upper-arm direction (outward), kept small to hug the body
+ pitch:-.05,pitchAmp:1.05,        // upper arm pitch from straight down, rad: +forward; about -63 (back) to +57 degrees (front)
+ side:-.08,                       // sideways part of the upper-arm direction: slightly inward, so the arm hugs the torso
  bend:1.75,bendAmp:.20,           // elbow bend, rad: about 89 degrees with the arm back, 112 with it forward (fist up to the chin)
- inward:.06,                      // forearm drifts toward the body's centre line
+ inward:.12,                      // forearm drifts toward the body's centre line
  arms:[['B_L_UpperArm','B_L_Forearm','B_L_Hand',1],['B_R_UpperArm','B_R_Forearm','B_R_Hand',-1]]
 });
 const V=()=>new THREE.Vector3(),Qr=new THREE.Quaternion(),Qi=new THREE.Quaternion(),Qa=new THREE.Quaternion(),Qu=new THREE.Quaternion(),Qp=new THREE.Quaternion(),Qd=new THREE.Quaternion(),A=V(),B=V(),D=V();
