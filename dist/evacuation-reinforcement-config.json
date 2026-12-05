@@ -24,7 +24,7 @@
     "stageHalfWidth": 3,
     "heroWalkStart": 2.4,
     "heroWalkEnd": 5.4,
-    "heroWalkFromX": 17,
+    "heroWalkFromX": -22,
     "heroWalkFromZ": -3,
     "violetLineAt": 5.7,
     "riftLineAt": 8.4

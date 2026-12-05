@@ -23,14 +23,14 @@ export class EvacuationBastionCinematic {
   this.savedCamera={position:this.camera.position.clone(),quaternion:this.camera.quaternion.clone(),up:this.camera.up.clone(),fov:this.camera.fov,near:this.camera.near,enabled:this.controls.enabled,target:this.controls.target.clone()};
   this.clearInput();this.controls.enabled=false;this.transport.combatPaused=true;this.origin=origin.clone();this.stage=origin.clone().add(new THREE.Vector3(0,0,this.config.stageDistance));
   if(this.subject!==this.violet&&this.subject!==this.rift){
-   if(this.subject.vfx)this.subject.vfx.visible=false;this.subject.root.visible=false;this.subjectEnd=this.stage.clone().add(new THREE.Vector3(2,0,2));this.subjectStart=this.stage.clone().add(new THREE.Vector3(this.config.heroWalkFromX??17,0,this.config.heroWalkFromZ??-3));this.subject.root.position.copy(this.subjectStart);this.faceSubject(Math.atan2(this.subjectEnd.x-this.subjectStart.x,this.subjectEnd.z-this.subjectStart.z));this.subject.visual?.quaternion.identity();
+   if(this.subject.vfx)this.subject.vfx.visible=false;this.subject.root.visible=false;this.subjectEnd=this.stage.clone().add(new THREE.Vector3(2,0,2));this.subjectStart=this.stage.clone().add(new THREE.Vector3(this.config.heroWalkFromX??-22,0,this.config.heroWalkFromZ??-3));this.subject.root.position.copy(this.subjectStart);this.faceSubject(Math.atan2(this.subjectEnd.x-this.subjectStart.x,this.subjectEnd.z-this.subjectStart.z));this.subject.visual?.quaternion.identity();
   }
   for(const h of[this.violet,this.rift]){if(h.enabled===false)h.setEnabled(true);h.root.visible=false;if(h.vfx)h.vfx.visible=false;}
   this.group.visible=true;this.shield.visible=false;this.portal.visible=false;this.camera.up.copy(UP);this.camera.fov=54;this.camera.near=.1;this.camera.updateProjectionMatrix();
   this.savedScroll=window.scrollY;document.getElementById('viewport').scrollIntoView({block:'start'});this.dialog.showModal();document.querySelector('.viewer').classList.add('is-evac-cinematic');if(document.pointerLockElement)document.exitPointerLock();this.caption('','');this.update(0);return true;
  }
  faceSubject(y){this.subject.root.rotation.set(0,y,0);this.subject.visual?.quaternion.identity();}
- // The player's hero walks in from off screen (right of the camera) while the Bastion opens fire, then turns to face it.
+ // The player's hero walks in from off screen (the left of the frame), stops, turns to face the Bastion, and only then does the Bastion open fire.
  walkSubject(dt,t){const s=this.subject;if(s===this.violet||s===this.rift)return;const c=this.config,from=c.heroWalkStart??2.4,to=c.heroWalkEnd??5.4,k=THREE.MathUtils.clamp((t-from)/(to-from),0,1),walking=t>=from&&k<1;
   s.root.visible=t>=from;s.root.position.lerpVectors(this.subjectStart,this.subjectEnd,k);
   const heading=Math.atan2(this.subjectEnd.x-this.subjectStart.x,this.subjectEnd.z-this.subjectStart.z),fwd=Math.atan2(this.origin.x-this.subjectEnd.x,this.origin.z-this.subjectEnd.z),turn=smooth(0,.6,t-to);
