@@ -2,7 +2,7 @@ import {WeldElectrifyFX} from './weld-electrify-fx.js?v=451';
 import * as THREE from './vendor/three.module.js';
 import {LightningKit,Arc,glowBillboard,CYAN,WHITE} from './lightning-kit.js?v=451';
 const MOLTEN=new THREE.Color('#ff9a2a'),HOTSPOT=new THREE.Color('#ffe0a0');
-export const WELDING_BEAM=Object.freeze({range:6,damagePerSecond:600,drainPerSecond:25,stun:.2,radius:.16,pulseRate:20,coneHalfAngle:.4});
+export const WELDING_BEAM=Object.freeze({range:6,damagePerSecond:600,drainPerSecond:17.5,stun:.2,radius:.16,pulseRate:20,coneHalfAngle:.4});
 const CONE_EDGE_RAYS=8;
 // Cone sampling pattern: the centre, an inner ring and an outer rim ring. `angle` is in units of .4 rad (scaled by coneHalfAngle).
 function coneRays(){const r=[{angle:0,phi:0}];for(let i=0;i<4;i++)r.push({angle:.5*.4,phi:i/4*Math.PI*2+Math.PI/4});for(let i=0;i<CONE_EDGE_RAYS;i++)r.push({angle:.4,phi:i/CONE_EDGE_RAYS*Math.PI*2,edge:i});return r;}

@@ -52,7 +52,7 @@ export const ABILITIES=Object.freeze([
    v('crescendo','Crescendo','Short range, damage that builds the longer you hold.','Range is halved to 35.75 m. Beam damage starts at 100% and builds to 300% over 3 s of unbroken fire. Letting go for 0.4 s resets it.',{range:.5,rampSeconds:3,maxBonus:2,grace:.4})
   ]},
  {id:'welding-beam',hero:'volt',slot:'basic',name:'Shock',keys:'Hold R',touch:'Hold Shock',
-  cost:'Drains 25 charge per second',cooldown:'None',kinds:['welding'],
+  cost:'Drains 17.5 charge per second',cooldown:'None',kinds:['welding'],
   description:'A 6 m cone of crackling electricity: 600 damage per second to every enemy inside it, and a short stun on contact.',
   mechanics:['Short-range cone (6 m)','Brief stun on each contact','High risk, high reward'],
   variants:[
