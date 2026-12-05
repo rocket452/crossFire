@@ -610,16 +610,16 @@ export class Dreadnought {
  // Burning, it noses over and falls (still drifting forward), smashing through whatever is under it, then
  // crashes in a long blast, settles and sinks out of sight.
  /* Wreck fire: towering black smoke columns and rolling flames along the hull; `k` scales how much. */
- burn(dt,k){
+ burn(dt,k,explode=true){
   const n=dt*k*26,m=Math.floor(n)+(this.random()<n%1?1:0);
   for(let i=0;i<m;i++){const q=this.ship.point([(this.random()-.5)*7,.5+this.random()*2,(this.random()-.5)*18]);this.fx.smoke(q,9+this.random()*9,5+this.random()*3,5+this.random()*4);}
-  if(this.random()<dt*k*7){const q=this.ship.point([(this.random()-.5)*6,.8+this.random()*1.5,(this.random()-.5)*16]);this.fx.weaponBlast(q,3+this.random()*3);}
+  if(explode&&this.random()<dt*k*7){const q=this.ship.point([(this.random()-.5)*6,.8+this.random()*1.5,(this.random()-.5)*16]);this.fx.weaponBlast(q,3+this.random()*3);}
  }
  // Below half health the hull smokes and burns, worse the lower it gets, and its trim runs red and flickers.
  damageSeverity(){const u=this.combatUnit;return u&&u.maxHealth>0?Math.max(0,Math.min(1,1-u.health/(u.maxHealth*this.config.damageState.at))):0;}
  updateDamageState(dt){
   const sev=this.damageSeverity();this.damageLevel=sev;this.ship.setHeat(sev>0?.18+.5*sev:0);
-  if(sev>0)this.burn(dt,.12+.5*sev);
+  if(sev>0)this.burn(dt,.12+.5*sev,false); // smoke only: the inner explosions belong to the death
  }
  // A Thunder Punch is sized so two full-charge punches destroy a hull: each deals `punch.fraction` of max health through the hull
  // (damage scales with the charge spent; hardpoints keep their own small health pools and are left alone).

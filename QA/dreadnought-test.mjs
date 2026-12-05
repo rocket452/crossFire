@@ -296,6 +296,7 @@ const height=S=>S.root.position.y;
  const smoke=S.fx.diagnostics?.();A.step(1);
  A.damage.hurt(S.combatUnit,S.punchPower(1500,'hull'),at('hull'),'hull');assert.ok(!S.combatUnit.alive,'second full punch destroys it');
  const B=await arena({heroes:[hero('a',0,50)]}),T=B.ship;T.spawn({x:0,z:0},0,{intro:'none'});B.step(.1);T.combatUnit.health=T.combatUnit.maxHealth*.25;B.step(.1);
+ {let blasts=0;const w=T.fx.weaponBlast.bind(T.fx);T.fx.weaponBlast=(...a)=>{blasts++;return w(...a);};for(let i=0;i<120;i++)B.step(.05);assert.equal(blasts,0,'a damaged ship smokes but has no inner explosions until it dies');}
  assert.ok(Math.abs(T.damageSeverity()-.5)<.01&&T.ship.hullMaterial.userData.uniforms.uHeat.value>.3,'half-dead hull glows red');
 }
 
