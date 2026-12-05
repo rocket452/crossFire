@@ -18,11 +18,11 @@ import {HeroRagdoll} from './hero-ragdoll.js?v=face1';
 import * as THREE from './vendor/three.module.js';
 import {HumanoidCharacter} from './humanoid-character.js?v=kage-eyes-558';
 import {NinjaMotion,NINJA} from './ninja-motion.js?v=509';
-import {useKageSprint} from './kage-sprint.js?v=r49x';
-import {fixKageElbows} from './kage-elbow.js?v=r49x';
-import {swingArms} from './kage-arm-swing.js?v=r49x';
+import {useKageSprint} from './kage-sprint.js?v=r50x';
+import {fixKageElbows} from './kage-elbow.js?v=r50x';
+import {swingArms} from './kage-arm-swing.js?v=r50x';
 // Which animation drives Kage's forward run: 'pack' (Explosive LLC Unarmed-Run-Forward, arm swing remapped) or 'ual1-sprint'.
-const KAGE_RUN='ual1-sprint';
+const KAGE_RUN='pack';
 import {terrainHeight} from './runner-motion.js?v=424';
 import {TouchStick} from './touch-stick.js?v=twin-stick-22';
 import {inputMode} from './input-mode.js?v=device-controls-59';
