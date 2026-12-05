@@ -64,5 +64,5 @@ export const DREADNOUGHT=Object.freeze({
  systems:{cannon:250,vls:250,hangar:1200},
  overdrive:{at:.4},
  // Death: chain explosions while it noses over and falls, a crash blast where it lands, then it settles and sinks.
- death:{seconds:3.6,fallAccel:9,crashRadius:16,crashPower:3,sinkAfter:7,sinkSeconds:5}
+ death:{debris:{count:18,size:[2,6],speed:[7,20],life:9,sink:3},seconds:3.6,fallAccel:9,crashRadius:16,crashPower:3,sinkAfter:7,sinkSeconds:5}
 });

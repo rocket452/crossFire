@@ -19,4 +19,5 @@ for(const dt of [1/30,1/60,1/120]){
  assert.equal(run({gap:3,yaw:Math.PI/2,dt}).attached,null,'a wall 3 m away is out of reach');
 }
 {const r=run({gap:.9,yaw:Math.PI/2,dt:1/60});const y0=r.m.position.y;for(let i=0;i<10;i++)r.m.step({forward:1,boost:true,player:true},1/60,world.chunks);assert.ok(r.m.airAssists>=1,'assist counted');assert.ok(r.m.position.y>y0+1,'he climbs after the grab instead of continuing to fall');}
+{const r=run({gap:.9,yaw:Math.PI,dt:1/60});const y0=r.m.position.y,z0=r.m.position.z;for(let i=0;i<20;i++)r.m.step({forward:1,boost:true,player:true},1/60,world.chunks);assert.ok(r.m.position.y>y0+4,'facing along the wall he still climbs at full speed, not crawls');assert.ok(Math.abs(r.m.position.z-z0)<6,'and barely slides sideways');}
 console.log('PASS air wall assist: grabs a wall within reach while falling alongside it');

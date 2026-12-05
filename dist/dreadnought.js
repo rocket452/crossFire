@@ -2,6 +2,7 @@ import * as THREE from './vendor/three.module.js';
 import {DREADNOUGHT} from './dreadnought-config.js?v=r3x';
 import {DreadnoughtModel} from './dreadnought-model.js?v=r2x';
 import {DreadnoughtFX} from './dreadnought-fx.js?v=r3x';
+import {DreadnoughtDebris} from './dreadnought-debris.js?v=r73x';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
 // battery at once: four ventral turrets launch slow photon torpedoes with a wide blast, two dorsal gatling deck
@@ -32,6 +33,7 @@ export class Dreadnought {
   this.random=options.random||Math.random;
   this.ship=new DreadnoughtModel(model,config);this.root=this.ship.root;this.root.visible=false;scene.add(this.root);
   this.fx=new DreadnoughtFX(scene);this.fx.setEnabled(false);
+  this.debris=new DreadnoughtDebris(scene,{groundAt:(x,z)=>this.impactGround(x,z),random:()=>this.random(),smoke:(p,s,l,r)=>this.fx.smoke(p,s,l,r)});
   // Combat drones the hangar launches. Their owner (Combat Testing / City Liberation) updates them.
   this.drones=options.drones||[];
   this.keel=1.95*config.scale; // hull centre to the bottom of the turrets
@@ -42,7 +44,7 @@ export class Dreadnought {
  }
  reset(){
   this.damage.units=this.damage.units.filter(u=>u.entity!==this);this.combatUnit=null;
-  this.spawned=false;this.mode='inactive';this.root.visible=false;this.fx.clear();this.fx.setEnabled(false);
+  this.spawned=false;this.mode='inactive';this.root.visible=false;this.debris?.clear();this.fx.clear();this.fx.setEnabled(false);
   this.root.position.set(0,0,0);this.root.rotation.set(0,0,0);this.ship.body.position.set(0,0,0);this.ship.body.rotation.set(0,0,0);
   this.vel=new THREE.Vector3();this.blockAt=Infinity;this.yawRate=0;this.lean=0;this.dip=0;this.prevAlong=undefined;this.time=0;this.target=null;this.retarget=0;
   this.state={name:'inactive',t:0,duration:0};this.attack=null;this.lastAttack=null;this.forced=null;
@@ -220,6 +222,7 @@ export class Dreadnought {
  // ---- main loop --------------------------------------------------------------------
  update(dt,time=0){
   if(!this.spawned)return;
+  this.debris.update(dt);
   this.time+=dt;
   if(this.mode==='dying'||this.mode==='dead')this.updateDeath(dt);
   else{
@@ -666,6 +669,13 @@ export class Dreadnought {
   for(const t of this.turrets)if(!t.dead)this.killTurret(t);
   for(const g of this.gatlings)if(!g.dead)this.killGatling(g);
   if(!this.sys.cannon.dead)this.killSystem('cannon');
+  this.throwDebris();
+ }
+ // The hull sheds hot plates and the gun mounts (fake, scripted ballistics: see dreadnought-debris.js).
+ throwDebris(){
+  const pts=[];for(const z of [8,5,2,-1,-4,-7])for(const x of [-4,0,4])pts.push(this.ship.point([x,.2,z]));
+  const detach=[...this.turrets.map(t=>t.art.yaw),...this.gatlings.map(g=>g.art.yaw)];
+  this.debris.spawn(this.ship.hullMaterial,this.root.position,pts,detach,this.config.death.debris);
  }
  // Combat Testing / QA hook: the next main attack.
  force(name){this.forced=name;if(this.state.name==='idle'||this.state.name==='opening')this.state.t=this.state.duration;}

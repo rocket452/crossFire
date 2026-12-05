@@ -48,7 +48,7 @@ export class RunnerMotion {
  }
  slide(p,delta,player){let remaining={...delta},contact=null;for(let i=0;i<4;i++){const distance=Math.hypot(remaining.x,remaining.z);if(distance<1e-7)break;const end={x:p.x+remaining.x,y:p.y,z:p.z+remaining.z},hit=this.sweep(p,end,player);if(!hit){p.x=end.x;p.z=end.z;break;}contact??=hit;const t=Math.max(0,hit.t-RUNNER_CONTROL.skin/distance);p.x+=remaining.x*t;p.z+=remaining.z*t;remaining.x*=1-t;remaining.z*=1-t;const n=hit.normal,denominator=n.x*n.x+n.z*n.z,into=(remaining.x*n.x+remaining.z*n.z)/denominator;if(into<0){remaining.x-=into*n.x;remaining.z-=into*n.z;}const v=(this.velocity.x*n.x+this.velocity.z*n.z)/denominator;if(v<0){this.velocity.x-=v*n.x;this.velocity.z-=v*n.z;}this.slides++;if(hit.t===0&&into>=-1e-8)break;}return contact;
  }
- releaseWall({x=0,z=0},speed,up=0){this.stickyWall=false;const n={...this.normal};this.position.x+=n.x*.45;this.position.z+=n.z*.45;this.velocity={x:x*speed+n.x*1.2,y:up,z:z*speed+n.z*1.2};this.normal={x:0,y:1,z:0};this.mode='air';this.support=null;this.wallLock=RUNNER_CONTROL.wallReleaseLock;this.escapeNormal=n;this.wallIntent=0;this.wallReleases++;}
+ releaseWall({x=0,z=0},speed,up=0){this.stickyWall=false;this.assisted=false;const n={...this.normal};this.position.x+=n.x*.45;this.position.z+=n.z*.45;this.velocity={x:x*speed+n.x*1.2,y:up,z:z*speed+n.z*1.2};this.normal={x:0,y:1,z:0};this.mode='air';this.support=null;this.wallLock=RUNNER_CONTROL.wallReleaseLock;this.escapeNormal=n;this.wallIntent=0;this.wallReleases++;}
  // Snap only a descending foot near a real, walkable slab edge. No support is invented.
  landing(x,z,high,low){
   const direct=this.floor(x,z,high,low);if(direct)return{...direct,x,z};
@@ -99,7 +99,7 @@ export class RunnerMotion {
   for(let i=0;i<steps;i++){
    const p=this.position;this.wallLock=Math.max(0,this.wallLock-h);this.airTime=this.mode==='air'?this.airTime+h:0;if(this.mode==='ground')this.coyote=RUNNER_FORGIVENESS.coyoteSeconds;else this.coyote=Math.max(0,this.coyote-h);this.jumpBuffer=Math.max(0,this.jumpBuffer-h);
    if(this.mode==='wall'){
-    this.wallSeconds+=h;const n={...this.normal},sy=Math.sin(this.yaw),cy=Math.cos(this.yaw),desired={x:sy*forward+cy*strafe,z:cy*forward-sy*strafe},into=-(desired.x*n.x+desired.z*n.z),tangent=cross(n,{x:0,y:1,z:0}),lateral=this.player?desired.x*tangent.x+desired.z*tangent.z:strafe,climb=this.player?Math.max(0,into,this.stickyWall&&input.boost&&magnitude>.08?magnitude*RUNNER_CONTROL.stickyMinClimb:0):forward,wallSpeed=this.player?(input.boost?RUNNER_CONTROL.playerWallBoost:RUNNER_CONTROL.playerWallSpeed):speed;
+    this.wallSeconds+=h;const n={...this.normal},sy=Math.sin(this.yaw),cy=Math.cos(this.yaw),desired={x:sy*forward+cy*strafe,z:cy*forward-sy*strafe},into=-(desired.x*n.x+desired.z*n.z),tangent=cross(n,{x:0,y:1,z:0}),lateral=this.player?(desired.x*tangent.x+desired.z*tangent.z)*(this.assisted&&into<.5?.3:1):strafe,climb=this.player?Math.max(0,into,this.assisted&&input.boost&&magnitude>.08?magnitude:0,this.stickyWall&&input.boost&&magnitude>.08?magnitude*RUNNER_CONTROL.stickyMinClimb:0):forward,wallSpeed=this.player?(input.boost?RUNNER_CONTROL.playerWallBoost:RUNNER_CONTROL.playerWallSpeed):speed;
     if(this.jumpBuffer>0){this.jumpBuffer=this.coyote=0;this.releaseWall({x:n.x,z:n.z},7,8);continue;}
     if(this.player&&into<-.05){this.releaseWall(desired,speed,Math.min(2,Math.max(0,this.lastClimbSpeed||0)*.2));continue;}
     const candidate={x:p.x+tangent.x*lateral*wallSpeed*h,y:p.y+climb*wallSpeed*h,z:p.z+tangent.z*lateral*wallSpeed*h};this.lastClimbSpeed=climb*wallSpeed;
@@ -124,7 +124,7 @@ export class RunnerMotion {
     // Falling alongside a wall with boost held: a wall within arm's reach (ahead or to either side) is grabbed without having to hit it
     // at speed, unless he is steering away from it.
     if(this.player&&this.wallRun&&this.mode==='air'&&input.boost&&magnitude>.15&&this.wallLock<=0&&this.airTime>.05&&Math.hypot(this.velocity.x,this.velocity.z)<RUNNER_CONTROL.airAssistMaxSpeed){const a=this.airWallAssist(p,desired,magnitude);
-     if(a){this.stickyWall=true;this.airClimbs++;this.airAssists=(this.airAssists||0)+1;this.mode='wall';this.normal=a.normal;this.support=a.section;this.idleGrip=0;this.wallIntent=0;this.climbs++;p.x=a.point.x-a.normal.x*(RUNNER_CONTROL.radius-.06);p.z=a.point.z-a.normal.z*(RUNNER_CONTROL.radius-.06);this.velocity={x:0,y:Math.max(this.velocity.y,-2),z:0};}}
+     if(a){this.stickyWall=true;this.assisted=true;this.airClimbs++;this.airAssists=(this.airAssists||0)+1;this.mode='wall';this.normal=a.normal;this.support=a.section;this.idleGrip=0;this.wallIntent=0;this.climbs++;p.x=a.point.x-a.normal.x*(RUNNER_CONTROL.radius-.06);p.z=a.point.z-a.normal.z*(RUNNER_CONTROL.radius-.06);this.velocity={x:0,y:Math.max(this.velocity.y,-2),z:0};}}
     if(this.mode==='ground'){
      const floor=this.floor(p.x,p.z,p.y+RUNNER_CONTROL.stepHeight,p.y-.65);if(floor){this.departedSupportY=null;if(floor.height-p.y>.12)this.stepUps++;p.y=floor.height;this.normal=floor.normal;this.support=floor.section;this.velocity.y=0;}else{this.departedSupportY=p.y;this.mode='air';this.normal={x:0,y:1,z:0};this.support=null;}
     }
