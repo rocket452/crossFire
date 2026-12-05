@@ -1,28 +1,34 @@
 import assert from 'node:assert/strict';
 import * as THREE from '../dist/vendor/three.module.js';
-import {swingArms,remapArm,KAGE_ARM_SWING as C} from '../dist/kage-arm-swing.js';
-const down=new THREE.Vector3(0,-1,0);
-function rig(dir,yaw=0){
- const root=new THREE.Group();root.rotation.y=yaw;const p=new THREE.Bone();p.quaternion.setFromAxisAngle(new THREE.Vector3(0,0,1),.4);root.add(p);
- const u=new THREE.Bone(),f=new THREE.Bone();f.position.set(0,-1,0);u.add(f);p.add(u);root.updateMatrixWorld(true);
- const arc=new THREE.Quaternion().setFromUnitVectors(down,dir.clone().normalize()),qr=root.getWorldQuaternion(new THREE.Quaternion()),qp=p.getWorldQuaternion(new THREE.Quaternion());
- u.quaternion.copy(qp.invert().multiply(qr).multiply(arc));
- root.updateMatrixWorld(true);
- return {character:{root,nodes:{B_L_UpperArm:u,B_L_Forearm:f}},u,f,root};
-}
-const cfg={...C,arms:[C.arms[0]]};
-const dirOf=r=>{r.root.updateMatrixWorld(true);const d=r.f.getWorldPosition(new THREE.Vector3()).sub(r.u.getWorldPosition(new THREE.Vector3())).normalize();return d.applyQuaternion(r.root.getWorldQuaternion(new THREE.Quaternion()).invert());};
-for(const yaw of [0,1.1]){
- // Back-swung, outward arm (what the clip does) and a forward arm.
- for(const d0 of [new THREE.Vector3(.45,-.8,-.7),new THREE.Vector3(.4,-.9,0),new THREE.Vector3(.1,-.5,-.86)]){
-  const r=rig(d0,yaw),before=dirOf(r);assert.ok(before.distanceTo(d0.clone().normalize())<1e-4,'rig points where intended');
-  swingArms(r.character,cfg);const after=dirOf(r),want=remapArm(before);
-  assert.ok(after.distanceTo(want)<1e-4,'arm moved to the remapped direction '+after.toArray()+' vs '+want.toArray());
-  assert.ok(Math.abs(after.x)<=Math.abs(before.x)*C.tuck+1e-4,'closer to the body');
+import {swingArms,armPose,armPhase,KAGE_ARM_SWING as C} from '../dist/kage-arm-swing.js';
+const deg=r=>r*180/Math.PI,angle=(a,b)=>deg(a.angleTo(b));
+// Pose shape: compact swing, elbow near 90 degrees throughout, arms hugging the body.
+for(const side of [1,-1]){
+ let minPitch=9,maxPitch=-9;
+ for(let s=-1;s<=1;s+=.25){
+  const p=armPose(s,side),pitch=Math.atan2(p.upper.z,-p.upper.y);minPitch=Math.min(minPitch,pitch);maxPitch=Math.max(maxPitch,pitch);
+  const bend=angle(p.upper,p.fore);assert.ok(bend>70&&bend<115,'elbow stays bent, '+bend.toFixed(0)+' deg');
+  assert.ok(Math.abs(p.upper.x)<.15,'upper arm close to the body');
+  assert.ok(Math.abs(p.upper.length()-1)<1e-6&&Math.abs(p.fore.length()-1)<1e-6);
  }
+ assert.ok(deg(minPitch)<-20&&deg(maxPitch)>30,'swing runs from behind to well in front: '+deg(minPitch).toFixed(0)+'..'+deg(maxPitch).toFixed(0));
+ assert.ok(armPose(1,side).fore.y>0,'at the front of the swing the fist rises toward the chest');
+ assert.ok(armPose(-1,side).fore.z>0,'even with the arm back, the forearm points forward');
 }
-// Forward reach: the clip's furthest-forward pose (z about -0.02) now points clearly forward, its furthest-back stays behind.
-assert.ok(remapArm(new THREE.Vector3(.4,-.9,-.02)).z>.4,'forward swing reaches in front of the body');
-assert.ok(remapArm(new THREE.Vector3(.1,-.5,-.86)).z<-.4&&remapArm(new THREE.Vector3(.1,-.5,-.86)).z>-.8,'back swing stays behind but modest');
-assert.ok(Math.abs(remapArm(new THREE.Vector3(.5,-.85,-.2)).length()-1)<1e-6,'unit direction');
-console.log('PASS Kage arm swing: arms tucked toward the body and swung forward ('+remapArm(new THREE.Vector3(.4,-.9,-.02)).z.toFixed(2)+' front, '+remapArm(new THREE.Vector3(.1,-.5,-.86)).z.toFixed(2)+' back)');
+assert.equal(armPhase(new THREE.Vector3(0,-1,-.02)),1);assert.equal(armPhase(new THREE.Vector3(0,-.5,-.9)),-1);
+// Posing a skeleton: bones end up pointing along the wanted directions, in any yaw.
+function rig(yaw){
+ const root=new THREE.Group();root.rotation.y=yaw;const p=new THREE.Bone();p.quaternion.setFromAxisAngle(new THREE.Vector3(0,0,1),.4);root.add(p);
+ const u=new THREE.Bone(),f=new THREE.Bone(),h=new THREE.Bone();f.position.set(0,-1,0);h.position.set(0,-1,0);u.add(f);f.add(h);p.add(u);
+ const body=new THREE.Vector3(.4,-.8,-.5).normalize(),arc=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,-1,0),body);
+ root.updateMatrixWorld(true);u.quaternion.copy(p.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(root.getWorldQuaternion(new THREE.Quaternion())).multiply(arc));root.updateMatrixWorld(true);
+ return {root,u,f,h,character:{root,nodes:{B_L_UpperArm:u,B_L_Forearm:f,B_L_Hand:h}}};
+}
+const dir=(r,a,b)=>b.getWorldPosition(new THREE.Vector3()).sub(a.getWorldPosition(new THREE.Vector3())).normalize().applyQuaternion(r.root.getWorldQuaternion(new THREE.Quaternion()).invert());
+for(const yaw of [0,1.1]){
+ const r=rig(yaw),s=armPhase(dir(r,r.u,r.f)),want=armPose(s,1);
+ swingArms(r.character,{...C,arms:[C.arms[0]]});
+ r.root.updateMatrixWorld(true);
+ assert.ok(dir(r,r.u,r.f).distanceTo(want.upper)<1e-4,'upper arm aimed');assert.ok(dir(r,r.f,r.h).distanceTo(want.fore)<1e-4,'forearm aimed');
+}
+console.log('PASS Kage arm swing (Mega Man X style): compact pump, elbows near 90 degrees, fists between hip and chest');
