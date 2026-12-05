@@ -167,6 +167,60 @@ dialog.loadout-screen[open] { display: block; }
   .loadout-group-passives { grid-column: 1 / -1; }
 }
 
+/* ---- phones and small tablets: one scrolling column, compact header, and a footer that always shows the deploy button */
+@media (max-width: 900px), (max-height: 520px) {
+  .loadout-inner { width: 100%; max-width: 100vw; }
+  .loadout-inner > * { min-width: 0; }
+  .loadout-screen .loadout-head { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'brand pts' 'tabs tabs'; gap: .5rem .8rem; padding: max(.6rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) .6rem max(1rem, env(safe-area-inset-left)); }
+  .loadout-brand { grid-area: brand; min-width: 0; }
+  .loadout-head h2 { font-size: 1.15rem; }
+  .loadout-eyebrow { font-size: .62rem; letter-spacing: .1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .loadout-points { grid-area: pts; padding: .3rem .7rem; }
+  .loadout-points b { font-size: 1.05rem; }
+  .loadout-points span { font-size: .66rem; }
+  .loadout-tabs { grid-area: tabs; max-width: 100%; overflow-x: auto; gap: .4rem; padding: .25rem; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .loadout-tabs button { flex: 0 0 auto; min-width: 0; min-height: 44px; padding: .3rem .7rem .3rem .4rem; }
+  .tab-glyph { width: 2rem; height: 2rem; font-size: 1.1rem; }
+  .tab-text small { display: none; }
+  /* everything scrolls together inside the middle row */
+  .loadout-cols { display: block; overflow-y: auto; overflow-x: hidden; padding: .9rem max(1rem, env(safe-area-inset-right)) 1rem max(1rem, env(safe-area-inset-left)); -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  .loadout-side, .loadout-main, .loadout-inspect { overflow: visible; padding-bottom: 0; }
+  .loadout-main { margin-top: 1rem; gap: 1rem; }
+  .loadout-inspect { max-height: none; margin-top: 1rem; }
+  .loadout-hero { grid-template-columns: 5.5rem minmax(0, 1fr); gap: .8rem; align-items: start; }
+  .loadout-portrait { aspect-ratio: 1; border-radius: 12px; }
+  .loadout-portrait span { font-size: 3rem; }
+  .loadout-identity h3 { font-size: 1.25rem; }
+  .loadout-identity dl, .loadout-progress, .loadout-more, .loadout-unlocked { grid-column: 1 / -1; }
+  .loadout-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .loadout-slot { min-height: 11rem; padding: .65rem; }
+  .loadout-library { grid-template-columns: 1fr; }
+  .loadout-tiles { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
+  .loadout-screen button { touch-action: manipulation; }
+  /* the footer keeps the actions in reach: summary tucked above, buttons fill the width */
+  .loadout-screen .loadout-foot { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'note' 'act'; gap: .4rem; padding: .6rem max(1rem, env(safe-area-inset-right)) max(.7rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+  .loadout-summary { display: none; } /* the build is already shown in the slots above */
+  .loadout-notice { font-size: .8rem; }
+  .loadout-actions { gap: .5rem; }
+  .loadout-actions button { flex: 1 1 0; min-width: 0; min-height: 50px; padding: .5rem .8rem; }
+  .loadout-actions [data-deploy] { flex: 2 1 0; min-width: 0; }
+}
+/* landscape phones: very little height, so drop the extras and put the summary beside the buttons */
+@media (max-height: 520px) {
+  .loadout-eyebrow, .loadout-points span { display: none; }
+  .loadout-screen .loadout-head { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'brand tabs pts'; padding-top: .35rem; padding-bottom: .35rem; }
+  .loadout-head h2 { margin: 0; font-size: 1rem; white-space: nowrap; }
+  .loadout-portrait, .loadout-more, .loadout-lead { display: none; }
+  .loadout-hero { grid-template-columns: 1fr; }
+  .loadout-slots { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .loadout-slot { min-height: 9rem; }
+  .loadout-screen .loadout-foot { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'sum act' 'note act'; align-items: center; gap: .2rem 1rem; padding-top: .4rem; }
+  .loadout-summary { display: block; }
+  .loadout-summary dd { font-size: .8rem; }
+  .loadout-actions { min-width: 22rem; }
+  .loadout-actions button { min-height: 44px; }
+}
+
 /* In-mission build strip, under the liberation HUD. */
 .loadout-strip {
   position: absolute; left: 50%; top: 74px; transform: translateX(-50%); z-index: 6; width: max-content; max-width: min(36rem, calc(100% - 24px)); text-align: center;
