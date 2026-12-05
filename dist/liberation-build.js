@@ -21,6 +21,7 @@ export class LiberationBuild {
   const absorb=Math.min(power,this.shield);this.shield-=absorb;
   this.hp=Math.max(0,this.hp-power+absorb);return true;
  }
+ heal(amount){const before=this.hp;this.hp=Math.min(this.maxHP,this.hp+Math.max(0,amount));return this.hp-before;}
  reward(drone,elite=false){
   this.kills++;this.credits+=elite?20:drone?6:4;this.xp+=elite?24:drone?10:7;
   // Stage 1 holds the first level-up until its elite falls: the bar fills and waits.

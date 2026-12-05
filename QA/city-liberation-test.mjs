@@ -92,8 +92,12 @@ pick();run.stageTime=DISTRICTS[0].seconds;tick(.1);
 if(run.miniBossActive){assert.equal(arsenal,0,'no Walker during a mini-boss');const b=run.miniBoss;damage.hurt(b.combatUnit,1e6,b.root.position,'torso');tick(.1);pick();tick(.1);}
 assert.equal(arsenal,1);assert(walker.root.visible);assert.equal(walker.root.position.z,edges.maxZ);assert(walker.spawnOrigin.z<edges.maxZ);
 assert.equal(damage.hurt(walker.combatUnit,25,walker.root.position,'head'),25,'body hits wear the Walker health pool');walker.combatUnit.health=walker.combatUnit.maxHealth;
-for(const m of walker.weapons.modules)damage.hurt(walker.combatUnit,1e6,walker.meshes[m.part].getWorldPosition(new THREE.Vector3()),m.part);
-tick(.1);assert(walker.dead);assert.equal(run.stage,1);assert.equal(run.build.rewards[0],'boss');pick();
+run.build.hp=run.build.maxHP-60;for(const m of walker.weapons.modules)damage.hurt(walker.combatUnit,1e6,walker.meshes[m.part].getWorldPosition(new THREE.Vector3()),m.part);
+tick(.1);assert(walker.dead);
+// The defeated Walker is a boss: it always drops a large health orb, and walking onto it heals the hero.
+assert.equal(run.pickups.diagnostics().spawned,1,'boss-tier drop');
+{const b=run.build,orb=run.pickups.items.find(i=>i.active);assert(orb,'the drop is lying on the ground');const gain=orb.large?45:15;hero.root.position.set(orb.x,0,orb.z);for(let i=0;i<180;i++)run.pickups.update(1/60,hero.root.position,a=>run.collectPickup(a));assert.equal(b.hp,b.maxHP-60+gain,'walking onto the orb restores its health');assert.equal(run.pickups.diagnostics().active,0);}
+assert.equal(run.stage,1);assert.equal(run.build.rewards[0],'boss');pick();
 run.stageTime=DISTRICTS[1].seconds;tick(.1);assert.equal(run.phase,'boss');finalDead=true;tick(.1);assert.equal(run.phase,'cleared');tick(5.1);assert.equal(run.phase,'won');
 run.reset();assert.equal(run.hero,null);assert(!run.actors.some(a=>a.spawned));
 run.start('volt',{...hero,dash:{dashes:0,cooldown:0},energy:{}});

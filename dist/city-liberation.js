@@ -1,14 +1,15 @@
 import * as THREE from './vendor/three.module.js';
 import {MissionEnemyWaves} from './mission-enemy-waves.js?v=510';
 import {HeroEvolutionCombat} from './liberation-evolutions.js?v=439';
-import {LiberationBuild} from './liberation-build.js?v=488';
-import {LoadoutBuild,LoadoutSession,LoadoutCombat} from './loadout-run.js?v=r100x';
+import {LiberationBuild} from './liberation-build.js?v=r101x';
+import {LoadoutBuild,LoadoutSession,LoadoutCombat} from './loadout-run.js?v=r101x';
+import {HealthPickups} from './health-pickups.js?v=r101x';
 import {installLoadout} from './loadout-heroes.js?v=r9x';
 import {AstraRonin} from './astra-ronin.js?v=b132';
 import {Pyroclast} from './pyroclast.js?v=561';
 import {PYROCLAST} from './pyroclast-config.js?v=461';
 import {TitanBoss} from './titan.js?v=513';
-import {Dreadnought} from './dreadnought.js?v=r100x';
+import {Dreadnought} from './dreadnought.js?v=r101x';
 import {CombatDrone} from './combat-drone.js?v=477';
 import {Skitter} from './skitter.js?v=520';
 import {SKITTER} from './skitter-config.js?v=520';
@@ -80,6 +81,8 @@ export class CityLiberation extends MissionEnemyWaves {
   let run=null;
   super(scene,damage,{...options,formationSize:8,getTargets:origin=>[...options.getTargets(origin),...(run?.decoyUnits(origin)||[])]});run=this;
   this.options=options;this.damage=damage;
+  // Defeated enemies may drop a green health orb (see health-pickups.js): bigger enemies drop bigger orbs more often.
+  this.pickups=new HealthPickups(scene,{groundHeight:options.groundHeight,random:options.random});
   this.actors=[...this.members,...this.flightDrones];
   this.navigation=new EvacuationNavigation({isClear:(a,b)=>options.bruiser.isPathClear(
    new THREE.Vector3(a.x,.12,a.z),new THREE.Vector3(b.x,.12,b.z)
@@ -128,7 +131,7 @@ export class CityLiberation extends MissionEnemyWaves {
   this.combat=null;this.menu=null;this.loadoutCommitted=false;
   super.reset();
   this.stage=0;this.elapsed=0;this.stageTime=0;this.nextPack=1;this.pack=0;this.phase='briefing';
-  this.hero=null;this.build=null;this.retired=new Map();
+  this.hero=null;this.build=null;this.retired=new Map();this.pickups?.reset();
   const walker=this.options.walker;
   walker.dead=true;walker.root.visible=false;walker.combatUnit.alive=false;walker.combatUnit.shapes=[];
   this.nextScan=0;this.stragglers=new Map();this.options.ui.reset();
@@ -459,7 +462,10 @@ export class CityLiberation extends MissionEnemyWaves {
    case 'miniboss':return 'Stage 2 · Defeat '+(this.miniBossKind==='ronin'?'the ':'')+this.miniBossName;
    default:return 'Stage 2 · '+this.district.boss+' in '+left(this.district.seconds);
   }}
- disable(unit){const boss=this.miniBoss;if(boss&&unit===boss.combatUnit){boss.destroy();this.miniBossDown=true;return true;}
+ // Defeated robots roll their tier's drop table; a hit boss tier always drops.
+ dropHealth(unit){if(!this.build||this.ended||unit?.kind!=='robot'||!unit.entity?.root)return;this.pickups.drop(this.enemyTier(unit),unit.entity.root.position);}
+ collectPickup(amount){const healed=this.build.heal(amount);if(healed>0)this.combat?.events?.emit('heal',{amount:healed});}
+ disable(unit){this.dropHealth(unit);const boss=this.miniBoss;if(boss&&unit===boss.combatUnit){boss.destroy();this.miniBossDown=true;return true;}
   const skitter=this.skitters.find(s=>s.combatUnit===unit);if(skitter){skitter.destroy();return true;}
   const carrier=this.carrierDrones.find(d=>d.combatUnit===unit);if(carrier){carrier.destroy();return true;}return super.disable(unit);}
  syncWrecks(){super.syncWrecks();this.ronin?.syncWrecks();for(const drone of this.carrierDrones)drone.syncWrecks();}
@@ -489,6 +495,7 @@ export class CityLiberation extends MissionEnemyWaves {
   this.updateSkitters(dt,time);
   if(this.ended)return;
   this.collect();
+  if(this.hero)this.pickups.update(dt,this.hero.root.position,amount=>this.collectPickup(amount));
   if(this.stage===0&&this.phase==='boss'&&!this.options.walker.dead){
    const origin=this.options.walker.spawnOrigin;
    origin.z=Math.max(walkerHomeZ,origin.z-dt*4);
