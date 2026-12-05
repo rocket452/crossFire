@@ -111,3 +111,9 @@ const BOOST=process.env.BOOST!=='0';{const {DestructionWorld}=await import('../d
    for(let j=0;j<30;j++)m.step({forward:1,boost:true,player:true},1/60,world.chunks);
    const g2=m.glideOffset();assert.ok(Math.hypot(g2.x,g2.y,g2.z)<1e-6&&!m.glide,'the glide has ended after 0.3 s');}}
  assert.ok(crest,'Volt wall-runs over the lip of a box tower');console.log('crest glide PASS');}
+ // Regression: a boosted air-caught (sticky) grab climbs the whole stratified valley face through every layer seam (each layer is its own section).
+ {const {DestructionWorld}=await import('../dist/destruction.js');const {RunnerMotion}=await import('../dist/runner-motion.js');const world=new DestructionWorld();addMission2Sections(world);const B={minX:-176,maxX:176,minZ:-466,maxZ:6};let maxY=0,regrabs=0,last='';
+  const m=new RunnerMotion();m.bounds=B;m.reset({x:-119.5,y:5,z:-300});m.mode='air';m.velocity={x:0,y:-12,z:0};m.support=null;m.airTime=.5;m.yaw=-Math.PI/2;
+  for(let i=0;i<60*6;i++){m.step({forward:1,boost:true,player:true},1/60,world.chunks);maxY=Math.max(maxY,m.position.y);if(last==='wall'&&m.mode!=='wall'&&!regrabs)regrabs=m.position.y;last=m.mode;}
+  assert.ok(maxY>95&&regrabs>95,'sticky wall run crosses the layer seams without dropping off (first release at '+regrabs.toFixed(0)+' m, top '+maxY.toFixed(0)+' m)');console.log('valley seams PASS');}
+

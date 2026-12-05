@@ -31,12 +31,14 @@ export class RunnerMotion {
  top(c){const p=c.body?.position||c,q=c.body?.quaternion||{x:0,y:0,z:0,w:1},[x,y,z]=c.size;return p.y+Math.abs(2*(q.x*q.y+q.z*q.w))*x/2+Math.abs(1-2*(q.x*q.x+q.z*q.z))*y/2+Math.abs(2*(q.y*q.z-q.x*q.w))*z/2;}
  wallContact(p,n,bodyContact=false){
   const heights=bodyContact?[0,.18,-.18,.7,1.45,2.1]:[0,.18,-.18];
-  let best=null,score=Infinity;for(const dy of heights){const hit=this.trace({x:p.x+n.x*.45,y:p.y+dy,z:p.z+n.z*.45},{x:p.x-n.x*.60,y:p.y+dy,z:p.z-n.z*.60},0,n);if(!hit||Math.abs(hit.normal.y)>.35||dot(hit.normal,n)<.45||bodyContact&&(hit.section.state!=='intact'||hit.section.building!==this.support?.building))continue;const cost=Math.abs(dy)+(hit.section.type==='slab' ? .25 : 0);if(cost<score){score=cost;best=hit;}}return best;
+  let best=null,score=Infinity;for(const dy of heights){const hit=this.trace({x:p.x+n.x*.45,y:p.y+dy,z:p.z+n.z*.45},{x:p.x-n.x*.60,y:p.y+dy,z:p.z-n.z*.60},0,n);if(!hit||Math.abs(hit.normal.y)>.35||dot(hit.normal,n)<.45||bodyContact&&(hit.section.state!=='intact'||!this.sameStructure(hit.section,this.support)))continue;const cost=Math.abs(dy)+(hit.section.type==='slab' ? .25 : 0);if(cost<score){score=cost;best=hit;}}return best;
  }
+ // Same facade: one building, or any two landmark/terrain solids (rock strata are stacked as separate layers with thin cap slabs between them).
+ sameStructure(a,b){return !!b&&(a.building===b.building||a.indestructible===true&&b.indestructible===true);}
  wallAbove(p,n,section){
   // A facade is split into short destructible panels. Its upper-body support
   // can belong to the next panel; never infer support from a building's bounds.
-  for(const dy of [1.85,2.1]){const y=p.y+dy,hit=this.trace({x:p.x+n.x*.45,y,z:p.z+n.z*.45},{x:p.x-n.x*.60,y,z:p.z-n.z*.60},0,n);if(hit?.section.type==='wall'&&hit.section.state==='intact'&&hit.section.building===section.building&&dot(hit.normal,n)>.9)return true;}return false;
+  for(const dy of [1.85,2.1]){const y=p.y+dy,hit=this.trace({x:p.x+n.x*.45,y,z:p.z+n.z*.45},{x:p.x-n.x*.60,y,z:p.z-n.z*.60},0,n);if(hit?.section.type==='wall'&&hit.section.state==='intact'&&this.sameStructure(hit.section,section)&&dot(hit.normal,n)>.9)return true;}return false;
  }
  sweep(from,to,player){
   let nearest=null;for(const c of this.near){if(this.top(c)<=Math.min(from.y,to.y)+RUNNER_CONTROL.stepHeight+.01)continue;for(const height of player?[.70,1.55,2.25]:[.8]){const hit=traceImpact({x:from.x,y:from.y+height,z:from.z},{x:to.x,y:to.y+height,z:to.z},{sections:[c],radius:RUNNER_CONTROL.radius,ground:false});if(!hit)continue;hit.normal=faceNormal(c,hit.point,RUNNER_CONTROL.radius);if(Math.abs(hit.normal.y)>.55)continue;if(!nearest||hit.t<nearest.t)nearest=hit;}}return nearest;
