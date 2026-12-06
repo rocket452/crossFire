@@ -4,9 +4,9 @@ import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-2
 import {HeroRagdoll} from './hero-ragdoll.js?v=face1';
 import {LuxEffects} from './luxmancer-effects.js?v=455';
 import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=452';
-import {RiftPlayer} from './rift-player.js?v=r105x';
+import {RiftPlayer} from './rift-player.js?v=r106x';
 import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=1';
-import {sfx} from './sfx.js?v=r105x';
+import {sfx} from './sfx.js?v=r106x';
 
 const spells={
  lance:{speed:205,life:1.8,damage:350,gap:.85,charge:1.5,length:3,width:.12,color:0xffdc53},
@@ -446,7 +446,7 @@ export class LuxPlayer extends RiftPlayer {
   if(this.roofMarker){
    const feet=h.root.position;
    const roof=this.roofBelow(feet.x,feet.z,feet.y+.06,feet.y-.22);
-   this.updateSolarBlink(dt,!sprinting&&!channeling&&!lanceHeld,roof?.section?.building);
+   this.updateSolarBlink(dt,!channeling&&(sprinting||!lanceHeld),roof?.section?.building);
   }
   h.solarEffects.update(dt,h.root.position,h.solarMode,h.windup);
   const sprayClock=h.cool.spray>0?h.cool.spray-dt:0;
