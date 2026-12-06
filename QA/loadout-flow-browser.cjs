@@ -15,6 +15,12 @@ window.log=[];window.lo=new LoadoutScreen({store,inputMode:{desktop:true},heroPi
   await p.goto('http://x.test/shot.html');await p.waitForFunction(()=>window.ready);
   // 1. hero selection first: three hero cards, no build tabs yet
   assert.equal(await p.locator('[data-hero]').count(),3);assert.equal(await p.locator('[data-tab]').count(),0);
+  // debug checkboxes: unlock-everything on by default, invincible off; toggles persist and survive re-render
+  assert.equal(await p.locator('[data-debug="unlockAll"]').isChecked(),true);assert.equal(await p.locator('[data-debug="invincible"]').isChecked(),false);
+  await p.check('[data-debug="invincible"]');assert.equal(await p.locator('[data-debug="invincible"]').isChecked(),true);
+  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('crossfire.debug')).invincible),true,'saved');
+  await p.uncheck('[data-debug="invincible"]');assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('crossfire.debug')).invincible),false);
+  assert(await visible('[data-debug="invincible"]'),'debug checkboxes are on screen');
   // 2. choosing a hero opens the build with exactly the four steps in order, starting on the hero guide
   await p.click('[data-hero="volt"]');
   assert.deepEqual(await p.$$eval('[data-tab]',e=>e.map(x=>x.dataset.tab)),['guide','basic','ultimate','passive']);

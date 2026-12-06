@@ -1,9 +1,10 @@
 import {LiberationUI,roundClock} from './liberation-ui.js?v=508';
-import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=r102x';
-import {validateLoadout,loadoutComplete} from './loadout-store.js?v=r102x';
+import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=r103x';
+import {validateLoadout,loadoutComplete,debugAvailable,debugSettings,setDebug,debugInvincible} from './loadout-store.js?v=r103x';
+import {HeroHealthBar} from './hero-health-bar.js?v=r103x';
 import {HEROES as ROSTER} from './hero-roster.js?v=441';
 import {guideFor} from './hero-guide.js?v=r16x';
-import {sfx} from './sfx.js?v=r102x';
+import {sfx} from './sfx.js?v=r103x';
 // City Liberation Loadout screens: the pre-deployment loadout builder and the in-mission HUD (no XP, credits, shop
 // or upgrade drafts; the build, passive states and the mission's mastery instead).
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -97,7 +98,7 @@ export class LoadoutScreen{
   const head=`<header class="loadout-head"><button type="button" class="loadout-back" data-back>${this.backLabel()}</button>
     <div class="loadout-brand"><p class="loadout-eyebrow">${this.testing?'Combat Testing · everything unlocked':esc(this.eyebrow)}</p><h2 id="loadout-title" tabindex="-1">${esc(title)}</h2></div>${points}</header>`;
   if(picker){
-   this.dialog.innerHTML=`<div class="loadout-inner is-picker">${head}<div class="loadout-panel"><p class="loadout-ask">Pick the hero you will deploy. You will build their kit one step at a time.</p><div class="loadout-heroes">${HERO_ORDER.map(id=>this.heroCard(id)).join('')}</div></div></div>`;
+   this.dialog.innerHTML=`<div class="loadout-inner is-picker">${head}<div class="loadout-panel"><p class="loadout-ask">Pick the hero you will deploy. You will build their kit one step at a time.</p><div class="loadout-heroes">${HERO_ORDER.map(id=>this.heroCard(id)).join('')}</div>${this.debugHtml()}</div></div>`;
    this.bind();return;}
   const info=this.tabInfo(),tabs=this.tabs,idx=tabs.indexOf(this.tab),last=idx===tabs.length-1;
   const steps=`<nav class="loadout-steps" role="tablist" aria-label="Build steps">${tabs.map(t=>`<button type="button" role="tab" class="loadout-step" aria-selected="${t===this.tab}" data-tab="${t}"><b>${esc(info[t].label)}${info[t].count?`<i class="${info[t].done?'is-done':''}">${info[t].done?'✓ ':''}${info[t].count}</i>`:''}</b><small>${esc(info[t].sub)}</small></button>`).join('')}</nav>`;
@@ -107,11 +108,15 @@ export class LoadoutScreen{
   this.dialog.innerHTML=`<div class="loadout-inner">${head}${steps}<div class="loadout-panel" role="tabpanel">${this.panelHtml()}</div>${foot}</div>`;
   this.bind();
  }
+ debugHtml(){
+  if(!debugAvailable())return '';const d=debugSettings();
+  return `<fieldset class="loadout-debug"><legend>Debug options</legend><label><input type="checkbox" data-debug="unlockAll" ${d.unlockAll?'checked':''}> Unlock everything</label><label><input type="checkbox" data-debug="invincible" ${d.invincible?'checked':''}> Invincible (no damage taken)</label></fieldset>`;}
  heroCard(id){const h=HEROES[id],r=ROSTER.find(x=>x.id===id);
   return `<button type="button" class="loadout-hero-card" data-hero="${id}" style="--card:${h.color}"><span class="glyph" aria-hidden="true">${esc(r?.icon||'◆')}</span><b>${esc(h.name)}</b><span class="loadout-role" style="color:${h.color}">${esc(h.role)}</span><small>${esc(h.description||String(h.identity).split(/(?<=\.)\s/)[0])}</small></button>`;}
  bind(){
   const q=s=>[...this.dialog.querySelectorAll(s)];
   q('[data-hero]').forEach(b=>b.onclick=()=>{sfx.play('laserRetro',{volume:.5,rate:1.6});this.switchHero(b.dataset.hero);});
+  q('[data-debug]').forEach(b=>b.onchange=()=>{setDebug(b.dataset.debug,b.checked);this.render();});
   q('[data-tab]').forEach(b=>b.onclick=()=>this.gotoTab(b.dataset.tab));
   q('[data-open]').forEach(b=>b.onclick=()=>{const [slot,id]=b.dataset.open.split(':');this.rowOpen[slot]=this.rowOpen[slot]===id?null:id;this.notice='';this.render();});
   q('[data-basic]').forEach(b=>b.onclick=()=>this.toggleBasic(b.dataset.basic));
@@ -175,10 +180,10 @@ export class LoadoutScreen{
 // In-mission HUD for City Liberation Loadout: no depot, inventory or upgrade drafts.
 export class LoadoutLiberationUI extends LiberationUI{
  constructor(viewer,scene,callbacks){super(viewer,scene,callbacks);this.changeLoadout=callbacks.changeLoadout||callbacks.restart;
-  this.strip=document.createElement('div');this.strip.className='loadout-strip';this.strip.hidden=true;this.strip.setAttribute('aria-live','off');viewer.append(this.strip);}
+  this.strip=document.createElement('div');this.strip.className='loadout-strip';this.strip.hidden=true;this.strip.setAttribute('aria-live','off');viewer.append(this.strip);this.healthBar=new HeroHealthBar(viewer);}
  bind(run){this.run=run;this.depot.visible=false;this.access.hidden=true;}
  open(){}
- reset(){super.reset();if(this.strip)this.strip.hidden=true;}
+ reset(){super.reset();if(this.strip)this.strip.hidden=true;this.healthBar?.hide();}
  sync(run){
   const b=run.build,s=run.session;if(!s)return;
   this.hud.hidden=false;this.depot.visible=false;this.access.hidden=true;
@@ -187,6 +192,7 @@ export class LoadoutLiberationUI extends LiberationUI{
   if(this.hud.firstChild.textContent!==title)this.hud.firstChild.textContent=title;
   if(this.hud.children[1].textContent!==status)this.hud.children[1].textContent=status;
   const meter=this.hud.lastChild;if(meter.max!==b.maxHP)meter.max=b.maxHP;if(meter.value!==b.hp)meter.value=b.hp;
+  if(run.ended)this.healthBar.hide();else this.healthBar.update(b,{label:(HEROES[b.hero]?.name||'Health').toUpperCase(),invincible:debugInvincible()});
   const walker=run.options.walker,readout=document.querySelector('.robot-readout'),walkerHere=run.stage===0&&run.phase==='boss'&&!!walker?.root.visible&&!walker.dead;
   if(readout&&readout.hidden===walkerHere)readout.hidden=!walkerHere;
   const boss=document.querySelector('.boss-health-hud');

@@ -1,15 +1,16 @@
 import * as THREE from './vendor/three.module.js';
 import {MissionEnemyWaves} from './mission-enemy-waves.js?v=510';
 import {HeroEvolutionCombat} from './liberation-evolutions.js?v=439';
-import {LiberationBuild} from './liberation-build.js?v=r102x';
-import {LoadoutBuild,LoadoutSession,LoadoutCombat} from './loadout-run.js?v=r102x';
-import {HealthPickups} from './health-pickups.js?v=r102x';
+import {LiberationBuild} from './liberation-build.js?v=r103x';
+import {LoadoutBuild,LoadoutSession,LoadoutCombat} from './loadout-run.js?v=r103x';
+import {HealthPickups} from './health-pickups.js?v=r103x';
+import {debugInvincible} from './loadout-store.js?v=r103x';
 import {installLoadout} from './loadout-heroes.js?v=r9x';
 import {AstraRonin} from './astra-ronin.js?v=b132';
 import {Pyroclast} from './pyroclast.js?v=561';
 import {PYROCLAST} from './pyroclast-config.js?v=461';
 import {TitanBoss} from './titan.js?v=513';
-import {Dreadnought} from './dreadnought.js?v=r102x';
+import {Dreadnought} from './dreadnought.js?v=r103x';
 import {CombatDrone} from './combat-drone.js?v=477';
 import {Skitter} from './skitter.js?v=520';
 import {SKITTER} from './skitter-config.js?v=520';
@@ -170,6 +171,7 @@ export class CityLiberation extends MissionEnemyWaves {
  get district(){return DISTRICTS[this.stage];}
  hitHero(power){
   if(!this.hero||this.ended||this.phase==='cleared'||this.upgradePending)return false;
+  if(debugInvincible())return false; // debug option on the hero-selection screen
   const result=this.build.hurt(Math.min(45,power??12));
   if(result)this.combat.events.emit(result==='ward'?'shielded':result==='evaded'?'evaded':'damageReceived',{power,result});
   if(result==='ward'){

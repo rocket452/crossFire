@@ -1,4 +1,4 @@
-import {HEROES,ABILITIES,PASSIVES,DEFAULT_LOADOUTS,STARTER_PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,abilityById,passiveById,heroAbilities,heroPassives,masteryTiers} from './loadout-catalog.js?v=r102x';
+import {HEROES,ABILITIES,PASSIVES,DEFAULT_LOADOUTS,STARTER_PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,abilityById,passiveById,heroAbilities,heroPassives,masteryTiers} from './loadout-catalog.js?v=r103x';
 // Persistent City Liberation Loadout progression: selected loadouts, per-ability mastery and per-hero mission stats.
 // Stored under its own key, separate from City Liberation's run (which keeps nothing between missions).
 export const LOADOUT_STORAGE_KEY='crossfire.cityLiberationLoadout';
@@ -11,15 +11,26 @@ export const CATCH_UP=.25;
 // points whatever its tier; `passive` points unlock one random still-locked passive for good. Every unlock for every hero
 // costs the same (about one typical mission-clear score: a B-grade run banks ~4000), so one clear buys about one unlock.
 export const UNLOCK_PRICE=4000;
-// DEBUG MODE (current default): every variant and passive is unlocked in the browser, so any build can be tried.
-// Add ?release=1 to the page URL (or set localStorage 'crossfire.release' to '1') to play with normal unlocks, or set
-// DEBUG_UNLOCK_ALL to false here when public testing starts. Node tests (no `location`) always use the real rules.
+// DEBUG MODE (current default): the hero-selection screen has two debug checkboxes, saved in this browser:
+//  - "Unlock everything" (default ON): every variant and passive is unlocked so any build can be tried.
+//  - "Invincible" (default OFF): the hero takes no damage in City Liberation.
+// Add ?release=1 to the page URL (or set localStorage 'crossfire.release' to '1') to hide the options and play with the normal
+// rules, or set DEBUG_UNLOCK_ALL to false here when public testing starts. Node tests (no `location`) always use the real rules.
 export const DEBUG_UNLOCK_ALL=true;
-export function debugUnlocked(){
+export const DEBUG_DEFAULTS=Object.freeze({unlockAll:true,invincible:false});
+const DEBUG_KEY='crossfire.debug';
+export function debugAvailable(){
  if(!DEBUG_UNLOCK_ALL||typeof location==='undefined')return false;
  try{if(new URLSearchParams(location.search).has('release'))return false;if(globalThis.localStorage?.getItem('crossfire.release')==='1')return false;}catch{}
  return true;
 }
+export function debugSettings(){
+ let saved={};try{saved=JSON.parse(globalThis.localStorage?.getItem(DEBUG_KEY)||'{}')||{};}catch{}
+ return{unlockAll:typeof saved.unlockAll==='boolean'?saved.unlockAll:DEBUG_DEFAULTS.unlockAll,invincible:typeof saved.invincible==='boolean'?saved.invincible:DEBUG_DEFAULTS.invincible};
+}
+export function setDebug(key,value){if(!(key in DEBUG_DEFAULTS))return debugSettings();const next={...debugSettings(),[key]:!!value};try{globalThis.localStorage?.setItem(DEBUG_KEY,JSON.stringify(next));}catch{}return next;}
+export const debugUnlocked=()=>debugAvailable()&&debugSettings().unlockAll;
+export const debugInvincible=()=>debugAvailable()&&debugSettings().invincible;
 export const POINT_PRICES=Object.freeze({variant:UNLOCK_PRICE,passive:UNLOCK_PRICE});
 
 function memoryStorage(){const map=new Map();return{getItem:k=>map.has(k)?map.get(k):null,setItem:(k,v)=>map.set(k,String(v)),removeItem:k=>map.delete(k)};}

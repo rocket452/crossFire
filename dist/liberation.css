@@ -32,3 +32,30 @@
 .liberation-banner[hidden]{display:none}
 .liberation-banner span{font:500 .82rem/1.2 system-ui,sans-serif;letter-spacing:.04em;color:#c9efff;text-shadow:none}
 @media(max-width:650px){.liberation-banner{top:27%;font-size:1.05rem;max-width:calc(100% - 32px);white-space:normal}}
+
+/* Hero health bar (hero-health-bar.js): large, centred near the bottom of the view. The small meter in the top HUD is hidden. */
+.liberation-hud meter { display: none; }
+.hero-health { position: absolute; left: 50%; bottom: 72px; transform: translateX(-50%); z-index: 7; width: min(440px, 62%); padding: .45rem .65rem .55rem; border: 1px solid #ffffff2e; border-radius: 12px; background: #07121ccc; box-shadow: 0 6px 22px #0009; pointer-events: none; font-family: 'DM Sans', sans-serif; }
+.hero-health[hidden], .hero-health-vignette[hidden] { display: none; }
+.hh-top { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; margin-bottom: .3rem; color: #d8ecf6; font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.hh-num { font-size: 1.05rem; letter-spacing: .02em; color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px #000; }
+.hh-track { position: relative; height: 22px; border-radius: 7px; background: #1a2733; box-shadow: inset 0 0 0 1px #ffffff1f; overflow: hidden; }
+.hh-track i { position: absolute; left: 0; top: 0; height: 100%; width: 100%; border-radius: 7px; }
+.hh-fill { background: linear-gradient(180deg, #8dffc0, #22c96f 55%, #13a257); transition: width .12s ease-out, background .25s; }
+.hh-ghost { background: #ffffffcc; transition: width .7s .35s ease-out; }
+.hh-shield { top: auto !important; bottom: 0; height: 6px !important; background: linear-gradient(90deg, #6fd8ff, #c6f1ff); box-shadow: 0 0 8px #6fd8ff; transition: width .15s; }
+.hero-health[data-state="mid"] .hh-fill { background: linear-gradient(180deg, #ffe48a, #f5b21b 55%, #d98f08); }
+.hero-health[data-state="low"] .hh-fill { background: linear-gradient(180deg, #ff9a8a, #f0412f 55%, #c42617); }
+.hero-health[data-state="low"] { border-color: #ff5a4a; animation: hh-pulse .7s ease-in-out infinite alternate; }
+.hero-health.is-hit .hh-track { animation: hh-hit .3s ease-out; }
+.hero-health.is-heal .hh-track { animation: hh-heal .45s ease-out; }
+.hero-health.is-invincible { width: auto; padding: .35rem .9rem; }
+.hero-health.is-invincible .hh-track { display: none; }
+.hero-health.is-invincible .hh-num { color: #ffd166; font-size: .85rem; letter-spacing: .14em; }
+.hero-health-vignette { position: absolute; inset: 0; z-index: 6; pointer-events: none; background: radial-gradient(ellipse at center, transparent 58%, #ff1a0a55 100%); animation: hh-vig .9s ease-in-out infinite alternate; }
+@keyframes hh-pulse { from { box-shadow: 0 6px 22px #0009, 0 0 0 0 #ff3b2a00; } to { box-shadow: 0 6px 22px #0009, 0 0 18px 2px #ff3b2aaa; } }
+@keyframes hh-hit { 0% { box-shadow: inset 0 0 0 40px #ff2a1acc; } 100% { box-shadow: inset 0 0 0 1px #ffffff1f; } }
+@keyframes hh-heal { 0% { box-shadow: inset 0 0 0 40px #5dffa8cc; } 100% { box-shadow: inset 0 0 0 1px #ffffff1f; } }
+@keyframes hh-vig { from { opacity: .55; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .hero-health, .hero-health-vignette, .hero-health .hh-track { animation: none !important; } .hh-ghost { transition: none; } }
+@media (max-width: 700px) { .hero-health { bottom: auto; top: 70px; width: min(360px, 70%); } .hh-num { white-space: nowrap; font-size: .85rem; } .hh-track { height: 16px; } }

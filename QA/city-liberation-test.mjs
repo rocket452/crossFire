@@ -102,6 +102,13 @@ run.stageTime=DISTRICTS[1].seconds;tick(.1);assert.equal(run.phase,'boss');final
 run.reset();assert.equal(run.hero,null);assert(!run.actors.some(a=>a.spawned));
 run.start('volt',{...hero,dash:{dashes:0,cooldown:0},energy:{}});
 assert.equal(run.build.ranks.size,0);assert.equal(run.build.credits,0);assert.equal(run.build.hp,120);
+{// Debug option: invincible hero takes nothing; with it off the same hit hurts.
+ const mem={};const had={l:globalThis.location,s:globalThis.localStorage};
+ globalThis.location={search:''};globalThis.localStorage={getItem:k=>mem[k]??null,setItem:(k,v)=>{mem[k]=String(v);},removeItem:k=>{delete mem[k];}};
+ const {setDebug}=await import('../dist/loadout-store.js?v=r102x');
+ setDebug('invincible',true);assert.equal(run.hitHero(45),false);assert.equal(run.build.hp,120,'invincible hero is untouched');
+ setDebug('invincible',false);run.hitHero(10);assert(run.build.hp<120,'not invincible: damage lands');run.build.hp=120;
+ globalThis.location=had.l;globalThis.localStorage=had.s;if(had.l===undefined)delete globalThis.location;if(had.s===undefined)delete globalThis.localStorage;}
 for(let i=0;i<4;i++){run.hitHero(45);run.build.tick(.4);}
 assert.equal(run.phase,'lost');
 run.reset();run.start('ninja',hero);assert.equal(run.build.credits,0,'victory bonus is consumed once');
