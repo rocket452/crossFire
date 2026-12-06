@@ -1,8 +1,8 @@
 import * as THREE from './vendor/three.module.js';
 import {Pyroclast} from './pyroclast.js?v=561';
 import {PYROCLAST} from './pyroclast-config.js?v=461';
-import {Mission1Battle} from './mission1-battle.js?v=r130x';
-import {MissionMusic} from './mission-music.js?v=r130x';
+import {Mission1Battle} from './mission1-battle.js?v=r131x';
+import {MissionMusic} from './mission-music.js?v=r131x';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
 import {CityFire,Volcano,LavaSpawn} from './mission3-volcano.js?v=1';
 
@@ -10,7 +10,7 @@ import {CityFire,Volcano,LavaSpawn} from './mission3-volcano.js?v=1';
 // volcano and rains telegraphed lava for ten seconds; every lava ball leaves a LavaSpawn behind. Then the fight resumes.
 export const MISSION3=Object.freeze({
   name:'Mission 3 — Inferno',
-  music:'./audio/pyroclast-theme.wav?v=1',
+  music:'./audio/pyroclast-theme.mp3?v=1',
   volcanoMusic:null,
   spawnHeight:55,
   spawnDistance:26,
