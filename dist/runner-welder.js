@@ -15,8 +15,16 @@ export function weldAimPoint(camera,sight,trace){
  if(hit.unit)point.addScaledVector(sight,WELDING_BEAM.radius*.5);
  return point;
 }
-// Reuse enemy stun methods, but explicitly exclude every live boss instance.
-export function weldStun(hit,damage,bosses=[]){const u=hit?.unit,e=u?.entity;if(!(damage>0)||u?.kind!=='robot'||!u.alive||!e||bosses.includes(e)||!e.stun)return false;e.stun(WELDING_BEAM.stun);return true;}
+// Shock stun rules: bosses are never stunned; minibosses only briefly (miniStun seconds) and then not again until miniCooldown seconds pass;
+// every other robot keeps the short per-pulse stun. Bosses are recognised by class (`bosses` adds live instances).
+export const SHOCK_STUN=Object.freeze({miniStun:.4,miniCooldown:6,bossClasses:['SiegeWalker','Bastion','Dreadnought','Argus'],miniBossClasses:['AstraRonin','Pyroclast','TitanBoss','AssaultSentinel']});
+const miniReady=new WeakMap();
+export function weldStun(hit,damage,bosses=[],time=globalThis.performance?.now()/1000||0){
+ const u=hit?.unit,e=u?.entity;if(!(damage>0)||u?.kind!=='robot'||!u.alive||!e||bosses.includes(e)||!e.stun)return false;
+ const name=e.constructor?.name;if(SHOCK_STUN.bossClasses.includes(name))return false;
+ if(SHOCK_STUN.miniBossClasses.includes(name)){if(time<(miniReady.get(e)??-Infinity))return false;miniReady.set(e,time+SHOCK_STUN.miniCooldown);e.stun(SHOCK_STUN.miniStun);return true;}
+ e.stun(WELDING_BEAM.stun);return true;
+}
 export class RunnerWelder {
  constructor(scene){this.electrify=new WeldElectrifyFX(scene);this.root=new THREE.Group();this.root.name='Volt welding beam';scene.add(this.root);const mat=(color,opacity=1)=>new THREE.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending});const coneGeo=new THREE.ConeGeometry(1,1,24,1,true);this.core=new THREE.Mesh(coneGeo,mat('#e8ffff',.1));this.glow=new THREE.Mesh(coneGeo,mat('#32bfff',.16));for(const m of[this.core,this.glow])m.material.side=THREE.DoubleSide;this.tip=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),mat('#e8ffff'));this.halo=new THREE.Mesh(this.tip.geometry,mat('#36cdff',.25));this.sparks=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,4),mat('#ffe6a8'),24);this.sparks.frustumCulled=false;this.root.add(this.core,this.glow,this.tip,this.halo,this.sparks);for(const m of [this.core,this.glow,this.tip,this.halo,this.sparks])m.visible=false;this.dummy=new THREE.Object3D();this.up=new THREE.Vector3(0,1,0);
   // Torch visuals: a short cone of crackling electricity (a bright central arc plus arcs racing out to the cone's rim), a white-hot contact point and molten spray.

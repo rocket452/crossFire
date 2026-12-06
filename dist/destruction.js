@@ -1,7 +1,7 @@
-import {SectionQueryGrid} from './section-query-grid.js?v=r121x';
+import {SectionQueryGrid} from './section-query-grid.js?v=r122x';
 import * as CANNON from './vendor/cannon-es.js';
-import {CityBroadphase} from './physics-grid.js?v=r121x';
-import {getPreset,getQuality,onApply} from './quality-presets.js?v=r121x';
+import {CityBroadphase} from './physics-grid.js?v=r122x';
+import {getPreset,getQuality,onApply} from './quality-presets.js?v=r122x';
 import {segmentBoxFraction} from './combat-collision.js?v=robot-experiments-108';
 export const BUILDING_DURABILITY_MULTIPLIER=1.3;
 export const BUILDING_COLLISION_RELEASE_FRACTION=.75;

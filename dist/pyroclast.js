@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r121x';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r122x';
 import {PYROCLAST} from './pyroclast-config.js?v=461';
 import {buildPyroclast} from './pyroclast-model.js?v=559';
 import {PyroclastFX,FlameTornado,flame,meteorTail,FIRE} from './pyroclast-fx.js?v=461';

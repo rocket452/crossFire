@@ -11,7 +11,13 @@ for(const hz of[30,60,120]){
  const wall={state:'intact',hp:100,x:0,y:1.7,z:2,size:[2,3,.3]};const blocked=traceImpact(from,new THREE.Vector3(0,1.7,6),{sections:[wall],targets:[enemy],ground:false});assert.equal(blocked.section,wall);
  energy.amount=.25;let power=0;weld.step(.1,true,energy);weld.update(.1,3,{...opts,onHit:(_,p)=>{power=p;return{damage:p};}});assert(Math.abs(power-600*.25/17.5)<1e-7);assert.equal(energy.amount,0);weld.step(.1,true,energy);assert(!weld.active);weld.reset();assert.equal(weld.hits,0);assert(!weld.root.visible);console.log('PASS',hz+'Hz','600 DPS / 25 energy per second, release, range, cover, depletion, bounded sparks, reset');
 }
-let calls=0;const boss={stun:()=>calls++},unit={kind:'robot',alive:true,entity:boss};assert(!weldStun({unit},50,[boss]));assert.equal(calls,0);assert(!weldStun({unit},0));assert(!weldStun({unit:{...unit,kind:'civilian'}},50));unit.alive=false;assert(!weldStun({unit},50));console.log('PASS boss immunity, no stun on blocked damage / civilians / dead enemies');
+let calls=0;const boss={stun:()=>calls++},unit={kind:'robot',alive:true,entity:boss};assert(!weldStun({unit},50,[boss]));assert.equal(calls,0);assert(!weldStun({unit},0));assert(!weldStun({unit:{...unit,kind:'civilian'}},50));unit.alive=false;assert(!weldStun({unit},50));// minibosses: brief stun, then a cooldown; bosses: never
+{const mk=name=>{const calls=[];const e=new ({[name]:class{stun(t){calls.push(t);}}})[name]();return{e,calls,hit:{unit:{kind:'robot',alive:true,entity:e}}};};
+ const mini=mk('AstraRonin');assert(weldStun(mini.hit,50,[],10));assert.deepEqual(mini.calls,[.4],'brief miniboss stun');
+ assert(!weldStun(mini.hit,50,[],12),'miniboss on cooldown');assert(!weldStun(mini.hit,50,[],15.9));assert(weldStun(mini.hit,50,[],16.1),'cooldown over');assert.equal(mini.calls.length,2);
+ for(const n of ['SiegeWalker','Bastion','Dreadnought','Argus']){const b=mk(n);assert(!weldStun(b.hit,50,[],100)&&b.calls.length===0,n+' is never stunned');}
+ const grunt=mk('SpiderBruiser');assert(weldStun(grunt.hit,50,[],1)&&weldStun(grunt.hit,50,[],1.05)&&grunt.calls.length===2,'ordinary robots stay stunnable');}
+console.log('PASS boss immunity, no stun on blocked damage / civilians / dead enemies');
 
 {
  const camera=new THREE.Vector3(0,1.7,-5),muzzle=new THREE.Vector3(-.5,1.5,0);
