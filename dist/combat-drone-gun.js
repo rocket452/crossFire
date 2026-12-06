@@ -5,7 +5,7 @@ const forward=new THREE.Vector3(0,0,1);
 const up=new THREE.Vector3(0,1,0);
 const rad=THREE.MathUtils.degToRad;
 const clamp=THREE.MathUtils.clamp;
-const aimTarget=new THREE.Vector3(),coneOrigin=new THREE.Vector3(),coneAxis=new THREE.Vector3(),coneTo=new THREE.Vector3();
+const eyeQuat=new THREE.Quaternion(),muzzleQuat=new THREE.Quaternion(),aimTarget=new THREE.Vector3(),coneOrigin=new THREE.Vector3(),coneAxis=new THREE.Vector3(),coneTo=new THREE.Vector3();
 // Targeting cone: a unit cone (tip at the origin, base of radius 1 at z=1), scaled per frame. One mesh and one material per drone.
 let coneGeometry=null;
 const COLORS={sweep:new THREE.Color('#ffd23a'),lock:new THREE.Color('#ff2d2d')};
@@ -25,7 +25,8 @@ export class DroneGun {
   this.cone=new THREE.Mesh(coneGeometry,new THREE.MeshBasicMaterial({color:COLORS.sweep.clone(),transparent:true,opacity:.1,depthWrite:false,
    blending:THREE.AdditiveBlending,side:THREE.DoubleSide,toneMapped:false,fog:false}));
   this.cone.name='Drone targeting cone';this.cone.visible=false;this.cone.frustumCulled=false;this.cone.renderOrder=89;this.cone.raycast=()=>{};
-  model.muzzle.add(this.cone);this.coneState=null;
+  // The cone starts at the drone's front eye and points along the turret's aim.
+  (model.eye||model.muzzle).add(this.cone);this.coneFromEye=!!model.eye;this.coneState=null;
   this.reset();
  }
  reset(){
@@ -55,6 +56,7 @@ export class DroneGun {
   if(cone.visible!==show)cone.visible=show;if(!show){this.coneState=null;return;}
   const material=cone.material,length=clamp(this.model.muzzle.getWorldPosition(coneOrigin).distanceTo(target)+6,8,c.range),radius=length*Math.tan(rad(c.coneDegrees));
   cone.scale.set(radius,radius,length);
+  if(this.coneFromEye){const m=this.model;m.muzzle.updateWorldMatrix(true,false);m.eye.updateWorldMatrix(true,false);m.muzzle.getWorldQuaternion(muzzleQuat);m.eye.getWorldQuaternion(eyeQuat).invert();cone.quaternion.copy(eyeQuat.multiply(muzzleQuat));}
   if(this.coneState!==this.phase){this.coneState=this.phase;material.color.copy(COLORS[this.phase]);}
   material.opacity=this.phase==='lock'?(Math.sin(this.elapsed*46)>0?.62:.2):.1+.03*Math.sin(this.elapsed*6);
  }

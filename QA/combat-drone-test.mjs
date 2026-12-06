@@ -115,7 +115,10 @@ for(const [motors,y,wall,velocity] of [
  assert(Math.hypot(f.drone.model.turret.rotation.y-start.y,f.drone.model.pitch.rotation.x-start.x)<=T.MathUtils.degToRad(g.sweepDegrees)/30+1e-8,'the cone moves toward the target at the sweep rate');
  let guard=0;while(gun.phase==='sweep'&&guard++<600)f.step(1/60,[f.hero]);
  assert.equal(gun.phase,'lock','the cone locks once it intersects the target');assert.equal(gun.shots,0,'no rounds before the flash ends');
- f.step(1/60,[f.hero]);assert.equal(cone.material.color.getHexString(),'ff2d2d','the cone flashes red');assert(cone.material.opacity>=.2);
+ f.step(1/60,[f.hero]);assert.equal(cone.material.color.getHexString(),'ff2d2d','the cone flashes red');
+ {const eye=f.drone.model.eye,a=new T.Vector3(),b=new T.Vector3(),d=new T.Vector3(),axis=new T.Vector3(0,0,1);assert.equal(cone.parent,eye,'the cone starts at the front eye');
+  f.drone.root.updateMatrixWorld(true);cone.updateWorldMatrix(true,false);eye.getWorldPosition(a);cone.getWorldPosition(b);assert(a.distanceTo(b)<1e-6);
+  d.copy(axis).transformDirection(cone.matrixWorld);const m=new T.Vector3(0,0,1).transformDirection(f.drone.model.muzzle.matrixWorld);assert(d.angleTo(m)<1e-3,'the cone points along the turret aim');}assert(cone.material.opacity>=.2);
  const before=gun.elapsed;
  f.hero.shapes[0].center.y+=.4; // a small move during the flash: aim keeps correcting
  while(gun.phase==='lock'&&gun.shots===0)f.step(1/60,[f.hero]);
