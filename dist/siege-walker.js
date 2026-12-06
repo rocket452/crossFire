@@ -205,7 +205,7 @@ export class SiegeWalker {
   this.onWeaponDestroyed(module);
  }
  aimPoint(from,variant=0){
-  const working=this.weapons.modules.filter(m=>!m.destroyed);if(working.length){const m=working[Math.floor(Math.abs(variant))%working.length];this.root.updateMatrixWorld(true);return this.meshes[m.part].localToWorld(this.boxes[m.part].center.clone());}return this.root.position.clone().add(new THREE.Vector3(0,12.8,0));
+  const modules=this.weapons.modules;let count=0;for(const m of modules)if(!m.destroyed)count++;if(count){const index=Math.floor(Math.abs(variant))%count;let seen=0,pick=null;for(const m of modules)if(!m.destroyed&&seen++===index){pick=m;break;}this.meshes[pick.part].updateWorldMatrix(true,false);return this.meshes[pick.part].localToWorld(this.boxes[pick.part].center.clone());}return this.root.position.clone().add(new THREE.Vector3(0,12.8,0));
  }
  recordHit(kind,team,amount){if(amount<=0)return;this.hits[kind]=(this.hits[kind]||0)+1;if(team===0||team===1)this.damageByTeam[team]+=amount;else this.heroDamage+=amount;}
  destroy(){if(this.dead)return;this.restoreStagger();this.stunRemaining=0;this.weapon.stop();this.onBeam(null);this.dead=true;this.deathTime=0;this.deathPose={y:this.root.position.y,chest:this.nodes.chest.rotation.x,head:this.nodes.head.rotation.x,thigh:this.nodes.thigh_l.rotation.x,shin:this.nodes.shin_l.rotation.x};this.onDeath(this.meshes.reactor.localToWorld(this.boxes.reactor.center.clone().add(new THREE.Vector3(0,0,this.boxes.reactor.size.z*.5+.4))),{large:true});}
