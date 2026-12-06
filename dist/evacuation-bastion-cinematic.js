@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=hazard-red-355';
-import {sfx} from './sfx.js?v=r108x';
+import {sfx} from './sfx.js?v=r109x';
 const UP=new THREE.Vector3(0,1,0),FORWARD=new THREE.Vector3(0,0,1);
 const smooth=(a,b,t)=>THREE.MathUtils.smoothstep(t,a,b);
 
@@ -43,8 +43,8 @@ export class EvacuationBastionCinematic {
   if(!this.active)return;const previous=this.elapsed;this.elapsed+=dt;const t=this.elapsed,c=this.config,v=this.violet,r=this.rift,b=this.transport.adapter.boss;
   this.walkSubject(dt,t);
   const shieldCenter=this.stage.clone().add(new THREE.Vector3(0,5,-7));const facing=UP.clone().set(0,0,-1);
-  const arrival=smooth(c.violetArrivalStart,c.violetArrivalEnd,t);v.root.visible=t>=c.violetArrivalStart;v.root.position.copy(this.stage).add(new THREE.Vector3(24*(1-arrival),3.4+18*(1-arrival),-4));v.root.rotation.set(0,t<6.2?Math.PI:Math.atan2(2-v.root.position.x+this.stage.x,2-v.root.position.z+this.stage.z),0);
-  const blocking=t>=c.violetArrivalEnd&&t<6.7;v.velocity.set(t<c.violetArrivalEnd?-24:0,t<c.violetArrivalEnd?-18:0,0);v.flightPose.step(dt,v.velocity,v.root.rotation.y,{raised:blocking,blocking});v.flightPose.applyVisual(v.root,v.visual);v.pose(t);if(v.character)v.flightPose.applyCharacter(v.character,v.nodes,dt,-.25);v.root.updateMatrixWorld(true);
+  const arrival=smooth(c.violetArrivalStart,c.violetArrivalEnd,t);v.root.visible=t>=c.violetArrivalStart;v.root.position.copy(this.stage).add(new THREE.Vector3(24*(1-arrival),3.4+18*(1-arrival),-4));v.root.rotation.set(0,t<(c.violetTurnAt??6.2)?Math.PI:Math.atan2(2-v.root.position.x+this.stage.x,2-v.root.position.z+this.stage.z),0);
+  const blocking=t>=c.violetArrivalEnd&&t<(c.shieldEnd??6.7);v.velocity.set(t<c.violetArrivalEnd?-24:0,t<c.violetArrivalEnd?-18:0,0);v.flightPose.step(dt,v.velocity,v.root.rotation.y,{raised:blocking,blocking});v.flightPose.applyVisual(v.root,v.visual);v.pose(t);if(v.character)v.flightPose.applyCharacter(v.character,v.nodes,dt,-.25);v.root.updateMatrixWorld(true);
   this.shield.visible=blocking;this.shield.position.copy(shieldCenter);this.shield.quaternion.setFromUnitVectors(FORWARD,facing);this.shield.scale.setScalar(1.35*smooth(c.violetArrivalEnd-.1,c.violetArrivalEnd+.15,t));this.shieldMaterial.uniforms.time.value=t;this.shieldMaterial.uniforms.risk.value=0;this.shieldMaterial.uniforms.hit.value=Math.max(0,1-(t-(this.lastImpact??-1))*5);
   if(this.lastImpact&&blocking){this.shield.position.x+=Math.sin(t*85)*.1*Math.max(0,1-(t-this.lastImpact)*4);this.shield.position.y+=Math.cos(t*71)*.06;}
   const fired=t>=c.fireStart&&t<c.fireEnd;
@@ -62,9 +62,9 @@ export class EvacuationBastionCinematic {
   if(t>=c.riftLineAt)this.caption('RIFT WARDEN',"You're not fighting alone. We'll help you bring him down.");else this.caption('','');
   this.frameCamera();if(t>=c.duration)this.finish();
  }
- frameCamera(){if(!this.active)return;const t=this.elapsed,c=this.camera,o=this.origin,s=this.stage;let position,target;
-  if(t<2.4){position=o.clone().add(new THREE.Vector3(42,28,65));target=o.clone().add(new THREE.Vector3(0,18,5));}
-  else if(t<6.7){position=s.clone().add(new THREE.Vector3(10,6,13));target=s.clone().add(new THREE.Vector3(0,6,-7));}
+ frameCamera(){if(!this.active)return;const t=this.elapsed,c=this.camera,cfg=this.config,o=this.origin,s=this.stage;let position,target;
+  if(t<(cfg.cameraWideEnd??2.4)){position=o.clone().add(new THREE.Vector3(42,28,65));target=o.clone().add(new THREE.Vector3(0,18,5));}
+  else if(t<(cfg.cameraFinalAt??6.7)){position=s.clone().add(new THREE.Vector3(10,6,13));target=s.clone().add(new THREE.Vector3(0,6,-7));}
   else{position=s.clone().add(new THREE.Vector3(1,4.5,13));target=s.clone().add(new THREE.Vector3(-.5,2.8,-1));}
   c.position.copy(position);c.up.copy(UP);c.lookAt(target);const rect=this.dialog.parentElement.getBoundingClientRect(),top=Math.max(0,rect.top);Object.assign(this.dialog.style,{left:rect.left+'px',top:top+'px',width:rect.width+'px',height:Math.min(rect.bottom-top,innerHeight-top)+'px'});
  }

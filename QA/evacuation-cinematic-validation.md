@@ -17,3 +17,7 @@ Commands: `node QA/evacuation-cinematic-browser.cjs`, `CINEMATIC_HERO=ninja node
 The browser tests explicitly release pointer lock before clicking out-of-canvas rebuild controls, as a player would with Escape. Test keyboard input can switch touch emulation to desktop input mode, so lock release is checked on both layouts.
 
 Known limits: subtitle dialogue, no recorded voice acting; primitive portal/energy VFX; camera stage temporarily poses the player in the open street then restores their position; guests are mission-only and do not change hero selection. Audio tones require the existing unlocked audio context and respect the sound preference. Phone emulation verifies layout/input behavior; physical-device performance is unmeasured. Screenshots remain in `/tmp/cinematic230-{shield,rift}-{false,true}.png` outside Git.
+
+## Timing revision (r109x)
+
+Run headless and sampled every 0.5 s: the hero walks in 1.8-4.2 s, finishes turning to face the Bastion by 4.8 s and stands still; Violet swoops in 4.3-5.8 s; the Bastion opens fire at 5.4 s (first shot 5.54 s, first impact ~5.9 s) as Violet's shield rises; the shield holds to 8.3 s (end of fire); Rift arrives 6.6-8.2 s; subtitle at 8.6 s. Previously the hero was still finishing his turn at the instant of the first shot and Violet's shield dropped 0.7 s into the barrage. Timings live in `evacuation-reinforcement-config.json` (`shieldEnd`, `violetTurnAt`, `cameraWideEnd`, `cameraFinalAt` are new). The updated `evacuation-cinematic-browser.cjs` step times were not re-run (needs /usr/bin/chromium).
