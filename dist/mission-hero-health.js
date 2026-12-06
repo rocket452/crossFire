@@ -1,10 +1,10 @@
 // Hero health for Mission 1 and Mission 2: a 120-point pool (same as City Liberation), the big health bar, green health orbs dropped
 // by defeated robots, and a "Hero down" screen. Damage arrives through each hero's onLiberationHit hook (installed in battle.js), the same
 // path City Liberation uses. The debug option "Invincible" (loadout-store.js) makes every hit a no-op.
-import {HeroHealthBar} from './hero-health-bar.js?v=r120x';
-import {HealthPickups} from './health-pickups.js?v=r120x';
-import {debugInvincible} from './loadout-store.js?v=r120x';
-import {getDifficulty} from './mission-difficulty.js?v=r120x';
+import {HeroHealthBar} from './hero-health-bar.js?v=r121x';
+import {HealthPickups} from './health-pickups.js?v=r121x';
+import {debugInvincible} from './loadout-store.js?v=r121x';
+import {getDifficulty} from './mission-difficulty.js?v=r121x';
 export const MISSION_HERO_HEALTH=Object.freeze({max:120,maxHit:45,safeSeconds:.35});
 const BOSSES=new Set(['SiegeWalker','Bastion','Dreadnought']),MINIBOSSES=new Set(['AstraRonin','Pyroclast','TitanBoss','AssaultSentinel']);
 export function pickupTier(unit){
@@ -22,8 +22,8 @@ export class MissionHeroHealth{
   this.active=false;this.damageScale=1;this.reset();
  }
  start(){this.reset();this.setDifficulty(getDifficulty());this.active=true;}
- // Damage taken and health-orb rewards follow the difficulty chosen on the mission select screen.
- setDifficulty(level){this.difficulty=level;this.damageScale=level.damage;this.pickups.healScale=level.reward;}
+ // Damage taken follows the difficulty chosen on the mission select screen.
+ setDifficulty(level){this.difficulty=level;this.damageScale=level.damage;}
  reset(){this.hp=MISSION_HERO_HEALTH.max;this.maxHP=MISSION_HERO_HEALTH.max;this.shield=0;this.time=0;this.safeUntil=0;this.down=false;this.active=false;this.pickups.reset();this.bar.hide();this.screen.hidden=true;}
  // true: the hit lands (damage applied); false: ignored (invincible, safe window, hero already down).
  hit(power){

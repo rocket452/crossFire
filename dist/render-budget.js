@@ -10,5 +10,5 @@ export function applyRenderScale(renderer, preset, width, height) {
     Math.sqrt(preset.maxPixels / Math.max(1, width * height))
   );
   renderer.setPixelRatio(Math.max(preset.minPixelRatio, ratio));
-  renderer.setSize(width, height, false);
+  renderer.setSize(width, height);
 }
