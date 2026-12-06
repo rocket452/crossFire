@@ -1,7 +1,7 @@
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=hazard-red-355';
 import * as THREE from './vendor/three.module.js';
-import {RAIDER_COMBAT} from './evac-raider.js?v=r119x';
-import {SpiderBruiser} from './spider-bruiser.js?v=510';
+import {RAIDER_COMBAT} from './evac-raider.js?v=r13aa';
+import {SpiderBruiser} from './spider-bruiser.js?v=r13bk';
 import {ESCORT_APPROACH} from './evac-approach.js?v=compact-evac-237';
 export class EvacRaiderSquad {
  constructor(scene,damage,{spiderModel,isRooftopHero,landing,idPrefix='evac-raider',route=null,count=ESCORT_APPROACH.squadSize,lanes=ESCORT_APPROACH.lanes,stopZ=ESCORT_APPROACH.stopZ,label='outer boulevard',getHelicopter,getTargets,visible,trace,isPathClear,redirect,onHeroHit=()=>{},onStructureHit=()=>{},onDebris=()=>null,onRemoveDebris=()=>{},onDeath=()=>{},onWreck=()=>{},onEvent=()=>{}}){
