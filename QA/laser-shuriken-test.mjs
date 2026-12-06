@@ -75,3 +75,22 @@ for(const [x,z,chargeFrames] of [[0,0,120],[50,39,18]]){
  assert.equal(star.state,'ready');
 }
 console.log('PASS street and raised terrain impacts preserve blade tilt and show the charged damage radius until recall');
+
+// Optional uploaded blade model (ignored directory; skipped in public checkouts, where the code-drawn star is used).
+{
+ const file='dist/city-assets/licensed-weapons/digital-shuriken.json';
+ const fresh=new LaserShuriken(hero,config.laserStar),before=fresh.look.blade.geometry;
+ assert.equal(fresh.look.useModel(null),false);assert.equal(fresh.look.useModel({positions:[],indices:[],outline:[]}),false);
+ assert.equal(fresh.look.blade.geometry,before,'bad model data leaves the code-drawn star in place');
+ if(fs.existsSync(file)){
+  const model=JSON.parse(fs.readFileSync(file));
+  assert(fresh.look.useModel(model));
+  const g=fresh.look.blade.geometry,box=new THREE.Box3().setFromBufferAttribute(g.attributes.position);
+  assert(Math.abs(box.max.x-1)<.02&&Math.abs(box.min.y+1)<.02,'the model is normalised to the same unit radius as the code star');
+  assert(box.max.z-box.min.z<.2,'the model stays a thin disc');
+  assert.equal(fresh.look.material.uniforms.uN.value,8);assert(fresh.look.material.uniforms.uHole.value>0);
+  assert(fresh.look.material.fragmentShader.includes('uHole'),'the code texture and lips are still drawn by our shader');
+  fresh.look.edgePoint(3);fresh.update(.1,true);
+  console.log('PASS uploaded shuriken model keeps radius, thickness, centre hole and our shader');
+ }else console.log('SKIP uploaded shuriken model not present');
+}

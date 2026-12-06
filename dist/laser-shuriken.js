@@ -10,9 +10,17 @@ const SPAWN_HAND_OFFSET=HAND_OFFSET*1.2;
 // head, so the bigger it grows the higher it rises and the model stays visible.
 const HEAD_CLEARANCE=.25,LIFT_PER_RADIUS=.72,HEAD_TOP=.3;
 
+// Optional uploaded model for the blade (ignored in public checkouts, so the code-drawn star is the fallback).
+let starModel=null;
+export function loadStarModel(){
+ if(!starModel)starModel=typeof fetch==='function'&&typeof location!=='undefined'?fetch('city-assets/licensed-weapons/digital-shuriken.json?v=r129x').then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null);
+ return starModel;
+}
+
 export class LaserShuriken {
  constructor(hero,config){
   this.hero=hero;this.c=config;this.look=new CodeStar(hero);this.mesh=this.look.root;
+  loadStarModel().then(m=>{if(m)this.look.useModel(m);});
   const rangeGeometry=new THREE.RingGeometry(.94,1,64).rotateX(-Math.PI/2);
   const rangeMaterial=new THREE.MeshBasicMaterial({color:0xb5a4ff,side:THREE.DoubleSide,
    transparent:true,opacity:.9,depthWrite:false,toneMapped:false});
