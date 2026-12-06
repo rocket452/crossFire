@@ -1,12 +1,12 @@
 import * as THREE from './vendor/three.module.js';
-import {DREADNOUGHT} from './dreadnought-config.js?v=r129x';
-import {DreadnoughtModel} from './dreadnought-model.js?v=r129x';
-import {DreadnoughtFX} from './dreadnought-fx.js?v=r129x';
-import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r129x';
-import {DreadnoughtDebris} from './dreadnought-debris.js?v=r129x';
-import {HullSplit} from './dreadnought-split.js?v=r129x';
+import {DREADNOUGHT} from './dreadnought-config.js?v=r130x';
+import {DreadnoughtModel} from './dreadnought-model.js?v=r130x';
+import {DreadnoughtFX} from './dreadnought-fx.js?v=r130x';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r130x';
+import {DreadnoughtDebris} from './dreadnought-debris.js?v=r130x';
+import {HullSplit} from './dreadnought-split.js?v=r130x';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
-import {sfx} from './sfx.js?v=r129x';
+import {sfx} from './sfx.js?v=r130x';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
 // battery at once: four ventral turrets launch slow photon torpedoes with a wide blast, two dorsal gatling deck
 // guns hose any hero who lands on its walkable upper deck (knocking them off), and the main attacks take turns:
@@ -182,6 +182,8 @@ export class Dreadnought {
   if(anchor)this.wrecks.push({anchor,t:0});
  }
  updateWrecks(dt){
+  // Once the wreck is out of sight and its debris is gone, stop the wreck smoke and any queued blasts too.
+  if(this.mode==='dead'&&!this.root.visible&&!(this.debris?.pieces.length)){this.wrecks.length=0;this.pops.length=0;}
   for(const q of [...this.pops]){q.t-=dt;if(q.t>0)continue;this.pops.splice(this.pops.indexOf(q),1);this.fx.weaponBlast(q.at,q.size);}
   for(const w of this.wrecks){w.t-=dt;if(w.t>0)continue;w.t=.16+this.random()*.12;const p=w.anchor();this.fx.smoke(p,1.6+this.random()*.8);if(this.random()<.25)this.fx.kit.kit.spark(p,3,2.5,1.5,{life:.5,size:.1,gravity:8});}
  }
@@ -209,7 +211,7 @@ export class Dreadnought {
  }
  killGatling(g){
   g.dead=true;g.state='idle';this.stats.gatlingsDestroyed++;this.ship.killGatling(g.art);if(this.combatUnit)this.combatUnit.shapes=this.combatUnit.shapes.filter(s=>s.part!==g.id);
-  this.wreck(g.art.yaw.getWorldPosition(new THREE.Vector3()),3,()=>g.art.yaw.getWorldPosition(new THREE.Vector3()));this.options.onEvent?.('Dreadnought deck gun destroyed.');
+  this.wreck(g.art.mount.getWorldPosition(new THREE.Vector3()),4,()=>g.art.mount.getWorldPosition(new THREE.Vector3()));this.options.onEvent?.('Dreadnought deck gun destroyed.');
  }
  // Hull-local (source units) position of a world point, and whether it is on or over the walkable deck.
  // The ship's own armour between two points: its guns hang under the keel, so they cannot fire through the hull at someone on top of it.
@@ -661,7 +663,7 @@ export class Dreadnought {
   for(const x of this.sys.vls)if(!x.dead)add(x.id,this.ship.vlsBox(x.v));
   if(!this.sys.hangar.dead&&this.ship.bay>.5)this.ship.boxes('hangar').forEach((b,i)=>add('hangar',b,i));
   for(const t of this.turrets)if(!t.dead)add(t.id,this.ship.turretBox(t.art));
-  for(const g of this.gatlings)if(!g.dead)add(g.id,this.ship.gatlingBox(g.art));
+  for(const g of this.gatlings)if(!g.dead)this.ship.gatlingBox(g.art).forEach((b,i)=>add(g.id,b,i));
   this.combatUnit.shapes=shapes;
  }
  // ---- death ----------------------------------------------------------------------------
