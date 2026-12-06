@@ -1,5 +1,6 @@
 // Player volume settings: music and sound effects, 0..1, remembered in localStorage. Everything that makes sound reads these:
 // MissionMusic and HoldSound scale their element volume, Sfx and the synthesized cues route through sfxOut(), a per-context gain.
+import {PRESETS,getQuality,setQuality} from './quality-presets.js?v=r119x';
 const KEY='crossfire.audio';
 const clamp=v=>Math.min(1,Math.max(0,Number.isFinite(+v)?+v:1));
 const listeners=new Set();
@@ -19,13 +20,15 @@ export function sfxOut(ctx){
 // Slider block shared by the title Options dialog and the pause menu.
 export function audioOptionsHtml(){
  const row=(kind,label)=>`<label class="audio-row"><span>${label}</span><input type="range" min="0" max="100" step="1" value="${Math.round(audioOptions[kind]*100)}" data-audio="${kind}" aria-label="${label} volume"><output>${Math.round(audioOptions[kind]*100)}%</output></label>`;
- return`<div class="audio-options">${row('music','Music')}${row('sfx','Sound effects')}</div>`;
+ const quality=`<label class="audio-row"><span>Quality</span><select data-quality aria-label="Graphics quality">${Object.keys(PRESETS).map(k=>`<option value="${k}"${k===getQuality()?' selected':''}>${PRESETS[k].label}</option>`).join('')}</select></label>`;
+ return`<div class="audio-options">${row('music','Music')}${row('sfx','Sound effects')}${quality}</div>`;
 }
 export function bindAudioOptions(root){
  for(const input of root.querySelectorAll('[data-audio]')){
   const out=input.parentElement.querySelector('output');
   input.oninput=()=>{audioOptions.set(input.dataset.audio,input.value/100);out.textContent=input.value+'%';};
  }
+ for(const select of root.querySelectorAll('[data-quality]'))select.onchange=()=>setQuality(select.value);
 }
 // The title screen's Options dialog.
 export class OptionsDialog{
