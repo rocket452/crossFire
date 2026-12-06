@@ -10,8 +10,8 @@ import {CityFire,Volcano,LavaSpawn} from './mission3-volcano.js?v=1';
 // volcano and rains telegraphed lava for ten seconds; every lava ball leaves a LavaSpawn behind. Then the fight resumes.
 export const MISSION3=Object.freeze({
   name:'Mission 3 — Inferno',
-  music:'./audio/steelbreaker-rush.mp3?v=1',
-  volcanoMusic:'./audio/iron-seraph-clash.mp3?v=1',
+  music:'./audio/pyroclast-theme.wav?v=1',
+  volcanoMusic:null,
   spawnHeight:55,
   spawnDistance:26,
   descendSeconds:3.4,
@@ -45,7 +45,7 @@ export class Mission3Battle {
     this.lavaSpawns=[];
     this.spawnSequence=0;
     this.music=new MissionMusic(MISSION3.music,{volume:.5});
-    this.volcanoMusic=new MissionMusic(MISSION3.volcanoMusic,{volume:.55});
+    this.volcanoMusic=MISSION3.volcanoMusic?new MissionMusic(MISSION3.volcanoMusic,{volume:.55}):null;
     this.pyro=new Pyroclast(scene,damage,{
       texturedModel:options.pyroclastTexturedModel,
       getTargets:options.getTargets,
@@ -136,8 +136,7 @@ export class Mission3Battle {
       if(this.timer>=MISSION3.zipSeconds){
         this.pyro.root.position.copy(this.zipTarget);
         this.line(MISSION3.lineErupt);
-        this.music?.stop(1.5);
-        this.volcanoMusic?.play();
+        if(this.volcanoMusic){this.music?.stop(1.5);this.volcanoMusic.play();}
         this.volcano.rise();
         this.volcano.startEruption(MISSION3.eruptionSeconds);
         this.phase='eruption';
@@ -168,8 +167,7 @@ export class Mission3Battle {
 
   endVolcano() {
     if(this.result)return;
-    this.volcanoMusic?.stop(2);
-    this.music?.play();
+    if(this.volcanoMusic){this.volcanoMusic.stop(2);this.music?.play();}
     this.pause(MISSION3.resumeSeconds);
     this.phase='resume';
     this.timer=0;
