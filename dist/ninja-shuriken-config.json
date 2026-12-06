@@ -65,6 +65,7 @@
     "stationaryRingRadius": 0.85,
     "spinSpeed": 24.5,
     "spinUpSeconds": 0.4,
+    "starTiltDegrees": 90,
     "sound": true,
     "volume": 0.055,
     "chargeHz": 220,
