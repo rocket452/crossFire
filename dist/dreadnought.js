@@ -1,12 +1,12 @@
 import * as THREE from './vendor/three.module.js';
-import {DREADNOUGHT} from './dreadnought-config.js?v=r107x';
-import {DreadnoughtModel} from './dreadnought-model.js?v=r107x';
-import {DreadnoughtFX} from './dreadnought-fx.js?v=r107x';
-import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r107x';
-import {DreadnoughtDebris} from './dreadnought-debris.js?v=r107x';
-import {HullSplit} from './dreadnought-split.js?v=r107x';
+import {DREADNOUGHT} from './dreadnought-config.js?v=r108x';
+import {DreadnoughtModel} from './dreadnought-model.js?v=r108x';
+import {DreadnoughtFX} from './dreadnought-fx.js?v=r108x';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r108x';
+import {DreadnoughtDebris} from './dreadnought-debris.js?v=r108x';
+import {HullSplit} from './dreadnought-split.js?v=r108x';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
-import {sfx} from './sfx.js?v=r107x';
+import {sfx} from './sfx.js?v=r108x';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
 // battery at once: four ventral turrets launch slow photon torpedoes with a wide blast, two dorsal gatling deck
 // guns hose any hero who lands on its walkable upper deck (knocking them off), and the main attacks take turns:
@@ -149,7 +149,9 @@ export class Dreadnought {
  // Weak points: hit part -> damage multiplier. A turret also loses its own health; cannon damage while it charges
  // builds the overload; the hangar is only soft while its doors are open.
  // Individually damageable hardware flashes red when hit; plain hull does not.
- flashNodes(part){if(this.mode!=='active')return null;const t=this.turrets.find(x=>x.id===part);if(t)return t.dead?null:[t.art.mount];const g=this.gatlings.find(x=>x.id===part);if(g)return g.dead?null:[g.art.mount];const v=this.sys.vls.find(x=>x.id===part);if(v)return v.dead?null:[v.v.group];if(part==='cannon')return this.sys.cannon.dead?null:[this.ship.cannon.pivot,...this.ship.cannon.fixed];if(part==='hangar')return !this.sys.hangar.dead&&this.ship.bay>.5?[this.ship.hangar.group]:null;return null;}
+ flashNodes(part){if(this.mode!=='active')return null;const t=this.turrets.find(x=>x.id===part);if(t)return t.dead?null:[t.art.mount];const g=this.gatlings.find(x=>x.id===part);if(g)return g.dead?null:[g.art.mount];const v=this.sys.vls.find(x=>x.id===part);if(v)return v.dead?null:[v.v.group];if(part==='cannon')return this.sys.cannon.dead?null:[this.ship.cannon.pivot,...this.ship.cannon.fixed];if(part==='hangar')return !this.sys.hangar.dead&&this.ship.bay>.5?[this.ship.hangar.group]:null;
+  // Hits on the main body (hull, prow, bridge, engines) flash the hull plating red.
+  if(['hull','prow','bridge','engine'].includes(part)&&this.ship.meshes?.length)return this.ship.meshes;return null;}
  modifyDamage(power,point,part){
   if(this.mode!=='active')return 0;
   const P=this.config.parts,turret=this.turrets.find(t=>t.id===part),gatling=this.gatlings.find(g=>g.id===part);
@@ -259,7 +261,6 @@ export class Dreadnought {
    this.droneCooldown-=dt;
    // `hold`: a scripted fly-in (Mission 2) already owns the hull's position; it is damageable but neither flies nor fires.
    if(!this.hold){this.updateBrain(dt,stunned);this.updateFlight(dt,stunned);}
-   sfx.loop('dread:'+this.id,'spaceEngineLarge',{at:this.root.position,volume:1,rate:.8});
    this.root.updateMatrixWorld(true);
    if(!this.hold){this.updateTurrets(dt,stunned);this.updateGatlings(dt,stunned);}
   }

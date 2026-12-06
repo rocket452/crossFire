@@ -59,9 +59,12 @@ const height=S=>S.root.position.y;
   flash.clear();const base=red(node);flash.hit(unit,10,part);assert.equal(flash.states.size,1,part+' flashes');flash.update(0);flash.paint(flash.states.values().next().value);
   assert(red(node)>base+.3,part+' turns red');flash.beginFrame();assert(Math.abs(red(node)-base)<1e-9,part+' colours restored');
  }
- flash.clear();flash.hit(unit,10,'hull');flash.hit(unit,10,'armour');flash.hit(unit,10);assert.equal(flash.states.size,0,'plain hull does not flash');
+ flash.clear();flash.hit(unit,10,'armour');flash.hit(unit,10);assert.equal(flash.states.size,0,'unknown parts do not flash');
+ // The main body flashes red on a hull / prow / bridge / engine hit.
+ const body=S.ship.meshes,bred=()=>Math.max(...body.map(m=>m.material.emissive?m.material.emissive.r-m.material.emissive.g:0));
+ for(const part of['hull','prow','bridge','engine']){flash.clear();const base=bred();flash.hit(unit,10,part);assert.equal(flash.states.size,1,part+' hit flashes the body');flash.update(0);flash.paint(flash.states.values().next().value);assert(bred()>base+.3,'main body turns red on a '+part+' hit');flash.beginFrame();assert(Math.abs(bred()-base)<1e-9,'body restored');}
  S.killTurret(S.turrets[1]);flash.clear();flash.hit(unit,10,'turret-fr');assert.equal(flash.states.size,0,'a destroyed turret no longer flashes');
- console.log('PASS Dreadnought turrets, gatling, VLS and cannon flash red individually; hull and destroyed hardware do not');
+ console.log('PASS Dreadnought turrets, gatling, VLS and cannon flash red individually; the main body flashes on hull hits; destroyed hardware does not');
 }
 
 // ---- model: the CC0 hull plus hardware, and the hit boxes on it --------------------------------------------------------
