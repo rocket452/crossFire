@@ -169,8 +169,10 @@ for(const dt of [1/30,1/60,1/120]){
  f.step(PYROCLAST.flinchCooldown+.2);
  pyro.combatUnit.health-=40;f.step(1/60);
  assert.equal((pyro.flinches||0)-before,2,'flinches again once the cooldown is over');
+ assert(pyro.recoil>.5,'the flinch kicks his whole body back');
  assert(pyro.hitFlash>.5,'a hit flashes him');
  assert(Object.values(pyro.model.materials).some(m=>m.isMeshStandardMaterial&&m.emissive.r>.3&&m.emissive.g<m.emissive.r),'the flash is red');
+ f.step(.6);assert(pyro.recoil<.05,'the recoil settles back into the hover');
  f.step(1);assert(pyro.hitFlash<.05&&Object.values(pyro.model.materials).every(m=>!m.isMeshStandardMaterial||m.emissive.r<.05),'the flash fades');
 }
 {

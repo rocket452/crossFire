@@ -60,7 +60,7 @@ export class Pyroclast {
   this.velocity=new THREE.Vector3();this.goal=new THREE.Vector3();this.time=0;this.retarget=0;this.orbitAngle=Math.random()*Math.PI*2;
   this.state={name:'idle',t:0,duration:0};this.cycleIndex=0;this.goalSpot=null;this.goalClock=0;this.stunRemaining=0;this.deathTime=0;
   this.stats={fireballs:0,tornadoes:0,meteors:0,heroHits:0,explosions:0,attacks:0};this.target=null;
-  this.nextHand='R';this.lastThrow=null;this.prevHealth=null;this.flinchClock=0;this.rig?.reset();
+  this.nextHand='R';this.lastThrow=null;this.prevHealth=null;this.flinchClock=0;this.recoil=0;this.rig?.reset();
  }
  spawn(position=this.config.spawn){
   this.reset();
@@ -408,9 +408,14 @@ export class Pyroclast {
  animate(dt){
   const P=this.model.parts,s=this.state,t=this.time,a=this.attack,c=this.config;
   // Flinch when damage lands (throttled so sustained fire reads as a stagger, not a seizure).
-  const hp=this.combatUnit?.health;this.flinchClock-=dt;this.hitFlash=Math.max(0,(this.hitFlash||0)-dt*3.2);
+  const hp=this.combatUnit?.health;this.flinchClock-=dt;this.hitFlash=Math.max(0,(this.hitFlash||0)-dt*3.2);this.recoil=Math.max(0,(this.recoil||0)-dt*3.4);
   // Damage flashes him red and makes him flinch, but not again until the flinch cooldown has run out.
-  if(this.prevHealth!==null&&hp<this.prevHealth&&this.mode==='flying'&&this.flinchClock<=0){this.rig.flinch(.3+Math.min(1.1,(this.prevHealth-hp)/350));this.flinchClock=c.flinchCooldown;this.hitFlash=1;this.flinches=(this.flinches||0)+1;}
+  if(this.prevHealth!==null&&hp<this.prevHealth&&this.mode==='flying'&&this.flinchClock<=0){
+   const hit=this.prevHealth-hp;
+   this.rig.flinch(.35+Math.min(1.15,hit/300));this.flinchClock=c.flinchCooldown;this.hitFlash=1;this.recoil=1;this.flinches=(this.flinches||0)+1;
+   // Embers burst off the chest so the recoil reads even when the camera is far from the boss.
+   this.fx.kit.spark(this.aimPoint(),12,2.4,1,{life:.5,size:.11,gravity:-3,spread:1.2});
+  }
   this.model.flash?.(this.hitFlash);this.model.textured?.flash?.(this.hitFlash);
   this.prevHealth=hp??null;
   // Where the hero is, relative to the head, in body space (root already yaws to face them).
@@ -421,7 +426,8 @@ export class Pyroclast {
   const cloth=this.rig.update(dt,{t,mode:this.ragdoll?'dying':this.mode,state:s,attack:a,stunned:this.stunRemaining>0&&this.mode==='flying',localVel,look,
    throw:{last:this.lastThrow,next:this.nextHand,untilNext,remaining:a==='fireballs'?fb.count-this.fired:0}});
   if(this.model.textured?.body.visible)this.model.textured.limitLegs();
-  this.model.body.position.y=Math.sin(t*1.7)*c.flight.bob;this.model.body.rotation.z=Math.sin(t*.9)*.025;
+  this.model.body.position.y=Math.sin(t*1.7)*c.flight.bob+this.recoil*.28;this.model.body.position.z=this.recoil*.55;
+  this.model.body.rotation.x=-this.recoil*.24;this.model.body.rotation.z=Math.sin(t*.9)*.025;
   // Fire: crown flares during attacks, veins and rims burn hotter and the aura flares with them.
   const fury=this.mode==='flying'?(s.name==='windup'||s.name==='attack'?1.25:1):Math.max(0,1-this.deathTime/c.deathSeconds);
   this.model.update(t,{heat:fury*(this.stunRemaining>0?.55:1),flow:cloth.flow,sway:cloth.sway,rim:.8+.4*fury});
@@ -447,6 +453,7 @@ export class Pyroclast {
  }
  diagnostics(){
   return {spawned:this.spawned,mode:this.mode,state:this.state.name,attack:this.attack||null,health:this.combatUnit?.health??0,maxHealth:this.config.health,
+   flinches:this.flinches||0,flinchCooldown:this.config.flinchCooldown,flinchClock:+(this.flinchClock||0).toFixed(2),recoil:+(this.recoil||0).toFixed(2),
    position:this.root.position.toArray().map(v=>+v.toFixed(2)),fireballs:this.fireballs.length,tornadoes:this.tornadoes.length,meteors:this.meteors.length,stats:{...this.stats}};
  }
 }
