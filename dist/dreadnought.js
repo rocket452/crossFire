@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {DREADNOUGHT} from './dreadnought-config.js?v=r119x';
-import {DreadnoughtModel} from './dreadnought-model.js?v=r119x';
+import {DreadnoughtModel} from './dreadnought-model.js?v=r122x';
 import {DreadnoughtFX} from './dreadnought-fx.js?v=r119x';
 import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r119x';
 import {DreadnoughtDebris} from './dreadnought-debris.js?v=r119x';
@@ -209,7 +209,7 @@ export class Dreadnought {
  }
  killGatling(g){
   g.dead=true;g.state='idle';this.stats.gatlingsDestroyed++;this.ship.killGatling(g.art);if(this.combatUnit)this.combatUnit.shapes=this.combatUnit.shapes.filter(s=>s.part!==g.id);
-  this.wreck(g.art.yaw.getWorldPosition(new THREE.Vector3()),3,()=>g.art.yaw.getWorldPosition(new THREE.Vector3()));this.options.onEvent?.('Dreadnought deck gun destroyed.');
+  this.wreck(g.art.mount.getWorldPosition(new THREE.Vector3()),4,()=>g.art.mount.getWorldPosition(new THREE.Vector3()));this.options.onEvent?.('Dreadnought deck gun destroyed.');
  }
  // Hull-local (source units) position of a world point, and whether it is on or over the walkable deck.
  // The ship's own armour between two points: its guns hang under the keel, so they cannot fire through the hull at someone on top of it.
@@ -661,7 +661,7 @@ export class Dreadnought {
   for(const x of this.sys.vls)if(!x.dead)add(x.id,this.ship.vlsBox(x.v));
   if(!this.sys.hangar.dead&&this.ship.bay>.5)this.ship.boxes('hangar').forEach((b,i)=>add('hangar',b,i));
   for(const t of this.turrets)if(!t.dead)add(t.id,this.ship.turretBox(t.art));
-  for(const g of this.gatlings)if(!g.dead)add(g.id,this.ship.gatlingBox(g.art));
+  for(const g of this.gatlings)if(!g.dead)this.ship.gatlingBox(g.art).forEach((b,i)=>add(g.id,b,i));
   this.combatUnit.shapes=shapes;
  }
  // ---- death ----------------------------------------------------------------------------

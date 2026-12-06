@@ -182,7 +182,7 @@ export class DreadnoughtModel {
   const shroud=new THREE.Mesh(geo(THREE.TorusGeometry,.12,.025,5,10),this.mat.dark);shroud.position.z=.78;cluster.add(shroud);
   const glow=new THREE.Mesh(geo(THREE.TorusGeometry,.12,.012,4,10),this.mat.hot);glow.position.z=.9;cluster.add(glow);
   const muzzle=new THREE.Object3D();muzzle.position.z=.95;pitch.add(muzzle);
-  return {id,mount,yaw,pitch,cluster,muzzle,lens,glow,yawAngle:0,pitchAngle:0};
+  return {id,mount,yaw,pitch,cluster,muzzle,lens,glow,rise,yawAngle:0,pitchAngle:0};
  }
  // Turns a gatling toward a world point (yaw all round, pitch from just below the deck to near vertical).
  aimGatling(g,world,dt,rate,{pitchMin=-.4,pitchMax=1.35}={}){
@@ -194,9 +194,9 @@ export class DreadnoughtModel {
   return Math.abs(dy)<.12&&Math.abs(wantPitch-g.pitchAngle)<.12;
  }
  // A destroyed weapon blows off its barrels: only a scorched, squashed housing (the nub) is left.
- killGatling(g){g.dead=true;g.lens.visible=false;g.glow.visible=false;g.pitch.visible=false;g.yaw.rotation.set(0,0,0);g.yaw.scale.set(.8,.45,.8);this.char(g.mount);}
- reviveGatling(g){g.dead=false;this.unchar(g.mount);g.lens.visible=true;g.pitch.visible=true;g.yaw.scale.set(1,1,1);g.lens.material=this.mat.lens;g.glow.visible=true;g.yaw.rotation.z=0;g.yawAngle=g.pitchAngle=0;g.yaw.rotation.y=0;g.pitch.rotation.x=0;g.cluster.rotation.z=0;}
- gatlingBox(g){const q=g.yaw.getWorldQuaternion(new THREE.Quaternion()),S=this.scale;return {center:g.yaw.localToWorld(new THREE.Vector3(0,.2,.25)),half:{x:.4*S,y:.3*S,z:.55*S},rotation:q};}
+ killGatling(g){g.dead=true;g.lens.visible=false;g.glow.visible=false;g.pitch.visible=false;g.yaw.rotation.set(0,0,0);g.yaw.scale.set(.8,.45,.8);this.char(g.mount);g.mount.visible=false;}
+ reviveGatling(g){g.dead=false;this.unchar(g.mount);g.mount.visible=true;g.lens.visible=true;g.pitch.visible=true;g.yaw.scale.set(1,1,1);g.lens.material=this.mat.lens;g.glow.visible=true;g.yaw.rotation.z=0;g.yawAngle=g.pitchAngle=0;g.yaw.rotation.y=0;g.pitch.rotation.x=0;g.cluster.rotation.z=0;}
+ gatlingBox(g){const q=g.yaw.getWorldQuaternion(new THREE.Quaternion()),S=this.scale,boxes=[{center:g.yaw.localToWorld(new THREE.Vector3(0,.2,.25)),half:{x:.4*S,y:.3*S,z:.55*S},rotation:q}];if(g.rise>.05){const qm=g.mount.getWorldQuaternion(new THREE.Quaternion());boxes.push({center:g.mount.localToWorld(new THREE.Vector3(0,-g.rise/2+.125,0)),half:{x:1.3*S,y:(g.rise/2+.125)*S,z:1.3*S},rotation:qm});}return boxes;}
  // Dorsal VLS block: armoured box, a glowing cell grid and a hatch hinged on its outer edge.
  buildVLS({x,z}){
   const [w,h,l]=HARDPOINTS.vlsSize,group=new THREE.Group();group.position.set(x,1.25,z);this.hull.add(group);
