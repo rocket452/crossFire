@@ -15,7 +15,7 @@ export const HEALTH_PICKUPS=Object.freeze({
 const C=HEALTH_PICKUPS,GRAVITY=18;
 export class HealthPickups{
  constructor(scene,{random=Math.random,groundHeight=()=>0}={}){
-  this.random=random;this.groundHeight=groundHeight;this.chanceScale=1;this.healScale=1;this.collected={small:0,large:0};this.spawned=0;
+  this.random=random;this.groundHeight=groundHeight;this.healScale=1;this.collected={small:0,large:0};this.spawned=0;
   const geo=new THREE.IcosahedronGeometry(1,2);
   this.core=new THREE.InstancedMesh(geo,new THREE.MeshBasicMaterial({color:'#5cff86',toneMapped:false}),C.maxActive);
   // Soft glow: a larger sphere whose alpha falls off toward its rim (bright centre, no hard edge), additive and unlit.
@@ -29,7 +29,7 @@ export class HealthPickups{
  }
  reset(){for(const it of this.items)it.active=false;this.active=0;this.core.count=this.halo.count=0;this.core.visible=this.halo.visible=false;this.collected.small=this.collected.large=0;this.spawned=0;}
  // Rolls the drop table for an enemy tier. Returns the orb size dropped ('small'|'large') or null.
- roll(tier){const d=C.drops[tier];if(!d||this.random()>=Math.min(1,d.chance*this.chanceScale))return null;return this.random()<d.large?'large':'small';}
+ roll(tier){const d=C.drops[tier];if(!d||this.random()>=d.chance)return null;return this.random()<d.large?'large':'small';}
  drop(tier,position){const size=this.roll(tier);if(size)this.spawn(position,size==='large');return size;}
  spawn(position,large){
   let it=this.items.find(i=>!i.active);

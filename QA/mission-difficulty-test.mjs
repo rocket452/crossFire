@@ -19,10 +19,9 @@ assert.equal(run('frontline',20).hp,100);
 assert.equal(run('recon',20).hp,108,'recon: 60% damage');
 assert.equal(run('overrun',20).hp,90,'overrun: 150% damage');
 assert.equal(run('zero-hour',100).hp,120-45*2.2,'zero hour scales the capped hit');
-// rewards: a 10% street drop never lands at random=.5 on frontline but does when scaled enough? use deterministic table
+// rewards: drop odds are identical on every level; only orb healing scales
 const p=(id)=>{D.setDifficulty(id);const h=new MissionHeroHealth({viewer:el(),scene:new THREE.Scene(),groundHeight:()=>0,random:()=>.15});h.start();return h;};
-assert.equal(p('frontline').pickups.roll('drone'),null,'0.15 >= 0.12 chance');
-assert.equal(p('overrun').pickups.roll('drone'),'small','0.12*1.4=.168 > .15');
-assert.equal(p('recon').pickups.roll('elite'),'large');
-const h=p('zero-hour');h.hp=20;h.pickups.spawn(new THREE.Vector3(),false);h.update(3,new THREE.Vector3(0,0,0));assert.equal(h.hp,20+15*1.9,'orb heals scaled');
+for(const id of ['recon','frontline','overrun','zero-hour'])assert.equal(p(id).pickups.roll('drone'),null,id+': 0.15 >= 0.12 chance on every level');
+assert.equal(p('overrun').pickups.roll('elite'),'large');
+const h=p('zero-hour');h.hp=20;h.pickups.spawn(new THREE.Vector3(),false);h.update(3,new THREE.Vector3(0,0,0));assert.equal(h.hp,20+15*1.9,'orb heals scaled (drop rates unchanged)');
 console.log('PASS Mission difficulty: themed ladder, persistence, damage and reward scaling');
