@@ -59,3 +59,11 @@
 @keyframes hh-vig { from { opacity: .55; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .hero-health, .hero-health-vignette, .hero-health .hh-track { animation: none !important; } .hh-ghost { transition: none; } }
 @media (max-width: 700px) { .hero-health { bottom: auto; top: 70px; width: min(360px, 70%); } .hh-num { white-space: nowrap; font-size: .85rem; } .hh-track { height: 16px; } }
+
+/* Mission 1 / 2 "Hero down" screen (mission-hero-health.js). */
+.hero-down { position: absolute; inset: 0; z-index: 9; display: grid; place-items: center; background: #05080dcc; }
+.hero-down[hidden] { display: none; }
+.hero-down div { padding: 1.6rem 2.2rem; border: 1px solid #ff5a4a88; border-radius: 14px; background: #0c141c; text-align: center; font-family: 'DM Sans', sans-serif; color: #e8f4fb; }
+.hero-down h2 { margin: 0 0 .4rem; font-size: 1.7rem; color: #ff7a6a; }
+.hero-down p { margin: 0 0 1rem; color: #9fb6c4; }
+.hero-down button { padding: .55rem 1.2rem; border-radius: 9px; border: 1px solid #ffffff44; background: #16303f; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }

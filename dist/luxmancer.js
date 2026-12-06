@@ -4,9 +4,9 @@ import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-2
 import {HeroRagdoll} from './hero-ragdoll.js?v=face1';
 import {LuxEffects} from './luxmancer-effects.js?v=455';
 import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=452';
-import {RiftPlayer} from './rift-player.js?v=r110x';
+import {RiftPlayer} from './rift-player.js?v=r111x';
 import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=1';
-import {sfx} from './sfx.js?v=r110x';
+import {sfx} from './sfx.js?v=r111x';
 
 const spells={
  lance:{speed:205,life:1.8,damage:350,gap:.85,charge:1.5,length:3,width:.12,color:0xffdc53},
@@ -135,7 +135,7 @@ export class Luxmancer {
   this.solarMode=null;this.windup=0;this.clearLocks();this.clearLance();this.castRemaining=0;this.castKind=null;this.poseKind=null;this.poseWeight=0;
   Object.assign(this.player,{vertical:0,platform:null,grounded:false,anchor:null});return this.ragdoll.start(velocity);}
  ragdollStep(dt){const s=this.ragdoll.update(dt);if(s?.done)Object.assign(this.player,{vertical:0,platform:null,grounded:true});}
- receiveEyeHit(point,power){if(this.liberation&&this.liberation.run.hitHero?.(power)===false)return;if(this.active){this.liberation?.cannon?.interrupt?.();this.player.hurt.hit();}}
+ receiveEyeHit(point,power){if(this.liberation&&this.liberation.run.hitHero?.(power)===false)return;if(this.onLiberationHit?.(power)===false)return;if(this.active){this.liberation?.cannon?.interrupt?.();this.player.hurt.hit();}}
  recycle(shot){shot.mesh.visible=false;this.free[shot.kind].push(shot.mesh);}
  // `kind` lets the loadout scale the cost (variants and passives); a passive reserve can cover a shortfall.
  spend(cost,kind=null){

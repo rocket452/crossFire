@@ -1,7 +1,7 @@
 import {VOLT_CRITICAL_MASS_ENABLED,VOLT_OVERLOAD_ENABLED,VOLT_RESCUE_DASH_ENABLED,LUX_SOLAR_DISC_ENABLED} from './hero-ability-config.js?v=434';
 import {SOLAR_CONFIG} from './lux-solar.js?v=452';
 import {HEROES} from './hero-roster.js?v=441';
-import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=r110x';
+import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=r111x';
 import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=433';
 
 const training={
@@ -205,8 +205,10 @@ export class EvacuationBriefing {
   <footer><button type="button" class="secondary" data-back>Back</button></footer>`;
  }
  debugHtml(){
-  if(!this.liberationMode||!debugAvailable())return '';
-  return `<fieldset class="loadout-debug"><legend>Debug options</legend><label><input type="checkbox" data-debug="invincible" ${debugSettings().invincible?'checked':''}> Invincible (no damage taken)</label></fieldset>`;
+  if(!(this.liberationMode||this.armyMission)||!debugAvailable())return '';const d=debugSettings();
+  // "Unlock everything" matters wherever a loadout builder follows the hero choice (City Liberation Loadout, Mission 1 / 2).
+  const unlock=this.loadout||this.armyMission?`<label><input type="checkbox" data-debug="unlockAll" ${d.unlockAll?'checked':''}> Unlock everything</label>`:'';
+  return `<fieldset class="loadout-debug"><legend>Debug options</legend>${unlock}<label><input type="checkbox" data-debug="invincible" ${d.invincible?'checked':''}> Invincible (no damage taken)</label></fieldset>`;
  }
  tutorial(){
   const lesson=training[this.hero];
