@@ -4,7 +4,7 @@ import {PYROCLAST} from './pyroclast-config.js?v=461';
 import {Mission1Battle} from './mission1-battle.js?v=r119x';
 import {MissionMusic} from './mission-music.js?v=r119x';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
-import {CityFire,Volcano,LavaSpawn} from './mission3-volcano.js?v=1';
+import {CityFire,RubbleField,Volcano,LavaSpawn} from './mission3-volcano.js?v=2';
 
 // Mission 3 — Inferno. Pyroclast descends on a burning city. At half health he zips to the middle of the map, raises a
 // volcano and rains telegraphed lava for ten seconds; every lava ball leaves a LavaSpawn behind. Then the fight resumes.
@@ -57,6 +57,7 @@ export class Mission3Battle {
       onEvent:message=>this.onEvent(message)
     },{...PYROCLAST,bounds:this.bounds,spawn:{x:this.center.x,y:MISSION3.spawnHeight,z:this.center.z}});
     this.fire=new CityFire(scene,options.buildings||[]);
+    this.rubble=new RubbleField(scene,options.mission3Rubble||[]);
     this.volcano=new Volcano(scene,{
       position:this.center,bounds:this.bounds,groundY:this.groundY,height:MISSION3.volcanoHeight,
       maxBalls:MISSION3.volcanoBalls,ballInterval:MISSION3.volcanoBallInterval,
@@ -115,6 +116,7 @@ export class Mission3Battle {
     this.time=time;
     if(this.phase==='waiting'){this.stepDialogue(dt);return;}
     this.fire.update(dt,time);
+    this.rubble.update(dt,time);
     this.pyro.update(dt,time);
     const hero=this.heroPosition();
     if(this.phase==='descend'){

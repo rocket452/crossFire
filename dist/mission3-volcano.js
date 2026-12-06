@@ -53,6 +53,54 @@ export class CityFire {
   reset() { this.group.visible = true; }
 }
 
+// Short burning rubble piles left where buildings were cleared from the player's start area.
+export class RubbleField {
+  constructor(scene, spots = []) {
+    this.scene = scene;
+    this.group = new THREE.Group();
+    this.group.name = 'Mission 3 burning rubble';
+    scene.add(this.group);
+    this.flames = [];
+    const flameGeometry = new THREE.ConeGeometry(1, 1, 7, 1, true);
+    const rubbleMaterial = new THREE.MeshStandardMaterial({ color: '#2a2420', roughness: 1 });
+    for (const [i, spot] of spots.entries()) {
+      const footprint = Math.max(6, spot.footprint ?? 10);
+      const height = 1.1 + (i % 3) * .45;
+      const pile = new THREE.Mesh(new THREE.BoxGeometry(footprint * .55, height, footprint * .5), rubbleMaterial);
+      pile.position.set(spot.x, height / 2, spot.z);
+      pile.rotation.y = i * .7;
+      this.group.add(pile);
+      for (let k = 0; k < 3; k++) {
+        const size = 1.2 + k * .5;
+        const piece = new THREE.Mesh(new THREE.BoxGeometry(size, .55, size * .8), rubbleMaterial);
+        piece.position.set(spot.x + Math.cos(k * 2.1) * footprint * .32, .28, spot.z + Math.sin(k * 2.1) * footprint * .32);
+        piece.rotation.set(k * .4, k * 1.1, k * .2);
+        this.group.add(piece);
+      }
+      for (let k = 0; k < 2; k++) {
+        const mesh = new THREE.Mesh(flameGeometry, new THREE.MeshBasicMaterial({
+          color: k ? '#ffb02e' : '#ff4d12', transparent: true, opacity: .5, depthWrite: false,
+          blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+        }));
+        mesh.position.set(spot.x + (k - .5) * footprint * .3, height, spot.z + (k ? -.3 : .3) * footprint * .3);
+        this.group.add(mesh);
+        this.flames.push({ mesh, baseY: height, phase: i * 1.9 + k * 2.1, width: 2 + footprint * .1, height: 3.5 + (i % 3) });
+      }
+    }
+  }
+
+  update(dt, time) {
+    for (const flame of this.flames) {
+      const flicker = .75 + .25 * Math.sin(time * 9 + flame.phase) + .12 * Math.sin(time * 23 + flame.phase * 2);
+      const sy = flame.height * (.7 + .3 * flicker);
+      flame.mesh.scale.set(flame.width * flicker, sy, flame.width * flicker);
+      flame.mesh.position.y = flame.baseY + sy / 2;
+      flame.mesh.rotation.y = time * .6 + flame.phase;
+      flame.mesh.material.opacity = .3 + .25 * flicker;
+    }
+  }
+}
+
 // A massive volcano that rises under Pyroclast, erupts for a fixed time and sinks again. Lava balls are ballistic and
 // each carries a ground-ring telegraph marking where it will land; the landing is reported through onImpact.
 export class Volcano {
