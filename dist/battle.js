@@ -103,7 +103,7 @@ import {RobotEyeBeams} from './robot-eye-beams.js?v=charged-shuriken-130';
 import {RobotArsenal} from './robot-arsenal.js?v=relay-targeting-385';
 import {setTerrainMoundsEnabled,terrainHeight,traceTerrain} from './runner-motion.js?v=424';
 import {HeroRagdoll} from './hero-ragdoll.js?v=face1';
-import {sfx} from './sfx.js?v=r119x';
+import {sfx} from './sfx.js?v=r120x';
 import {PracticeArena} from './practice-arena.js?v=2';
 const testingMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='testing';const practiceMode=testingMode&&new URLSearchParams(location.search).has('practice');let testingArena=null,assetCity=null,testingLoadout=null,testingLoadoutUI=null,testingLoadoutScreen=null,practiceArena=null;
 function activeRaiders(){return testingArena||evacuation?.raider||missionRaiders;}

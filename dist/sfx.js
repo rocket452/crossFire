@@ -18,7 +18,8 @@ const DEFAULTS={
 export const SFX_FILES={
  tankCannon:['tank_cannon_shot_01.wav','tank_cannon_shot_03.wav','tank_cannon_shot_04_recorded.ogg'],
  heavyCannon:['tank_cannon_shot_02_heavy.wav','tank_cannon_shot_05_recorded.ogg','tank_cannon_shot_06_recorded.ogg'],
- photonTorpedo:['photon_torpedo_01.ogg','photon_torpedo_02.ogg','photon_torpedo_03.ogg','photon_torpedo_04.ogg'],
+ // The Dreadnought's photon torpedo reuses the heavy cannon report from the supplied Google Drive audio set.
+ photonTorpedo:['tank_cannon_shot_02_heavy.wav'],
  missileLaunch:['missile_launch_01.wav','missile_launch_03_rocket.ogg'],
  gatlingShot:['gatling_gun_loop_grain_01.wav','gatling_gun_loop_grain_02.wav','gatling_gun_loop_grain_03.wav'],
  gatlingBurst:['gatling_gun_burst_02.wav','gatling_gun_burst_01.wav'],
