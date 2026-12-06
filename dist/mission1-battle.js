@@ -3,19 +3,19 @@ import {MissionEnemyWaves} from './mission-enemy-waves.js?v=510';
 import {EvacRaiderSquad} from './evac-raider-squad.js?v=510';
 import {CombatDrone} from './combat-drone.js?v=477';
 import {COMBAT_DRONE} from './combat-drone-config.js?v=397';
-import {AstraRonin} from './astra-ronin.js?v=r112x';
+import {AstraRonin} from './astra-ronin.js?v=r113x';
 import {Skitter} from './skitter.js?v=520';
 import {SKITTER} from './skitter-config.js?v=520';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
 import {EVACUATION_LANDING as center} from './evacuation-config.js?v=compact-evac-237';
-import {MissionMusic} from './mission-music.js?v=r112x';
+import {MissionMusic} from './mission-music.js?v=r113x';
 
 // Mission 1 — an EDF-style city battle. The Siege Walker stands in the middle of the district with Bruisers and
 // Combat Drones, already fighting an allied force of tanks, soldiers and helicopters. The player joins from far away.
 // Phase 1: defeat the Walker, the Bruisers and the Drones. Phase 2: an Astra Ronin with more Bruisers, Drones and
 // The Skitters no longer come; two lines of Bruisers come straight for the player while the allies keep fighting. Defeat that force to win.
 export const MISSION1=Object.freeze({
- message:'Robots are attacking! We need help!',reportDelay:4,bastionDelay:6,musicFadeSeconds:3,bastionMusicSwell:22,dialogueSeconds:5.5,
+ message:'Robots are attacking! We need help!',reportDelay:4,bastionDelay:5,musicFadeSeconds:3,bastionMusicSwell:22,dialogueSeconds:5.5,
  // Seconds the field must stay clear before the next phase starts (so a last wreck does not flicker the state).
  clearDelay:2.5,openingDelay:.6,
  // Breathing room after the Walker force falls before the second force is spawned.

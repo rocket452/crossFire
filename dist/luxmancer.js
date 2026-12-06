@@ -4,9 +4,9 @@ import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-2
 import {HeroRagdoll} from './hero-ragdoll.js?v=face1';
 import {LuxEffects} from './luxmancer-effects.js?v=455';
 import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=452';
-import {RiftPlayer} from './rift-player.js?v=r112x';
+import {RiftPlayer} from './rift-player.js?v=r113x';
 import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=1';
-import {sfx} from './sfx.js?v=r112x';
+import {sfx} from './sfx.js?v=r113x';
 
 const spells={
  lance:{speed:205,life:1.8,damage:350,gap:.85,charge:1.5,length:3,width:.12,color:0xffdc53},
@@ -17,7 +17,7 @@ const lockTime=.35;
 // City Liberation Loadout ultimate (Sunfall). V (Q is Sunburst).
 export const LUX_ULTIMATE_KEY='KeyV';
 // Reach of a raised arm from the shoulder (m) in the Solar Cannon charge pose.
-const SOLAR_CANNON_ARM_REACH=.95;
+const SOLAR_CANNON_ARM_REACH=.58;
 const maxLocks=4,maxLockMarks=8; // loadout variants can raise the cap (Twin Volley: 8)
 // Light Volley comets go for the Siege Walker's three heavy weapons (beam cannon, rocket pod, sniper cannon) instead of its hull.
 const WALKER_WEAPON_PARTS=new Set(['forearm_r','rocket_pod','plasma_cannon']);
@@ -464,8 +464,10 @@ export class LuxPlayer extends RiftPlayer {
     h.clearLocks();h.clearLance();h.castRemaining=0;
     this.updateEnergyHud();this.face(dt,true);h.character.update('Idle',dt);
     // Both arms straight up and slightly out: a Y above the head.
-    for(const side of ['L','R']){const shoulder=h.character.world('B_'+side+'_UpperArm'),out=new T.Vector3(side==='L'?-1:1,0,0).applyAxisAngle(up,this.yaw);
-     const hand=shoulder.addScaledVector(up,SOLAR_CANNON_ARM_REACH).addScaledVector(out,.32);h.character.arm(side,h.character.hand(side).lerp(hand,1-Math.exp(-14*dt)));}
+    // "Out" comes from the real shoulder line (the model's left is +X when facing +Z), so the hands never cross.
+    const lateral=h.character.world('B_L_UpperArm').sub(h.character.world('B_R_UpperArm'));lateral.y=0;lateral.normalize();
+    for(const side of ['L','R']){const shoulder=h.character.world('B_'+side+'_UpperArm'),out=lateral.clone().multiplyScalar(side==='L'?1:-1);
+     const hand=shoulder.addScaledVector(up,SOLAR_CANNON_ARM_REACH).addScaledVector(out,.3);h.character.arm(side,h.character.hand(side).lerp(hand,1-Math.exp(-14*dt)));}
     this.output.textContent='Solar Cannon · '+busy.label;this.taps.clear();return;
    }
   }
