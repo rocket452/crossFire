@@ -14,6 +14,7 @@ store.setDebug('invincible',true);assert.equal(store.debugInvincible(),true);
 store.setDebug('unlockAll',false);assert.equal(store.debugUnlocked(),false);
 assert.equal(store.debugSettings().invincible,true,'settings persist');
 // Release mode disables everything.
-globalThis.location={search:'?release=1'};
-assert.equal(store.debugAvailable(),false);assert.equal(store.debugInvincible(),false);assert.equal(store.debugUnlocked(),false);
+// Debug mode is always on (DEBUG_ALWAYS): the release flags no longer switch it off.
+globalThis.location={search:'?release=1'};mem['crossfire.release']='1';
+assert.equal(store.DEBUG_ALWAYS,true);assert.equal(store.debugAvailable(),true);assert.equal(store.debugInvincible(),true);assert.equal(store.debugUnlocked(),false);
 console.log('debug-options-test passed');

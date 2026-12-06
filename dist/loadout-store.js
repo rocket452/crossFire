@@ -1,4 +1,4 @@
-import {HEROES,ABILITIES,PASSIVES,DEFAULT_LOADOUTS,STARTER_PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,abilityById,passiveById,heroAbilities,heroPassives,masteryTiers} from './loadout-catalog.js?v=r109x';
+import {HEROES,ABILITIES,PASSIVES,DEFAULT_LOADOUTS,STARTER_PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,abilityById,passiveById,heroAbilities,heroPassives,masteryTiers} from './loadout-catalog.js?v=r110x';
 // Persistent City Liberation Loadout progression: selected loadouts, per-ability mastery and per-hero mission stats.
 // Stored under its own key, separate from City Liberation's run (which keeps nothing between missions).
 export const LOADOUT_STORAGE_KEY='crossfire.cityLiberationLoadout';
@@ -14,14 +14,17 @@ export const UNLOCK_PRICE=4000;
 // DEBUG MODE (current default): the hero-selection screen has two debug checkboxes, saved in this browser:
 //  - "Unlock everything" (default ON): every variant and passive is unlocked so any build can be tried.
 //  - "Invincible" (default OFF): the hero takes no damage in City Liberation.
-// Add ?release=1 to the page URL (or set localStorage 'crossfire.release' to '1') to hide the options and play with the normal
+// (DEBUG_ALWAYS now ignores ?release=1 and localStorage crossfire.release; they used to hide the options and restore the normal
 // rules, or set DEBUG_UNLOCK_ALL to false here when public testing starts. Node tests (no `location`) always use the real rules.
 export const DEBUG_UNLOCK_ALL=true;
+// Owner's standing instruction: the game is always in debug mode until further notice, so ?release / crossfire.release are ignored.
+// Set DEBUG_ALWAYS (or DEBUG_UNLOCK_ALL) to false when public testing starts.
+export const DEBUG_ALWAYS=true;
 export const DEBUG_DEFAULTS=Object.freeze({unlockAll:true,invincible:false});
 const DEBUG_KEY='crossfire.debug';
 export function debugAvailable(){
  if(!DEBUG_UNLOCK_ALL||typeof location==='undefined')return false;
- try{if(new URLSearchParams(location.search).has('release'))return false;if(globalThis.localStorage?.getItem('crossfire.release')==='1')return false;}catch{}
+ if(!DEBUG_ALWAYS)try{if(new URLSearchParams(location.search).has('release'))return false;if(globalThis.localStorage?.getItem('crossfire.release')==='1')return false;}catch{}
  return true;
 }
 export function debugSettings(){
