@@ -105,17 +105,29 @@ for(const [motors,y,wall,velocity] of [
 }
 
 {
- const f=fixture(),gun=f.drone.gun,g=gun.config;
- f.step(.46,[f.hero]);assert.equal(gun.phase,'acquisition');assert.equal(gun.shots,0);
- f.step(.6,[f.hero]);assert.equal(gun.phase,'spinUp');assert(gun.spin>0&&gun.spin<1);assert.equal(gun.shots,0);
- f.step(.53,[f.hero]);assert.equal(gun.phase,'fire');
+ const f=fixture(),gun=f.drone.gun,g=gun.config,cone=gun.cone;
+ {const b=new T.Box3().setFromBufferAttribute(cone.geometry.attributes.position);assert(Math.abs(b.min.z)<1e-6&&Math.abs(b.max.z-1)<1e-6&&Math.abs(b.max.x-1)<1e-6,'cone: tip at the muzzle, opening along +z');}
+ assert(!cone.visible,'no cone while idle');
+ f.step(1/60,[f.hero]);assert.equal(gun.phase,'sweep');assert(cone.visible,'a faint yellow cone projects when a target is near');
+ assert.equal(cone.material.color.getHexString(),'ffd23a');assert(cone.material.opacity<.2,'faint');assert.equal(gun.shots,0);
+ const first=gun.bearing(f.hero.shapes[0].center),start={y:f.drone.model.turret.rotation.y,x:f.drone.model.pitch.rotation.x};
+ f.step(1/30,[f.hero]);
+ assert(Math.hypot(f.drone.model.turret.rotation.y-start.y,f.drone.model.pitch.rotation.x-start.x)<=T.MathUtils.degToRad(g.sweepDegrees)/30+1e-8,'the cone moves toward the target at the sweep rate');
+ let guard=0;while(gun.phase==='sweep'&&guard++<600)f.step(1/60,[f.hero]);
+ assert.equal(gun.phase,'lock','the cone locks once it intersects the target');assert.equal(gun.shots,0,'no rounds before the flash ends');
+ f.step(1/60,[f.hero]);assert.equal(cone.material.color.getHexString(),'ff2d2d','the cone flashes red');assert(cone.material.opacity>=.2);
+ const before=gun.elapsed;
+ f.hero.shapes[0].center.y+=.4; // a small move during the flash: aim keeps correcting
+ while(gun.phase==='lock'&&gun.shots===0)f.step(1/60,[f.hero]);
+ assert.equal(gun.phase,'fire');assert(gun.elapsed<.05&&before<g.lockSeconds);
+ assert(!cone.visible||cone.material.opacity<=.62);
  const y=f.drone.model.turret.rotation.y,x=f.drone.model.pitch.rotation.x;
  f.hero.shapes[0].center.set(18,1.48,0); // a sudden sideways move
  f.step(1/60,[f.hero]);
- assert(Math.hypot(f.drone.model.turret.rotation.y-y,f.drone.model.pitch.rotation.x-x)<=T.MathUtils.degToRad(35)/60+1e-8);
+ assert(Math.hypot(f.drone.model.turret.rotation.y-y,f.drone.model.pitch.rotation.x-x)<=T.MathUtils.degToRad(g.firingDegrees)/60+1e-8,'aim correction is rate limited');
  f.step(.28,[f.hero]);assert(!f.events.includes('unit'),'sideways evasion leaves the stream of fire');
  while(gun.phase==='fire')f.step(1/60,[f.hero]);
- assert.equal(g.fire,10);assert.equal(g.spreadDegrees,6);assert.equal(gun.shots,120);assert.equal(gun.phase,'cooldown');
+ assert.equal(g.fire,4);assert.equal(g.speed,150);assert.equal(gun.shots,48);assert.equal(gun.phase,'cooldown');assert(!cone.visible);
  const count=gun.shots;f.step(g.cooldown-.08,[]);assert.equal(gun.shots,count);
  f.step(.16,[]);assert.equal(gun.phase,'idle');
  const angle=gun.select([{...f.hero,shapes:[{center:new T.Vector3(0,30,4)}]}]);
@@ -124,7 +136,7 @@ for(const [motors,y,wall,velocity] of [
  f.drone.model.turret.rotation.y=0;
  f.drone.root.updateMatrixWorld(true);
  gun.fire();assert.equal(gun.shots,count,'fuselage blocks a mechanically invalid round');
- console.log('PASS acquisition, spin-up, 120-round burst, 35°/s tracking limit, sideways evasion, cooldown and self-occlusion');
+ console.log('PASS targeting cone sweep, red lock flash, 48-round high-velocity burst, 35°/s correction limit, sideways evasion, cooldown and self-occlusion');
 }
 
 {

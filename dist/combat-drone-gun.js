@@ -5,6 +5,10 @@ const forward=new THREE.Vector3(0,0,1);
 const up=new THREE.Vector3(0,1,0);
 const rad=THREE.MathUtils.degToRad;
 const clamp=THREE.MathUtils.clamp;
+const aimTarget=new THREE.Vector3(),coneOrigin=new THREE.Vector3(),coneAxis=new THREE.Vector3(),coneTo=new THREE.Vector3();
+// Targeting cone: a unit cone (tip at the origin, base of radius 1 at z=1), scaled per frame. One mesh and one material per drone.
+let coneGeometry=null;
+const COLORS={sweep:new THREE.Color('#ffd23a'),lock:new THREE.Color('#ff2d2d')};
 
 export class DroneGun {
  constructor(scene,model,config,options){
@@ -17,6 +21,11 @@ export class DroneGun {
   this.tracers.name='Drone minigun ammunition';this.tracers.frustumCulled=false;
   this.tracers.renderOrder=90;scene.add(this.tracers);
   this.dummy=new THREE.Object3D();
+  if(!coneGeometry){coneGeometry=new THREE.ConeGeometry(1,1,16,1,true);coneGeometry.translate(0,-.5,0);coneGeometry.rotateX(-Math.PI/2);}
+  this.cone=new THREE.Mesh(coneGeometry,new THREE.MeshBasicMaterial({color:COLORS.sweep.clone(),transparent:true,opacity:.1,depthWrite:false,
+   blending:THREE.AdditiveBlending,side:THREE.DoubleSide,toneMapped:false,fog:false}));
+  this.cone.name='Drone targeting cone';this.cone.visible=false;this.cone.frustumCulled=false;this.cone.renderOrder=89;this.cone.raycast=()=>{};
+  model.muzzle.add(this.cone);this.coneState=null;
   this.reset();
  }
  reset(){
@@ -30,6 +39,24 @@ export class DroneGun {
   this.phase='idle';this.elapsed=0;this.target=null;this.spin=0;
   this.roundAccumulator=0;
   this.model.flash.visible=false;
+  this.cone.visible=false;this.coneState=null;
+ }
+ // True when the target lies inside the targeting cone (widened by `slack` for the lock check and by the target's size).
+ inCone(point,slack=1){
+  const m=this.model,c=this.config;m.muzzle.updateWorldMatrix(true,false);
+  coneOrigin.setFromMatrixPosition(m.muzzle.matrixWorld);coneAxis.set(0,0,1).transformDirection(m.muzzle.matrixWorld);
+  coneTo.copy(point).sub(coneOrigin);const distance=coneTo.length()||1e-6;
+  const angle=Math.acos(clamp(coneAxis.dot(coneTo)/distance,-1,1));
+  return angle<=rad(c.coneDegrees)*slack+Math.atan(c.targetPadding/distance);
+ }
+ // The faint yellow cone sweeps toward the target; once it covers the target it flashes red until the burst starts.
+ showCone(target){
+  const c=this.config,cone=this.cone,show=!!target&&(this.phase==='sweep'||this.phase==='lock');
+  if(cone.visible!==show)cone.visible=show;if(!show){this.coneState=null;return;}
+  const material=cone.material,length=clamp(this.model.muzzle.getWorldPosition(coneOrigin).distanceTo(target)+6,8,c.range),radius=length*Math.tan(rad(c.coneDegrees));
+  cone.scale.set(radius,radius,length);
+  if(this.coneState!==this.phase){this.coneState=this.phase;material.color.copy(COLORS[this.phase]);}
+  material.opacity=this.phase==='lock'?(Math.sin(this.elapsed*46)>0?.62:.2):.1+.03*Math.sin(this.elapsed*6);
  }
  bearing(point){
   const local=this.model.turret.parent.worldToLocal(point.clone()).sub(this.model.turret.position);
@@ -51,7 +78,7 @@ export class DroneGun {
   return next;
  }
  aim(point,dt){
-  const c=this.config,m=this.model,limit=rad(this.phase==='fire'?c.firingDegrees:c.acquisitionDegrees)*dt;
+  const c=this.config,m=this.model,limit=rad(this.phase==='fire'?c.firingDegrees:this.phase==='lock'?c.lockDegrees:c.sweepDegrees)*dt;
   const desired=this.bearing(point);
   const yaw=clamp(desired.yaw,-rad(c.yawLimit),rad(c.yawLimit));
   const pitch=clamp(desired.pitch,rad(c.minDown),rad(c.maxDown));
@@ -84,28 +111,31 @@ export class DroneGun {
   if(!enabled)this.stop();
   if(enabled&&this.phase==='idle'){
    this.target=this.select(targets,preferred);
-   if(this.target){this.phase='acquisition';this.elapsed=0;}
+   if(this.target){this.phase='sweep';this.elapsed=0;}
   }
-  if(this.target?.alive&&this.target.shapes[0]){
-   this.aim(new THREE.Vector3().copy(this.target.shapes[0].center),dt);
-  }
+  const center=this.target?.alive?this.target.shapes[0]?.center:null,target=center?aimTarget.copy(center):null;
+  if(target)this.aim(target,dt);
   if(this.phase!=='idle'){
    this.elapsed+=dt;
-   if(this.phase==='acquisition'&&this.elapsed>=c.acquisition){
-    this.phase='spinUp';this.elapsed=0;
-    this.options.sound('spin',c.spinUp);
-   }else if(this.phase==='spinUp'&&this.elapsed>=c.spinUp){
-    this.phase='fire';this.elapsed=0;this.roundAccumulator=0;
+   if(this.phase==='sweep'){
+    if(target&&this.inCone(target,1)){this.phase='lock';this.elapsed=0;this.options.sound('spin',c.lockSeconds);}
+    else if(!target||this.elapsed>=c.sweepTimeout){this.phase='cooldown';this.elapsed=0;}
+   }else if(this.phase==='lock'){
+    // The cone keeps correcting during the flash; a target that breaks well clear of it sends the cone back to hunting.
+    if(!target){this.phase='cooldown';this.elapsed=0;}
+    else if(!this.inCone(target,3)){this.phase='sweep';this.elapsed=0;}
+    else if(this.elapsed>=c.lockSeconds){this.phase='fire';this.elapsed=0;this.roundAccumulator=0;}
    }else if(this.phase==='fire'){
     this.roundAccumulator+=Math.min(dt,Math.max(0,c.fire-this.elapsed+dt))*c.roundsPerSecond;
     while(this.roundAccumulator>=1-1e-8){this.roundAccumulator-=1;this.fire();}
     if(this.elapsed>=c.fire){
      this.phase='cooldown';this.elapsed=0;
-     this.options.heat(m.muzzle.getWorldPosition(new THREE.Vector3()));
+     this.options.heat(m.muzzle.getWorldPosition(coneOrigin));
     }
    }else if(this.phase==='cooldown'&&this.elapsed>=c.cooldown)this.stop();
   }
-  this.spin=this.phase==='fire'?1:this.phase==='spinUp'?clamp(this.elapsed/c.spinUp,0,1):
+  this.showCone(target);
+  this.spin=this.phase==='fire'?1:this.phase==='lock'?clamp(this.elapsed/c.lockSeconds,0,1):
    this.phase==='cooldown'?Math.max(0,1-this.elapsed/c.cooldown):0;
   m.rotor.rotation.z+=dt*42*this.spin;
   this.advance(dt);

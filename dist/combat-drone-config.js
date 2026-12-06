@@ -27,9 +27,11 @@ export const COMBAT_DRONE = {
   contactCooldown: .17, fragmentCount: 3
  },
  gun: {
-  acquisition: .5, spinUp: 1, fire: 10, cooldown: 1.5,
-  acquisitionDegrees:120, firingDegrees:35, roundsPerSecond:12,
-  speed:65, spreadDegrees:6, range:60, yawLimit:105, minDown:8, maxDown:78,
-  damage:8, bulletRadius:.09, bulletVisualScale:2, bulletLifetime:1.2, tracerEvery:3, projectileLimit:32
+  // Targeting: a yellow cone sweeps toward the target (sweepDegrees/s) until it covers it (coneDegrees half-angle), flashes red for
+  // lockSeconds (still correcting at lockDegrees/s), then a short burst of high-velocity rounds that keeps correcting at firingDegrees/s.
+  coneDegrees:4, targetPadding:.9, sweepDegrees:40, lockDegrees:30, lockSeconds:.55, sweepTimeout:6,
+  fire: 4, cooldown: 1.5, firingDegrees:35, roundsPerSecond:12,
+  speed:150, spreadDegrees:1.5, range:60, yawLimit:105, minDown:8, maxDown:78,
+  damage:8, bulletRadius:.09, bulletVisualScale:2, bulletLifetime:.7, tracerEvery:3, projectileLimit:32
  }
 };

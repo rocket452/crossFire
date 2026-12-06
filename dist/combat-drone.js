@@ -2,9 +2,9 @@ import {ENEMY_ALERT,inFrontOfEnemy} from './enemy-alert.js?v=421';
 import * as THREE from './vendor/three.module.js';
 import * as CANNON from './vendor/cannon-es.js';
 import {segmentBoxFraction} from './combat-collision.js';
-import {COMBAT_DRONE} from './combat-drone-config.js?v=397';
+import {COMBAT_DRONE} from './combat-drone-config.js?v=r125x';
 import {DroneFlight} from './combat-drone-flight.js?v=396';
-import {DroneGun} from './combat-drone-gun.js?v=419';
+import {DroneGun} from './combat-drone-gun.js?v=r125x';
 import {buildCombatDrone} from './combat-drone-model.js?v=perf-1';
 
 const vector=values=>new CANNON.Vec3(...values);
