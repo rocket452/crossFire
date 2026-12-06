@@ -276,3 +276,6 @@ dialog.pause-menu[open]{position:fixed;inset:0;margin:auto;width:min(92vw,380px)
 #runner-speed-fx .sfx-b{background:repeating-conic-gradient(from 5deg at 50% 50%,transparent 0 5.4deg,#9fe8ffaa 5.55deg 5.75deg,transparent 5.9deg 11.3deg);animation-duration:.47s;animation-delay:-.2s}
 @keyframes sfx-rush{from{transform:scale(.92)}to{transform:scale(1.22)}}
 @media(prefers-reduced-motion:reduce){#runner-speed-fx .sfx-lines{animation:none}}
+
+.minimap-health-dot{fill:#3dff7a;stroke:#06330f;stroke-width:1.2}.minimap-marker.health.at-edge{display:none}
+.minimap-laser{stroke:#ff4fc3;stroke-width:3;stroke-linecap:round;stroke-dasharray:9 5;filter:drop-shadow(0 0 3px #ff4fc3);animation:minimap-laser-flow .5s linear infinite}@keyframes minimap-laser-flow{to{stroke-dashoffset:-14}}

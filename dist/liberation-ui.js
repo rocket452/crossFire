@@ -1,8 +1,8 @@
 import * as THREE from './vendor/three.module.js';
 
 import {cloneSkinned} from './humanoid-character.js?v=435';
-import {HeroHealthBar} from './hero-health-bar.js?v=r113x';
-import {debugInvincible} from './loadout-store.js?v=r113x';
+import {HeroHealthBar} from './hero-health-bar.js?v=r114x';
+import {debugInvincible} from './loadout-store.js?v=r114x';
 const BANNER_SECONDS=3.2;
 export const roundClock=seconds=>{const s=Math.max(0,Math.floor(seconds)),h=Math.floor(s/3600),m=Math.floor(s/60)%60,r=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+r:m+':'+r;};
 export class LiberationUI {

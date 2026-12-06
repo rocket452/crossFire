@@ -20,7 +20,7 @@ export class HeroMinimap {
   this.activeWaves=[];this.enemyCount=root.querySelector('[data-minimap-enemies]');
  }
  setWorld({bounds,buildings,subways=[],landing=null,roadLanes=[-48,-24,0,24,48],roadExtent=60,route=null,roadSegments=[]}){
-  this.clearWaveAlerts();this.world.replaceChildren();this.structures=[];
+  this.clearWaveAlerts();this.world.replaceChildren();this.laser?.clear();this.structures=[];
   svg('rect',{x:bounds.minX,y:bounds.minZ,width:bounds.maxX-bounds.minX,height:bounds.maxZ-bounds.minZ,class:'minimap-ground'},this.world);
   for(const lane of roadLanes){
    svg('path',{d:`M${bounds.minX} ${lane}H${bounds.maxX}M${lane} ${bounds.minZ}V${roadExtent}`,class:'minimap-road'},this.world);
@@ -39,6 +39,8 @@ export class HeroMinimap {
   const entries=[...this.activeWaves.map(w=>({...w,id:'alert-'+w.id,kind:'wave',label:'Enemy wave: '+w.count+' Bruiser'+(w.count===1?'':'s')+' from the '+w.edge+' edge'})),...this.staticMarkers.map(e=>e.kind==='subway'?{...e,warning:!!data.spawnWarning?.active&&e.id==='subway-'+data.spawnWarning.entrance,warningTime:data.spawnWarning?.time||0,warningHz:data.spawnWarning?.hz||2.5,closed:!!data.spawnWarning?.ended,label:data.spawnWarning?.ended?'Civilian spawn closed':data.spawnWarning?.active?'Civilian spawn incoming in '+Math.ceil(data.spawnWarning.remaining)+' seconds':'Civilian spawn · subway'}:e),...civilianClusters(people).map(g=>({...g,id:'group-'+g.id,kind:'civilian',label:g.count+' civilians'+(g.targeted?' — targeted by enemy attack':'')})),...enemies.map(e=>({...e,kind:e.boss?'boss':'enemy',label:e.name||(e.boss?'Siege Walker':'Robot drone')})),...(data.allies||[]).map(a=>({...a,kind:'ally',label:'Allied hero'}))];
   for(const p of data.plasma||[])entries.push({...p,id:'impact-'+p.id,kind:'plasma',label:(p.sniper?'Sniper shot in ':'Plasma impact in ')+Math.max(0,p.eta).toFixed(1)+' seconds'});
   for(const b of data.buses||[])entries.push({...b,kind:'bus',label:'Evacuation bus'});for(const p of data.pickups||[])entries.push({...p,kind:'pickup'});
+  for(const o of data.healthOrbs||[])entries.push({...o,id:o.id,kind:'health',label:'Health orb'});
+  this.drawLaserWalls(data.laserWalls||[]);
   if(data.exit)entries.push({...data.exit,kind:'exit',label:'Convoy evacuation exit'});
   if(data.dropship)entries.push({...data.dropship,id:'bastion-dropship',kind:'dropship',label:'Bastion dropship incoming'});
   if(data.helicopter)entries.push({...data.helicopter,id:'evac-helicopter',kind:'helicopter',label:'Evacuation helicopter'});
@@ -47,12 +49,16 @@ export class HeroMinimap {
   for(const entry of entries){let marker=this.nodes.get(entry.id);if(!marker){marker=this.makeMarker(entry);this.nodes.set(entry.id,marker);}marker.entry=entry;marker.title.textContent=entry.label;marker.node.classList.toggle('new-wave',entry.kind==='enemy'&&waveEnemies.has(entry.id));marker.node.classList.toggle('targeted',entry.kind==='civilian'&&!!entry.targeted);marker.node.setAttribute('data-targeted',String(!!entry.targeted));}
   this.root.setAttribute('aria-label',`Rotating hero minimap. ${people.length} civilians on the ground; ${enemies.length} enemies. Small yellow circles show civilian groups; flashing red circles warn of targeted groups; red diamonds show enemies; red crosshairs show impending plasma impacts; green H marks evacuation. Up follows the camera. Distant groups stay at the rim; arrows mark other distant units.${data.relay?' The magenta rocket marks the launch pad.':''}${latest?' Enemy wave incoming: '+latest.count+' Bruiser'+(latest.count===1?'':'s')+' from '+latest.edge+'.':''}`);
  }
+ // The Bastion's laser barrier: pink lines drawn in world space (so they scroll and rotate with the map) that move as the walls advance.
+ drawLaserWalls(walls){this.laser??=new Map();const live=new Set(walls.map(w=>w.id));for(const[id,node]of this.laser)if(!live.has(id)){node.remove();this.laser.delete(id);}
+  for(const w of walls){let node=this.laser.get(w.id);if(!node){node=svg('line',{class:'minimap-laser'},this.world);this.laser.set(w.id,node);}node.setAttribute('x1',w.x1);node.setAttribute('y1',w.z1);node.setAttribute('x2',w.x2);node.setAttribute('y2',w.z2);}}
  makeMarker(entry){
   const node=svg('g',{'data-kind':entry.kind,'data-id':entry.id,class:'minimap-marker '+entry.kind},this.markers),title=svg('title',{},node);title.textContent=entry.label;
-  const arrow=entry.kind==='civilian'||entry.kind==='wave'?null:svg('path',{d:'M0 -13L4 -7H-4Z',class:'minimap-edge-arrow'},node);
+  const arrow=entry.kind==='civilian'||entry.kind==='wave'||entry.kind==='health'?null:svg('path',{d:'M0 -13L4 -7H-4Z',class:'minimap-edge-arrow'},node);
   let waveChevron=null;if(entry.kind==='wave'){waveChevron=svg('path',{d:'M0 -16L11 -3H5V14H-5V-3H-11Z',class:'minimap-wave-arrow'},node);}
   else if(entry.kind==='subway'){svg('circle',{r:12,class:'minimap-spawn-ring'},node);svg('rect',{x:-8,y:-8,width:16,height:16,rx:3,class:'minimap-symbol'},node);const text=svg('text',{'text-anchor':'middle','dominant-baseline':'central',class:'minimap-map-label'},node);text.textContent='S';}
   else if(entry.kind==='civilian')svg('circle',{r:4,class:'minimap-symbol'},node);
+  else if(entry.kind==='health'){svg('circle',{r:entry.large?4.6:3.4,class:'minimap-health-dot'},node);}
   else if(entry.kind==='boss'){svg('circle',{r:8,class:'minimap-boss-ring'},node);svg('path',{d:'M0 -6L6 0L0 6L-6 0Z',class:'minimap-symbol'},node);}
   else if(entry.kind==='enemy'){svg('path',{d:'M0 -5.5L5.5 0L0 5.5L-5.5 0Z',class:'minimap-symbol'},node);svg('circle',{r:1.2,class:'minimap-enemy-core'},node);}
   else if(entry.kind==='plasma'){const d='M-10 0H-3M3 0H10M0 -10V-3M0 3V10M5.5 0A5.5 5.5 0 1 0 -5.5 0A5.5 5.5 0 1 0 5.5 0';svg('path',{d,class:'minimap-plasma-outline'},node);svg('path',{d,class:'minimap-plasma-crosshair'},node);}
