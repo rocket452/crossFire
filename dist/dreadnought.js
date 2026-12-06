@@ -1,12 +1,12 @@
 import * as THREE from './vendor/three.module.js';
-import {DREADNOUGHT} from './dreadnought-config.js?v=r111x';
-import {DreadnoughtModel} from './dreadnought-model.js?v=r111x';
-import {DreadnoughtFX} from './dreadnought-fx.js?v=r111x';
-import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r111x';
-import {DreadnoughtDebris} from './dreadnought-debris.js?v=r111x';
-import {HullSplit} from './dreadnought-split.js?v=r111x';
+import {DREADNOUGHT} from './dreadnought-config.js?v=r112x';
+import {DreadnoughtModel} from './dreadnought-model.js?v=r112x';
+import {DreadnoughtFX} from './dreadnought-fx.js?v=r112x';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r112x';
+import {DreadnoughtDebris} from './dreadnought-debris.js?v=r112x';
+import {HullSplit} from './dreadnought-split.js?v=r112x';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
-import {sfx} from './sfx.js?v=r111x';
+import {sfx} from './sfx.js?v=r112x';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
 // battery at once: four ventral turrets launch slow photon torpedoes with a wide blast, two dorsal gatling deck
 // guns hose any hero who lands on its walkable upper deck (knocking them off), and the main attacks take turns:

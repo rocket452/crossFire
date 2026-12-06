@@ -45,7 +45,7 @@ export class EnemyDamageFlash {
   if(!this.enabled||unit?.kind!=='robot'||!(damage>0)||unit.health<=0||!unit.entity?.root)return;
   // Shield absorption owns its blue flash, including reduced hull damage.
   if(unit.entity.suppressDamageFlash||unit.entity.pulseCharging){const old=this.states.get(unit.id);if(old){this.restore(old);this.states.delete(unit.id);}return;}
-  const walker=!!unit.entity.weapons,module=walker?unit.entity.weapons.forPart(part):null;if(walker&&(!module||module.destroyed))return;
+  const hasWeapons=!!unit.entity.weapons,module=hasWeapons?unit.entity.weapons.forPart(part):null;if(hasWeapons&&module?.destroyed)return;const walker=!!module;
   // Bosses with individually damageable sections name that section (flashNodes); hits on plain hull flash nothing.
   const sections=unit.entity.flashNodes?unit.entity.flashNodes(part):null;if(unit.entity.flashNodes&&!sections?.length)return;
   const id=unit.id+(walker||sections?':'+part:''),root=walker?unit.entity.meshes[part]:unit.entity.root;
