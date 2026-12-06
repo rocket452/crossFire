@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
-import {Pyroclast} from './pyroclast.js?v=563';
-import {PYROCLAST} from './pyroclast-config.js?v=461';
+import {Pyroclast} from './pyroclast.js?v=564';
+import {PYROCLAST} from './pyroclast-config.js?v=462';
 import {Mission1Battle} from './mission1-battle.js?v=r119x';
 import {MissionMusic} from './mission-music.js?v=r119x';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
@@ -17,6 +17,8 @@ export const MISSION3=Object.freeze({
   descendSeconds:3.4,
   hoverSeconds:1.2,
   dialogueSeconds:5,
+  // Pyroclast's attacks do double their base power against the mission hero.
+  heroPowerScale:2,
   halfHealth:.5,
   zipSeconds:.5,
   zipLerp:14,
@@ -54,6 +56,7 @@ export class Mission3Battle {
       rainLanding:options.pyroclastGround,
       groundHeight:options.groundHeight,
       getBuildingBoxes:options.skitterBuildingBoxes||options.titanBuildingBoxes,
+      heroPowerScale:MISSION3.heroPowerScale,
       onImpact:options.onPyroclastImpact,
       onDeath:(point,spec)=>{options.onPyroclastDeath?.(point,spec);this.complete();},
       onEvent:message=>this.onEvent(message)

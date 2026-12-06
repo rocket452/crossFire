@@ -7,8 +7,8 @@ import {HealthPickups} from './health-pickups.js?v=r119x';
 import {debugInvincible} from './loadout-store.js?v=r119x';
 import {installLoadout} from './loadout-heroes.js?v=r9x';
 import {AstraRonin} from './astra-ronin.js?v=r119x';
-import {Pyroclast} from './pyroclast.js?v=563';
-import {PYROCLAST} from './pyroclast-config.js?v=461';
+import {Pyroclast} from './pyroclast.js?v=564';
+import {PYROCLAST} from './pyroclast-config.js?v=462';
 import {TitanBoss} from './titan.js?v=513';
 import {Dreadnought} from './dreadnought.js?v=r122x';
 import {CombatDrone} from './combat-drone.js?v=477';
@@ -58,8 +58,8 @@ export const LIBERATION_STAGES=Object.freeze({
  miniboss:{at:315,kinds:['ronin','pyroclast','titan','dreadnought'],trickle:{gap:24,cap:3,packs:['B','D']}},
  // Mini-boss tuning for City Liberation's 120 HP heroes (Combat Testing keeps the full RONIN values).
  ronin:{health:3900,swordDamage:16,overheadDamage:24,dashDamage:22,waveDamage:12,initialDelay:2.5,guardInitialDelay:6,flightStartRange:90},
- // Pyroclast: fireball 14, tornado 14 per tick, meteor 14 (finale 28) after heroPowerScale.
- pyroclast:{health:2600,heroPowerScale:14,openingDelay:3},
+ // Pyroclast: fireball 28, tornado 28 per tick, meteor 28 (finale 56) after heroPowerScale.
+ pyroclast:{health:1820,heroPowerScale:28,openingDelay:3},
  // TITAN-06: fist 20, beam 15 per tick, blaster 10 a round (+6 splash), crush 30, ring 15, stomp 8 after heroPowerScale.
  titan:{health:3200,heroPowerScale:10},
  // DREADNOUGHT: photon torpedo 9 (+6 in its 7 m blast), deck gun 1.2 a round, missile 13, ion beam 15 per tick,

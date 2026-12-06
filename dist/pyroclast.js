@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r119x';
-import {PYROCLAST} from './pyroclast-config.js?v=461';
+import {PYROCLAST} from './pyroclast-config.js?v=462';
 import {buildPyroclast} from './pyroclast-model.js?v=559';
 import {PyroclastFX,FlameTornado,flame,meteorTail,FIRE} from './pyroclast-fx.js?v=461';
 import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=461';
@@ -148,7 +148,7 @@ export class Pyroclast {
    const c=this.heroPosition(u);if(c.distanceTo(point)>radius+.6)continue;
    const h=u.entity;if(!h||h.isDamageProtected?.())continue;
    if(key){const id=key+':'+u.id,next=this.hitClock.get(id)||0;if(this.time<next)continue;this.hitClock.set(id,this.time+interval);}
-   // options.heroPowerScale turns attack power into hero damage where heroes have hit points (City Liberation).
+   // options.heroPowerScale turns attack power into hero damage where heroes have hit points (City Liberation, Mission 3).
    if(h.receiveEyeHit?.(point,power*(this.options.heroPowerScale??1))===false)continue;hits++;this.stats.heroHits++;
    const away=c.clone().sub(point).setY(0);if(away.lengthSq()<1e-4)away.set(Math.random()-.5,0,Math.random()-.5);
    away.normalize().multiplyScalar(knock);away.y=lift;(h.motion?.body||h.motion)?.applyKnockback?.(away,{duration:.5,drag:1.6});
