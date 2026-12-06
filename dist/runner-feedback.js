@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.js';
+import {sfxOut} from './audio-options.js?v=r116x';
 export class RunnerFeedback {
  constructor(scene){
   this.notice=document.getElementById('runner-rescue-feedback');this.counter=document.getElementById('runner-rescue-count');this.assist=document.getElementById('runner-aim-assist');
@@ -7,8 +8,8 @@ export class RunnerFeedback {
  }
  reset(){this.remaining=0;this.positions=[];this.rings.count=0;if(this.notice)this.notice.hidden=true;if(this.counter)this.counter.textContent='0 SAVED';if(this.assist)this.assist.hidden=true;}
  unlock(){try{const Audio=window.AudioContext||window.webkitAudioContext;if(Audio){this.audio??=new Audio();if(this.audio.state==='suspended')this.audio.resume().catch(()=>{});}}catch{}}
- chime(){const c=this.audio;if(!c||c.state!=='running')return;try{for(const[frequency,delay]of [[523.25,0],[659.25,.08],[783.99,.16]]){const o=c.createOscillator(),gain=c.createGain(),start=c.currentTime+delay;o.type='sine';o.frequency.value=frequency;gain.gain.setValueAtTime(0,start);gain.gain.linearRampToValueAtTime(.075,start+.012);gain.gain.exponentialRampToValueAtTime(.001,start+.24);o.connect(gain);gain.connect(c.destination);o.onended=()=>{o.disconnect();gain.disconnect();};o.start(start);o.stop(start+.25);}this.soundCount++;}catch{}}
- ready(sound=true){const c=this.audio;if(!sound||!c||c.state!=='running')return;try{const o=c.createOscillator(),gain=c.createGain();o.type='sine';o.frequency.setValueAtTime(740,c.currentTime);o.frequency.exponentialRampToValueAtTime(1110,c.currentTime+.10);gain.gain.setValueAtTime(.04,c.currentTime);gain.gain.exponentialRampToValueAtTime(.001,c.currentTime+.16);o.connect(gain);gain.connect(c.destination);o.onended=()=>{o.disconnect();gain.disconnect();};o.start();o.stop(c.currentTime+.18);}catch{}}
+ chime(){const c=this.audio;if(!c||c.state!=='running')return;try{for(const[frequency,delay]of [[523.25,0],[659.25,.08],[783.99,.16]]){const o=c.createOscillator(),gain=c.createGain(),start=c.currentTime+delay;o.type='sine';o.frequency.value=frequency;gain.gain.setValueAtTime(0,start);gain.gain.linearRampToValueAtTime(.075,start+.012);gain.gain.exponentialRampToValueAtTime(.001,start+.24);o.connect(gain);gain.connect(sfxOut(c));o.onended=()=>{o.disconnect();gain.disconnect();};o.start(start);o.stop(start+.25);}this.soundCount++;}catch{}}
+ ready(sound=true){const c=this.audio;if(!sound||!c||c.state!=='running')return;try{const o=c.createOscillator(),gain=c.createGain();o.type='sine';o.frequency.setValueAtTime(740,c.currentTime);o.frequency.exponentialRampToValueAtTime(1110,c.currentTime+.10);gain.gain.setValueAtTime(.04,c.currentTime);gain.gain.exponentialRampToValueAtTime(.001,c.currentTime+.16);o.connect(gain);gain.connect(sfxOut(c));o.onended=()=>{o.disconnect();gain.disconnect();};o.start();o.stop(c.currentTime+.18);}catch{}}
  thunder(enabled,impact){
   const c=this.audio;
   if(!enabled||c?.state!=='running')return;
@@ -17,7 +18,7 @@ export class RunnerFeedback {
    const voice=c.createOscillator(),gain=c.createGain();voice.type=shape;
    voice.frequency.setValueAtTime(high,now);voice.frequency.exponentialRampToValueAtTime(low,now+duration);
    gain.gain.setValueAtTime(volume,now);gain.gain.exponentialRampToValueAtTime(.001,now+duration);
-   voice.connect(gain);gain.connect(c.destination);
+   voice.connect(gain);gain.connect(sfxOut(c));
    voice.onended=()=>{voice.disconnect();gain.disconnect();};voice.start();voice.stop(now+duration);
   }
  }
@@ -32,7 +33,7 @@ export class RunnerFeedback {
   gain.gain.setValueAtTime(volume,now);
   gain.gain.exponentialRampToValueAtTime(.001,end);
   tone.connect(gain);
-  gain.connect(audio.destination);
+  gain.connect(sfxOut(audio));
   tone.onended=()=>{tone.disconnect();gain.disconnect();};
   tone.start();
   tone.stop(end+.01);

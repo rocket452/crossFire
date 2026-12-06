@@ -1,3 +1,4 @@
+import {audioOptions} from './audio-options.js?v=r116x';
 // Sound effects (Kenney Sci-Fi Sounds, CC0). One shared WebAudio player: clips are fetched and decoded on first use, played from
 // buffers with random variant/pitch, attenuated by distance from the listener (the camera) and panned left/right, with a cap
 // on simultaneous voices and a minimum gap per sound so a burst of explosions cannot turn into noise. Everything is optional:
@@ -43,7 +44,7 @@ export class Sfx {
  // Call from a user gesture (pointer/key). Safe to call repeatedly.
  unlock(){
   try{
-   if(!this.ctx){const A=globalThis.AudioContext||globalThis.webkitAudioContext;if(!A)return;this.ctx=new A();this.out=this.ctx.createGain();this.out.gain.value=this.master;this.out.connect(this.ctx.destination);}
+   if(!this.ctx){const A=globalThis.AudioContext||globalThis.webkitAudioContext;if(!A)return;this.ctx=new A();this.out=this.ctx.createGain();this.out.gain.value=this.master*audioOptions.sfx;audioOptions.onChange(k=>{if(k==='sfx'&&this.out)this.out.gain.value=this.master*audioOptions.sfx;});this.out.connect(this.ctx.destination);}
    if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
   }catch{}
  }

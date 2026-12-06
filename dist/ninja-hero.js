@@ -1,11 +1,11 @@
 import {pitchHeroBoom,heroViewDirection,LookFilter} from './hero-camera.js?v=524';
-import {KunaiMarks,KUNAI_MARKS_REQUIRED} from './kunai-marks.js?v=r115x';
+import {KunaiMarks,KUNAI_MARKS_REQUIRED} from './kunai-marks.js?v=r116x';
 import {LaserShuriken} from './laser-shuriken.js?v=516';
 import {HERO_CAMERA} from './hero-camera-config.js?v=shoulder-camera-480';
 import {KageSmoke,guardHeroInSmoke} from './kage-smoke.js?v=390';
 import {KageBombs} from './kage-bombs.js?v=smoke-projectile-219';
 import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=433';
-import {KageAttacks,kageHitPower} from './kage-attacks.js?v=r115x';
+import {KageAttacks,kageHitPower} from './kage-attacks.js?v=r116x';
 import {ChargedShuriken} from './charged-shuriken.js?v=435';
 import {ShurikenWorld} from './shuriken-world.js?v=424';
 import {ShurikenEffects} from './shuriken-effects.js?v=441';
@@ -18,9 +18,9 @@ import {HeroRagdoll} from './hero-ragdoll.js?v=face1';
 import * as THREE from './vendor/three.module.js';
 import {HumanoidCharacter} from './humanoid-character.js?v=kage-eyes-558';
 import {NinjaMotion,NINJA} from './ninja-motion.js?v=509';
-import {useKageSprint} from './kage-sprint.js?v=r115x';
-import {fixKageElbows} from './kage-elbow.js?v=r115x';
-import {swingArms} from './kage-arm-swing.js?v=r115x';
+import {useKageSprint} from './kage-sprint.js?v=r116x';
+import {fixKageElbows} from './kage-elbow.js?v=r116x';
+import {swingArms} from './kage-arm-swing.js?v=r116x';
 // Which animation drives Kage's forward run: 'pack' (Explosive LLC Unarmed-Run-Forward, arm swing remapped) or 'ual1-sprint'.
 const KAGE_RUN='pack';
 import {terrainHeight} from './runner-motion.js?v=424';

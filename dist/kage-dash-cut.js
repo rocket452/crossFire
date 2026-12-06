@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {slashVertex,slashFragment} from './kage-attacks.js?v=r115x';
+import {slashVertex,slashFragment} from './kage-attacks.js?v=r116x';
 // The dash leaves the same cut as the slash, but long and thin: layered ribbons that use the slash's glitch shader
 // (white-hot edge, cyan body, violet halo, torn red/cyan slices) stretched straight along the path he ran. It follows
 // the dash's code tear, opening with it and fading as it stitches shut.

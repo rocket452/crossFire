@@ -1,4 +1,5 @@
 import {MathUtils,Spherical,Vector3} from './vendor/three.module.js';
+import {OptionsDialog} from './audio-options.js?v=r116x';
 
 // Cut on shot boundaries. Within each shot the camera eases behind its subject.
 export class DefenseTitle {
@@ -13,12 +14,14 @@ export class DefenseTitle {
    <div class="defense-title-actions">
     <p class="defense-title-orbit-hint">Drag to rotate</p>
     <button type="button" data-title-start>Press Enter to Start</button>
+    <button type="button" data-title-options>Options</button>
     <button type="button" data-title-resume hidden>Resume cinematic</button>
    </div>`;
   document.body.append(this.dialog);
   this.dialog.oncancel=e=>{e.preventDefault();this.leave();};
   const startButton=this.dialog.querySelector('[data-title-start]');
   startButton.onclick=()=>this.start();
+  this.options=new OptionsDialog(document.body,()=>this.dialog.querySelector('[data-title-start]')?.focus());this.dialog.querySelector('[data-title-options]').onclick=()=>this.options.open();
   this.resumeButton=this.dialog.querySelector('[data-title-resume]');
   this.resumeButton.onclick=()=>{
    this.orbit=null;this.shot=-1;this.resumeButton.hidden=true;
@@ -35,7 +38,7 @@ export class DefenseTitle {
   };
   this.dialog.onkeydown=e=>{
    if(e.key==='Escape'){e.preventDefault();if(!e.repeat)this.leave();}
-   if(e.key==='Enter'&&e.target!==this.resumeButton){e.preventDefault();if(!e.repeat)this.start();}
+   if(e.key==='Enter'&&e.target!==this.resumeButton&&!e.target.closest?.('[data-title-options]')){e.preventDefault();if(!e.repeat)this.start();}
   };
   this.look=new Vector3();
  }

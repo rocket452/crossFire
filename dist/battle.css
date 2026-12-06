@@ -279,3 +279,7 @@ dialog.pause-menu[open]{position:fixed;inset:0;margin:auto;width:min(92vw,380px)
 
 .minimap-health-dot{fill:#3dff7a;stroke:#06330f;stroke-width:1.2}.minimap-marker.health.at-edge{display:none}
 .minimap-laser{stroke:#ff4fc3;stroke-width:3;stroke-linecap:round;stroke-dasharray:9 5;filter:drop-shadow(0 0 3px #ff4fc3);animation:minimap-laser-flow .5s linear infinite}@keyframes minimap-laser-flow{to{stroke-dashoffset:-14}}
+/* Volume sliders (title Options, pause menu) */
+.audio-options{display:grid;gap:12px;margin:0 0 16px;text-align:left}.audio-row{display:grid;grid-template-columns:110px 1fr 42px;align-items:center;gap:10px;font:600 13px 'DM Sans',system-ui,sans-serif;color:#d7eef0}.audio-row input[type=range]{width:100%;accent-color:#64f7ff;cursor:pointer}.audio-row output{text-align:right;font-variant-numeric:tabular-nums;color:#8cecff}
+dialog.options-dialog{border:0;padding:0;background:transparent;color:#e8f6f2;max-width:none;max-height:none}dialog.options-dialog::backdrop{background:#04101ad9}dialog.options-dialog[open]{position:fixed;inset:0;margin:auto;width:min(92vw,380px);height:max-content;z-index:2000}
+.defense-title [data-title-options]{font-size:clamp(13px,1.6vw,18px);padding:.55em 1.4em;border-color:#4d8094;color:#cfebf0}

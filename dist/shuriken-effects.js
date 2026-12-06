@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.js';
+import {sfxOut} from './audio-options.js?v=r116x';
 // A tapered blade streak in the target-facing plane, revealed from high left to low right.
 function bladeTrail(){
  const positions=[],indices=[];
@@ -25,14 +26,14 @@ export class ShurikenEffects {
  }
  reset(){this.panel.hidden=true;this.traceAge=1;this.blockedPoint=null;this.strikeTime=this.flash=0;this.thrown.count=0;for(const m of[this.line,this.trace,this.ghost,this.charge,this.ring,this.slash,this.capsule,...this.highlight,...this.debugPoints])m.visible=false;this.note='HOLD SHURIKEN · RELEASE TO THROW';}
  unlock(){if(!this.config.feedback.sound)return;try{this.audio??=new(window.AudioContext||window.webkitAudioContext)();this.audio.resume();}catch{}}
- tone(hz,chime=false){const c=this.config.feedback,a=this.audio;if(!c.sound||a?.state!=='running')return;for(const multiplier of chime?[1,1.5]:[1]){const o=a.createOscillator(),g=a.createGain(),seconds=chime?c.chimeSeconds:c.toneSeconds;o.type='sine';o.frequency.setValueAtTime(hz*multiplier,a.currentTime);g.gain.setValueAtTime(c.volume/(chime?2:1),a.currentTime);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+seconds);o.connect(g);g.connect(a.destination);o.onended=()=>{o.disconnect();g.disconnect();};o.start();o.stop(a.currentTime+seconds);}}
+ tone(hz,chime=false){const c=this.config.feedback,a=this.audio;if(!c.sound||a?.state!=='running')return;for(const multiplier of chime?[1,1.5]:[1]){const o=a.createOscillator(),g=a.createGain(),seconds=chime?c.chimeSeconds:c.toneSeconds;o.type='sine';o.frequency.setValueAtTime(hz*multiplier,a.currentTime);g.gain.setValueAtTime(c.volume/(chime?2:1),a.currentTime);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+seconds);o.connect(g);g.connect(sfxOut(a));o.onended=()=>{o.disconnect();g.disconnect();};o.start();o.stop(a.currentTime+seconds);}}
  cutSound(backstab){
   const audio=this.audio,c=this.config.feedback;if(!c.sound||audio?.state!=='running')return;
   const now=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();
   osc.type='triangle';osc.frequency.setValueAtTime(backstab?c.backstabHz*2:c.throwHz*2,now);
   osc.frequency.exponentialRampToValueAtTime(c.chargeHz,now+.09);
   gain.gain.setValueAtTime(c.volume,now);gain.gain.exponentialRampToValueAtTime(.0001,now+.12);
-  osc.connect(gain);gain.connect(audio.destination);osc.onended=()=>{osc.disconnect();gain.disconnect();};osc.start(now);osc.stop(now+.12);
+  osc.connect(gain);gain.connect(sfxOut(audio));osc.onended=()=>{osc.disconnect();gain.disconnect();};osc.start(now);osc.stop(now+.12);
   if(backstab)this.tone(c.backstabHz,true);
  }
  event(e){const c=this.config.feedback,h=this.hero;switch(e.type){case'charge':this.note='CHARGING · YOU CAN MOVE AND JUMP';this.tone(c.chargeHz);break;case'full':this.note='FULL CHARGE · TELEPORT STAR READY';this.flash=c.flashSeconds;this.tone(c.fullHz,true);h.burst(h.character.hand('R'),12);break;case'throw':this.note=e.tier==='full'?'Q / TELEPORT · X / CANCEL':'QUICK THROW';h.throwPose=.18;this.tone(c.throwHz);break;case'lodged':this.note='MARKED · Q TO APPEAR BEHIND';this.tone(c.fullHz);break;

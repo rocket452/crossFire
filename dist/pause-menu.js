@@ -1,3 +1,4 @@
+import {audioOptionsHtml,bindAudioOptions} from './audio-options.js?v=r116x';
 // Escape during a mission opens this pause menu: Resume, or Quit (with a confirmation). The game is paused while it is open.
 // Native <dialog> so the rest of the page's "a dialog is open" guards already hold the controls still.
 export class PauseMenu {
@@ -14,7 +15,8 @@ export class PauseMenu {
   this.confirming=confirming;
   this.dialog.innerHTML=confirming
    ?`<div class="pause-card"><p class="pause-eyebrow">QUIT MISSION</p><h2 id="pause-menu-title">Quit this mission?</h2><p>Your progress in this mission will be lost.</p><div class="pause-actions"><button type="button" data-pause="confirm" class="danger">Quit mission</button><button type="button" data-pause="back" autofocus>Keep playing</button></div></div>`
-   :`<div class="pause-card"><p class="pause-eyebrow">PAUSED</p><h2 id="pause-menu-title">Mission paused</h2><div class="pause-actions"><button type="button" data-pause="resume" autofocus>Resume</button><button type="button" data-pause="quit">Quit mission</button></div><p class="pause-hint"><kbd>Esc</kbd> resumes</p></div>`;
+   :`<div class="pause-card"><p class="pause-eyebrow">PAUSED</p><h2 id="pause-menu-title">Mission paused</h2>${audioOptionsHtml()}<div class="pause-actions"><button type="button" data-pause="resume" autofocus>Resume</button><button type="button" data-pause="quit">Quit mission</button></div><p class="pause-hint"><kbd>Esc</kbd> resumes</p></div>`;
+  bindAudioOptions(this.dialog);
   this.dialog.querySelector('[autofocus]')?.focus();
  }
  // Escape: back out of the confirmation first, then resume.
