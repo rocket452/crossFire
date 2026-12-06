@@ -1,9 +1,9 @@
 import {LiberationUI,roundClock} from './liberation-ui.js?v=508';
-import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=r101x';
-import {validateLoadout,loadoutComplete} from './loadout-store.js?v=r101x';
+import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=r102x';
+import {validateLoadout,loadoutComplete} from './loadout-store.js?v=r102x';
 import {HEROES as ROSTER} from './hero-roster.js?v=441';
 import {guideFor} from './hero-guide.js?v=r16x';
-import {sfx} from './sfx.js?v=r101x';
+import {sfx} from './sfx.js?v=r102x';
 // City Liberation Loadout screens: the pre-deployment loadout builder and the in-mission HUD (no XP, credits, shop
 // or upgrade drafts; the build, passive states and the mission's mastery instead).
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -11,18 +11,21 @@ const HERO_ORDER=['volt','ninja','lux'];
 
 export class LoadoutScreen{
  // testing: Combat Testing's builder (every variant and passive unlocked, no mastery, only the arena's hero).
- constructor({store,inputMode,onDeploy,onBack=null,host=document.body,testing=false,eyebrow='City Liberation Loadout · pre-deployment'}){
-  Object.assign(this,{store,inputMode,onDeploy,onBack,host,testing,eyebrow});this.drafts={};this.notice='';
+ // heroPicker: this screen is also where the hero is chosen (City Liberation); otherwise the hero was chosen before it opened.
+ constructor({store,inputMode,onDeploy,onBack=null,host=document.body,testing=false,heroPicker=false,eyebrow='City Liberation Loadout · pre-deployment'}){
+  Object.assign(this,{store,inputMode,onDeploy,onBack,host,testing,heroPicker,eyebrow});this.drafts={};this.notice='';this.stage='build';this.tab='guide';this.rowOpen={};
   this.dialog=document.createElement('dialog');this.dialog.className='loadout-screen'+(testing?' is-testing':'');this.dialog.setAttribute('aria-labelledby','loadout-title');
   this.dialog.addEventListener('cancel',e=>{e.preventDefault();this.back();});
  }
  open(hero=this.store.data.lastHero){
+  this.stage=this.heroPicker&&arguments.length===0?'heroes':'build';this.tab='guide';this.rowOpen={};this.pendingBuy=null;
   this.hero=HEROES[hero]?hero:'volt';this.notice='';
   if(!this.dialog.isConnected)this.host.append(this.dialog);this.render();if(!this.dialog.open)this.dialog.showModal();
   this.dialog.querySelector('h2')?.focus();
  }
  close(){if(this.dialog.open)this.dialog.close();this.dialog.remove();}
- back(){this.close();this.onBack?.();}
+ // Back steps out one level: build -> hero selection (inside this screen when it owns hero choice), otherwise to the screen before it.
+ back(){if(this.stage==='build'&&this.heroPicker&&!this.testing){if(this.complete())this.store.setLoadout(this.hero,this.draft());this.stage='heroes';this.notice='';this.pendingBuy=null;this.render();return;}this.close();this.onBack?.();}
  draft(hero=this.hero){return this.drafts[hero]??=structuredClone(this.store.loadout(hero));}
  // ---- selection rules (the UI never produces an invalid build; validateLoadout still guards deploy)
  toggleBasic(id){const d=this.draft();this.notice='';
@@ -72,84 +75,86 @@ export class LoadoutScreen{
   return out;}
  deploy(){if(!this.complete()){this.notice=this.missing().join(' · ')||'This build is not valid.';this.render();return;}
   const {loadout}=this.store.setLoadout(this.hero,this.draft());this.close();this.onDeploy(this.hero,loadout);}
- switchHero(id){this.pendingBuy=null;this.revealed=null;if(this.complete())this.store.setLoadout(this.hero,this.draft());this.hero=id;this.notice='';this.render();}
+ switchHero(id){this.pendingBuy=null;this.revealed=null;if(this.complete())this.store.setLoadout(this.hero,this.draft());this.hero=id;this.stage='build';this.tab='guide';this.rowOpen={};this.notice='';this.render();}
+ gotoTab(tab){this.tab=tab;this.notice='';this.render();this.dialog.querySelector('.loadout-panel')?.scrollTo?.(0,0);}
  // ---- rendering
- // Desktop layout: hero rail | build board + library | inspector. The board shows the build as slots (each with its variant picker),
- // the library lists what can go in a slot as compact tiles, and the inspector holds the detail text so the tiles stay short.
+ // One decision at a time. Stage 'heroes' (only where this screen owns hero choice) shows the hero cards; stage 'build' shows four
+ // steps as tabs: Hero guide, Basic ability, Ultimate, Passives. Every option is a collapsed row; opening one closes the last.
+ get tabs(){return ['guide','basic','ultimate','passive'];}
+ tabInfo(){const d=this.draft(),nb=basicSlots(this.hero),open=heroPassives(this.hero).filter(x=>this.store.passiveUnlocked(this.hero,x.id)).length,pn=Math.min(LOADOUT_SLOTS.passives,open);
+  const name=id=>abilityById(id)?.name,pass=id=>passiveById(id)?.name;
+  return {
+   guide:{label:'Hero guide',sub:'Controls & playstyle',count:'',done:true},
+   basic:{label:'Basic ability',sub:d.basics.map(name).join(' · ')||'Choose '+nb,count:d.basics.length+'/'+nb,done:d.basics.length>=nb},
+   ultimate:{label:'Ultimate',sub:d.ultimate?name(d.ultimate):'Choose one',count:(d.ultimate?1:0)+'/'+LOADOUT_SLOTS.ultimates,done:!!d.ultimate},
+   passive:{label:'Passives',sub:d.passives.map(pass).join(' · ')||(pn?'Choose one':'None unlocked'),count:d.passives.length+'/'+Math.max(pn,d.passives.length||pn),done:d.passives.length>=pn}};}
+ backLabel(){return this.testing?'✕ Cancel':this.stage==='build'?(this.heroPicker?'← Hero selection':'← Back'):'← Back';}
  render(){
-  const hero=HEROES[this.hero],d=this.draft(),roster=ROSTER.find(h=>h.id===this.hero);
-  const tiers=heroAbilities(this.hero).reduce((n,a)=>n+this.store.tier(this.hero,a.id),0),maxTiers=heroAbilities(this.hero).length*2;
-  const passiveList=heroPassives(this.hero),passivesOpen=passiveList.filter(x=>this.store.passiveUnlocked(this.hero,x.id)).length;
-  const first=s=>String(s||'').split(/(?<=\.)\s/)[0];
-  const basics=heroAbilities(this.hero,'basic'),ults=heroAbilities(this.hero,'ultimate'),nb=basicSlots(this.hero);
-  if(!this.focus||this.focus.hero!==this.hero)this.focus={hero:this.hero,kind:'ability',id:d.basics[0]||basics[0]?.id};
-  this.dialog.style.setProperty('--hero-accent',hero.color);
-  const slots=[...Array.from({length:nb},(_,i)=>this.slotHtml('basic',d.basics[i],nb>1?'Basic '+(i+1):'Basic')),this.slotHtml('ultimate',d.ultimate,'Ultimate'),this.passiveSlotHtml(d)].join('');
-  this.dialog.innerHTML=`<div class="loadout-inner">
-   <header class="loadout-head">
-    <div class="loadout-brand"><p class="loadout-eyebrow">${this.testing?'Combat Testing · everything unlocked':esc(this.eyebrow)}</p><h2 id="loadout-title" tabindex="-1">${this.testing?'Test a loadout':'Build your hero'}</h2></div>
-    <nav class="loadout-tabs" role="tablist" aria-label="Hero">${HERO_ORDER.filter(id=>!this.testing||id===this.hero).map(id=>`<button type="button" role="tab" aria-selected="${id===this.hero}" data-hero="${id}" style="--tab:${HEROES[id].color}"><span class="tab-glyph" aria-hidden="true">${esc(ROSTER.find(h=>h.id===id)?.icon||'◆')}</span><span class="tab-text"><b>${esc(HEROES[id].name)}</b><small>${esc(HEROES[id].role.split('·')[0].trim())}</small></span></button>`).join('')}</nav>
-    ${this.canBuy()?`<p class="loadout-points" title="Earned from mission reports. Spend them to unlock variants and passive perks."><b>${this.store.points.toLocaleString()}</b><span>mission points</span></p>`:'<span></span>'}
-   </header>
-   <div class="loadout-cols">
-    <aside class="loadout-side" aria-label="${esc(hero.name)}">
-     <section class="loadout-hero">
-      <div class="loadout-portrait" aria-hidden="true"><span>${esc(roster?.icon||'◆')}</span></div>
-      <div class="loadout-identity">
-       <h3>${esc(hero.name)}</h3><p class="loadout-role">${esc(hero.role)}</p>
-       <p class="loadout-lead">${esc(hero.description||first(hero.identity))}</p>
-       <dl><div><dt>Resource</dt><dd>${esc(first(hero.resource))}</dd></div><div><dt>Movement</dt><dd>${esc(first(hero.movement))}</dd></div></dl>
-       ${this.testing?'<p class="loadout-unlocked">Every variant and passive is unlocked for testing. Nothing here counts toward mastery.</p>'
-        :`<div class="loadout-progress"><span>Mastery</span><div class="loadout-meter" title="${tiers} of ${maxTiers} variants unlocked"><i style="width:${(tiers/maxTiers*100).toFixed(0)}%"></i></div><b>${tiers}/${maxTiers}</b></div>
-        <div class="loadout-progress"><span>Passives</span><div class="loadout-meter" title="${passivesOpen} of ${passiveList.length} passives unlocked"><i style="width:${(passivesOpen/passiveList.length*100).toFixed(0)}%"></i></div><b>${passivesOpen}/${passiveList.length}</b></div>`}
-       <details class="loadout-more"><summary>How ${esc(hero.name)} plays</summary><p>${esc(hero.identity)}</p><p>${esc(hero.movement)}</p>${this.testing?'':`<p>${esc(hero.mastery)}</p>`}</details>
-      </div>
-     </section>
-    </aside>
-    <div class="loadout-main">
-     <section class="loadout-board" aria-label="Your build"><div class="loadout-slots" style="--slots:${nb+2}">${slots}</div></section>
-     <section class="loadout-library" aria-label="Choose abilities">
-      <div class="loadout-group"><h3>Basic abilities <span class="loadout-count" data-count="basics">${d.basics.length} / ${nb}</span></h3><div class="loadout-tiles">${basics.map(a=>this.tileHtml(a,'basic',d.basics.includes(a.id))).join('')}</div></div>
-      <div class="loadout-group"><h3>Ultimate <span class="loadout-count">${d.ultimate?1:0} / ${LOADOUT_SLOTS.ultimates}</span></h3><div class="loadout-tiles">${ults.map(a=>this.tileHtml(a,'ultimate',d.ultimate===a.id)).join('')}</div></div>
-      <div class="loadout-group loadout-group-passives"><h3>Passive <span class="loadout-count" data-count="passives">${d.passives.length} / ${LOADOUT_SLOTS.passives}</span></h3>${this.randomPassiveButton()}<div class="loadout-tiles loadout-passives">${passiveList.map(x=>this.passiveTile(x,d.passives.includes(x.id))).join('')}</div></div>
-     </section>
-    </div>
-    <aside class="loadout-inspect" aria-live="polite" aria-label="Details">${this.inspectHtml()}</aside>
-   </div>
-   <footer class="loadout-foot"><div class="loadout-summary" aria-live="polite">${this.summary()}</div>
-    ${this.notice?`<p class="loadout-notice" role="alert">${esc(this.notice)}</p>`:''}
-    <div class="loadout-actions"><button type="button" class="secondary" data-back>${this.testing?'Cancel':'Back to briefing'}</button><button type="button" data-deploy ${this.complete()?'':'disabled aria-disabled="true"'}>${this.testing?'Apply to':'Deploy'} ${esc(hero.name)}</button></div></footer>
-  </div>`;
+  const hero=HEROES[this.hero];this.dialog.style.setProperty('--hero-accent',hero.color);
+  const points=this.canBuy()?`<p class="loadout-points" title="Earned from mission reports. Spend them to unlock variants and passive perks."><b>${this.store.points.toLocaleString()}</b><span>mission points</span></p>`:'<span></span>';
+  const picker=this.stage==='heroes';
+  const title=picker?'Choose your hero':this.testing?'Test a loadout':'Build '+hero.name;
+  const head=`<header class="loadout-head"><button type="button" class="loadout-back" data-back>${this.backLabel()}</button>
+    <div class="loadout-brand"><p class="loadout-eyebrow">${this.testing?'Combat Testing · everything unlocked':esc(this.eyebrow)}</p><h2 id="loadout-title" tabindex="-1">${esc(title)}</h2></div>${points}</header>`;
+  if(picker){
+   this.dialog.innerHTML=`<div class="loadout-inner is-picker">${head}<div class="loadout-panel"><p class="loadout-ask">Pick the hero you will deploy. You will build their kit one step at a time.</p><div class="loadout-heroes">${HERO_ORDER.map(id=>this.heroCard(id)).join('')}</div></div></div>`;
+   this.bind();return;}
+  const info=this.tabInfo(),tabs=this.tabs,idx=tabs.indexOf(this.tab),last=idx===tabs.length-1;
+  const steps=`<nav class="loadout-steps" role="tablist" aria-label="Build steps">${tabs.map(t=>`<button type="button" role="tab" class="loadout-step" aria-selected="${t===this.tab}" data-tab="${t}"><b>${esc(info[t].label)}${info[t].count?`<i class="${info[t].done?'is-done':''}">${info[t].done?'✓ ':''}${info[t].count}</i>`:''}</b><small>${esc(info[t].sub)}</small></button>`).join('')}</nav>`;
+  const need=this.missing();
+  const foot=`<footer class="loadout-foot">${this.notice?`<p class="loadout-notice" role="alert">${esc(this.notice)}</p>`:last&&need.length?`<p class="loadout-need">${esc(need.join(' · '))}</p>`:'<span></span>'}
+   <div class="loadout-actions">${last?`<button type="button" data-deploy ${this.complete()?'':'disabled aria-disabled="true"'}>${this.testing?'Apply to':'Deploy'} ${esc(hero.name)}</button>`:`<button type="button" data-next>Next: ${esc(info[tabs[idx+1]].label)} →</button>`}</div></footer>`;
+  this.dialog.innerHTML=`<div class="loadout-inner">${head}${steps}<div class="loadout-panel" role="tabpanel">${this.panelHtml()}</div>${foot}</div>`;
+  this.bind();
+ }
+ heroCard(id){const h=HEROES[id],r=ROSTER.find(x=>x.id===id);
+  return `<button type="button" class="loadout-hero-card" data-hero="${id}" style="--card:${h.color}"><span class="glyph" aria-hidden="true">${esc(r?.icon||'◆')}</span><b>${esc(h.name)}</b><span class="loadout-role" style="color:${h.color}">${esc(h.role)}</span><small>${esc(h.description||String(h.identity).split(/(?<=\.)\s/)[0])}</small></button>`;}
+ bind(){
   const q=s=>[...this.dialog.querySelectorAll(s)];
   q('[data-hero]').forEach(b=>b.onclick=()=>{sfx.play('laserRetro',{volume:.5,rate:1.6});this.switchHero(b.dataset.hero);});
-  q('[data-basic]').forEach(b=>b.onclick=()=>{this.toggleBasic(b.dataset.basic);});
+  q('[data-tab]').forEach(b=>b.onclick=()=>this.gotoTab(b.dataset.tab));
+  q('[data-open]').forEach(b=>b.onclick=()=>{const [slot,id]=b.dataset.open.split(':');this.rowOpen[slot]=this.rowOpen[slot]===id?null:id;this.notice='';this.render();});
+  q('[data-basic]').forEach(b=>b.onclick=()=>this.toggleBasic(b.dataset.basic));
   q('[data-ultimate]').forEach(b=>b.onclick=()=>this.setUltimate(b.dataset.ultimate));
-  q('[data-remove-basic]').forEach(b=>b.onclick=()=>this.toggleBasic(b.dataset.removeBasic));
   q('[data-variant]').forEach(b=>b.onclick=()=>this.setVariant(b.dataset.ability,b.dataset.variant));
   q('[data-passive]').forEach(b=>b.onclick=()=>this.togglePassive(b.dataset.passive));
-  // Hovering or focusing a card shows its detail text in the inspector (no re-render, so clicks are never lost).
-  q('[data-inspect]').forEach(el=>{const show=()=>this.inspect(el.dataset.inspect);el.addEventListener('mouseenter',show);el.addEventListener('focus',show);});
-  this.bindInspect();
   const random=this.dialog.querySelector('[data-random-passive]');if(random)random.onclick=()=>this.randomPassive();
+  const next=this.dialog.querySelector('[data-next]');if(next)next.onclick=()=>this.gotoTab(this.tabs[this.tabs.indexOf(this.tab)+1]);
   this.dialog.querySelector('[data-back]').onclick=()=>this.back();
-  this.dialog.querySelector('[data-deploy]').onclick=()=>{sfx.play('impactMetal',{volume:1,rate:.8,priority:true});this.deploy();};
+  const dep=this.dialog.querySelector('[data-deploy]');if(dep)dep.onclick=()=>{sfx.play('impactMetal',{volume:1,rate:.8,priority:true});this.deploy();};
  }
- // ---- inspector: details of the focused ability or passive, or the hero's controls
- inspect(key){const [kind,id]=key.split(':');if(this.focus?.kind===kind&&this.focus.id===id&&this.itab==='details')return;
-  this.focus={hero:this.hero,kind,id};this.itab='details';this.refreshInspect();}
- refreshInspect(){const el=this.dialog.querySelector('.loadout-inspect');if(!el)return;el.innerHTML=this.inspectHtml();this.bindInspect();}
- bindInspect(){this.dialog.querySelectorAll('[data-itab]').forEach(b=>b.onclick=()=>{this.itab=b.dataset.itab;this.refreshInspect();});}
- inspectHtml(){const tab=this.itab||'controls',g=guideFor(this.hero);
-  const tabs=`<div class="loadout-itabs" role="tablist"><button type="button" role="tab" aria-selected="${tab==='details'}" data-itab="details">Details</button><button type="button" role="tab" aria-selected="${tab==='controls'}" data-itab="controls">Controls</button></div>`;
-  if(tab==='controls')return tabs+this.guideHtml(g);
-  const f=this.focus;
-  if(f?.kind==='passive'){const x=passiveById(f.id);if(x){const open=this.store.passiveUnlocked(this.hero,x.id);
-   return tabs+`<div class="loadout-detail"><p class="loadout-kind">Passive perk</p><h3>${esc(x.name)}</h3>${open?`<p class="loadout-desc">${esc(x.summary)}</p><p class="loadout-change">${esc(x.detail)}</p><p class="loadout-impact">${esc(x.impact)}</p>`:`<p class="loadout-desc">${this.testing?'':'Locked. Spend mission points on a random unlock to add passives to this hero.'}</p>`}</div>`;}}
-  const a=f?.kind==='ability'&&abilityById(f.id);
-  if(a)return tabs+`<div class="loadout-detail"><p class="loadout-kind">${a.slot==='ultimate'?'Ultimate':'Basic ability'}</p><h3>${esc(a.name)}</h3>
-   <div class="loadout-chips"><span class="chip chip-key">${esc(a.keys)}</span><span class="chip">${esc(a.cost)}</span><span class="chip">Cooldown: ${esc(a.cooldown)}</span></div>
-   <p class="loadout-desc">${esc(a.description)}</p><ul class="loadout-mechanics">${a.mechanics.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>${this.masteryBar(a)}</div>`;
-  return tabs+'<p class="loadout-empty">Hover an ability or passive to read about it.</p>';}
+ // The open row of a step: the one the player opened, else what is already chosen, else the first.
+ openId(slot,list,chosen){const o=this.rowOpen[slot];if(o===null)return null;return o&&list.some(x=>x.id===o)?o:(chosen[0]??null);}
+ panelHtml(){
+  const hero=HEROES[this.hero],d=this.draft(),nb=basicSlots(this.hero);
+  if(this.tab==='guide')return this.guidePanel();
+  if(this.tab==='basic'){const list=heroAbilities(this.hero,'basic'),open=this.openId('basic',list,d.basics);
+   return `<p class="loadout-ask">Choose <b>${nb} basic abilit${nb>1?'ies':'y'}</b> (${d.basics.length}/${nb}). Open one to read it, pick its variant, then equip it.</p><div class="loadout-list">${list.map(a=>this.abilityRow(a,'basic',d.basics.includes(a.id),open===a.id)).join('')}</div>`;}
+  if(this.tab==='ultimate'){const list=heroAbilities(this.hero,'ultimate'),open=this.openId('ultimate',list,d.ultimate?[d.ultimate]:[]);
+   return `<p class="loadout-ask">Choose your <b>ultimate</b>. Open one to read it, pick its variant, then equip it.</p><div class="loadout-list">${list.map(a=>this.abilityRow(a,'ultimate',d.ultimate===a.id,open===a.id)).join('')}</div>`;}
+  const list=heroPassives(this.hero),open=this.openId('passive',list,d.passives);
+  return `<p class="loadout-ask">Equip <b>one passive perk</b> that works all mission.</p>${this.randomPassiveButton()}<div class="loadout-list">${list.map(x=>this.passiveRow(x,d.passives.includes(x.id),open===x.id)).join('')}</div>`;}
+ guidePanel(){const hero=HEROES[this.hero],roster=ROSTER.find(h=>h.id===this.hero),g=guideFor(this.hero);
+  const tiers=heroAbilities(this.hero).reduce((n,a)=>n+this.store.tier(this.hero,a.id),0),maxTiers=heroAbilities(this.hero).length*2;
+  const plist=heroPassives(this.hero),popen=plist.filter(x=>this.store.passiveUnlocked(this.hero,x.id)).length;
+  const first=s=>String(s||'').split(/(?<=\.)\s/)[0];
+  return `<div class="loadout-intro"><div class="loadout-portrait" aria-hidden="true">${esc(roster?.icon||'◆')}</div><div><p class="loadout-role">${esc(hero.role)}</p><h3>${esc(hero.name)}</h3><p class="loadout-lead">${esc(hero.description||first(hero.identity))}</p></div></div>
+   <dl class="loadout-facts"><div><dt>Playstyle</dt><dd>${esc(hero.identity)}</dd></div><div><dt>Resource</dt><dd>${esc(first(hero.resource))}</dd></div><div><dt>Movement</dt><dd>${esc(first(hero.movement))}</dd></div></dl>
+   ${this.testing?'<p class="loadout-unlocked">Every variant and passive is unlocked for testing. Nothing here counts toward mastery.</p>'
+    :`<div class="loadout-progress"><span>Mastery</span><div class="loadout-meter" title="${tiers} of ${maxTiers} variants unlocked"><i style="width:${(tiers/maxTiers*100).toFixed(0)}%"></i></div><b>${tiers}/${maxTiers}</b></div><div class="loadout-progress"><span>Passives</span><div class="loadout-meter" title="${popen} of ${plist.length} passives unlocked"><i style="width:${(popen/plist.length*100).toFixed(0)}%"></i></div><b>${popen}/${plist.length}</b></div>`}
+   <h4 class="loadout-subhead">Controls</h4>${this.guideHtml(g)}`;}
+ // A collapsed row: name, key and state. Opened in place it shows the full text, the variant picker and the equip button.
+ abilityRow(a,slot,chosen,open){const key=esc(a.keys.split(/ · |, /)[0]);
+  const body=open?`<div class="loadout-opt-body"><div class="loadout-chips"><span class="chip">${esc(a.cost)}</span><span class="chip">Cooldown: ${esc(a.cooldown)}</span><span class="chip chip-key">${esc(a.keys)}</span></div>
+   <p class="loadout-desc">${esc(a.description)}</p><ul class="loadout-mechanics">${a.mechanics.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>${this.masteryBar(a)}
+   ${this.variantRow(a,this.draft().variants[a.id]??this.defaultVariant(a.id))}
+   ${slot==='basic'?`<button type="button" class="loadout-pick${chosen?' is-remove':''}" data-basic="${a.id}">${chosen?'Remove from build':'Equip '+esc(a.name)}</button>`:`<button type="button" class="loadout-pick" data-ultimate="${a.id}" ${chosen?'disabled aria-disabled="true"':''}>${chosen?'Equipped':'Equip '+esc(a.name)}</button>`}</div>`:'';
+  return `<article class="loadout-opt${chosen?' is-chosen':''}${open?' is-open':''}"><button type="button" class="loadout-opt-head" data-open="${slot}:${a.id}" aria-expanded="${open}"><strong>${esc(a.name)}</strong><span class="chip chip-key">${key}</span>${chosen?'<i>Equipped</i>':''}</button>${body}</article>`;}
+ passiveRow(x,chosen,open){const unlocked=this.store.passiveUnlocked(this.hero,x.id),fresh=this.revealed===x.id;
+  const body=open?`<div class="loadout-opt-body">${unlocked?`<p class="loadout-desc">${esc(x.summary)}</p><p class="loadout-change">${esc(x.detail)}</p><p class="loadout-impact">${esc(x.impact)}</p>
+   <button type="button" class="loadout-pick" data-passive="${x.id}" ${chosen?'disabled aria-disabled="true"':''}>${chosen?'Equipped':'Equip '+esc(x.name)}</button>`
+   :`<p class="loadout-desc">${this.testing?'Locked.':'Locked. Spend mission points on a random unlock to add passives to this hero.'}</p>`}</div>`:'';
+  return `<article class="loadout-opt${chosen?' is-chosen':''}${open?' is-open':''}${unlocked?'':' is-locked'}${fresh?' is-new':''}"><button type="button" class="loadout-opt-head" data-open="passive:${x.id}" aria-expanded="${open}"><strong>${esc(x.name)}</strong>${fresh?'<em>New</em>':''}${chosen?'<i>Equipped</i>':''}${unlocked?'':'<i class="lock">Locked</i>'}</button>${body}</article>`;}
  // The hero's controls as keycaps with a short label (the full wording is in the tooltip).
  guideHtml(g){if(!g?.controls?.length)return `<div class="loadout-guide"><p class="loadout-empty">${esc(g?.tips?.[0]||'This hero acts on its own.')}</p></div>`;
   const short=t=>{const s=String(t).split(/[:(]| · /)[0].trim();return s.length>46?s.slice(0,44).replace(/\s+\S*$/,'')+'…':s;};
@@ -157,22 +162,6 @@ export class LoadoutScreen{
  masteryBar(ability){if(this.testing)return '';const points=this.store.mastery(this.hero,ability.id),t=masteryTiers(ability),tier=this.store.tier(this.hero,ability.id),next=t[tier+1];
   const pct=next?Math.min(100,points/next*100):100;
   return `<div class="loadout-mastery" title="Mastery ${Math.floor(points)}"><span style="width:${pct.toFixed(1)}%"></span></div><small class="loadout-mastery-label">Mastery ${Math.floor(points)}${next?' / '+next+' · next variant':' · all variants unlocked'}</small>`;}
- // ---- build board: one slot per basic, the ultimate and the passive. A filled slot carries its variant picker.
- slotHtml(kind,id,label){const a=id?abilityById(id):null;
-  if(!a)return `<article class="loadout-slot is-empty is-${kind}"><header><span class="slot-label">${label}</span></header><div class="slot-empty"><b>${kind==='ultimate'?'★':'◆'}</b><span>Choose ${kind==='ultimate'?'an ultimate':'an ability'} below</span></div></article>`;
-  return `<article class="loadout-slot is-filled is-${kind}"><header><span class="slot-label">${label}</span>${kind==='basic'?`<button type="button" class="slot-remove" data-remove-basic="${a.id}" aria-label="Remove ${esc(a.name)}" title="Remove">×</button>`:''}</header>
-   <div class="slot-body" data-inspect="ability:${a.id}" tabindex="-1"><h4>${esc(a.name)}</h4><div class="loadout-chips"><span class="chip chip-key">${esc(a.keys.split(/ · |, /)[0])}</span></div></div>
-   ${this.variantRow(a,this.draft().variants[a.id])}</article>`;}
- passiveSlotHtml(d){const x=d.passives[0]&&passiveById(d.passives[0]);
-  if(!x)return `<article class="loadout-slot is-empty is-passive"><header><span class="slot-label">Passive</span></header><div class="slot-empty"><b>⬢</b><span>Choose a passive below</span></div></article>`;
-  return `<article class="loadout-slot is-filled is-passive"><header><span class="slot-label">Passive</span></header><div class="slot-body" data-inspect="passive:${x.id}" tabindex="-1"><h4>${esc(x.name)}</h4><p class="slot-note">${esc(x.summary)}</p></div></article>`;}
- // ---- library tiles: short (name, key, one line); the detail text appears in the inspector
- tileHtml(a,slot,selected){
-  const attr=slot==='basic'?`data-basic="${a.id}"`:`data-ultimate="${a.id}"`;
-  return `<button type="button" class="loadout-tile${slot==='ultimate'?' is-ultimate':''}" ${attr} data-inspect="ability:${a.id}" aria-pressed="${selected}">
-   <span class="tile-top"><strong>${esc(a.name)}</strong>${selected?'<i>Selected</i>':''}</span>
-   <span class="tile-key">${esc(a.keys.split(/ · |, /)[0])}</span>
-   <span class="tile-desc">${esc(a.description)}</span>${this.masteryBar(a)}</button>`;}
  variantRow(a,current){const t=masteryTiers(a),points=this.store.mastery(this.hero,a.id);
   return `<div class="loadout-variants" role="radiogroup" aria-label="${esc(a.name)} variant"><p class="variants-label">Variant</p>
   ${a.variants.map((x,i)=>{const open=this.store.variantUnlocked(this.hero,a.id,x.id),on=current===x.id;
@@ -181,13 +170,6 @@ export class LoadoutScreen{
     <span class="variant-sum">${esc(x.summary)}</span>
     ${open?'':`<small class="loadout-requirement">Unlocks at ${t[i]} ${esc(a.name)} mastery · ${Math.floor(points)} / ${t[i]}</small>`}${this.buyTag({type:'variant',ability:a.id,id:x.id},open)}
    </button>`;}).join('')}</div>`;}
- passiveTile(x,selected){const open=this.store.passiveUnlocked(this.hero,x.id),fresh=this.revealed===x.id;
-  return `<button type="button" class="loadout-tile loadout-passive${open?'':' is-locked'}${fresh?' is-new':''}" data-passive="${x.id}" data-inspect="passive:${x.id}" aria-pressed="${selected}" ${open?'':'disabled aria-disabled="true"'}>
-   <span class="tile-top"><strong>${esc(x.name)}</strong>${fresh?'<em>New</em>':''}${selected?'<i>Equipped</i>':''}${open?'':'<i class="lock">Locked</i>'}</span>
-   ${open?`<span class="tile-desc">${esc(x.summary)}</span>`:`<small class="loadout-requirement">${this.testing?'':'Unlocked at random with mission points'}</small>`}</button>`;}
- summary(){const d=this.draft(),name=id=>abilityById(id)?.name,vname=id=>{const a=abilityById(id);return a?.variants.find(v=>v.id===d.variants[id])?.name;};
-  const part=(label,list)=>`<div><dt>${label}</dt><dd>${list.length?list.map(esc).join(' · '):'—'}</dd></div>`;
-  return `<dl>${part('Basics',d.basics.map(id=>name(id)+' ('+vname(id)+')'))}${part('Ultimate',d.ultimate?[name(d.ultimate)+' ('+vname(d.ultimate)+')']:[])}${part('Passives',d.passives.map(id=>passiveById(id).name))}</dl>`;}
 }
 
 // In-mission HUD for City Liberation Loadout: no depot, inventory or upgrade drafts.
