@@ -1,6 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import {terrainHeight} from './runner-motion.js?v=424';
 import {CodeStar} from './laser-star-code.js?v=2';
+const _f=new THREE.Vector3(),_u=new THREE.Vector3(),_n=new THREE.Vector3(),_z=new THREE.Vector3(0,0,1),_q=new THREE.Quaternion(),_s=new THREE.Quaternion();
 
 const RING_TUBE_RADIUS=.045;
 const HAND_OFFSET=.22;
@@ -156,11 +157,18 @@ export class LaserShuriken {
    }
    if(this.age>=c.grindSeconds)this.recall();
   }
-  this.mesh.rotation.x=-.85;
-  this.mesh.rotation.z+=dt*(8+this.power*28);
+  this.spin=(this.spin||0)+dt*(8+this.power*28);
+  if(this.state==='charging'&&this.hero.camera)this.orientEdgeOn();
+  else{this.mesh.rotation.x=-.85;this.mesh.rotation.z=this.spin;}
   this.mesh.scale.setScalar(this.visualRadius);
   this.drive(dt);
   this.sound();
+ }
+ // While held, turn the disc mostly edge-on to the player's view so it reads as a thin spinning blade, not a screen-filling face.
+ orientEdgeOn(){
+  const cam=this.hero.camera,fwd=_f.set(0,0,-1).applyQuaternion(cam.quaternion),up=_u.set(0,1,0).applyQuaternion(cam.quaternion);
+  const n=_n.copy(fwd).applyAxisAngle(up,THREE.MathUtils.degToRad(this.c.chargeTilt??75));
+  _q.setFromUnitVectors(_z,n);_s.setFromAxisAngle(_z,this.spin);this.mesh.quaternion.copy(_q).multiply(_s);
  }
  get label(){return ({ready:(this.cd||0)>0?'SHURIKEN '+Math.ceil(this.cd)+'s':'DIGITAL SHURIKEN',charging:'RELEASE · '+Math.round(this.power*100)+'%',flying:'STOP STAR',grinding:'RECALL STAR',returning:'RETURNING'})[this.state];}
 }
