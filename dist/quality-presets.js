@@ -8,8 +8,8 @@ export const PRESETS = {
     shadowMapSize: 512,
     shadowDistance: 45,
     physicsIterations: 3,
-    cameraFar: 140,
-    fogFar: 110,
+    cameraFar: 182,
+    fogFar: 143,
     maxActiveDebris: 40,
   },
   medium: {
