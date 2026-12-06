@@ -9,7 +9,7 @@ import {ExperimentalRobot} from './experimental-robots.js?v=509';
 import * as THREE from './vendor/three.module.js';
 import {SpiderBruiser} from './spider-bruiser.js?v=510';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=hazard-red-355';
-import {Pyroclast} from './pyroclast.js?v=561';
+import {Pyroclast} from './pyroclast.js?v=562';
 import {AssaultSentinel,SentinelFX} from './assault-sentinel.js?v=509';
 import {Skitter} from './skitter.js?v=520';
 import {TitanBoss} from './titan.js?v=513';
@@ -33,7 +33,7 @@ export class CombatTesting {
   this.flightDrones.push(...this.carrierDrones);
   this.dreadnought=options.dreadnoughtModel?new Dreadnought(scene,damage,options.dreadnoughtModel,{getTargets:()=>this.heroUnits(),trace:(a,b,owner,r)=>options.trace?.(a,b,owner,r),redirect:options.redirect,visible:options.visible,
    groundHeight:options.groundHeight,rainLanding:options.rainLanding,getBuildingBoxes:options.getBuildingBoxes,bounds:COMBAT_ARENA.movementBounds,drones:this.carrierDrones,onImpact:options.onDreadnoughtImpact,onDeath:options.onDeath,onEvent:options.onEvent}):null;
-  this.pyroclast=new Pyroclast(scene,damage,{texturedModel:options.pyroclastTexturedModel,getTargets:()=>this.heroUnits(),trace:(a,b,owner,r)=>options.trace?.(a,b,owner,r),visible:options.visible,rainLanding:options.rainLanding,onImpact:options.onPyroclastImpact,onDeath:options.onDeath,onEvent:options.onEvent});
+  this.pyroclast=new Pyroclast(scene,damage,{texturedModel:options.pyroclastTexturedModel,getTargets:()=>this.heroUnits(),trace:(a,b,owner,r)=>options.trace?.(a,b,owner,r),visible:options.visible,rainLanding:options.rainLanding,groundHeight:options.groundHeight,getBuildingBoxes:options.getBuildingBoxes,onImpact:options.onPyroclastImpact,onDeath:options.onDeath,onEvent:options.onEvent});
  }
  heroUnits(){return this.getHeroes().map((h,i)=>{let u=this.targets.get(i);if(!u){u={id:'hero-target-'+i,kind:'hero',entity:h};this.targets.set(i,u);}u.alive=!!h?.enabled;u.dashPhased=!!(h?.dash?.active||h?.motion?.dash);u.shapes=u.alive?[{center:h.root.position.clone().add(new THREE.Vector3(0,1.4,0)),half:{x:.5,y:1,z:.5},rotation:h.root.quaternion.clone()}]:[];return u;}).filter(u=>u.alive&&!u.dashPhased);}
  reset(){const config=this.readConfig();this.walkerEnabled=!!config.walker&&config.preset!=='bastion';this.bastion.reset(config.preset==='bastion');this.preset=config.preset||'basic';this.ronin.setModelVariant(modelOptions.get('ronin'));this.count=Math.max(0,Math.min(7,Number(config.drones)||0));for(const r of this.members)r.reset();for(const drone of this.flightDrones)drone.reset();this.pyroclast.reset();if(this.preset==='pyroclast')this.pyroclast.spawn();

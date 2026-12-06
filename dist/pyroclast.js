@@ -12,6 +12,8 @@ import {FireTrail} from './pyroclast-trail.js?v=2';
 import {modelOptions} from './model-options.js?v=1';
 
 const UP=new THREE.Vector3(0,1,0);
+// Horizontal clearance kept from building footprints while flying (he is ~4.5 m wide with the cape spread).
+const FLIGHT_RADIUS=2.2;
 const ease=t=>t*t*(3-2*t);
 
 // Flying flame supervillain for Combat Testing. Registers one damage unit with head/torso/leg
@@ -103,6 +105,43 @@ export class Pyroclast {
   return list.reduce((a,b)=>a.shapes[0].center.distanceToSquared(this.root.position)<b.shapes[0].center.distanceToSquared(this.root.position)?a:b);
  }
  ground(x,z){const p=this.options.rainLanding?.(x,z);return p?p.y:0;}
+ // Street level under a point — never a rooftop. Flight is kept off roofs so crossing a building never snaps him
+ // up onto it; `ground` still returns rooftops for where attacks and ragdoll landings meet the world.
+ street(x,z){const g=this.options.groundHeight?.(x,z);return Number.isFinite(g)?g:0;}
+ // Building footprints the flight must not pass through (axis-aligned boxes with a `top`).
+ boxes(){return this.options.getBuildingBoxes?.()||[];}
+ // A footprint blocks only while the flight level is below its roof: with a rooftop goal above it he climbs over.
+ blockedAt(x,z,boxes){
+  const ceiling=this.goal.y;
+  for(const b of boxes){if(ceiling>=(b.top??Infinity))continue;
+   if(x>b.minX-FLIGHT_RADIUS&&x<b.maxX+FLIGHT_RADIUS&&z>b.minZ-FLIGHT_RADIUS&&z<b.maxZ+FLIGHT_RADIUS)return true;}
+  return false;
+ }
+ // Steer round a building rather than climbing onto it: keep the clear heading closest to the one we want.
+ steer(want){
+  const boxes=this.boxes(),flat=Math.hypot(want.x,want.z);if(!boxes.length||flat<.05)return want;
+  const p=this.root.position,base=Math.atan2(want.x,want.z);
+  for(const off of [0,.35,-.35,.7,-.7,1.05,-1.05,1.45,-1.45,1.85,-1.85,2.25,-2.25]){
+   const a=base+off;
+   if([6,12,18].every(r=>!this.blockedAt(p.x+Math.sin(a)*r,p.z+Math.cos(a)*r,boxes))){want.x=Math.sin(a)*flat;want.z=Math.cos(a)*flat;break;}
+  }
+  return want;
+ }
+ // Safety net: if he is already inside a footprint (spawn, zip or a tight corner), slide him out sideways and drop
+ // the inward velocity instead of lifting him onto the roof.
+ slideOutOfBuildings(p){
+  const boxes=this.boxes();if(!boxes.length)return;
+  for(const b of boxes){
+   if(p.y>=(b.top??Infinity)-1)continue;
+   if(p.x<=b.minX-FLIGHT_RADIUS||p.x>=b.maxX+FLIGHT_RADIUS||p.z<=b.minZ-FLIGHT_RADIUS||p.z>=b.maxZ+FLIGHT_RADIUS)continue;
+   const left=p.x-(b.minX-FLIGHT_RADIUS),right=(b.maxX+FLIGHT_RADIUS)-p.x,back=p.z-(b.minZ-FLIGHT_RADIUS),front=(b.maxZ+FLIGHT_RADIUS)-p.z;
+   const m=Math.min(left,right,back,front);
+   if(m===left){p.x=b.minX-FLIGHT_RADIUS;if(this.velocity.x>0)this.velocity.x=0;}
+   else if(m===right){p.x=b.maxX+FLIGHT_RADIUS;if(this.velocity.x<0)this.velocity.x=0;}
+   else if(m===back){p.z=b.minZ-FLIGHT_RADIUS;if(this.velocity.z>0)this.velocity.z=0;}
+   else{p.z=b.maxZ+FLIGHT_RADIUS;if(this.velocity.z<0)this.velocity.z=0;}
+  }
+ }
  hurtHeroes(point,radius,power,{knock=10,lift=6,key=null,interval=0}={}){
   let hits=0;
   for(const u of this.targets()){
@@ -265,10 +304,12 @@ export class Pyroclast {
   const spot=this.goalSpot||center;this.goal.set(spot.x,(spot.ground??this.ground(center.x,center.z))+altitude,spot.z);
   const b=this.config.bounds||ARENA_BOUNDS;this.goal.x=THREE.MathUtils.clamp(this.goal.x,b.minX,b.maxX);this.goal.z=THREE.MathUtils.clamp(this.goal.z,b.minZ,b.maxZ);
   const want=this.goal.clone().sub(p);const dist=want.length();
-  want.setLength(Math.min(f.maxSpeed*(holding?.35:1),dist*1.2));if(stunned)want.set(0,-1.5,0);
+  want.setLength(Math.min(f.maxSpeed*(holding?.35:1),dist*1.2));if(stunned)want.set(0,-1.5,0);else this.steer(want);
   const dv=want.sub(this.velocity),step=f.acceleration*dt;if(dv.length()>step)dv.setLength(step);this.velocity.add(dv);
   p.addScaledVector(this.velocity,dt);
-  p.y=Math.max(p.y,this.ground(p.x,p.z)+3);
+  this.slideOutOfBuildings(p);
+  // Street floor only: a rooftop under the flight path must not lift him onto it.
+  p.y=Math.max(p.y,this.street(p.x,p.z)+3);
   // Face the target; lean into motion.
   const look=t?center.clone().sub(p):this.velocity.clone();
   const yaw=Math.atan2(look.x,look.z);let d=yaw-this.root.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));this.root.rotation.y+=d*Math.min(1,dt*3);

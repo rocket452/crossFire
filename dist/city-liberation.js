@@ -7,7 +7,7 @@ import {HealthPickups} from './health-pickups.js?v=r119x';
 import {debugInvincible} from './loadout-store.js?v=r119x';
 import {installLoadout} from './loadout-heroes.js?v=r9x';
 import {AstraRonin} from './astra-ronin.js?v=r119x';
-import {Pyroclast} from './pyroclast.js?v=561';
+import {Pyroclast} from './pyroclast.js?v=562';
 import {PYROCLAST} from './pyroclast-config.js?v=461';
 import {TitanBoss} from './titan.js?v=513';
 import {Dreadnought} from './dreadnought.js?v=r122x';
@@ -99,7 +99,7 @@ export class CityLiberation extends MissionEnemyWaves {
    arena:{movementBounds:entryBounds,dashBounds:entryBounds},navigationNodes:streetX.flatMap(x=>streetZ.map(z=>({x,z}))),onEvent:()=>{}});
   // Pyroclast flies over the district, kept inside its bounds; meteors and tornadoes land on the real rooftops/streets.
   const P=LIBERATION_STAGES.pyroclast;
-  this.pyroclast=new Pyroclast(scene,damage,{texturedModel:options.pyroclastTexturedModel,getTargets:options.getTargets,trace:options.bruiser.trace,visible:options.visible,rainLanding:options.pyroclastGround,
+  this.pyroclast=new Pyroclast(scene,damage,{texturedModel:options.pyroclastTexturedModel,getTargets:options.getTargets,trace:options.bruiser.trace,visible:options.visible,rainLanding:options.pyroclastGround,groundHeight:options.groundHeight,getBuildingBoxes:options.titanBuildingBoxes,
    onImpact:options.onPyroclastImpact,onDeath:options.bruiser.onDeath,onEvent:()=>{},heroPowerScale:P.heroPowerScale},
    {...PYROCLAST,health:P.health,openingDelay:P.openingDelay,bounds:entryBounds});
   // TITAN-06 drops into the streets (needs its model; battle.js loads it for City Liberation). It steers round the

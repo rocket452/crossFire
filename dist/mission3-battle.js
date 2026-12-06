@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {Pyroclast} from './pyroclast.js?v=561';
+import {Pyroclast} from './pyroclast.js?v=562';
 import {PYROCLAST} from './pyroclast-config.js?v=461';
 import {Mission1Battle} from './mission1-battle.js?v=r119x';
 import {MissionMusic} from './mission-music.js?v=r119x';
@@ -52,6 +52,8 @@ export class Mission3Battle {
       trace:options.bruiser?.trace,
       visible:options.visible,
       rainLanding:options.pyroclastGround,
+      groundHeight:options.groundHeight,
+      getBuildingBoxes:options.skitterBuildingBoxes||options.titanBuildingBoxes,
       onImpact:options.onPyroclastImpact,
       onDeath:(point,spec)=>{options.onPyroclastDeath?.(point,spec);this.complete();},
       onEvent:message=>this.onEvent(message)
