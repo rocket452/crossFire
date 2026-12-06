@@ -1,10 +1,9 @@
 import {LiberationUI,roundClock} from './liberation-ui.js?v=508';
-import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=r104x';
-import {validateLoadout,loadoutComplete,debugAvailable,debugSettings,setDebug,debugInvincible} from './loadout-store.js?v=r104x';
-import {HeroHealthBar} from './hero-health-bar.js?v=r104x';
+import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=r105x';
+import {validateLoadout,loadoutComplete,debugAvailable,debugSettings,setDebug,debugInvincible} from './loadout-store.js?v=r105x';
 import {HEROES as ROSTER} from './hero-roster.js?v=441';
 import {guideFor} from './hero-guide.js?v=r16x';
-import {sfx} from './sfx.js?v=r104x';
+import {sfx} from './sfx.js?v=r105x';
 // City Liberation Loadout screens: the pre-deployment loadout builder and the in-mission HUD (no XP, credits, shop
 // or upgrade drafts; the build, passive states and the mission's mastery instead).
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -180,10 +179,10 @@ export class LoadoutScreen{
 // In-mission HUD for City Liberation Loadout: no depot, inventory or upgrade drafts.
 export class LoadoutLiberationUI extends LiberationUI{
  constructor(viewer,scene,callbacks){super(viewer,scene,callbacks);this.changeLoadout=callbacks.changeLoadout||callbacks.restart;
-  this.strip=document.createElement('div');this.strip.className='loadout-strip';this.strip.hidden=true;this.strip.setAttribute('aria-live','off');viewer.append(this.strip);this.healthBar=new HeroHealthBar(viewer);}
+  this.strip=document.createElement('div');this.strip.className='loadout-strip';this.strip.hidden=true;this.strip.setAttribute('aria-live','off');viewer.append(this.strip);}
  bind(run){this.run=run;this.depot.visible=false;this.access.hidden=true;}
  open(){}
- reset(){super.reset();if(this.strip)this.strip.hidden=true;this.healthBar?.hide();}
+ reset(){super.reset();if(this.strip)this.strip.hidden=true;}
  sync(run){
   const b=run.build,s=run.session;if(!s)return;
   this.hud.hidden=false;this.depot.visible=false;this.access.hidden=true;

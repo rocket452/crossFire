@@ -1,6 +1,8 @@
 import * as THREE from './vendor/three.module.js';
 
 import {cloneSkinned} from './humanoid-character.js?v=435';
+import {HeroHealthBar} from './hero-health-bar.js?v=r105x';
+import {debugInvincible} from './loadout-store.js?v=r105x';
 const BANNER_SECONDS=3.2;
 export const roundClock=seconds=>{const s=Math.max(0,Math.floor(seconds)),h=Math.floor(s/3600),m=Math.floor(s/60)%60,r=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+r:m+':'+r;};
 export class LiberationUI {
@@ -8,7 +10,7 @@ export class LiberationUI {
   Object.assign(this,{viewer,scene,release,resume,restart});
   this.hud=document.createElement('div');this.hud.className='liberation-hud';
   this.hud.innerHTML='<b></b><span></span><meter aria-label="Hero health" min="0"></meter>';
-  viewer.append(this.hud);
+  viewer.append(this.hud);this.healthBar=new HeroHealthBar(viewer);
   // Stage beats (elite, power-up, surge, mini-boss) are called out in a short centre-screen banner.
   this.banner=document.createElement('div');this.banner.className='liberation-banner';this.banner.hidden=true;
   this.banner.setAttribute('role','status');this.banner.innerHTML='<strong></strong><span></span>';viewer.append(this.banner);this.bannerLife=0;
@@ -75,7 +77,7 @@ export class LiberationUI {
  reset(){
   if(this.ghostMesh){this.scene.remove(this.ghostMesh);this.ghostMesh.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.dispose();});this.ghostMaterial.dispose();this.ghostMesh=null;this.ghostMotion=null;}
   this.run=null;this.access.hidden=true;this.depot.visible=false;for(const obj of [...this.entities,...this.lines])obj.visible=false;
-  this.dialog?.remove();this.dialog=null;this.hud.hidden=true;this.ringIndex=0;this.banner.hidden=true;this.bannerLife=0;
+  this.dialog?.remove();this.dialog=null;this.hud.hidden=true;this.healthBar.hide();this.ringIndex=0;this.banner.hidden=true;this.bannerLife=0;
   for(const mesh of this.rings)mesh.visible=false;
  }
  ring(point,radius,color){
@@ -134,6 +136,7 @@ export class LiberationUI {
   if(this.hud.firstChild.textContent!==title)this.hud.firstChild.textContent=title;
   if(this.hud.children[1].textContent!==status)this.hud.children[1].textContent=status;
   const meter=this.hud.lastChild;if(meter.max!==b.maxHP)meter.max=b.maxHP;if(meter.value!==b.hp)meter.value=b.hp;
+  if(run.ended)this.healthBar.hide();else this.healthBar.update(b,{invincible:debugInvincible()});
   // The Siege Walker readout (weapons and status) only while the Walker is on the battlefield.
   const walker=run.options.walker,readout=document.querySelector('.robot-readout'),walkerHere=run.stage===0&&run.phase==='boss'&&!!walker?.root.visible&&!walker.dead;
   if(readout&&readout.hidden===walkerHere)readout.hidden=!walkerHere;

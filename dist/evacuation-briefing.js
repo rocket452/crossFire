@@ -1,6 +1,7 @@
 import {VOLT_CRITICAL_MASS_ENABLED,VOLT_OVERLOAD_ENABLED,VOLT_RESCUE_DASH_ENABLED,LUX_SOLAR_DISC_ENABLED} from './hero-ability-config.js?v=434';
 import {SOLAR_CONFIG} from './lux-solar.js?v=452';
 import {HEROES} from './hero-roster.js?v=441';
+import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=r105x';
 import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=433';
 
 const training={
@@ -127,6 +128,7 @@ export class EvacuationBriefing {
    <h2 id="evac-briefing-title" tabindex="-1">${title}</h2></header>
    ${step==='missions'?this.missionList():step==='objective'?this.objective():step==='choose'?this.choices():this.tutorial()}
   </div>`;
+  for(const box of this.dialog.querySelectorAll('[data-debug]'))box.onchange=()=>setDebug(box.dataset.debug,box.checked);
   for(const card of this.dialog.querySelectorAll('[data-mission]'))card.onclick=()=>{
    const mission=MISSIONS.find(entry=>entry.id===card.dataset.mission);
    const current=new URLSearchParams(location.search).get('scene')||'mission-1';
@@ -199,7 +201,12 @@ export class EvacuationBriefing {
     <span>${id==='lux'?'Snipe from cover and mark enemies for seeking light.':id==='rift'?'Blink, return, and redirect incoming fire.':id==='violet'?'Fly, block incoming fire, and unleash a force beam.':id==='volt'?(!this.combatOnly&&VOLT_RESCUE_DASH_ENABLED?'Carry civilians out of danger with a lightning dash.':'Build charge at high speed and strike with lightning.'):!this.combatOnly&&KAGE_BOMB_ABILITIES_ENABLED?'Shield civilians from damage with protective smoke.':'Throw a laser star and teleport behind enemies marked with kunai.'}</span>
    </button>`;
   }).join('')}</div>
+  ${this.debugHtml()}
   <footer><button type="button" class="secondary" data-back>Back</button></footer>`;
+ }
+ debugHtml(){
+  if(!this.liberationMode||!debugAvailable())return '';
+  return `<fieldset class="loadout-debug"><legend>Debug options</legend><label><input type="checkbox" data-debug="invincible" ${debugSettings().invincible?'checked':''}> Invincible (no damage taken)</label></fieldset>`;
  }
  tutorial(){
   const lesson=training[this.hero];
