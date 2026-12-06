@@ -1,4 +1,4 @@
-import {audioOptions} from './audio-options.js?v=r134x';
+import {audioOptions} from './audio-options.js?v=r135x';
 // Sound effects (Kenney Sci-Fi Sounds, CC0). One shared WebAudio player: clips are fetched and decoded on first use, played from
 // buffers with random variant/pitch, attenuated by distance from the listener (the camera) and panned left/right, with a cap
 // on simultaneous voices and a minimum gap per sound so a burst of explosions cannot turn into noise. Everything is optional:
@@ -16,7 +16,9 @@ const DEFAULTS={
 };
 // Recorded/synth clips shipped with the private build under ./audio/sfx/ (git-ignored, like the music). Each name lists its variants.
 export const SFX_FILES={
- tankCannon:['tank_cannon_shot_01.wav','tank_cannon_shot_03.wav','tank_cannon_shot_04_recorded.ogg'],
+ tankCannon:['tank_cannon_shot_04_recorded.ogg'],
+ eyeLaser:['gunfire_single_02.wav'], // Siege Walker eye bolts
+ droneGun:['gatling_gun_burst_02.wav'], // combat drone gunfire: one 1.25 s burst clip per second of fire
  heavyCannon:['tank_cannon_shot_02_heavy.wav','tank_cannon_shot_05_recorded.ogg','tank_cannon_shot_06_recorded.ogg'],
  photonTorpedo:['photon_torpedo_01.ogg','photon_torpedo_02.ogg','photon_torpedo_03.ogg','photon_torpedo_04.ogg'],
  missileLaunch:['missile_launch_01.wav','missile_launch_03_rocket.ogg'],
@@ -31,7 +33,7 @@ export const SFX_FILES={
  electricZap:['electric_shock_01.ogg','electric_shock_02.ogg','electric_shock_03.ogg']
 };
 Object.assign(DEFAULTS,{
- tankCannon:{volume:.7,range:420,gap:.12,spread:.06},heavyCannon:{volume:.85,range:520,gap:.2,spread:.05},photonTorpedo:{volume:.5,range:320,gap:.08,spread:.08},
+ tankCannon:{volume:.7,range:420,gap:.2,spread:.04},eyeLaser:{volume:.45,range:420,gap:.09,spread:.05},droneGun:{volume:.5,range:260,gap:1.1,spread:0},heavyCannon:{volume:.85,range:520,gap:.2,spread:.05},photonTorpedo:{volume:.5,range:320,gap:.08,spread:.08},
  missileLaunch:{volume:.5,range:320,gap:.07,spread:.08},gatlingShot:{volume:.3,range:260,gap:.05,spread:.1},gatlingBurst:{volume:.5,range:300,gap:.4,spread:.04},
  beamCannon:{volume:.6,range:480,gap:.2,spread:.05},walkerBeam:{volume:.8,range:560,gap:1,spread:0},helicopterRotor:{volume:.35,range:320,gap:0,spread:0},helicopterGun:{volume:.5,range:300,gap:.5,spread:.03},
  gunShot:{volume:.35,range:220,gap:.05,spread:.1},shotgun:{volume:.5,range:240,gap:.2,spread:.06},electricZap:{volume:.4,range:200,gap:.08,spread:.1}
