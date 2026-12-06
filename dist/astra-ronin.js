@@ -1,6 +1,6 @@
 import {RoninFlight} from './astra-ronin-flight.js?v=515';
 import * as THREE from './vendor/three.module.js';
-import {Mireguard} from './mireguard.js?v=r106x';
+import {Mireguard} from './mireguard.js?v=r107x';
 import {AstraRoninModel} from './astra-ronin-model.js?v=rw2';
 import {modelOptions} from './model-options.js?v=1';
 import {RoninWaves} from './astra-ronin-waves.js?v=507';
@@ -56,8 +56,8 @@ export class AstraRonin extends Mireguard{
  reset(){super.reset();this.roninFlinchCooldown=0;this.flightController?.reset();this.patrolGoal=null;this.patrolPause=0;this.patrolAge=0;this.huntClock=0;this.knockdowns=0;this.swordState=false;this.swordAge=0;this.swings=0;this.swordHit=false;this.buildingStrikeApplied=false;this.dying=false;this.ragdoll=null;this.deathAge=0;this.dashAttack=false;this.dashStage=null;this.dashClock=0;this.dashElapsed=0;this.dashLength=0;this.dashes=0;this.dashComboIndex=0;this.struck=new Set();this.dashStart=this.dashEnd=this.dashDirection=null;this.dashArea=null;this.dashTracking=null;this.guard=null;this.guardWeight=0;this.guardFlash=0;this.guardCooldown=this.config?.guardInitialDelay??RONIN.guardInitialDelay;this.guardCount=this.blockedHits=0;this.suppressDamageFlash=false;this.waveAttack=false;this.waveClock=0;this.waveYaw=0;this.waveLocked=false;this.wavePlans=[null,null];this.waveLaunched=[0,0];this.rangedAttacks=0;this.wavesFired=0;this.waveHits=0;this.waves?.reset();}
  cancelBurst(){const active=this.swordState||this.dashAttack;super.cancelBurst();this.waveAttack=false;this.waves?.setLanes([]);this.swordState=false;this.swordAge=0;this.dashAttack=false;this.dashStage=null;this.dashClock=0;this.dashArea=null;this.dashComboIndex=0;this.cancelGuard();if(active)this.model?.animation?.cancelDash();}
  modifyDamage(power,point,part){if(this.dead)return 0;if(part==='ronin-shield'&&this.guardBlocking){this.blockedHits++;this.guardFlash=this.config.guardFlashDuration;this.suppressDamageFlash=true;this.model.updateShieldVisual(this);return 0;}this.suppressDamageFlash=false;
-  // A flinch needs a breather: hits inside the cooldown still hurt but do not stagger the Ronin again.
-  if((this.roninFlinchCooldown||0)<=0&&power>0){this.flinch=Math.max(this.flinch,.12);this.roninFlinchCooldown=this.config.flinchCooldown;}return power*(part==='head'?1.5:1);}
+  // Only a headshot staggers him, and a flinch needs a breather: head hits inside the cooldown still hurt (x1.5) but do not stagger again.
+  if(part==='head'&&(this.roninFlinchCooldown||0)<=0&&power>0){this.flinch=Math.max(this.flinch,.12);this.roninFlinchCooldown=this.config.flinchCooldown;}return power*(part==='head'?1.5:1);}
  get guardBlocking(){return this.guard?.phase==='hold'&&!this.flight&&this.stunRemaining<=0&&!this.dead;}
  cancelGuard(){this.guard=null;this.guardWeight=0;this.guardFlash=0;this.suppressDamageFlash=false;this.model?.updateShieldVisual?.(this);}
  updateGuard(dt){const c=this.config,g=this.guard;g.age+=dt;this.moving=false;this.mode='shield-'+g.phase;
