@@ -1,7 +1,8 @@
 import {VOLT_CRITICAL_MASS_ENABLED,VOLT_OVERLOAD_ENABLED,VOLT_RESCUE_DASH_ENABLED,LUX_SOLAR_DISC_ENABLED} from './hero-ability-config.js?v=434';
 import {SOLAR_CONFIG} from './lux-solar.js?v=452';
 import {HEROES} from './hero-roster.js?v=441';
-import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=r116x';
+import {DIFFICULTIES,getDifficulty,setDifficulty} from './mission-difficulty.js?v=r117x';
+import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=r117x';
 import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=433';
 
 const training={
@@ -129,6 +130,11 @@ export class EvacuationBriefing {
    ${step==='missions'?this.missionList():step==='objective'?this.objective():step==='choose'?this.choices():this.tutorial()}
   </div>`;
   for(const box of this.dialog.querySelectorAll('[data-debug]'))box.onchange=()=>setDebug(box.dataset.debug,box.checked);
+  for(const option of this.dialog.querySelectorAll('[data-difficulty]'))option.onclick=()=>{
+   const level=setDifficulty(option.dataset.difficulty);
+   for(const other of this.dialog.querySelectorAll('[data-difficulty]'))other.setAttribute('aria-checked',String(other===option));
+   this.dialog.querySelector('.evac-difficulty-blurb').textContent=level.blurb;
+  };
   for(const card of this.dialog.querySelectorAll('[data-mission]'))card.onclick=()=>{
    const mission=MISSIONS.find(entry=>entry.id===card.dataset.mission);
    const current=new URLSearchParams(location.search).get('scene')||'mission-1';
@@ -165,7 +171,16 @@ export class EvacuationBriefing {
    <div class="evac-briefing-heroes evac-briefing-missions">${MISSIONS.map(mission=>`<button type="button" class="evac-briefing-hero" data-mission="${mission.id}" style="--hero-accent:${mission.color}">
     <span class="evac-hero-icon" aria-hidden="true">${mission.icon}</span><strong>${mission.name}</strong><span>${mission.blurb}</span>
    </button>`).join('')}</div>
+   ${this.difficultyPicker()}
    <footer><a href="?scene=battle">Exit to City Battle</a></footer>`;
+ }
+ // Difficulty trades damage taken against rewards (health-orb drops); the choice is saved and applies to every mission.
+ difficultyPicker(){
+  const current=getDifficulty().id,pct=value=>value===1?'standard':`${value>1?'+':'−'}${Math.round(Math.abs(value-1)*100)}%`;
+  return `<section class="evac-difficulty" aria-labelledby="evac-difficulty-title"><h3 id="evac-difficulty-title">Threat level</h3>
+   <div class="evac-difficulty-options" role="radiogroup" aria-labelledby="evac-difficulty-title">${DIFFICULTIES.map(level=>`<button type="button" role="radio" aria-checked="${level.id===current}" data-difficulty="${level.id}" style="--hero-accent:${level.color}">
+    <strong><span aria-hidden="true">${level.icon}</span> ${level.name}</strong><small>Damage taken ${pct(level.damage)} · Rewards ${pct(level.reward)}</small></button>`).join('')}</div>
+   <p class="evac-difficulty-blurb" aria-live="polite">${getDifficulty().blurb}</p></section>`;
  }
  objective(){
   if(this.loadout)return `<p class="evac-briefing-lead">Clear two occupied districts and defeat the Siege Walker and Bastion — with the build you choose before you deploy.</p>

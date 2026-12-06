@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {sfxOut} from './audio-options.js?v=r116x';
+import {sfxOut} from './audio-options.js?v=r117x';
 // A tapered blade streak in the target-facing plane, revealed from high left to low right.
 function bladeTrail(){
  const positions=[],indices=[];
