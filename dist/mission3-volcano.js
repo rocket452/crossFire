@@ -3,6 +3,21 @@ import * as THREE from './vendor/three.module.js';
 const IDENTITY_ROTATION = Object.freeze({ x: 0, y: 0, z: 0, w: 1 });
 const UP = new THREE.Vector3(0, 1, 0);
 
+// The lava monster model (user-supplied, simplified to ~15k triangles and a 512px colour map). It lives in the ignored
+// licensed-robots directory, so public checkouts keep the glowing-orb placeholder. Geometry and material are shared by every spawn.
+export const LAVA_MONSTER={url:'city-assets/licensed-robots/lava-monster.glb?v=1',height:2.3};
+let lavaMonster=null,lavaMonsterReady=null;
+export function loadLavaMonster(){
+  if(!lavaMonster)lavaMonster=typeof location==='undefined'?Promise.resolve(null):import('./vendor/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync(LAVA_MONSTER.url)).then(gltf=>{
+    let mesh=null;gltf.scene.traverse(o=>{if(o.isMesh&&!mesh)mesh=o;});
+    if(!mesh)return null;
+    const material=mesh.material;
+    if(material.map){material.emissiveMap=material.map;material.emissive.setRGB(.5,.25,.1);material.emissiveIntensity=.55;}
+    return lavaMonsterReady={geometry:mesh.geometry,material};
+  }).catch(()=>null);
+  return lavaMonster;
+}
+
 // The city is already burning when Mission 3 starts: crossed flame cones on every block plus drifting smoke.
 export class CityFire {
   constructor(scene, buildings = []) {
@@ -58,6 +73,7 @@ export class CityFire {
 export class Volcano {
   constructor(scene, { position, bounds, groundY = 0, height = 30, maxBalls = 9, ballInterval = .62, getPlayerPosition = null, onImpact = () => {}, onEruptionEnd = () => {} }) {
     Object.assign(this, { scene, bounds, groundY, height, maxBalls, ballInterval, getPlayerPosition, onImpact, onEruptionEnd });
+    loadLavaMonster();
     this.center = new THREE.Vector3(position.x, groundY, position.z);
     this.group = new THREE.Group();
     this.group.position.set(position.x, groundY, position.z);
@@ -235,11 +251,28 @@ export class LavaSpawn {
     const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(1.12, 1), new THREE.MeshBasicMaterial({ color: '#ffd27a', wireframe: true, transparent: true, opacity: .6 }));
     shell.position.y = 1;
     this.root.add(body, shell);
+    this.placeholder = [body, shell];
+    this.hitY = 1;
     scene.add(this.root);
     this.combatUnit = damage.add(id, 'robot', this, 90);
     this.shapes = [{ center: { x: position.x, y: (position.y ?? 0) + 1, z: position.z }, half: { x: .8, y: 1, z: .8 }, rotation: IDENTITY_ROTATION }];
     this.throwClock = 1.6 + Math.random();
     this.age = 0;
+    if (lavaMonsterReady) this.useModel(lavaMonsterReady);
+    else loadLavaMonster().then(model => { if (model && !this.dead) this.useModel(model); });
+  }
+
+  // Swaps the placeholder orb for the lava monster model (feet on the ground, facing +z like the orb's heading).
+  useModel(model) {
+    if (this.model) return;
+    this.model = new THREE.Mesh(model.geometry, model.material);
+    this.model.scale.setScalar(LAVA_MONSTER.height);
+    this.model.frustumCulled = true;
+    for (const part of this.placeholder) { this.root.remove(part); part.geometry.dispose(); part.material.dispose(); }
+    this.placeholder.length = 0;
+    this.root.add(this.model);
+    this.hitY = LAVA_MONSTER.height / 2;
+    this.shapes[0].half = { x: .8, y: this.hitY, z: .8 };
   }
 
   recordHit() { this.flash = .12; }
@@ -256,7 +289,7 @@ export class LavaSpawn {
 
   throwFireball(player) {
     const from = this.root.position.clone();
-    from.y += 1.2;
+    from.y += this.model ? LAVA_MONSTER.height * .62 : 1.2;
     const to = new THREE.Vector3(player.x, player.y + 1, player.z);
     const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(.35, 1), new THREE.MeshBasicMaterial({ color: '#ff9a3c' }));
     mesh.position.copy(from);
@@ -275,9 +308,10 @@ export class LavaSpawn {
     }
     this.root.position.y = .1 + Math.abs(Math.sin(time * 2 + this.age)) * .15;
     const shape = this.shapes[0];
-    shape.center.x = p.x; shape.center.y = p.y + 1; shape.center.z = p.z;
+    shape.center.x = p.x; shape.center.y = p.y + this.hitY; shape.center.z = p.z;
     this.flash = Math.max(0, this.flash - dt);
-    this.root.scale.setScalar(1 + this.flash * 2);
+    this.root.scale.setScalar(1 + this.flash * (this.model ? .5 : 2));
+    if (this.model) this.model.rotation.z = Math.sin(time * 5 + this.age) * .05;
     this.throwClock -= dt;
     if (this.throwClock <= 0 && player) { this.throwClock = 2.8 + Math.random() * 1.2; this.throwFireball(player); }
     for (let i = this.fireballs.length - 1; i >= 0; i--) {

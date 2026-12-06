@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+const root=new URL('../dist/',import.meta.url).href;
+const T=await import(root+'vendor/three.module.js');
+const {LavaSpawn,LAVA_MONSTER}=await import(root+'mission3-volcano.js?v=r134x');
+const unit={alive:true},damage={add:()=>unit},scene=new T.Scene();
+const spawn=new LavaSpawn(scene,damage,{id:'s',position:{x:0,y:0,z:0},getTargets:()=>[],hurtHeroes:()=>{}});
+// Without the model file (public checkouts, node) the glowing-orb placeholder is used.
+assert.equal(spawn.model,undefined);assert.equal(spawn.placeholder.length,2);assert.equal(spawn.hitY,1);
+// Supplying the monster swaps the orb for the shared mesh, scales it to LAVA_MONSTER.height and resizes the hit box.
+const model={geometry:new T.BoxGeometry(1,1,1),material:new T.MeshBasicMaterial()};
+spawn.useModel(model);
+assert(spawn.model&&spawn.model.geometry===model.geometry&&spawn.model.material===model.material,'geometry and material are shared, not cloned');
+assert.equal(spawn.placeholder.length,0);assert.equal(spawn.model.scale.y,LAVA_MONSTER.height);
+assert.equal(spawn.shapes[0].half.y,LAVA_MONSTER.height/2);
+spawn.useModel(model);assert.equal(spawn.root.children.length,1,'a second swap is ignored');
+// Updating keeps the hit box centred on the model and it still faces the player.
+spawn.update(.1,1,{x:10,y:0,z:0});
+assert(Math.abs(spawn.shapes[0].center.y-(spawn.root.position.y+LAVA_MONSTER.height/2))<1e-9);
+assert(Math.abs(spawn.root.rotation.y-Math.PI/2)<1e-9);
+spawn.recordHit();spawn.update(.01,1.1,{x:10,y:0,z:0});assert(spawn.root.scale.x>1&&spawn.root.scale.x<1.2,'hit flash pulses gently on the model');
+spawn.destroy();assert.equal(spawn.dead,true);
+console.log('PASS lava spawn placeholder, model swap, hit box and flash');

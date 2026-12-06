@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=r132x';
+import {sfx} from './sfx.js?v=r134x';
 // Three seeded, locked safe gaps. Moving collision is swept relative to the player.
 export class BastionBeamWalls {
  constructor(boss){this.boss=boss;this.config=boss.config.beamWalls;this.group=new THREE.Group();boss.scene.add(this.group);this.field=new THREE.Group();this.group.add(this.field);this.inverse=new THREE.Matrix4();const c=this.config,b=this.arenaBounds,span=Math.max(c.max-c.min,b.maxX-b.minX+2*this.edgePadding,b.maxZ-b.minZ+2*this.edgePadding),n=Math.ceil(span*Math.SQRT2/c.spacing)+2;
