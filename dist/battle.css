@@ -237,7 +237,11 @@ body.game-viewport-lock{overflow:hidden}
 #runner-energy-meter.is-overcharged #runner-energy-fill{background:linear-gradient(90deg,#3fd8ff,#eaffff 70%,#3fd8ff);box-shadow:0 0 8px #7beeff}
 #runner-energy-meter.is-full{border-color:#eaffff;box-shadow:0 0 16px #6ce6ffaa,inset 0 0 10px #6ce6ff55}
 @keyframes volt-overcharge{50%{box-shadow:0 0 15px #6ce6ff99,inset 0 0 10px #6ce6ff44}}
-@media (prefers-reduced-motion:reduce){#runner-energy-meter.is-overcharged{animation:none}}
+/* Volt surging (full-speed straight run): the charge bar blazes to show charge is building faster. */
+#runner-energy-meter.is-surging{border-color:#f2ffff;box-shadow:0 0 22px #6ce6ffcc,0 0 8px #fff9,inset 0 0 12px #8af2ff88;animation:volt-surge .45s ease-in-out infinite}
+#runner-energy-meter.is-surging #runner-energy-fill{background:linear-gradient(90deg,#7beeff,#ffffff 55%,#7beeff);box-shadow:0 0 14px #bff7ff,0 0 4px #fff;filter:brightness(1.35)}
+@keyframes volt-surge{50%{box-shadow:0 0 32px #9ff2ff,0 0 12px #fff,inset 0 0 16px #bff7ffaa}}
+@media (prefers-reduced-motion:reduce){#runner-energy-meter.is-overcharged,#runner-energy-meter.is-surging{animation:none}}
 #runner-barrage{touch-action:none;user-select:none;-webkit-user-select:none;border-color:#8cecff;background:#16506a;color:#e4fbff}#runner-barrage.active{background:#2a8fb0;border-color:#eaffff;box-shadow:0 0 10px #48deff}#runner-barrage:disabled{opacity:.55}
 #runner-barrage.needs-energy{opacity:.6}
 .mission-dialogue{position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:30;display:flex;gap:12px;align-items:center;max-width:min(92%,460px);padding:10px 14px;background:#0d2530ee;border:1px solid #62bdd6aa;border-radius:6px;color:#e4fbff;box-shadow:0 0 18px #0008;pointer-events:none;animation:mission-dialogue-in .25s ease-out}
