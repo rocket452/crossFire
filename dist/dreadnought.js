@@ -4,7 +4,7 @@ import {DreadnoughtModel} from './dreadnought-model.js?v=r122x';
 import {DreadnoughtFX} from './dreadnought-fx.js?v=r119x';
 import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r119x';
 import {DreadnoughtDebris} from './dreadnought-debris.js?v=r119x';
-import {HullSplit} from './dreadnought-split.js?v=r119x';
+import {HullSplit} from './dreadnought-split.js?v=r122x';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
 import {sfx} from './sfx.js?v=r119x';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
@@ -182,6 +182,8 @@ export class Dreadnought {
   if(anchor)this.wrecks.push({anchor,t:0});
  }
  updateWrecks(dt){
+  // Once the wreck is out of sight and its debris is gone, stop the wreck smoke and any queued blasts too.
+  if(this.mode==='dead'&&!this.root.visible&&!(this.debris?.pieces.length)){this.wrecks.length=0;this.pops.length=0;}
   for(const q of [...this.pops]){q.t-=dt;if(q.t>0)continue;this.pops.splice(this.pops.indexOf(q),1);this.fx.weaponBlast(q.at,q.size);}
   for(const w of this.wrecks){w.t-=dt;if(w.t>0)continue;w.t=.16+this.random()*.12;const p=w.anchor();this.fx.smoke(p,1.6+this.random()*.8);if(this.random()<.25)this.fx.kit.kit.spark(p,3,2.5,1.5,{life:.5,size:.1,gravity:8});}
  }

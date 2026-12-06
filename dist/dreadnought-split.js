@@ -91,8 +91,8 @@ export class HullSplit{
    if(!h.rest){const n=Math.max(1,Math.ceil(dt/.0167)),sub=dt/n;let touch=0;for(let i=0;i<n;i++)touch+=this.step(h,sub);
     if(touch&&h.vel.length()<.25&&h.w.length()<.05)h.rest=true;}
    h.smokeClock-=dt;
-   if(this.smoke&&h.smokeClock<=0){h.smokeClock=.3;for(let i=0;i<1;i++){const c=h.corners[Math.floor(this.random()*h.corners.length)];const p=tmp.a.copy(c).multiplyScalar(this.random()).applyQuaternion(h.q).add(h.pos);this.smoke(p.clone(),8+this.random()*8,4+this.random()*2.5,5+this.random()*4);}}
-   if(this.blast&&this.random()<dt*(h.rest?.2:.7)){const c=h.corners[Math.floor(this.random()*h.corners.length)];this.blast(tmp.a.copy(c).multiplyScalar(this.random()).applyQuaternion(h.q).add(h.pos).clone(),3+this.random()*3);}
+   if(this.smoke&&h.g.visible&&h.smokeClock<=0){h.smokeClock=.3;for(let i=0;i<1;i++){const c=h.corners[Math.floor(this.random()*h.corners.length)];const p=tmp.a.copy(c).multiplyScalar(this.random()).applyQuaternion(h.q).add(h.pos);this.smoke(p.clone(),8+this.random()*8,4+this.random()*2.5,5+this.random()*4);}}
+   if(this.blast&&h.g.visible&&this.random()<dt*(h.rest?.2:.7)){const c=h.corners[Math.floor(this.random()*h.corners.length)];this.blast(tmp.a.copy(c).multiplyScalar(this.random()).applyQuaternion(h.q).add(h.pos).clone(),3+this.random()*3);}
   }
   this.sync();
  }
