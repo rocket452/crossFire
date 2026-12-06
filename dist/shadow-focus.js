@@ -9,7 +9,7 @@ export const SHADOW_FOCUS=Object.freeze({halfSize:120,lead:.55});
 
 export class ShadowFocus {
  constructor(light,{halfSize=SHADOW_FOCUS.halfSize,lead=SHADOW_FOCUS.lead}={}){
-  this.light=light;this.halfSize=halfSize;this.lead=lead;
+  this.light=light;this.halfSize=halfSize;this.distance=halfSize;this.lead=lead;this._boundsHalf=halfSize;
   this.offset=light.position.clone().sub(light.target.position);
   const camera=light.shadow.camera;
   Object.assign(camera,{left:-halfSize,right:halfSize,top:halfSize,bottom:-halfSize});
@@ -22,10 +22,13 @@ export class ShadowFocus {
   this.center=new THREE.Vector3();this.forward=new THREE.Vector3();
  }
  update(camera){
+  const half=this.distance;
+  if(this._boundsHalf!==half){this._boundsHalf=half;const shadowCamera=this.light.shadow.camera;Object.assign(shadowCamera,{left:-half,right:half,top:half,bottom:-half});shadowCamera.far=Math.max(shadowCamera.far,this.offset.length()+half*2.5);shadowCamera.updateProjectionMatrix();}
+  this.texel=2*half/this.light.shadow.mapSize.x;
   camera.getWorldDirection(this.forward);this.forward.y=0;
   const length=this.forward.length();
   this.center.set(camera.position.x,0,camera.position.z);
-  if(length>.05)this.center.addScaledVector(this.forward,this.halfSize*this.lead/length);
+  if(length>.05)this.center.addScaledVector(this.forward,this.distance*this.lead/length);
   const snap=v=>Math.round(v/this.texel)*this.texel;
   const r=snap(this.center.dot(this.right)),u=snap(this.center.dot(this.up)),d=this.center.dot(this.depth);
   this.center.copy(this.right).multiplyScalar(r).addScaledVector(this.up,u).addScaledVector(this.depth,d);
@@ -33,5 +36,5 @@ export class ShadowFocus {
   this.light.position.copy(this.center).add(this.offset);
   this.light.target.updateMatrixWorld();this.light.updateMatrixWorld();
  }
- diagnostics(){return{halfSize:this.halfSize,texel:+this.texel.toFixed(3),center:this.center.toArray().map(v=>+v.toFixed(2))};}
+ diagnostics(){return{halfSize:this.distance,distance:this.distance,texel:+this.texel.toFixed(3),center:this.center.toArray().map(v=>+v.toFixed(2))};}
 }

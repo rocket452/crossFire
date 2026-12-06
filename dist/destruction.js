@@ -1,6 +1,7 @@
-import {SectionQueryGrid} from './section-query-grid.js?v=r119x';
+import {SectionQueryGrid} from './section-query-grid.js?v=r120x';
 import * as CANNON from './vendor/cannon-es.js';
-import {CityBroadphase} from './physics-grid.js?v=r119x';
+import {CityBroadphase} from './physics-grid.js?v=r120x';
+import {getPreset,getQuality,onApply} from './quality-presets.js?v=r120x';
 import {segmentBoxFraction} from './combat-collision.js?v=robot-experiments-108';
 export const BUILDING_DURABILITY_MULTIPLIER=1.3;
 export const BUILDING_COLLISION_RELEASE_FRACTION=.75;
@@ -11,8 +12,8 @@ const sectionHealth=type=>({column:10,slab:6,wall:4}[type]??4)*BUILDING_DURABILI
 // Physics-only module: real rigid bodies, support bookkeeping, and bounded activation.
 export class DestructionWorld {
  constructor({onDamage=()=>{},onDetach=()=>{},onCollapse=()=>{},onFreeze=()=>{},onMove=()=>{},maxDynamic=160,playerReserve=0}={}){
-  this.world=new CANNON.World({gravity:new CANNON.Vec3(0,-9.81,0),allowSleep:true});this.world.broadphase=new CityBroadphase();this.world.collisionMatrix=new CANNON.ObjectCollisionMatrix();this.world.collisionMatrixPrevious=new CANNON.ObjectCollisionMatrix();this.world.solver.iterations=5;this.world.defaultContactMaterial.friction=.62;this.world.defaultContactMaterial.restitution=.07;
-  this.chunks=[];this.queryGrid=new SectionQueryGrid();this.chunks.querySegment=(a,b,r)=>this.queryGrid.query(a,b,r);this.buildings=new Map();this.dynamic=[];this.falling=new Set();this.wrecks=[];this.robotWrecks=new Map();this.queue=[];this.pending=new Set();this.groundContacts=new Set();this.terrainBodies=new Set();this.terrainSlopes=[];this.collisionlessFragments=0;this.clock=0;this.impacts=0;this.detached=0;this.collapses=0;this.maxDynamic=maxDynamic;this.playerReserve=Math.max(0,Math.min(maxDynamic-1,playerReserve));this.onDamage=onDamage;this.onDetach=onDetach;this.onCollapse=onCollapse;this.onFreeze=onFreeze;this.onMove=onMove;
+  this.world=new CANNON.World({gravity:new CANNON.Vec3(0,-9.81,0),allowSleep:true});this.world.broadphase=new CityBroadphase();this.world.collisionMatrix=new CANNON.ObjectCollisionMatrix();this.world.collisionMatrixPrevious=new CANNON.ObjectCollisionMatrix();this.world.solver.iterations=getPreset(getQuality()).physicsIterations;onApply(p=>{this.world.solver.iterations=p.physicsIterations;});this.world.defaultContactMaterial.friction=.62;this.world.defaultContactMaterial.restitution=.07;
+  this.chunks=[];this.queryGrid=new SectionQueryGrid();this.chunks.querySegment=(a,b,r)=>this.queryGrid.query(a,b,r);this.buildings=new Map();this.dynamic=[];this.falling=new Set();this.wrecks=[];this.robotWrecks=new Map();this.queue=[];this.pending=new Set();this.groundContacts=new Set();this.terrainBodies=new Set();this.terrainSlopes=[];this.collisionlessFragments=0;this.clock=0;this.impacts=0;this.detached=0;this.collapses=0;this.maxDynamic=maxDynamic;this.maxActiveDebris=getPreset(getQuality()).maxActiveDebris;onApply(p=>{this.maxActiveDebris=p.maxActiveDebris;});this.playerReserve=Math.max(0,Math.min(maxDynamic-1,playerReserve));this.onDamage=onDamage;this.onDetach=onDetach;this.onCollapse=onCollapse;this.onFreeze=onFreeze;this.onMove=onMove;
   const ground=new CANNON.Body({mass:0,shape:new CANNON.Plane()});ground.quaternion.setFromEuler(-Math.PI/2,0,0);ground.position.y=.08;ground.aabbNeedsUpdate=true;this.world.addBody(ground);this.terrainBodies.add(ground);
  }
  addChunk(info){
@@ -20,7 +21,7 @@ export class DestructionWorld {
   const c={...info,body,state:'intact',hasDetached:false,collisionDisabled:false,maxHp:sectionHealth(info.type),hp:sectionHealth(info.type),scorch:0};body.addEventListener('collide',event=>{if(c.hasDetached&&!c.collisionDisabled&&this.terrainBodies.has(event.body))this.groundContacts.add(c);});this.chunks.push(c);this.queryGrid.add(c);if(!this.buildings.has(info.building))this.buildings.set(info.building,{chunks:[],failed:new Set(),destroyed:new Set(),collisionDisabled:false});this.buildings.get(info.building).chunks.push(c);return c;
  }
  addTerrainPyramid({x,z,height,slopeX,slopeZ}){this.terrainSlopes.push({x,z,height,slopeX,slopeZ});const rx=height/slopeX,rz=height/slopeZ,shape=new CANNON.ConvexPolyhedron({vertices:[new CANNON.Vec3(-rx,0,0),new CANNON.Vec3(0,0,rz),new CANNON.Vec3(rx,0,0),new CANNON.Vec3(0,0,-rz),new CANNON.Vec3(0,height,0)],faces:[[0,1,4],[1,2,4],[2,3,4],[3,0,4],[3,2,1,0]]}),body=new CANNON.Body({mass:0,shape});body.position.set(x,.08,z);body.aabbNeedsUpdate=true;this.world.addBody(body);this.terrainBodies.add(body);this.world.broadphase.markStaticsDirty();return body;}
- addDynamicBody(body){this.world.addBody(body);this.wrecks.push(body);return body;}
+ addDynamicBody(body){while(this.wrecks.length&&this.wrecks.length>=this.maxActiveDebris){const oldest=this.wrecks[0],track=this.robotWrecks.get(oldest);if(track)oldest.robotWreckExpired=true;this.removeWreck(oldest);track?.onExpire?.();}this.world.addBody(body);this.wrecks.push(body);return body;}
  addWreck({position,quaternion,size,mass=2400}){const body=new CANNON.Body({mass,shape:new CANNON.Box(new CANNON.Vec3(size[0]/2,size[1]/2,size[2]/2))});body.position.copy(position);body.quaternion.copy(quaternion);body.updateMassProperties();body.aabbNeedsUpdate=true;body.angularVelocity.set(.35,.1,-.20);body.velocity.set(0,-1.5,0);body.linearDamping=.12;body.angularDamping=.3;body.allowSleep=true;return this.addDynamicBody(body);}
  trackRobotWreck(body,onExpire,{grounded=false}={}){
   if(!body||this.robotWrecks.has(body)||!this.wrecks.includes(body))return;
