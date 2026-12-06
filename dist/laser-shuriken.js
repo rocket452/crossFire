@@ -40,10 +40,12 @@ export class LaserShuriken {
  }
  get power(){return Math.min(1,this.charge/this.c.chargeSeconds);}
  get radius(){return THREE.MathUtils.lerp(this.c.minRadius,this.c.maxRadius,this.power)*(this.variant()==='wide-shuriken'?this.param('scale',1.6):1);}
+ // The star is drawn smaller than its true hit radius (visualScale) so a charged star does not cover the screen; hits and the ground ring use `radius`.
+ get visualRadius(){return this.radius*(this.c.visualScale??1);}
  // Where the star floats while it charges (and where a thrown star starts).
  chargePosition(){
   const character=this.hero.character,position=this.holdPosition(SPAWN_HAND_OFFSET),head=character.world?.('B_Head');
-  if(head)position.y=Math.max(position.y,head.y+HEAD_TOP+HEAD_CLEARANCE+this.radius*LIFT_PER_RADIUS);
+  if(head)position.y=Math.max(position.y,head.y+HEAD_TOP+HEAD_CLEARANCE+this.visualRadius*LIFT_PER_RADIUS);
   return position;
  }
  holdPosition(offset=HAND_OFFSET){
@@ -94,7 +96,7 @@ export class LaserShuriken {
  // How much of the flight path the trailing tear should cover.
  drive(dt){
   const returning=this.state==='returning',trail=returning?Math.min(10,this.mesh.position.distanceTo(this.holdPosition())):Math.min(14,(this.travel||0)+.5);
-  this.look.update(dt,{state:this.state,power:this.power,radius:this.radius,direction:this.direction,camera:this.hero.camera,trail});
+  this.look.update(dt,{state:this.state,power:this.power,radius:this.visualRadius,direction:this.direction,camera:this.hero.camera,trail});
  }
  update(dt,held){
   const c=this.c,h=this.hero,p=this.mesh.position,world=h.shurikenWorld;this.cd=Math.max(0,(this.cd||0)-dt);
@@ -156,7 +158,7 @@ export class LaserShuriken {
   }
   this.mesh.rotation.x=-.85;
   this.mesh.rotation.z+=dt*(8+this.power*28);
-  this.mesh.scale.setScalar(this.radius);
+  this.mesh.scale.setScalar(this.visualRadius);
   this.drive(dt);
   this.sound();
  }

@@ -14,18 +14,18 @@ function robot(x,z){
 const target=robot(0,10);
 const world=new ShurikenWorld(config,{getSections:()=>[],getEnemies:()=>units});
 const hero={scene:new THREE.Scene(),character:{hand:()=>hand,world:()=>new THREE.Vector3(hand.x,hand.y-.9,hand.z)},shurikenWorld:world,getDashEnemies:()=>units,
- shurikenEffects:{tone(){}},aim:()=>new THREE.Vector3(0,Math.max(hand.y+.264,hand.y-.9+.3+.25+3*.72),80),hit:(hit,power,kind)=>events.push({unit:hit.unit,power,kind})};
+ shurikenEffects:{tone(){}},aim:()=>new THREE.Vector3(0,Math.max(hand.y+.264,hand.y-.9+.3+.25+3*.55*.72),80),hit:(hit,power,kind)=>events.push({unit:hit.unit,power,kind})};
 const star=new LaserShuriken(hero,config.laserStar);
 assert.equal(star.radius,.9);
 const step=(frames,held=false)=>{for(let i=0;i<frames;i++)star.update(1/120,held);};
 step(120,true);
 assert.equal(star.power,1);
 assert.equal(star.radius,3);
-assert.equal(star.mesh.scale.x,3);
+assert.ok(Math.abs(star.mesh.scale.x-3*(star.c.visualScale??1))<1e-9,'the star is drawn at visualScale of its hit radius');assert.equal(star.radius,3,'hit radius unchanged');
 const floatY=r=>Math.max(hand.y+.264,hand.y-.9+.3+.25+r*.72);
-assert(Math.abs(star.mesh.position.y-floatY(3))<1e-9,'the full-size charging star floats above Kage’s head, clear of his body');
+assert(Math.abs(star.mesh.position.y-floatY(3*.55))<1e-9,'the full-size charging star floats above Kage’s head, clear of his body');
 step(1);
-assert(Math.abs(star.mesh.position.y-floatY(3))<1e-9,'the released star launches from the charging position');
+assert(Math.abs(star.mesh.position.y-floatY(3*.55))<1e-9,'the released star launches from the charging position');
 step(31);
 assert.equal(star.state,'flying');
 step(1,true);assert.equal(star.host,target);step(60);assert(events.filter(e=>e.kind==='laser-grind').length>=3);
