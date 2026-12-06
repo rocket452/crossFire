@@ -4,9 +4,9 @@ import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-2
 import {HeroRagdoll} from './hero-ragdoll.js?v=face1';
 import {LuxEffects} from './luxmancer-effects.js?v=455';
 import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=452';
-import {RiftPlayer} from './rift-player.js?v=r103x';
+import {RiftPlayer} from './rift-player.js?v=r104x';
 import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=1';
-import {sfx} from './sfx.js?v=r103x';
+import {sfx} from './sfx.js?v=r104x';
 
 const spells={
  lance:{speed:205,life:1.8,damage:350,gap:.85,charge:1.5,length:3,width:.12,color:0xffdc53},
@@ -275,7 +275,7 @@ export class Luxmancer {
 }
 export class LuxPlayer extends RiftPlayer {
  constructor(hero,options){
-  super(hero,options,{hint:'WASD move · Space jump · Shift sprint · Hold LMB Sunlance · Q Sunburst · Hold RMB zoom · Hold E Light Volley · Z Celestial Judgment (75)'+(LUX_SOLAR_DISC_ENABLED?' · C Solar Disc · Space / Shift altitude':'')+' · X Solar Blink (25) / return · Hold R recharge',
+  super(hero,options,{hint:'WASD move · Space jump · Shift sprint (abilities work while sprinting) · Hold LMB Sunlance · Q Sunburst · Hold RMB zoom · Hold E Light Volley · Z Celestial Judgment (75)'+(LUX_SOLAR_DISC_ENABLED?' · C Solar Disc · Space / Shift altitude':'')+' · X Solar Blink (25) / return · Hold R recharge',
    actions:[['Jump / Up','Space'],['Hold Sunlance','Fire'],['Sunburst','KeyQ'],['Lock volley','KeyE'],['Judgment','KeyZ'],...(LUX_SOLAR_DISC_ENABLED?[['Disc','KeyC'],['Down','ShiftLeft']]:[]),['Recharge','KeyR'],['Solar Blink','KeyX'],['Sunfall',LUX_ULTIMATE_KEY]],
    roofColor:'#ffdb65',
    codes:['KeyW','KeyA','KeyS','KeyD','Space','KeyE','KeyF','KeyG','KeyQ','KeyC','KeyZ','KeyR','KeyX','ShiftLeft','ShiftRight',LUX_ULTIMATE_KEY]});
@@ -469,17 +469,6 @@ export class LuxPlayer extends RiftPlayer {
     this.output.textContent='Solar Cannon · '+busy.label;this.taps.clear();return;
    }
   }
-  if(sprinting){
-   h.clearLocks();h.clearLance();
-   h.castRemaining=0;h.poseWeight=0;h.effects.cast(null);
-   this.face(dt,false);
-   const clip=this.grounded?(this.walking?'Run':'Idle'):(this.vertical>0?'Jump':'Fall');
-   h.character.update(clip,dt,{loop:this.grounded,rate:this.walking&&this.grounded?SOLAR_CONFIG.sprintMultiplier:1});
-   this.updateEnergyHud();
-   this.output.textContent='Sprint · Release Shift to cast';
-   this.taps.clear();
-   return;
-  }
   if(channeling){
    this.updateEnergyHud();
    this.face(dt,true);
@@ -505,7 +494,7 @@ export class LuxPlayer extends RiftPlayer {
   this.face(dt,!!pose||lanceHeld);
   const onDisc=h.solarMode==='flight'||h.solarMode==='landing';
   const clip=onDisc?'Idle':this.grounded?(this.walking?'Run':'Idle'):(this.vertical>0?'Jump':'Fall');
-  h.character.update(clip,dt,{loop:this.grounded});
+  h.character.update(clip,dt,{loop:this.grounded,rate:sprinting&&this.walking&&this.grounded?SOLAR_CONFIG.sprintMultiplier:1});
   const ray=this.camera.getWorldDirection(new T.Vector3()),eye=this.camera.position;
   const end=eye.clone().addScaledVector(ray,380),aim=h.traceBolt(eye,end)?.point||end;
   if(pose)h.poseKind=pose;

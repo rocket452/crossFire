@@ -1,6 +1,6 @@
 import {RoninFlight} from './astra-ronin-flight.js?v=515';
 import * as THREE from './vendor/three.module.js';
-import {Mireguard} from './mireguard.js?v=519';
+import {Mireguard} from './mireguard.js?v=r104x';
 import {AstraRoninModel} from './astra-ronin-model.js?v=rw2';
 import {modelOptions} from './model-options.js?v=1';
 import {RoninWaves} from './astra-ronin-waves.js?v=507';
@@ -35,7 +35,7 @@ const V=()=>new THREE.Vector3();
 export class AstraRonin extends Mireguard{
  // options.arena ({movementBounds, dashBounds}) and options.navigationNodes let a mode other than Combat Testing host him;
  // options.hunter (City Liberation mini-boss) makes him always track the hero and fly in over buildings to reach them.
- constructor(scene,damage,options){super(scene,damage,{...options,config:{...RONIN,...options.config}});this.arena=options.arena||null;this.hunter=!!options.hunter;
+ constructor(scene,damage,options){super(scene,damage,{...options,config:{...RONIN,...options.config}});this.arena=options.arena||null;this.hunter=!!options.hunter;this.faceMovement=true;
   // heroPriority: whenever a hero is alive he picks them as his target ahead of allied units, so he walks to and attacks the player instead of
   // standing off against soldiers; rallyPoint is where he heads when there is no hero to hunt (the middle of the battlefield).
   this.heroPriority=!!options.heroPriority;this.rallyPoint=options.rallyPoint||null;this.pickingTarget=false;
