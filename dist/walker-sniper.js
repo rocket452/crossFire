@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.js';
+import {sfx} from './sfx.js?v=r115x';
 
 export const WALKER_SNIPER = Object.freeze({
  range: 300, speed: 240, damage: 160, radius: .16,
@@ -109,6 +110,7 @@ export class WalkerSniper {
   this.removeShell();
   this.drawLine(this.round,shot.position,shot.position.clone().addScaledVector(shot.direction,-2),1);
   this.launched++;
+  sfx.play('heavyCannon',{at:shot.position,volume:1.1,priority:true});
   this.onLaunch(shot.position);
  }
 

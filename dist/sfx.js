@@ -13,6 +13,28 @@ const DEFAULTS={
  forceField:{volume:.4,range:240,gap:.2,spread:.06},impactMetal:{volume:.45,range:150,gap:.05,spread:.1},doorOpen:{volume:.4,range:200,gap:.2,spread:.05},
  computerNoise:{volume:.3,range:0,gap:.5,spread:0},spaceEngineLarge:{volume:.35,range:300,gap:0,spread:0},thrusterFire:{volume:.2,range:120,gap:0,spread:0}
 };
+// Recorded/synth clips shipped with the private build under ./audio/sfx/ (git-ignored, like the music). Each name lists its variants.
+export const SFX_FILES={
+ tankCannon:['tank_cannon_shot_01.wav','tank_cannon_shot_03.wav','tank_cannon_shot_04_recorded.ogg'],
+ heavyCannon:['tank_cannon_shot_02_heavy.wav','tank_cannon_shot_05_recorded.ogg','tank_cannon_shot_06_recorded.ogg'],
+ photonTorpedo:['photon_torpedo_01.ogg','photon_torpedo_02.ogg','photon_torpedo_03.ogg','photon_torpedo_04.ogg'],
+ missileLaunch:['missile_launch_01.wav','missile_launch_03_rocket.ogg'],
+ gatlingShot:['gatling_gun_loop_grain_01.wav','gatling_gun_loop_grain_02.wav','gatling_gun_loop_grain_03.wav'],
+ gatlingBurst:['gatling_gun_burst_02.wav','gatling_gun_burst_01.wav'],
+ beamCannon:['beam_cannon_01.ogg','beam_cannon_02.ogg','beam_cannon_03.wav','beam_cannon_04.ogg'],
+ helicopterRotor:['helicopter_rotor_loop_01.wav'],
+ helicopterGun:['helicopter_gun_burst_01.wav'],
+ gunShot:['gunfire_single_01.wav','gunfire_single_02.wav','gunfire_single_03_recorded.ogg'],
+ shotgun:['gunfire_shotgun_01.wav'],
+ electricZap:['electric_shock_01.ogg','electric_shock_02.ogg','electric_shock_03.ogg']
+};
+Object.assign(DEFAULTS,{
+ tankCannon:{volume:.7,range:420,gap:.12,spread:.06},heavyCannon:{volume:.85,range:520,gap:.2,spread:.05},photonTorpedo:{volume:.5,range:320,gap:.08,spread:.08},
+ missileLaunch:{volume:.5,range:320,gap:.07,spread:.08},gatlingShot:{volume:.3,range:260,gap:.05,spread:.1},gatlingBurst:{volume:.5,range:300,gap:.4,spread:.04},
+ beamCannon:{volume:.6,range:480,gap:.2,spread:.05},helicopterRotor:{volume:.35,range:320,gap:0,spread:0},helicopterGun:{volume:.5,range:300,gap:.5,spread:.03},
+ gunShot:{volume:.35,range:220,gap:.05,spread:.1},shotgun:{volume:.5,range:240,gap:.2,spread:.06},electricZap:{volume:.4,range:200,gap:.08,spread:.1}
+});
+const known=name=>name in SFX_BANK||name in SFX_FILES;
 export class Sfx {
  constructor({base='./sfx/',maxVoices=28}={}){
   this.base=base;this.maxVoices=maxVoices;this.enabled=true;this.master=.9;this.ctx=null;this.out=null;this.buffers=new Map();this.pending=new Map();
@@ -33,7 +55,7 @@ export class Sfx {
   if(c.matrixWorld?.elements){const e=c.matrixWorld.elements;this.camRight={x:e[0],y:e[1],z:e[2]};}
   for(const [key,l] of this.loops)this.stepLoop(key,l);
  }
- file(name,variant){return this.base+name+'_'+String(variant).padStart(3,'0')+'.mp3';}
+ file(name,variant){const f=SFX_FILES[name];if(f)return './audio/sfx/'+f[variant%f.length];return this.base+name+'_'+String(variant).padStart(3,'0')+'.mp3';}
  load(url){
   if(this.buffers.has(url))return Promise.resolve(this.buffers.get(url));
   if(this.pending.has(url))return this.pending.get(url);
@@ -50,13 +72,13 @@ export class Sfx {
  }
  // Plays one clip. opts: at (a Vector3-like), volume (multiplier), rate (playback rate multiplier), variant (fixed index).
  play(name,opts={}){
-  if(!this.enabled||!this.ready||!(name in SFX_BANK))return null;
+  if(!this.enabled||!this.ready||!known(name))return null;
   const D=DEFAULTS[name]||{},now=this.ctx.currentTime;
   if(D.gap&&now-(this.last.get(name)??-1e9)<D.gap)return null;
   const sp=this.spatial(opts.at,opts.range??D.range);if(sp.gain<.01)return null;
   if(this.voices.size>=this.maxVoices&&!opts.priority)return null;
   this.last.set(name,now);
-  const n=SFX_BANK[name],v=opts.variant??Math.floor(Math.random()*n),url=this.file(name,v);
+  const n=SFX_FILES[name]?.length??SFX_BANK[name],v=opts.variant??Math.floor(Math.random()*n),url=this.file(name,v);
   const gain=(opts.volume??1)*(D.volume??.3)*sp.gain,rate=(opts.rate??1)*(1+((Math.random()-.5)*2)*(D.spread||0));
   this.load(url).then(buf=>{if(!buf||!this.enabled)return;this.start(buf,gain,rate,sp.pan,false);});
   return true;
@@ -70,7 +92,7 @@ export class Sfx {
  // A looping sound tied to a key (for example an engine). Call every frame while it should sound: loop(key,name,{at,volume}).
  // It fades out by itself shortly after the calls stop (or call stopLoop).
  loop(key,name,opts={}){
-  if(!this.enabled||!this.ready||!(name in SFX_BANK))return;
+  if(!this.enabled||!this.ready||!known(name))return;
   let l=this.loops.get(key);
   if(!l){l={name,voice:null,loading:false,last:0,opts};this.loops.set(key,l);}
   l.opts=opts;l.last=this.ctx.currentTime;

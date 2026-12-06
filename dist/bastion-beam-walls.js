@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.js';
+import {sfx} from './sfx.js?v=r115x';
 // Three seeded, locked safe gaps. Moving collision is swept relative to the player.
 export class BastionBeamWalls {
  constructor(boss){this.boss=boss;this.config=boss.config.beamWalls;this.group=new THREE.Group();boss.scene.add(this.group);this.field=new THREE.Group();this.group.add(this.field);this.inverse=new THREE.Matrix4();const c=this.config,b=this.arenaBounds,span=Math.max(c.max-c.min,b.maxX-b.minX+2*this.edgePadding,b.maxZ-b.minZ+2*this.edgePadding),n=Math.ceil(span*Math.SQRT2/c.spacing)+2;
@@ -30,7 +31,7 @@ export class BastionBeamWalls {
   let gap=choices.length?choices[Math.floor(this.boss.state.random()*choices.length)]:(Math.abs(player.x-low)>Math.abs(player.x-high)?low:high),direction=this.boss.state.random()<.5?-1:1;
   const end=gap+direction*span;if(end<low||end>high)direction*=-1;gap=direction>0?Math.min(gap,high-span):Math.max(gap,low+span);
   for(const w of this.waves){w.gap=gap;gap+=direction*step;w.marker.position.set(w.gap,.12,(this.min+this.max)/2);w.marker.scale.y=(this.max-this.min)/(c.max-c.min);w.z=w.previousZ=this.min;}
-  this.running=true;if(this.boss.state.patterns.includes('beam-wall'))this.boss.state.barrageDuration=this.duration*(this.boss.state.gapBonus?1+this.boss.config.timings.gapExtension:1);this.boss.onEvent('SKY BEAM · Three beam walls incoming. Pass through the green gaps!');
+  this.running=true;sfx.play('beamCannon',{at:this.boss.model.art.wallMuzzle(),volume:1.4,priority:true});if(this.boss.state.patterns.includes('beam-wall'))this.boss.state.barrageDuration=this.duration*(this.boss.state.gapBonus?1+this.boss.config.timings.gapExtension:1);this.boss.onEvent('SKY BEAM · Three beam walls incoming. Pass through the green gaps!');
  }
  update(dt){if(!this.running)return;const c=this.config;if(this.boss.dead||this.boss.state.launchers[this.config.module].destroyed){this.reset();return;}this.elapsed+=dt;const sky=this.elapsed<c.chargeSeconds;this.sky.visible=this.skyGlow.visible=sky;if(sky){const p=this.boss.model.art.wallMuzzle();for(const [mesh,r]of[[this.sky,c.skyRadius],[this.skyGlow,c.skyRadius*2]]){mesh.position.copy(p).y+=c.height/2;mesh.scale.set(r,c.height,r);}}
   this.completed=0;for(const [i,w]of this.waves.entries()){const age=this.elapsed-c.chargeSeconds-i*c.waveInterval;w.previousZ=w.z;w.z=this.min+Math.max(0,age)*c.speed;w.active=age>=0&&w.z<=this.max;w.root.visible=w.active;w.marker.visible=age<0&&age>=-c.chargeSeconds;if(w.z>this.max)this.completed++;if(!w.active)continue;

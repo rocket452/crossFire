@@ -1,8 +1,8 @@
 import {Vector3} from './vendor/three.module.js';
-import {LoadoutBuild,LoadoutSession,LoadoutCombat} from './loadout-run.js?v=r114x';
+import {LoadoutBuild,LoadoutSession,LoadoutCombat} from './loadout-run.js?v=r115x';
 import {installLoadout} from './loadout-heroes.js?v=r9x';
-import {LoadoutStore,safeStorage} from './loadout-store.js?v=r114x';
-import {HEROES,abilityById,passiveById} from './loadout-catalog.js?v=r114x';
+import {LoadoutStore,safeStorage} from './loadout-store.js?v=r115x';
+import {HEROES,abilityById,passiveById} from './loadout-catalog.js?v=r115x';
 // Combat Testing loadouts: try any City Liberation Loadout build on the arena hero with every variant and passive
 // unlocked. Builds are saved under their own key and never touch City Liberation Loadout mastery or stats.
 //

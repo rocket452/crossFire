@@ -1,6 +1,7 @@
 import {buildCyberMissileModel} from './cyber-missile-model.js?v=neon-missiles-318';
 import {projectileSilhouette} from './projectile-silhouette.js?v=charged-shuriken-130';
 import * as THREE from './vendor/three.module.js';
+import {sfx} from './sfx.js?v=r115x';
 import {segmentBoxFraction} from './combat-collision.js?v=robot-experiments-108';
 
 import {terrainHeight} from './runner-motion.js?v=424';
@@ -44,7 +45,7 @@ export class RobotMissiles {
   if(!this.canLaunch())return;
   const targets=this.getTargets().filter(u=>u.alive&&u.shapes?.length);if(!targets.length)return;
   const index=this.targetIndex++,target=targets[index%targets.length],muzzles=this.getMuzzles(),rail=(WALKER_SALVO_SIZE-this.pending)%muzzles.length,muzzle=muzzles[rail];if(!muzzle)return;
-  const mesh=this.template.clone(true);const parts=[];mesh.traverse(o=>{if(o.isMesh)parts.push(o);});for(const part of parts)projectileSilhouette(part,'#ffad54');mesh.position.copy(muzzle.position);const flame=new THREE.Mesh(this.flameGeometry,this.flameMaterial);flame.position.z=this.flameOffset;mesh.add(flame);
+  sfx.play('missileLaunch',{at:muzzle.position,volume:.9});const mesh=this.template.clone(true);const parts=[];mesh.traverse(o=>{if(o.isMesh)parts.push(o);});for(const part of parts)projectileSilhouette(part,'#ffad54');mesh.position.copy(muzzle.position);const flame=new THREE.Mesh(this.flameGeometry,this.flameMaterial);flame.position.z=this.flameOffset;mesh.add(flame);
   if(Number.isFinite(this.tipOffset)){
    const tip=new THREE.Mesh(this.tipGeometry,this.tipMaterial);
    tip.name='Glowing missile tip';

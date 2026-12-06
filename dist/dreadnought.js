@@ -1,12 +1,12 @@
 import * as THREE from './vendor/three.module.js';
-import {DREADNOUGHT} from './dreadnought-config.js?v=r114x';
-import {DreadnoughtModel} from './dreadnought-model.js?v=r114x';
-import {DreadnoughtFX} from './dreadnought-fx.js?v=r114x';
-import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r114x';
-import {DreadnoughtDebris} from './dreadnought-debris.js?v=r114x';
-import {HullSplit} from './dreadnought-split.js?v=r114x';
+import {DREADNOUGHT} from './dreadnought-config.js?v=r115x';
+import {DreadnoughtModel} from './dreadnought-model.js?v=r115x';
+import {DreadnoughtFX} from './dreadnought-fx.js?v=r115x';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r115x';
+import {DreadnoughtDebris} from './dreadnought-debris.js?v=r115x';
+import {HullSplit} from './dreadnought-split.js?v=r115x';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
-import {sfx} from './sfx.js?v=r114x';
+import {sfx} from './sfx.js?v=r115x';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
 // battery at once: four ventral turrets launch slow photon torpedoes with a wide blast, two dorsal gatling deck
 // guns hose any hero who lands on its walkable upper deck (knocking them off), and the main attacks take turns:
@@ -456,7 +456,7 @@ export class Dreadnought {
  fireRound(t,aim){
   const C=this.config.turrets,muzzle=this.ship.muzzle(t.art,t.shots),dir=aim.clone().sub(muzzle).normalize();
   dir.x+=(this.random()-.5)*C.spread*2;dir.y+=(this.random()-.5)*C.spread;dir.z+=(this.random()-.5)*C.spread*2;dir.normalize();
-  const art=this.fx.bolt();if(!art)return;this.stats.turretShots++;this.fx.muzzle(muzzle,4.5);sfx.play('laserRetro',{at:muzzle,rate:.6,volume:1.3});
+  const art=this.fx.bolt();if(!art)return;this.stats.turretShots++;this.fx.muzzle(muzzle,4.5);sfx.play('photonTorpedo',{at:muzzle,volume:1.2});
   this.rounds.push({art,position:muzzle.clone().addScaledVector(dir,1.2),direction:dir,age:0,owner:this.id,redirected:false});
  }
  updateRounds(dt){
@@ -513,7 +513,7 @@ export class Dreadnought {
  fireTracer(g){
   const G=this.config.gatlings,from=g.art.muzzle.getWorldPosition(new THREE.Vector3()),dir=this.heroPosition(g.target).clone().sub(from).normalize();
   dir.x+=(this.random()-.5)*G.spread*2;dir.y+=(this.random()-.5)*G.spread*2;dir.z+=(this.random()-.5)*G.spread*2;dir.normalize();
-  const mesh=this.fx.tracer();g.shots++;this.stats.gatlingShots++;if(g.shots%2===0)sfx.play('laserSmall',{at:from,rate:1.3,volume:.8});if(this.random()<.35)this.fx.muzzle(from,1.4);if(!mesh)return;
+  const mesh=this.fx.tracer();g.shots++;this.stats.gatlingShots++;if(g.shots%2===0)sfx.play('gatlingShot',{at:from,volume:1});if(this.random()<.35)this.fx.muzzle(from,1.4);if(!mesh)return;
   this.tracers.push({mesh,position:from.clone(),direction:dir,age:0});
  }
  updateTracers(dt){
@@ -548,7 +548,7 @@ export class Dreadnought {
   }
   if(B.phase==='charge'){
    const k=Math.min(1,B.t/C.charge);this.fx.setCharge(muzzle,k);this.fx.setSight(muzzle,B.aim);
-   if(B.t>=C.charge){B.phase='fire';B.t=0;this.charging=false;sfx.play('laserLarge',{at:muzzle,rate:.45,volume:1.4,priority:true});this.fx.setCharge(null);this.fx.setSight(null);this.fx.explosion(muzzle,3,{ground:false});}
+   if(B.t>=C.charge){B.phase='fire';B.t=0;this.charging=false;sfx.play('beamCannon',{at:muzzle,volume:1.4,priority:true});this.fx.setCharge(null);this.fx.setSight(null);this.fx.explosion(muzzle,3,{ground:false});}
    return;
   }
   // Firing: the beam runs from the muzzle through the aim point to whatever it hits first.
@@ -589,7 +589,7 @@ export class Dreadnought {
   this.ship.setHatches(Math.max(0,1-V.t/M.closeSeconds));if(V.t>=M.closeSeconds)this.toIdle();
  }
  launchMissile(i){
-  const M=this.config.missiles,art=this.fx.missile();if(!art)return;this.stats.missiles++;sfx.play('laserLarge',{at:this.root.position,rate:.55,volume:.9});
+  const M=this.config.missiles,art=this.fx.missile();if(!art)return;this.stats.missiles++;sfx.play('missileLaunch',{at:this.root.position,volume:1});
   const live=this.ship.vls.filter(v=>!v.dead);if(!live.length)return;const vls=live[i%live.length],from=this.ship.vlsCell(vls,Math.floor(i/2)),u=this.target;
   let goal=u?this.heroPosition(u).clone():this.root.position.clone().addScaledVector(this.forward(),30);
   if(u&&i===0){const v=u.entity?.motion?.velocity||u.entity?.velocity;if(v)goal.add(new THREE.Vector3(v.x||0,0,v.z||0).multiplyScalar(M.lead*(M.climbSeconds+M.flight)));}

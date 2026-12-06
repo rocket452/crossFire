@@ -1,5 +1,6 @@
 import {DroneTracks} from './drone-tracks.js?v=tracked-drones-64';
 import * as THREE from './vendor/three.module.js';
+import {sfx} from './sfx.js?v=r115x';
 // Original low-poly mechanical dressing. Shared geometry/materials; gameplay owns the stable climbable volumes.
 export class BastionArt {
  constructor(model){
@@ -138,7 +139,7 @@ export class BastionArt {
  gun(module=this.config.gatling.gunModule){return this.guns.find(g=>g.module===module);}
  muzzle(index=0,module=this.config.gatling.gunModule){this.model.root.updateMatrixWorld(true);const g=this.gun(module);return g.muzzles[index%g.muzzles.length].getWorldPosition(new THREE.Vector3());}
  gunDirection(module=this.config.gatling.gunModule){return new THREE.Vector3(0,0,1).transformDirection(this.gun(module).pivot.matrixWorld);}
- shot(index,module=this.config.gatling.gunModule){const g=this.gun(module);g.recoil=this.config.animation.recoilDistance;g.flashAge=0;g.flash.position.copy(g.muzzles[index%g.muzzles.length].position).applyMatrix4(g.rotor.matrix);if(module===this.config.gatling.gunModule){this.recoil=g.recoil;this.flashAge=0;}this.shots++;}
+ shot(index,module=this.config.gatling.gunModule){const g=this.gun(module);if(index%2===0)sfx.play('gatlingShot',{at:this.muzzle(index,module),volume:1.2});g.recoil=this.config.animation.recoilDistance;g.flashAge=0;g.flash.position.copy(g.muzzles[index%g.muzzles.length].position).applyMatrix4(g.rotor.matrix);if(module===this.config.gatling.gunModule){this.recoil=g.recoil;this.flashAge=0;}this.shots++;}
  update(dt,time,player,state,stunned=false){const c=this.config,a=c.animation,g=c.gatling,dead=state?.phase==='defeated',rainPose=state?.patterns.includes('skyfall')&&['windup','pulse','barrage'].includes(state.phase),gatling=state?.patterns.includes('gatling'),firing=state?.phase==='barrage'&&gatling&&!stunned&&this.guns.some(gun=>!state.launchers[gun.module].destroyed),spinup=gatling&&!stunned&&['pulse','windup'].includes(state?.phase)&&state.elapsed>state.duration-g.spinupSeconds&&this.guns.some(gun=>!state.launchers[gun.module].destroyed),brace=firing||spinup?1:0,blend=1-Math.exp(-a.poseResponse*dt),m=this.model;
   this.spinSpeed=THREE.MathUtils.lerp(this.spinSpeed,brace?a.barrelSpin:0,1-Math.exp(-a.spinResponse*dt));this.gunSpin+=this.spinSpeed*dt;this.rotor.rotation.z=this.gunSpin;this.recoil*=Math.exp(-a.recoilRecovery*dt);this.rotor.position.z=-this.recoil;this.flashAge+=dt;this.flash.visible=firing&&this.flashAge<a.flashSeconds;this.flash.scale.setScalar(.8+Math.sin(time*70)**2*.4);
   m.arms[1].rotation.x=THREE.MathUtils.lerp(m.arms[1].rotation.x,0,blend);this.gunPivot.position.z=-1;for(let i=0;i<2;i++){const side=i===0?-1:1;m.arms[i].rotation.z=THREE.MathUtils.lerp(m.arms[i].rotation.z,side*(.025+brace*a.armBrace+(dead?.14:0)),blend);m.elbows[i].rotation.x=THREE.MathUtils.lerp(m.elbows[i].rotation.x,dead?.14:rainPose?-.08:brace*a.elbowBrace,blend);this.forearms[i].rotation.x=THREE.MathUtils.lerp(this.forearms[i].rotation.x,(dead?.18:brace*a.forearmBend),blend);}
