@@ -1,6 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import {terrainHeight} from './runner-motion.js?v=424';
 import {CodeStar} from './laser-star-code.js?v=2';
+import {sfx} from './sfx.js?v=r141x';
 const _f=new THREE.Vector3(),_u=new THREE.Vector3(),_n=new THREE.Vector3(),_z=new THREE.Vector3(0,0,1),_q=new THREE.Quaternion(),_s=new THREE.Quaternion();
 
 const RING_TUBE_RADIUS=.045;
@@ -13,7 +14,7 @@ const HEAD_CLEARANCE=.25,LIFT_PER_RADIUS=.72,HEAD_TOP=.3;
 // Optional uploaded model for the blade (ignored in public checkouts, so the code-drawn star is the fallback).
 let starModel=null;
 export function loadStarModel(){
- if(!starModel)starModel=typeof fetch==='function'&&typeof location!=='undefined'?fetch('city-assets/licensed-weapons/digital-shuriken.json?v=r140x').then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null);
+ if(!starModel)starModel=typeof fetch==='function'&&typeof location!=='undefined'?fetch('city-assets/licensed-weapons/digital-shuriken.json?v=r141x').then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null);
  return starModel;
 }
 
@@ -38,6 +39,8 @@ export class LaserShuriken {
   this.voice.stop();this.voice=null;
  }
  sound(){
+  // Charge glitch loop: faint at the start of the charge, full at max power (the loop fades itself out shortly after charging stops).
+  if(this.state==='charging'&&this.hero.shurikenConfig?.feedback?.sound!==false)sfx.loop('shuriken-charge','shurikenCharge',{at:this.mesh.position,volume:.12+.88*this.power*this.power});
   const a=this.hero.shurikenEffects.audio;
   if(!a||a.state!=='running'||!this.hero.shurikenConfig.feedback.sound)return;
   if(!this.voice){

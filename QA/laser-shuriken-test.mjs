@@ -94,3 +94,17 @@ console.log('PASS street and raised terrain impacts preserve blade tilt and show
   console.log('PASS uploaded shuriken model keeps radius, thickness, centre hole and our shader');
  }else console.log('SKIP uploaded shuriken model not present');
 }
+{
+ // The charge glitch loop swells with the charge: quiet at the start, full at max power, and absent when not charging.
+ const {sfx}=await import('../dist/sfx.js?v=r141x');
+ const calls=[],orig=sfx.loop;sfx.loop=(key,name,o)=>{calls.push({key,name,v:o.volume});};
+ try{
+  const s=new LaserShuriken(hero,config.laserStar);
+  s.update(1/120,false);assert.equal(calls.length,0,'no charge sound while idle');
+  for(let i=0;i<150;i++)s.update(1/120,true);
+  assert(calls.length>20&&calls.every(c=>c.key==='shuriken-charge'&&c.name==='shurikenCharge'));
+  assert(calls[0].v<.25,'starts quiet');assert(Math.abs(calls.at(-1).v-1)<1e-9,'full volume at max charge');
+  assert(calls.every((c,i)=>i===0||c.v>=calls[i-1].v-1e-9),'volume never drops while charging');
+ }finally{sfx.loop=orig;}
+ console.log('PASS digital shuriken charge sound grows with the charge');
+}
