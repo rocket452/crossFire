@@ -1,4 +1,4 @@
-import {COMBAT_DRONE} from './combat-drone-config.js?v=r138x';
+import {COMBAT_DRONE} from './combat-drone-config.js?v=r139x';
 import {EvacRaiderSquad} from './evac-raider-squad.js?v=510';
 import {CombatDrone} from './combat-drone.js?v=477';
 import {escortMovementBounds,ESCORT_APPROACH} from './evac-approach.js?v=315';
