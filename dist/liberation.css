@@ -92,3 +92,12 @@
 @media (hover: none), (max-width: 700px) { .action-bar .ab-slots { display: none; } }
 /* The action bar replaces the Luxmancer's own solar energy meter and key-hint strip. */
 .has-action-bar .lux-player .lux-energy, .has-action-bar .lux-player .violet-keys { display: none !important; }
+
+/* Action bar: cooldown sweep + number, and the slot lights up while its key is held or right after the ability fires. */
+.ab-cd { position: absolute; inset: 0; border-radius: 7px; pointer-events: none; }
+.ab-cd[hidden], .ab-cd-num[hidden] { display: none; }
+.ab-cd-num { position: absolute; inset: 0; display: grid; place-items: center; font: 800 .95rem 'DM Sans', sans-serif; color: #fff; text-shadow: 0 0 4px #000, 0 0 8px #000; pointer-events: none; }
+.ab-slot.is-cooling .ab-sym { opacity: .45; }
+.ab-slot { transition: border-color .08s, box-shadow .08s, background .08s; }
+.ab-slot.is-lit, .ab-slot.is-used { border-color: #fff6c2; background: linear-gradient(180deg, #5b8aa6, #1d4057); box-shadow: 0 0 14px #ffe98acc, inset 0 0 10px #ffffff66; }
+.ab-slot.is-lit .ab-sym, .ab-slot.is-used .ab-sym { color: #fff; text-shadow: 0 0 10px #fff, 0 0 18px #ffd35c; }

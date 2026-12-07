@@ -38,23 +38,53 @@ export class ActionBar{
   this.slots=document.createElement('div');this.slots.className='ab-slots';
   this.el.append(this.top,this.resource,this.slots);viewer.append(this.el);
   this.resName=this.resource.querySelector('.ab-res-name');this.resNum=this.resource.querySelector('.ab-res-num');this.resFill=this.resource.querySelector('.ab-res-fill');
-  this.hero=null;this.last='';
+  this.hero=null;this.last='';this.cd=[];this.nodes=[];this.down=new Set();
+  // A slot lights up while its key / mouse button is held.
+  const slotsFor=t=>{const bar=ACTION_BARS[this.hero];return bar?bar.slots.map((x,i)=>x.key===t?i:-1).filter(i=>i>=0):[];};
+  const keyName=e=>e.key===' '?'Space':e.key==='Shift'?'Shift':e.key.length===1?e.key.toUpperCase():e.key;
+  const set=(t,on)=>{for(const i of slotsFor(t))this.nodes[i]?.classList.toggle('is-lit',on);if(on)this.down.add(t);else this.down.delete(t);};
+  if(typeof window!=='undefined'){
+   window.addEventListener('keydown',e=>{if(!e.repeat)set(keyName(e),true);},true);window.addEventListener('keyup',e=>set(keyName(e),false),true);
+   window.addEventListener('mousedown',e=>set(e.button===0?'LMB':e.button===2?'RMB':'',true),true);window.addEventListener('mouseup',e=>set(e.button===0?'LMB':e.button===2?'RMB':'',false),true);
+   window.addEventListener('blur',()=>{for(const t of [...this.down])set(t,false);});
+  }
  }
  // Moves an existing health bar element into the bar so health, resource and abilities read as one block.
  adopt(el){if(el&&el.parentNode!==this.top){this.top.append(el);this.el.classList.add('has-health');}}
  setHero(id){
   if(id===this.hero)return;this.hero=id;this.last='';
   const bar=ACTION_BARS[id];this.el.hidden=!bar;document.body.classList.toggle('has-action-bar',!!bar);
+  this.cd=[];this.nodes=[];
   if(!bar){this.slots.replaceChildren();this.resource.hidden=true;return;}
   this.el.dataset.hero=id;
-  this.slots.innerHTML=bar.slots.map(s=>'<div class="ab-slot" tabindex="-1" aria-label="'+esc(s.name+' ('+s.key+')')+'"><span class="ab-sym">'+esc(s.symbol)+'</span><kbd class="ab-key">'+esc(s.key)+'</kbd><span class="ab-tip"><b>'+esc(s.name)+'</b><em>'+esc(s.key)+'</em>'+(s.tip?'<small>'+esc(s.tip)+'</small>':'')+'</span></div>').join('');
+  this.slots.innerHTML=bar.slots.map(s=>'<div class="ab-slot" tabindex="-1" aria-label="'+esc(s.name+' ('+s.key+')')+'"><span class="ab-sym">'+esc(s.symbol)+'</span><kbd class="ab-key">'+esc(s.key)+'</kbd><span class="ab-tip"><b>'+esc(s.name)+'</b><em>'+esc(s.key)+'</em>'+(s.tip?'<small>'+esc(s.tip)+'</small>':'')+'</span><i class="ab-cd" hidden></i><span class="ab-cd-num" hidden></span></div>').join('');
+  this.nodes=[...this.slots.children];this.cd=this.nodes.map(()=>({rem:0,total:0,lit:0}));
   this.resource.hidden=!bar.resource;
   if(bar.resource){this.resName.textContent=bar.resource.name;this.resFill.style.background='linear-gradient(180deg,'+bar.resource.color+',#ffffffaa 140%)';}
  }
+ updateCooldowns(list){
+  const now=performance.now();
+  for(let i=0;i<this.nodes.length;i++){
+   const c=this.cd[i],rem=Math.max(0,+list[i]||0),node=this.nodes[i];
+   if(rem>c.rem+.05){c.total=rem;c.lit=now+260;node.classList.add('is-used');}   // a new cooldown just began: the ability was used
+   if(c.lit&&now>c.lit){c.lit=0;node.classList.remove('is-used');}
+   if(Math.abs(rem-c.rem)<.02&&c.shown===(rem>0))continue;
+   c.rem=rem;c.shown=rem>0;
+   const cd=node.querySelector('.ab-cd'),num=node.querySelector('.ab-cd-num');
+   if(rem<=0||c.total<.6){cd.hidden=num.hidden=true;node.classList.remove('is-cooling');continue;}   // rapid-fire gaps are not worth a sweep
+   const frac=Math.min(1,rem/Math.max(.01,c.total||rem));
+   cd.hidden=num.hidden=false;node.classList.add('is-cooling');
+   cd.style.background='conic-gradient(#000b '+(frac*360).toFixed(1)+'deg, transparent 0)';
+   num.textContent=rem>=10?String(Math.ceil(rem)):rem.toFixed(1);
+  }
+ }
  // resource: {value,max} or null.
- update(heroId,resource=null){
+ // cooldowns: remaining seconds per slot (same order as the slots; null/undefined = no cooldown on that ability).
+ update(heroId,resource=null,cooldowns=null){
   this.setHero(heroId);
-  if(!ACTION_BARS[heroId]||!resource)return;
+  if(!ACTION_BARS[heroId])return;
+  if(cooldowns)this.updateCooldowns(cooldowns);
+  if(!resource)return;
   const max=Math.max(1,resource.max),v=Math.max(0,Math.min(max,resource.value)),key=Math.round(v)+'/'+max;
   if(key===this.last)return;this.last=key;
   this.resNum.textContent=Math.round(v)+' / '+Math.round(max);this.resFill.style.width=(v/max*100).toFixed(1)+'%';
