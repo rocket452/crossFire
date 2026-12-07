@@ -5,6 +5,7 @@ import * as THREE from './vendor/three.module.js';
 import {trackedBeamWarningPlan} from './beam-aim.js?v=beam-tracking-61';
 import {BeamCycle} from './beam-cycle.js?v=384';
 import {WalkerGait,solveLegKnee,angleDelta,WALKER_TURN_SPEED} from './walker-gait.js?v=384';
+import {sfx} from './sfx.js?v=r120x';
 
 const SNIPER_BARREL_Y=1.4;
 const SNIPER_BARREL_BASE=1.9;
@@ -294,6 +295,9 @@ export class SiegeWalker {
   if(state.events.includes('cooling'))this.aiming=false;
   this.root.updateMatrixWorld(true);
   const muzzle=this.nodes.forearm_r.localToWorld(new THREE.Vector3(0,-3.9,0));
+  // The beam cannon's report belongs to the target lock: it starts while the cannon is charging and aiming,
+  // not when the beam finally erupts.
+  if(state.events.includes('charging'))sfx.play('beamCannon',{at:muzzle,volume:1.2,priority:true});
   const direction=new THREE.Vector3(0,-1,0).transformDirection(this.nodes.forearm_r.matrixWorld);
   const plan=state.phase==='charging'&&this.beamAim?trackedBeamWarningPlan(muzzle,direction,this.beamAim):null;
   this.onBeam({state,from:muzzle,direction,time,plan,aimTarget:this.targetPoint,targetUnit:this.target,attackId:this.weapon.bursts+(state.phase==='charging'?1:0),protectedUnit:this.protectedUnit});
