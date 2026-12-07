@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=r137x';
+import {sfx} from './sfx.js?v=r138x';
 
 export const WALKER_SNIPER = Object.freeze({
  range: 300, speed: 240, damage: 160, radius: .16,

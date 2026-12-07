@@ -1,4 +1,4 @@
-import {audioOptions} from './audio-options.js?v=r137x';
+import {audioOptions} from './audio-options.js?v=r138x';
 // Sound effects (Kenney Sci-Fi Sounds, CC0). One shared WebAudio player: clips are fetched and decoded on first use, played from
 // buffers with random variant/pitch, attenuated by distance from the listener (the camera) and panned left/right, with a cap
 // on simultaneous voices and a minimum gap per sound so a burst of explosions cannot turn into noise. Everything is optional:
@@ -21,7 +21,7 @@ export const SFX_FILES={
  droneGun:['gatling_gun_burst_02.wav'], // combat drone gunfire: one 1.25 s burst clip per second of fire
  heavyCannon:['tank_cannon_shot_02_heavy.wav','tank_cannon_shot_05_recorded.ogg','tank_cannon_shot_06_recorded.ogg'],
  photonTorpedo:['photon_torpedo_01.ogg','photon_torpedo_02.ogg','photon_torpedo_03.ogg','photon_torpedo_04.ogg'],
- missileLaunch:['missile_launch_01.wav','missile_launch_03_rocket.ogg'],
+ missileLaunch:['missile_blast_02.mp3'],
  gatlingShot:['gatling_gun_loop_grain_01.wav','gatling_gun_loop_grain_02.wav','gatling_gun_loop_grain_03.wav'],
  gatlingBurst:['gatling_gun_burst_02.wav','gatling_gun_burst_01.wav'],
  beamCannon:['beam_cannon_01.ogg','beam_cannon_02.ogg','beam_cannon_03.wav','beam_cannon_04.ogg'],

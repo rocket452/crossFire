@@ -4,7 +4,7 @@ import {prepareKunaiModel} from './kage-kunai-model.js?v=original-kunai-441';
 import {LightningKit} from './lightning-kit.js?v=451';
 import {KageSlashDigital} from './kage-slash-digital.js?v=1';
 import {KageSlashTear} from './kage-slash-tear.js?v=2';
-import {sfx} from './sfx.js?v=r137x';
+import {sfx} from './sfx.js?v=r138x';
 const stepHash=n=>{const x=Math.sin(n*12.9898+4.1414)*43758.5453;return x-Math.floor(x);};
 // Slash crescent shader: the sweep head is white-hot, the body cyan and the tail fades to violet.
 export const slashVertex=`attribute vec2 arcUv;varying vec2 vUv;void main(){vUv=arcUv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
