@@ -1,4 +1,4 @@
-import {audioOptions} from './audio-options.js?v=r141x';
+import {audioOptions} from './audio-options.js?v=r142x';
 // Sound effects (Kenney Sci-Fi Sounds, CC0). One shared WebAudio player: clips are fetched and decoded on first use, played from
 // buffers with random variant/pitch, attenuated by distance from the listener (the camera) and panned left/right, with a cap
 // on simultaneous voices and a minimum gap per sound so a burst of explosions cannot turn into noise. Everything is optional:
@@ -26,7 +26,7 @@ export const SFX_FILES={
  gatlingBurst:['gatling_gun_burst_02.wav','gatling_gun_burst_01.wav'],
  beamCannon:['beam_cannon_01.ogg','beam_cannon_02.ogg','beam_cannon_03.wav','beam_cannon_04.ogg'],
  walkerBeam:['walker_beam_01.mp3'], // Siege Walker's seven-second beam cannon: one 7.6 s clip, started when the beam fires
- helicopterRotor:['helicopter_rotor_loop_01.wav'],
+ helicopterRotor:['helicopter_rotor_dragon.mp3'],
  helicopterGun:['helicopter_gun_burst_01.wav'],
  infantryGun:['infantry_gun_shot_echo.mp3'], // rifle fire from the infantry crowd (battle.js makeTroops onShot)
  shurikenCharge:['shuriken_charge_glitch.mp3'], // Digital Shuriken charge: a looped glitch that swells with the charge (laser-shuriken.js sound())
