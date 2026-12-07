@@ -287,3 +287,6 @@ dialog.pause-menu[open]{position:fixed;inset:0;margin:auto;width:min(92vw,380px)
 .audio-options{display:grid;gap:12px;margin:0 0 16px;text-align:left}.audio-row{display:grid;grid-template-columns:110px 1fr 42px;align-items:center;gap:10px;font:600 13px 'DM Sans',system-ui,sans-serif;color:#d7eef0}.audio-row input[type=range]{width:100%;accent-color:#64f7ff;cursor:pointer}.audio-row output{text-align:right;font-variant-numeric:tabular-nums;color:#8cecff}
 dialog.options-dialog{border:0;padding:0;background:transparent;color:#e8f6f2;max-width:none;max-height:none}dialog.options-dialog::backdrop{background:#04101ad9}dialog.options-dialog[open]{position:fixed;inset:0;margin:auto;width:min(92vw,380px);height:max-content;z-index:2000}
 .defense-title [data-title-options]{font-size:clamp(13px,1.6vw,18px);padding:.55em 1.4em;border-color:#4d8094;color:#cfebf0}
+
+.robot-readout.is-defeated{display:none!important}
+.boss-health-hud.is-fleet-hidden{display:none!important}

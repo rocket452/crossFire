@@ -8,8 +8,8 @@ export const PRESETS = {
     shadowMapSize: 512,
     shadowDistance: 45,
     physicsIterations: 3,
-    cameraFar: 182, // 140 + 30%
-    fogFar: 143,
+    cameraFar: 700, // draw distance matches High (battle.js also copies High's live values at boot)
+    fogFar: 520,
     maxActiveDebris: 40,
   },
   medium: {
@@ -21,8 +21,8 @@ export const PRESETS = {
     shadowMapSize: 1024,
     shadowDistance: 80,
     physicsIterations: 4,
-    cameraFar: 220,
-    fogFar: 180,
+    cameraFar: 700,
+    fogFar: 520,
     maxActiveDebris: 120,
   },
   // High reproduces the scene's existing defaults. Values that vary by scene

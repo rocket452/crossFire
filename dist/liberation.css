@@ -67,3 +67,26 @@
 .hero-down h2 { margin: 0 0 .4rem; font-size: 1.7rem; color: #ff7a6a; }
 .hero-down p { margin: 0 0 1rem; color: #9fb6c4; }
 .hero-down button { padding: .55rem 1.2rem; border-radius: 9px; border: 1px solid #ffffff44; background: #16303f; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+
+/* Action bar (action-bar.js): health and resource bars stacked over the ability slots, along the bottom of the view. */
+.action-bar { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 8; display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(640px, 96%); pointer-events: none; font-family: 'DM Sans', sans-serif; }
+.action-bar[hidden] { display: none; }
+.action-bar .ab-top { width: min(440px, 100%); }
+.action-bar .hero-health { position: static; transform: none; width: 100%; bottom: auto; box-sizing: border-box; }
+.ab-resource { width: min(440px, 100%); box-sizing: border-box; padding: .25rem .55rem .35rem; border: 1px solid #ffffff2e; border-radius: 10px; background: #07121ccc; }
+.ab-resource[hidden] { display: none; }
+.ab-res-top { display: flex; justify-content: space-between; font-size: .66rem; letter-spacing: .12em; color: #cfe4ee; }
+.ab-res-track { height: 8px; margin-top: 3px; border-radius: 5px; background: #ffffff1a; overflow: hidden; }
+.ab-res-fill { display: block; height: 100%; width: 0; border-radius: 5px; transition: width .12s linear; }
+.ab-slots { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; padding: 6px 8px; border: 1px solid #ffffff2e; border-radius: 12px; background: #07121ccc; box-shadow: 0 6px 22px #0009; }
+.ab-slot { position: relative; width: 46px; height: 46px; border: 1px solid #ffffff40; border-radius: 8px; background: linear-gradient(180deg, #1c3446, #0b1822); display: grid; place-items: center; pointer-events: auto; cursor: default; }
+.ab-slot:hover { border-color: #9be7ff; box-shadow: 0 0 10px #55c8ff88; }
+.ab-sym { font-size: 1.35rem; color: #e8f6ff; line-height: 1; text-shadow: 0 0 8px #55c8ff99; }
+.ab-key { position: absolute; left: 3px; bottom: 2px; min-width: 1em; padding: 0 3px; border-radius: 4px; font: 700 .58rem 'DM Sans', sans-serif; color: #fff; background: #000a; }
+.ab-tip { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); display: none; width: max-content; max-width: 230px; padding: 6px 9px; border: 1px solid #9be7ff88; border-radius: 8px; background: #06101a; color: #e8f6ff; text-align: left; z-index: 3; box-shadow: 0 6px 20px #000b; }
+.ab-tip b { font-size: .8rem; }
+.ab-tip em { margin-left: .5rem; font-style: normal; font-size: .68rem; color: #ffd35c; }
+.ab-tip small { display: block; margin-top: 2px; font-size: .68rem; color: #a9c3d1; white-space: normal; }
+.ab-slot:hover .ab-tip { display: block; }
+.has-action-bar #runner-energy-meter { display: none; }
+@media (hover: none), (max-width: 700px) { .action-bar .ab-slots { display: none; } }
