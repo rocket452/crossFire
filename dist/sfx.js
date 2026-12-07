@@ -1,4 +1,4 @@
-import {audioOptions} from './audio-options.js?v=r139x';
+import {audioOptions} from './audio-options.js?v=r140x';
 // Sound effects (Kenney Sci-Fi Sounds, CC0). One shared WebAudio player: clips are fetched and decoded on first use, played from
 // buffers with random variant/pitch, attenuated by distance from the listener (the camera) and panned left/right, with a cap
 // on simultaneous voices and a minimum gap per sound so a burst of explosions cannot turn into noise. Everything is optional:
@@ -29,6 +29,8 @@ export const SFX_FILES={
  helicopterRotor:['helicopter_rotor_loop_01.wav'],
  helicopterGun:['helicopter_gun_burst_01.wav'],
  infantryGun:['infantry_gun_shot_echo.mp3'], // rifle fire from the infantry crowd (battle.js makeTroops onShot)
+ sniperCannon:['sniper_cannon_shot.mp3'], // Siege Walker sniper round
+ roninSlash:['ronin_sword_slash.mp3'], // Astra Ronin sword swing / dash slash
  gunShot:['gunfire_single_01.wav','gunfire_single_02.wav','gunfire_single_03_recorded.ogg'],
  shotgun:['gunfire_shotgun_01.wav'],
  electricZap:['electric_shock_01.ogg','electric_shock_02.ogg','electric_shock_03.ogg']
@@ -37,7 +39,7 @@ Object.assign(DEFAULTS,{
  tankCannon:{volume:.7,range:420,gap:.2,spread:.04},eyeLaser:{volume:.45,range:420,gap:.09,spread:.05},droneGun:{volume:.5,range:260,gap:1.1,spread:0},heavyCannon:{volume:.85,range:520,gap:.2,spread:.05},photonTorpedo:{volume:.5,range:320,gap:.08,spread:.08},
  missileLaunch:{volume:.5,range:320,gap:.07,spread:.08},gatlingShot:{volume:.3,range:260,gap:.05,spread:.1},gatlingBurst:{volume:.5,range:300,gap:.4,spread:.04},
  beamCannon:{volume:.6,range:480,gap:.2,spread:.05},walkerBeam:{volume:.8,range:560,gap:1,spread:0},helicopterRotor:{volume:.35,range:320,gap:0,spread:0},helicopterGun:{volume:.5,range:300,gap:.5,spread:.03},
- infantryGun:{volume:.3,range:200,gap:.3,spread:.08},gunShot:{volume:.35,range:220,gap:.05,spread:.1},shotgun:{volume:.5,range:240,gap:.2,spread:.06},electricZap:{volume:.4,range:200,gap:.08,spread:.1}
+ infantryGun:{volume:.3,range:200,gap:.3,spread:.08},sniperCannon:{volume:.9,range:560,gap:.3,spread:.03},roninSlash:{volume:.7,range:260,gap:.2,spread:.05},gunShot:{volume:.35,range:220,gap:.05,spread:.1},shotgun:{volume:.5,range:240,gap:.2,spread:.06},electricZap:{volume:.4,range:200,gap:.08,spread:.1}
 });
 const known=name=>name in SFX_BANK||name in SFX_FILES;
 export class Sfx {

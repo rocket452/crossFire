@@ -1,6 +1,7 @@
 import {RoninFlight} from './astra-ronin-flight.js?v=515';
 import * as THREE from './vendor/three.module.js';
-import {Mireguard} from './mireguard.js?v=r139x';
+import {sfx} from './sfx.js?v=r140x';
+import {Mireguard} from './mireguard.js?v=r140x';
 import {AstraRoninModel} from './astra-ronin-model.js?v=rw2';
 import {modelOptions} from './model-options.js?v=1';
 import {RoninWaves} from './astra-ronin-waves.js?v=507';
@@ -111,7 +112,7 @@ export class AstraRonin extends Mireguard{
   // instead) while the hero is beyond wave range.
   if(ranged&&this.waveTurn&&distance>=c.waveMinRange&&distance<=c.waveRange){this.rangedAttacks++;this.beginWave();return;}
   if(ranged&&!this.waveTurn)this.rangedAttacks++;
-  this.dashAttack=distance>=this.config.dashMinRange;this.dashComboIndex=this.dashAttack?1:0;this.swordState=true;this.swordAge=0;this.swordHit=false;this.buildingStrikeApplied=false;this.struck.clear();this.overhead=!this.dashAttack&&this.swings%2===1;this.dashStage=this.dashAttack?'windup':null;this.dashClock=0;this.dashLength=Math.min(this.config.dashDistance,Math.max(0,distance-this.config.dashStandOff));if(this.dashAttack)this.planDash(this.config.dashWindup);}
+  this.swingSounded=false;this.dashAttack=distance>=this.config.dashMinRange;this.dashComboIndex=this.dashAttack?1:0;this.swordState=true;this.swordAge=0;this.swordHit=false;this.buildingStrikeApplied=false;this.struck.clear();this.overhead=!this.dashAttack&&this.swings%2===1;this.dashStage=this.dashAttack?'windup':null;this.dashClock=0;this.dashLength=Math.min(this.config.dashDistance,Math.max(0,distance-this.config.dashStandOff));if(this.dashAttack)this.planDash(this.config.dashWindup);}
  get waveTurn(){return this.rangedAttacks%2===1&&this.config.waveCount>0;}
  beginWave(){this.waveAttack=true;this.swordState=true;this.swordAge=this.waveClock=0;this.dashAttack=false;this.dashStage=null;this.overhead=false;this.struck.clear();this.waveLocked=false;this.wavePlans=[null,null];this.waveLaunched=[0,0];this.waveYaw=this.yawTo(this.lastSeen);}
  yawTo(point){return Math.atan2(point.x-this.root.position.x,point.z-this.root.position.z);}
@@ -155,12 +156,12 @@ export class AstraRonin extends Mireguard{
   if(this.dashStage==='windup'){this.mode='dash-windup';const windup=this.dashWindupDuration;this.swordAge=this.dashClock;if(!this.dashArea?.locked){this.planDash(Math.max(0,windup-this.dashClock));if(this.dashClock>=c.dashAimLockTime){this.dashArea.locked=true;this.lastSeen=this.dashArea.center.clone();}}if(this.dashClock>=windup-1e-8)this.launchDash();return;}
   // Heading locks at launch: no curved pursuit or building collision during the strike.
   this.root.rotation.y=Math.atan2(this.dashDirection.x,this.dashDirection.z);
-  if(this.dashStage==='dash'){this.mode='sword-dash';this.dashElapsed+=dt;const distance=Math.min(this.dashLength,this.dashElapsed*c.dashSpeed);this.root.position.copy(this.dashStart).addScaledVector(this.dashDirection,distance);if(distance>=this.dashLength){this.dashStage='slash';this.dashClock=0;}return;}
+  if(this.dashStage==='dash'){this.mode='sword-dash';this.dashElapsed+=dt;const distance=Math.min(this.dashLength,this.dashElapsed*c.dashSpeed);this.root.position.copy(this.dashStart).addScaledVector(this.dashDirection,distance);if(distance>=this.dashLength){this.dashStage='slash';this.dashClock=0;sfx.play('roninSlash',{at:this.root.position,volume:1});}return;}
   if(this.dashStage==='slash'){this.mode='dash-slash';if(this.dashClock>=c.swordSwing*.25&&this.dashClock<=c.swordSwing)this.strikeDashArea();if(this.dashClock>=c.swordSwing){if(this.dashComboIndex<c.dashComboCount)this.nextComboDash();else{this.dashStage='recovery';this.dashClock=0;}}return;}
   this.mode='dash-recovery';if(this.dashClock>=c.dashRecovery)this.finishAttack();
  }
  updateWeapon(dt){const c=this.config;this.guardFlash=Math.max(0,this.guardFlash-dt);this.guardCooldown=Math.max(0,this.guardCooldown-dt);this.cooldown=Math.max(0,this.cooldown-dt);if(this.stunRemaining>0){this.cancelBurst();return;}if(this.guard){this.updateGuard(dt);return;}if(!this.swordState&&this.guardCooldown<=0&&this.targetVisible&&this.lastSeen&&this.root.position.distanceTo(this.lastSeen)<=c.guardRange){this.guard={phase:'raise',age:0};this.guardCount++;this.updateGuard(dt);return;}if(!this.swordState){if(this.cooldown>0||!this.targetVisible||!this.lastSeen||this.root.position.distanceTo(this.lastSeen)>c.dashRange)return;this.beginAttack();}this.moving=false;if(this.dashAttack){this.updateDash(dt);return;}if(this.waveAttack){this.updateWave(dt);return;}
-  this.swordAge+=dt;this.mode=this.swordAge<c.swordWindup?'sword-windup':'sword-strike';if(!this.swordHit&&this.swordAge>=c.swordWindup+c.swordSwing*.5){this.swordHit=true;this.strike({ignoreBuildings:true,damage:this.overhead?c.overheadDamage:c.swordDamage});}if(this.swordAge>=c.swordWindup+c.swordSwing+c.swordRecovery)this.finishAttack();
+  this.swordAge+=dt;this.mode=this.swordAge<c.swordWindup?'sword-windup':'sword-strike';if(!this.swingSounded&&this.swordAge>=c.swordWindup){this.swingSounded=true;sfx.play('roninSlash',{at:this.root.position,volume:1});}if(!this.swordHit&&this.swordAge>=c.swordWindup+c.swordSwing*.5){this.swordHit=true;this.strike({ignoreBuildings:true,damage:this.overhead?c.overheadDamage:c.swordDamage});}if(this.swordAge>=c.swordWindup+c.swordSwing+c.swordRecovery)this.finishAttack();
  }
  moveToward(goal,speed,dt){if(this.swordState||this.guard)return false;
   // With the wave slash up next he holds his ground at range rather than closing to sword reach.

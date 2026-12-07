@@ -1,12 +1,12 @@
 import {ENEMY_ALERT,inFrontOfEnemy} from './enemy-alert.js?v=421';
 import * as THREE from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=r139x';
+import {sfx} from './sfx.js?v=r140x';
 import * as CANNON from './vendor/cannon-es.js';
 import {segmentBoxFraction} from './combat-collision.js';
-import {COMBAT_DRONE} from './combat-drone-config.js?v=r139x';
+import {COMBAT_DRONE} from './combat-drone-config.js?v=r140x';
 import {DroneFlight} from './combat-drone-flight.js?v=396';
-import {DroneGun} from './combat-drone-gun.js?v=r139x';
-import {buildCombatDrone} from './combat-drone-model.js?v=r139x';
+import {DroneGun} from './combat-drone-gun.js?v=r140x';
+import {buildCombatDrone} from './combat-drone-model.js?v=r140x';
 
 const vector=values=>new CANNON.Vec3(...values);
 const half=size=>vector(size.map(value=>value/2));
