@@ -17,3 +17,15 @@ console.log('PASS mission music: lazy load, loop, reuse, rewind on stop, fade ou
  const {MissionMusic:M}=await import('../dist/mission-music.js');const m=new M('z.mp3',{volume:.5});m.play({fadeIn:.3});assert.equal(m.audio.volume,0,'starts silent');
  await new Promise(r=>setTimeout(r,150));const mid=m.audio.volume;assert(mid>0&&mid<.5,'swelling');await new Promise(r=>setTimeout(r,250));assert.equal(m.audio.volume,.5,'reaches full volume');m.stop();
  console.log('PASS mission music fade-in swell');}
+{
+ // Menu music (the opening title's track) keeps playing until the mission's own track starts, then fades out.
+ globalThis.Audio=class{constructor(){this.paused=true;this.currentTime=0;this.volume=1;}play(){this.paused=false;return Promise.resolve();}pause(){this.paused=true;}};
+ const {MissionMusic:M}=await import('../dist/mission-music.js');
+ const title=new M('title.mp3',{volume:.5}),mission=new M('mission.mp3',{volume:.5});
+ title.play();M.menu=title;
+ await new Promise(r=>setTimeout(r,50));assert.equal(title.audio.paused,false,'title music keeps playing through the menus');
+ mission.play();assert.equal(M.menu,null,'handover clears the menu slot');
+ await new Promise(r=>setTimeout(r,1500));assert.equal(title.audio.paused,true,'title music fades out once the mission track starts');assert.equal(mission.audio.paused,false);
+ title.play();M.menu=title;title.play();assert.equal(title.audio.paused,false,'restarting the menu track does not stop itself');title.stop();M.menu=null;
+ console.log('PASS menu music hands over to the mission track');
+}

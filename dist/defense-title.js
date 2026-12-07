@@ -1,15 +1,15 @@
 import {MathUtils,Spherical,Vector3} from './vendor/three.module.js';
-import {OptionsDialog} from './audio-options.js?v=r145x';
-import {MissionMusic} from './mission-music.js?v=r145x';
+import {OptionsDialog} from './audio-options.js?v=r146x';
+import {MissionMusic} from './mission-music.js?v=r146x';
 
 // Cut on shot boundaries. Within each shot the camera eases behind its subject.
 export class DefenseTitle {
  // orbitSpan (radians, optional) keeps the wide shots' orbit within that arc of the Walker's +z side, sweeping back
  // and forth at the same angular speed instead of circling it.
- constructor({startRound,rebuild,enter,leave,actors,obstruction,openingDelay=0,subtitle='Wave Defense',orbitSpan=null,music=null}){
+ constructor({startRound,rebuild,enter,leave,actors,obstruction,openingDelay=0,subtitle='Wave Defense',orbitSpan=null,music=null,musicThroughMenus=false}){
   Object.assign(this,{startRound,rebuild,enter,leave,actors,obstruction,openingDelay,orbitSpan});
   // Optional start-screen music: plays while the title is open and fades out when the mission starts.
-  this.music=music?new MissionMusic(music,{volume:.5}):null;
+  this.music=music?new MissionMusic(music,{volume:.5}):null;this.musicThroughMenus=!!(music&&musicThroughMenus);
   this.dialog=document.createElement('dialog');
   this.dialog.className='defense-title';
   this.dialog.setAttribute('aria-labelledby','defense-title-heading');
@@ -63,7 +63,7 @@ export class DefenseTitle {
  }
 
  open(){
-  this.active=true;this.music?.play();
+  this.active=true;this.music?.play();if(this.musicThroughMenus)MissionMusic.menu=this.music;
   document.body.classList.add('show-defense-title');
   this.dialog.showModal();
   this.round();
@@ -122,7 +122,7 @@ export class DefenseTitle {
  }
  start(){
   if(!this.active)return;
-  this.active=false;this.music?.stop(1.2);this.drag=null;this.orbit=null;this.dialog.close();this.dialog.remove();
+  this.active=false;if(!this.musicThroughMenus)this.music?.stop(1.2);this.drag=null;this.orbit=null;this.dialog.close();this.dialog.remove();
   document.body.classList.remove('show-defense-title');
   this.rebuild();this.enter();
  }

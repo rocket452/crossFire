@@ -1,8 +1,11 @@
-import {audioOptions} from './audio-options.js?v=r145x';
+import {audioOptions} from './audio-options.js?v=r146x';
 // Looping background music for a mission. The file is optional: if it is missing or the browser blocks playback, the mission
 // simply runs without it. Playback starts from the mission's start (a user gesture), fades out on completion and pauses while the
 // page is hidden.
 export class MissionMusic {
+ // Menu music that outlives its screen (the opening title's track keeps playing through the hero menus): the next track that
+ // starts anywhere fades it out, so it hands over to the mission's own music.
+ static menu=null;
  constructor(url,{volume=.5,loop=true}={}){this.url=url;this.volume=volume;this.loop=loop;this.audio=null;this.fade=null;this.wasPlaying=false;audioOptions.onChange(kind=>{if(kind==='music'&&this.audio&&!this.fade)this.audio.volume=this.level;});
   if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>this.visibility());}
  get level(){return this.volume*audioOptions.music;}
@@ -12,6 +15,7 @@ export class MissionMusic {
  }
  // `fadeIn` (seconds) starts silent and swells to full volume (slowly at first, faster towards the end).
  play({fadeIn=0}={}){
+  if(MissionMusic.menu&&MissionMusic.menu!==this){const m=MissionMusic.menu;MissionMusic.menu=null;m.stop(1.2);}
   const a=this.ensure();if(!a)return;this.cancelFade();a.volume=fadeIn>0?0:this.level;
   a.play?.()?.catch?.(()=>{});this.wasPlaying=true;
   if(fadeIn>0){const t0=Date.now();this.fade=setInterval(()=>{const k=Math.min(1,(Date.now()-t0)/(fadeIn*1000));a.volume=this.level*k*k;if(k>=1)this.cancelFade();},50);}
