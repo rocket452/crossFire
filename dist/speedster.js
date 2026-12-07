@@ -1,5 +1,5 @@
 import {ThunderPunch,THUNDER_PUNCH} from './thunder-punch.js?v=blast1';
-import {HoldSound} from './hold-sound.js?v=r143x';
+import {HoldSound} from './hold-sound.js?v=r144x';
 import {ThunderPunchFX} from './thunder-punch-fx.js?v=blast1';
 import {VoltOvercharge} from './volt-overcharge.js?v=520';
 const SKY_STRIKE_SELF_STUN=1.5;
@@ -15,12 +15,12 @@ import {CriticalMass,CRITICAL_MASS} from './critical-mass.js?v=mass-charge-369';
 import {CriticalMassFX} from './critical-mass-fx.js?v=mass-charge-369';
 import {HeroHurt} from './hero-hurt.js?v=hero-hurt-118';
 import {HeroRagdoll} from './hero-ragdoll.js?v=face1';
-import {RunnerWelder,WELDING_BEAM,weldAimPoint} from './runner-welder.js?v=r143x';
+import {RunnerWelder,WELDING_BEAM,weldAimPoint} from './runner-welder.js?v=r144x';
 import {inputMode} from './input-mode.js?v=device-controls-59';
 import * as THREE from './vendor/three.module.js';
 import {VOLT_STUN} from './hero-powers.js?v=428';
 import {RunnerEnergy,RUNNER_ENERGY} from './runner-energy.js?v=bst1';
-import {VoltMomentum} from './runner-momentum.js?v=r143x';
+import {VoltMomentum} from './runner-momentum.js?v=r144x';
 import {RunnerHeading} from './runner-heading.js?v=runner-camera-27';
 import {RunnerMotion,terrainHeight} from './runner-motion.js?v=424';
 import {RunnerAnimator} from './runner-animation.js?v=runner-ai-7';
@@ -34,7 +34,7 @@ import {TouchStick} from './touch-stick.js?v=twin-stick-22';
 import {selectRunnerAim} from './runner-aim.js?v=bst1';
 import {RunnerFeedback} from './runner-feedback.js?v=437';
 import {HumanoidCharacter} from './humanoid-character.js?v=kage-armor-323';
-import {sfx} from './sfx.js?v=r143x';
+import {sfx} from './sfx.js?v=r144x';
 export const WALL_ZOOM_OUT=.2;
 export class Speedster {
  constructor({scene,camera,controls,canvas,model,spec,characterModel=null,getSections,traceAim,onElectric,onThunderHit,thunderBlastTargets,onThunderImpact,onBarrageHit=()=>0,onBarrageImpact=()=>{},dashChargeMultiplier=()=>0,getStormTarget=()=>null,getStormSections=null,onStormHit=()=>0,onStormStrikeBuildings=()=>{},onCriticalMass=()=>[],onStun=()=>false,onWeldHit=()=>({}),onDashHit=()=>({}),robotPreparing=()=>false,isPaused,onEnter,onExit,getRobot,getAimTargets=()=>[],getMissileTarget=()=>null,getBuildings=()=>[],getUnits=()=>[],getThreats=()=>[],traceThreat=()=>null,onMoveUnit=()=>{},onPhaseUnit=()=>{},onEvent=()=>{}}){
@@ -203,7 +203,7 @@ export class Speedster {
   if(VOLT_OVERLOAD_ENABLED&&!this.welder.active&&!dashing&&!dialog&&(this.active?this.stunPending:this.robotPreparing()))this.tryStun();this.stunPending=false;
   // Primary clicks fire immediately and suppress voluntary movement while held.
   const requested=!this.thunder.striking&&!this.welder.active&&this.stunFlash<=0&&(this.active?!dialog&&(this.heldFire||this.mouseFire||this.pulse>0)&&this.allows('lightning-beam'):!!cpu?.fire);
-  const manualDt=this.heldFire||this.mouseFire?dt:Math.min(dt,this.pulse);this.pulse=Math.max(0,this.pulse-dt);const charge=this.active?this.playerBeam.step(manualDt,requested&&!dashing,this.energy):this.charge.step(dt,requested&&!dashing,this.energy);this.charging=false;if(!this.firing&&charge.phase==='firing')this.liberation?.cast('electric',75);this.firing=charge.phase==='firing';
+  const manualDt=this.heldFire||this.mouseFire?dt:Math.min(dt,this.pulse);this.pulse=Math.max(0,this.pulse-dt);const charge=this.active?this.playerBeam.step(manualDt,requested&&!dashing,this.energy):this.charge.step(dt,requested&&!dashing,this.energy);this.charging=false;if(!this.firing&&charge.phase==='firing')this.liberation?.cast('electric',75);this.firing=charge.phase==='firing';if(this.firing)sfx.loop('volt-beam-'+(this.active?'player':'cpu'),'voltBeam',{at:this.root.position,volume:1});
   this.pose(dt);this.root.visible=this.enabled!==false&&!this.dash.active;if(this.active)this.yaw=this.heading.follow(this.yaw,dt,{input,mode:this.motion.mode,velocity:this.motion.velocity,heading:Math.atan2(this.bodyForward.x,this.bodyForward.z),aiming:requested||this.charging||this.firing||this.mouseLocked,blocked:dialog||dashing});if(dashing){this.nodes.chest.rotation.x+=.2;this.nodes.upperarm_l.rotation.x=.5;this.nodes.upperarm_r.rotation.x=.5;}let beam=null;
   if(this.firing){
    let target;
