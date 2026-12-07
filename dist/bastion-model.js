@@ -1,4 +1,4 @@
-import {BastionArt} from './bastion-art.js?v=r13ab';
+import {BastionArt} from './bastion-art.js?v=gatling-windup-1';
 import * as THREE from './vendor/three.module.js';
 const V=(a)=>new THREE.Vector3(...a);
 export class BastionModel {
@@ -22,7 +22,7 @@ export class BastionModel {
  createWeakPoints(){const c=this.config.weakPoints;this.weakPoints=[];for(const [id,parent,position,size]of[['chest',this.torso,[0,0,5.4],c.chestSize]]){const group=new THREE.Group();group.name='Bastion weak point '+id;group.position.fromArray(position);parent.add(group);const frame=this.mesh(group,[0,0,0],size.map(v=>v*1.18),this.dark.clone()),material=new THREE.MeshStandardMaterial({color:'#ffb15e',emissive:'#ff5d21',emissiveIntensity:1.9,metalness:.2,roughness:.45}),core=this.mesh(group,[0,0,.15],size,material);const bars=[];for(const y of[-1,0,1])bars.push(this.mesh(group,[0,y*size[1]*.24,size[2]/2+.23],[size[0]*.75,.12,.12],new THREE.MeshBasicMaterial({color:'#fff0be'})));if(id==='chest')for(const m of[frame,core,...bars])m.visible=false;this.weakPoints.push({id,group,size,material,frame,core,bars});}}
  // Arms have no weak point: a hit on one is a normal hull hit tagged with its arm so it can flash red.
  // The forearm gun housing and barrels stand out in front of the forearm's hit box: give them their own arm-tagged hit volume so a shot anywhere on the arm lands on the arm.
- buildArmGuns(){this.root.updateMatrixWorld(true);const sm=new Set(this.sections.map(x=>x.mesh));return this.forearms.map(node=>{const inv=node.matrixWorld.clone().invert(),box=new THREE.Box3();node.traverse(m=>{if(!m.isMesh||!m.visible||sm.has(m)||m.userData.bastionDebug)return;const bb=new THREE.Box3().setFromObject(m).applyMatrix4(inv);if(bb.max.z>6.3)box.union(bb);});if(box.isEmpty())return null;return{node,center:box.getCenter(new THREE.Vector3()),size:box.getSize(new THREE.Vector3())};});}
+ buildArmGuns(){this.root.updateMatrixWorld(true);const sm=new Set(this.sections.map(x=>x.mesh));return this.forearms.map(node=>{const inv=node.matrixWorld.clone().invert(),box=new THREE.Box3();node.traverse(m=>{if(!m.isMesh||!m.visible||sm.has(m)||m.userData.bastionDebug||m.userData.bastionEffect)return;const bb=new THREE.Box3().setFromObject(m).applyMatrix4(inv);if(bb.max.z>6.3)box.union(bb);});if(box.isEmpty())return null;return{node,center:box.getCenter(new THREE.Vector3()),size:box.getSize(new THREE.Vector3())};});}
  armOf(node){for(let n=node;n;n=n.parent){if(n===this.arms[0])return'arm-left';if(n===this.arms[1])return'arm-right';}return'armour';}
  weakPoint(id){return this.weakPoints.find(p=>p.id===id);}
  weakPointPosition(id){return this.weakPoint(id).group.getWorldPosition(new THREE.Vector3());}
