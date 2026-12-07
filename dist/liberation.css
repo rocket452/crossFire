@@ -90,3 +90,5 @@
 .ab-slot:hover .ab-tip { display: block; }
 .has-action-bar #runner-energy-meter { display: none; }
 @media (hover: none), (max-width: 700px) { .action-bar .ab-slots { display: none; } }
+/* The action bar replaces the Luxmancer's own solar energy meter and key-hint strip. */
+.has-action-bar .lux-player .lux-energy, .has-action-bar .lux-player .violet-keys { display: none !important; }
