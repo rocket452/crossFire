@@ -1,4 +1,4 @@
-import {audioOptions} from './audio-options.js?v=r135x';
+import {audioOptions} from './audio-options.js?v=r136x';
 // Looping background music for a mission. The file is optional: if it is missing or the browser blocks playback, the mission
 // simply runs without it. Playback starts from the mission's start (a user gesture), fades out on completion and pauses while the
 // page is hidden.
@@ -24,6 +24,8 @@ export class MissionMusic {
   const start=a.volume,t0=Date.now();
   this.fade=setInterval(()=>{const k=Math.min(1,(Date.now()-t0)/(seconds*1000));a.volume=start*(1-k);if(k>=1){this.cancelFade();done();}},50);
  }
+ // Retries playback after a blocked autoplay (call from a user gesture).
+ resume(){const a=this.audio;if(this.wasPlaying&&a?.paused)a.play?.()?.catch?.(()=>{});}
  cancelFade(){if(this.fade){clearInterval(this.fade);this.fade=null;}}
  visibility(){
   const a=this.audio;if(!a)return;
