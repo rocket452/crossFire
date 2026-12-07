@@ -4,7 +4,7 @@ import {PYROCLAST} from './pyroclast-config.js?v=462';
 import {Mission1Battle} from './mission1-battle.js?v=r13at';
 import {MissionMusic} from './mission-music.js?v=r119x';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
-import {CityFire,RubbleField,Volcano,LavaSpawn} from './mission3-volcano.js?v=2';
+import {CityFire,RubbleField,Volcano,LavaSpawn} from './mission3-volcano.js?v=3';
 
 // Mission 3 — Inferno. Pyroclast descends on a burning city. At half health he zips to the middle of the map, raises a
 // volcano and rains telegraphed lava for ten seconds; every lava ball leaves a LavaSpawn behind. Then the fight resumes.
@@ -25,12 +25,18 @@ export const MISSION3=Object.freeze({
   hoverAboveCrater:10,
   eruptionSeconds:10,
   resumeSeconds:1.2,
-  volcanoHeight:30,
-  volcanoBalls:9,
+  volcanoHeight:38,
+  // The volcano is staged: the ground cracks and booms, then the mountain climbs slowly out of it.
+  volcanoRumbleSeconds:4.5,
+  volcanoRiseSeconds:9,
+  volcanoSinkSeconds:3.2,
+  volcanoEruptAtRaise:.6,
+  volcanoBalls:10,
   volcanoBallInterval:.62,
   maxLavaSpawns:8,
   reportDelay:8,
   lineDescend:"Like what I've done with the place?",
+  lineRumble:'Feel the earth break!',
   lineErupt:'Take THIS!!'
 });
 
@@ -66,9 +72,12 @@ export class Mission3Battle {
     this.volcano=new Volcano(scene,{
       position:this.center,bounds:this.bounds,groundY:this.groundY,height:MISSION3.volcanoHeight,
       maxBalls:MISSION3.volcanoBalls,ballInterval:MISSION3.volcanoBallInterval,
+      riseSeconds:MISSION3.volcanoRiseSeconds,rumbleSeconds:MISSION3.volcanoRumbleSeconds,
+      sinkSeconds:MISSION3.volcanoSinkSeconds,eruptAtRaise:MISSION3.volcanoEruptAtRaise,
       getPlayerPosition:()=>this.heroPosition(),
       onImpact:point=>this.onLavaImpact(point),
-      onEruptionEnd:()=>this.endVolcano()
+      onEruptionEnd:()=>this.endVolcano(),
+      onRumble:options.onVolcanoRumble,onBoom:options.onVolcanoBoom
     });
     this.reset();
   }
@@ -84,6 +93,7 @@ export class Mission3Battle {
     this.reportIn=0;
     this.timer=0;
     this.volcanoTriggered=false;
+    this.eruptionAnnounced=false;
     this.pyro?.reset();
     this.volcano?.reset();
     for(const spawn of this.lavaSpawns)spawn.destroy();
@@ -142,15 +152,26 @@ export class Mission3Battle {
       this.pyro.sync();
       if(this.timer>=MISSION3.zipSeconds){
         this.pyro.root.position.copy(this.zipTarget);
-        this.line(MISSION3.lineErupt);
+        this.line(MISSION3.lineRumble);
+        this.onEvent('The ground buckles and splits under the city centre.');
         if(this.volcanoMusic){this.music?.stop(1.5);this.volcanoMusic.play();}
-        this.volcano.rise();
+        this.volcano.rise(MISSION3.volcanoRiseSeconds);
         this.volcano.startEruption(MISSION3.eruptionSeconds);
         this.phase='eruption';
       }
     }else if(this.phase==='eruption'){
+      if(!this.eruptionAnnounced&&this.volcano.erupting){
+        this.eruptionAnnounced=true;
+        this.line(MISSION3.lineErupt);
+        this.onEvent('The volcano erupts — lava is falling across the city!');
+      }
+      // He rides the growing mountain: the crater climbs to meet him while the lava fountain builds underneath.
       const crater=this.volcano.craterWorld(_crater);
-      this.pyro.root.position.set(crater.x,crater.y+MISSION3.hoverAboveCrater+Math.sin(time*2)*.6,crater.z);
+      const k=1-Math.exp(-3*dt);
+      const targetY=Math.max(this.zipTarget.y,crater.y+MISSION3.hoverAboveCrater+Math.sin(time*2)*.6);
+      this.pyro.root.position.x+=(crater.x-this.pyro.root.position.x)*k;
+      this.pyro.root.position.z+=(crater.z-this.pyro.root.position.z)*k;
+      this.pyro.root.position.y+=(targetY-this.pyro.root.position.y)*k;
       this.pyro.velocity.set(0,0,0);
       this.pyro.sync();
     }else if(this.phase==='resume'){
@@ -253,6 +274,6 @@ export class Mission3Battle {
   diagnostics() {
     return {mission:{phase:this.phase,result:this.result,volcanoTriggered:this.volcanoTriggered,lavaSpawns:this.lavaSpawns.length,
       pyroclast:this.pyro.combatUnit?{health:Math.round(this.pyro.combatUnit.health),max:this.pyro.combatUnit.maxHealth,alive:this.pyro.combatUnit.alive}:null,
-      volcanoRaise:+(this.volcano.raise||0).toFixed(2)}};
+      volcanoRaise:+(this.volcano.raise||0).toFixed(2),volcanoStage:this.volcano.stage}};
   }
 }

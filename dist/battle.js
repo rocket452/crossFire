@@ -89,7 +89,7 @@ import {MapBackdrop} from './map-backdrop.js?v=b131';
 import {Mission1Battle} from './mission1-battle.js?v=r13at';
 import {MissionHeroHealth} from './mission-hero-health.js?v=r119x';
 import {Mission2Battle} from './mission2-battle.js?v=r13bd';
-import {Mission3Battle} from './mission3-battle.js?v=r13be';
+import {Mission3Battle} from './mission3-battle.js?v=r14a';
 import {Mission2Terrain,MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2MovementBounds} from './mission2-map.js?v=r119x';
 import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSILE_UNIT_BLAST_RADIUS} from './robot-missiles.js?v=r13ak';
 import {MissileExplosions} from './missile-explosions.js?v=neon-missiles-318';
@@ -1212,6 +1212,9 @@ const bruiserOptions={spiderModel,isRooftopHero,onDebris:spec=>physics.addWreck(
    ring:(p,r,color)=>ui.ring(p,r,color),
    arc:(from,to,color)=>ui.arc(from,to,color),
    visible:districtVisible,walker:robot,startArsenal:()=>arsenal.reset(),pyroclastGround,onPyroclastImpact:pyroclastImpact,onPyroclastDeath:(p,o)=>robotDeathEffects.explode(p,o),
+    // Mission 3's volcano rumbles the camera and booms through the city as it climbs.
+    onVolcanoRumble:power=>{droneImpactShake=Math.max(droneImpactShake,Math.min(1.2,power));},
+    onVolcanoBoom:point=>sfx.play('lowFrequency_explosion',{at:point,volume:1.05,rate:.55}),
    titanModel,vanguardModel,roninTexturedModel,pyroclastTexturedModel,onTitanImpact:titanImpact,groundHeight:(x,z)=>terrainHeight(x,z),skitterBuildingBoxes:climbableBuildingBoxes,
    // The DREADNOUGHT mini-boss keeps its keel above every roof, the arcology's cap included.
    dreadnoughtModel,onDreadnoughtImpact:dreadnoughtImpact,dreadnoughtBuildingBoxes:()=>{const A=ARCOLOGY.footprint,h=A.footprint/2;return[...climbableBuildingBoxes(),{id:A.id,minX:A.x-h,maxX:A.x+h,minZ:A.z-h,maxZ:A.z+h,top:ARCOLOGY.cap+4}];},
