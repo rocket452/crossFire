@@ -17,7 +17,17 @@ const vol = new Volcano(scene, {
 });
 
 const dt = 1 / 60;
-const step = seconds => { for (let i = 0; i < Math.round(seconds / dt); i++) vol.update(dt, i * dt); };
+const seen = { geyser: false, lightning: false, burst: false, slabsHeaved: 0, crackSpread: 0 };
+const step = seconds => {
+  for (let i = 0; i < Math.round(seconds / dt); i++) {
+    vol.update(dt, i * dt);
+    if (vol.geyser.some(drop => drop.alive)) seen.geyser = true;
+    if (vol.lightning.some(bolt => bolt.life > 0)) seen.lightning = true;
+    if (vol.bursts.some(burst => burst.alive)) seen.burst = true;
+    seen.slabsHeaved = Math.max(seen.slabsHeaved, ...vol.slabs.map(slab => Math.abs(slab.pivot.rotation.z)));
+    seen.crackSpread = Math.max(seen.crackSpread, ...vol.cracks.map(crack => crack.mesh.scale.x));
+  }
+};
 
 vol.rise(9);
 vol.startEruption(10);
@@ -29,6 +39,7 @@ step(2);
 assert.equal(vol.stage, 'rumble');
 assert.equal(vol.raise, 0, 'the mountain stays underground while the ground splits');
 assert(vol.cracks.some(crack => crack.material.opacity > 0), 'the ground fissures glow during the rumble');
+assert(vol.ruptureGlow.material.opacity > 0, 'magma light leaks through the street before breakthrough');
 assert(booms.length >= 1, 'the rumble booms');
 
 step(2.6);
@@ -42,6 +53,8 @@ assert(vol.raise < 1, 'it does not snap to full height');
 step(4);
 assert.equal(vol.erupting, true, 'the eruption starts while the mountain is still climbing');
 assert(vol.raise >= .6, 'the eruption waits for the crater to clear the ground');
+assert.equal(seen.burst, true, 'the eruption opens with an expanding fireball shell');
+assert.equal(seen.geyser, true, 'molten geysers arc out of the crater');
 
 step(6);
 assert.equal(vol.raise, 1, 'the mountain finishes its slow climb');
@@ -49,6 +62,15 @@ assert.equal(vol.stage, 'risen');
 assert(booms.length >= 4, 'booms punctuate the rise: ' + booms.length);
 assert(rumbles.length > 100, 'camera rumble runs through the whole sequence');
 assert(Math.max(...rumbles) <= 1, 'rumble strength is normalised');
+assert(seen.slabsHeaved > .3, 'tectonic crust slabs heave outward as the mountain climbs: ' + seen.slabsHeaved);
+assert(seen.crackSpread > .8, 'fissures widen into the street: ' + seen.crackSpread);
+assert(vol.veinMaterial.opacity > 0, 'magma rivers glow down the finished cone');
+assert(vol.veinCoreMaterial.opacity > 0, 'the rivers carry white-hot cores');
+assert(vol.moat.material.opacity > 0, 'a molten moat rings the base');
+assert(vol.fountainCoreMat.opacity > 0 && vol.fountainMidMat.opacity > 0 && vol.fountainMaterial.opacity > 0, 'the layered lava fountain is lit');
+assert.equal(seen.lightning, true, 'volcanic lightning flickers in the ash column');
+assert(vol.ash.some(puff => puff.material.opacity > 0), 'the ash column is visible');
+assert(vol.ashGlow.some(glow => glow.material.opacity > 0), 'the ash plume is underlit by magma');
 
 step(4);
 assert.equal(vol.erupting, false);
@@ -59,9 +81,12 @@ assert(vol.raise < sinkingRaise, 'the mountain keeps sinking');
 step(3);
 assert.equal(vol.raise, 0);
 assert.equal(vol.group.visible, false, 'the volcano hides once it has sunk');
+assert(vol.bursts.every(burst => !burst.alive), 'fireball shells clean themselves up');
+assert(vol.rings.length === 0, 'shockwave rings clean themselves up');
 
 assert(impacts.length >= 8, 'lava lands across the map: ' + impacts.length);
 assert(impacts.every(p => p.x >= bounds.minX && p.x <= bounds.maxX && p.z >= bounds.minZ && p.z <= bounds.maxZ), 'impacts stay on the map');
-console.log('PASS staged volcano: rumble, slow rise, eruption at 60% height, slow sink', JSON.stringify({
-  booms: booms.length, rumbleFrames: rumbles.length, impacts: impacts.length
+console.log('PASS staged volcano: rumble, crust slabs, slow rise, eruption at 60% height, magma geysers, ash lightning, slow sink', JSON.stringify({
+  booms: booms.length, rumbleFrames: rumbles.length, impacts: impacts.length,
+  slabsHeaved: +seen.slabsHeaved.toFixed(2), crackSpread: +seen.crackSpread.toFixed(2)
 }));
