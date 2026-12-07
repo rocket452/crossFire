@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=hazard-red-355';
-import {sfx} from './sfx.js?v=r136x';
+import {sfx} from './sfx.js?v=r137x';
 const UP=new THREE.Vector3(0,1,0),FORWARD=new THREE.Vector3(0,0,1);
 const smooth=(a,b,t)=>THREE.MathUtils.smoothstep(t,a,b);
 
@@ -68,11 +68,14 @@ export class EvacuationBastionCinematic {
   else{position=s.clone().add(new THREE.Vector3(1,4.5,13));target=s.clone().add(new THREE.Vector3(-.5,2.8,-1));}
   c.position.copy(position);c.up.copy(UP);c.lookAt(target);const rect=this.dialog.parentElement.getBoundingClientRect(),top=Math.max(0,rect.top);Object.assign(this.dialog.style,{left:rect.left+'px',top:top+'px',width:rect.width+'px',height:Math.min(rect.bottom-top,innerHeight-top)+'px'});
  }
+ // After the cinematic the Bastion turns to face the player's hero (same yaw convention as the reinforcement's cargoYaw).
+ faceBastionToPlayer(){const b=this.transport.adapter?.boss,p=this.getPlayer()?.root?.position;if(!b||!p)return;const dx=p.x-b.root.position.x,dz=p.z-b.root.position.z;if(dx*dx+dz*dz<1)return;b.root.rotation.y=Math.atan2(dx,dz);b.model?.sync?.();b.sync?.();}
  restoreSubject(){const s=this.subjectState;if(!s)return;s.h.root.position.copy(s.position);s.h.root.quaternion.copy(s.rotation);s.h.root.scale.copy(s.scale);s.h.root.visible=s.visible;if(s.visualRotation)s.h.visual.quaternion.copy(s.visualRotation);if(s.h.vfx)s.h.vfx.visible=s.vfx;this.subjectState=null;}
  finish(cancel=false){
   if(!this.active)return;this.active=false;this.clearInput();this.controls.enabled=this.savedCamera.enabled;this.controls.target.copy(this.savedCamera.target);const c=this.camera,s=this.savedCamera;c.position.copy(s.position);c.quaternion.copy(s.quaternion);c.up.copy(s.up);c.fov=s.fov;c.near=s.near;c.updateProjectionMatrix();this.transport.combatPaused=false;
   for(const {h,vfx,position,rotation,scale,visible,enabled}of this.helpers){if(cancel){h.root.position.copy(position);h.root.quaternion.copy(rotation);h.root.scale.copy(scale);h.root.visible=visible;if(enabled===false)h.setEnabled(false);if(h.vfx)h.vfx.visible=vfx;}else{h.root.visible=true;h.root.scale.setScalar(1);h.root.position.copy(this.stage).add(h===this.violet?new THREE.Vector3(0,3.4,-4):new THREE.Vector3(-this.config.stageHalfWidth,0,2.4));h.velocity?.set(0,0,0);if(h.vfx)h.vfx.visible=true;}}
   this.restoreSubject();
+  if(!cancel)this.faceBastionToPlayer();
   if(!cancel){this.rift.travel=null;this.rift.castRemaining=0;}this.rift.spell.reset();this.clearEffects();if(this.dialog.open)this.dialog.close();document.querySelector('.viewer').classList.remove('is-evac-cinematic');window.scrollTo(0,this.savedScroll);if(!cancel)this.onComplete();
  }
  clearEffects(){for(const p of this.bolts)this.group.remove(p.mesh);this.bolts=[];this.effects.reset();this.group.visible=false;for(const gun of this.transport.adapter.boss.model.art.guns)gun.flash.visible=false;}

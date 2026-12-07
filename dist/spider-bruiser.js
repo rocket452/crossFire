@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {EvacRaider,RAIDER_COMBAT} from './evac-raider.js?v=r136x';
+import {EvacRaider,RAIDER_COMBAT} from './evac-raider.js?v=r137x';
 import {SpiderRobotModel} from './spider-robot-model.js?v=perf-1';
 const angle=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 // Bruiser reach is 30% shorter than it was (hero sight 100.8 -> 70.6 m, weapon 330 -> 231 m, rockets 55 -> 38.5 m).
