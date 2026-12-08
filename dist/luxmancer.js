@@ -4,9 +4,9 @@ import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-2
 import {HeroRagdoll} from './hero-ragdoll.js?v=face1';
 import {LuxEffects} from './luxmancer-effects.js?v=455';
 import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=452';
-import {RiftPlayer} from './rift-player.js?v=r159x';
+import {RiftPlayer} from './rift-player.js?v=r160x';
 import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=1';
-import {sfx} from './sfx.js?v=r159x';
+import {sfx} from './sfx.js?v=r160x';
 import {HoldSound} from './hold-sound.js?v=lux-recharge-1';
 
 const spells={
@@ -180,6 +180,7 @@ export class Luxmancer {
   // A Light Volley release fires one comet per locked target in the same frame: the supplied volley clip plays once for the
   // whole fan (options.sound===false on the later projectiles), while Sunlance and Sunburst keep their existing reports.
   if(kind==='comet'){if(options.sound!==false)sfx.play('luxVolley',{at:origin,volume:1,priority:true});}
+  else if(kind==='lance')sfx.play('luxLance',{at:origin,volume:1,priority:true});
   else sfx.play('laserRetro',{volume:.8,rate:1.3});
   if(kind!=='comet')this.effects.burst(kind,origin,direction,false);else this.effects.solar?.('comet',origin,direction,false);
   return true;
