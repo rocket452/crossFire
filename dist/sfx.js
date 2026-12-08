@@ -1,4 +1,4 @@
-import {audioOptions} from './audio-options.js?v=r162x';
+import {audioOptions} from './audio-options.js?v=r163x';
 // Sound effects (Kenney Sci-Fi Sounds, CC0). One shared WebAudio player: clips are fetched and decoded on first use, played from
 // buffers with random variant/pitch, attenuated by distance from the listener (the camera) and panned left/right, with a cap
 // on simultaneous voices and a minimum gap per sound so a burst of explosions cannot turn into noise. Everything is optional:
@@ -38,7 +38,7 @@ export const SFX_FILES={
  voltShock:['volt_rush_shock.mp3'], // Volt Rush Shock (Overload stun) cast
  voltArc:['volt_rush_arcing.mp3'], // Volt Rush crackle while charge is above 50%, louder toward 100%
  voltBeam:['volt_rush_electric_shock.mp3'], // Volt Rush primary fire (Lightning Beam): looped while the beam fires (speedster.js)
- sniperCannon:['sniper_cannon_shot.mp3'], // Siege Walker sniper round
+ sniperCannon:['sniper_laser_beamer.mp3'], // Siege Walker sniper round (supplied laser beamer; the earlier cannon-shot file sniper_cannon_shot.mp3 is kept as a spare)
  roninSlash:['ronin_sword_slash.mp3'], // Astra Ronin sword swing / dash slash
  // Pyroclast's thrown fireball: a user-supplied clip (Fireball Spell), trimmed to the 1.06 s that carries sound.
  pyroclastFireball:['pyroclast_fireball_01.wav'],
