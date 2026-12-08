@@ -2,6 +2,7 @@
 // ability name on hover, and the hero's health bar and resource bar (if the hero has one) stacked above the slots.
 // Pure DOM; it only writes to the page when a value changes. Slots come from the real bindings (ninja-hero.js, speedster.js,
 // luxmancer.js); heroes the player cannot control directly show no bar.
+import {abilityById,passiveById} from './loadout-catalog.js?v=r167x';
 export const ACTION_BARS=Object.freeze({
  ninja:{label:'KAGE',resource:null,slots:[
   {key:'Shift',symbol:'⇢',name:'Dash',tip:'Dash toward the reticle (kills reset it)'},
@@ -26,15 +27,35 @@ export const ACTION_BARS=Object.freeze({
   {key:'E',symbol:'✧',name:'Light Volley',tip:'Hold to mark and scatter light across a squad'},
   {key:'RMB',symbol:'⌕',name:'Zoom',tip:'Hold to zoom in'},
   {key:'Z',symbol:'☄',name:'Celestial Judgment',tip:'Marks a circle, then a celestial being strikes it'},
-  {key:'X',symbol:'⌖',name:'Solar Blink',tip:'Teleport to the aimed spot; press again to return (free)'}]}
+  {id:'blink',key:'X',symbol:'⌖',name:'Solar Blink',tip:'Teleport to the aimed spot; press again to return (free)'}]}
 });
 // Real numbers from the hero configs: energy cost ('/s' = drained while held) and cooldown in seconds.
+// The bar follows the player's selected loadout: always-available movement/utility slots, then one slot per equipped
+// ability (basics, then the ultimate) with its real key, cost, cooldown and chosen variant from the catalog.
+const UTILITY={ninja:['Space'],volt:['Shift','Space'],lux:['Shift','Space','RMB','X']};
+const ABILITY_SLOT={
+ 'lightning-beam':{key:'LMB',symbol:'ϟ'},'welding-beam':{key:'R',symbol:'∿'},'ball-lightning':{key:'V',symbol:'◉'},'sky-strike':{key:'Z',symbol:'⇟'},'thunder-punch':{key:'C',symbol:'✊'},
+ 'kunai':{key:'F',symbol:'➶'},'laser-star':{key:'G',symbol:'✦'},'shadow-strike':{key:'Shift',symbol:'⇢'},'slash':{key:'R',symbol:'☾'},
+ 'sunlance':{key:'LMB',symbol:'☀'},'sunburst':{key:'Q',symbol:'✺'},'comet':{key:'E',symbol:'✧'},'sunfall':{key:'V',symbol:'☄'},'solar-cannon':{key:'V',symbol:'⌖'}
+};
+export function barFor(heroId,loadout){
+ const base=ACTION_BARS[heroId];if(!base||!loadout)return base;
+ const ids=[...(loadout.basics||[]),loadout.ultimate].filter(Boolean),abilities=ids.map(abilityById).filter(a=>a&&a.hero===heroId);
+ const taken=new Set(abilities.map(a=>ABILITY_SLOT[a.id]?.key));
+ const util=base.slots.filter(x=>(UTILITY[heroId]||[]).includes(x.key)&&!taken.has(x.key));
+ const picked=abilities.map(a=>{
+  const m=ABILITY_SLOT[a.id]||{key:a.keys.split(/\s|·/)[0],symbol:'✦'},variant=a.variants.find(v=>v.id===loadout.variants?.[a.id]);
+  return{id:a.id,key:m.key,symbol:m.symbol,name:a.name+(variant?' · '+variant.name:''),tip:variant?.change||a.description,cost:a.cost,cooldown:a.cooldown,ultimate:a.slot==='ultimate'};
+ });
+ const passive=(loadout.passives||[]).map(passiveById).filter(Boolean);
+ return{...base,slots:[...util,...picked],passives:passive.map(x=>x.name),loadout:true};
+}
 const STATS={
  ninja:{Shift:{cd:6},F:{cd:1},G:{cd:1.5},R:{cd:1}},
  volt:{LMB:{cost:'17.5/s'},E:{cost:'22/s'},RMB:{cost:25},C:{cost:40,cd:6},R:{cost:'17.5/s'}},
  lux:{LMB:{cost:5,cd:.85},Q:{cost:'0.5 per shot'},E:{cost:'3 per target',cd:4},Z:{cost:75,cd:6},X:{cost:25,cd:2.5}}
 };
-export const statLine=(id,s)=>{const t=STATS[id]?.[s.key];if(!t)return '';const unit=id==='lux'?'solar':'charge';return '<span class="ab-stats">'+(t.cost!=null?'<i>Cost '+esc(t.cost)+' '+unit+'</i>':'')+(t.cd?'<i>Cooldown '+t.cd+' s</i>':'')+'</span>';};
+export const statLine=(id,s)=>{if(s.cost!=null||s.cooldown!=null){const f=v=>v&&!/^none$/i.test(v)?v:'';return '<span class="ab-stats">'+(f(s.cost)?'<i>Cost '+esc(f(s.cost))+'</i>':'')+(f(s.cooldown)?'<i>Cooldown '+esc(f(s.cooldown))+'</i>':'')+'</span>';}const t=STATS[id]?.[s.key];if(!t)return '';const unit=id==='lux'?'solar':'charge';return '<span class="ab-stats">'+(t.cost!=null?'<i>Cost '+esc(t.cost)+' '+unit+'</i>':'')+(t.cd?'<i>Cooldown '+t.cd+' s</i>':'')+'</span>';};
 export const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 export class ActionBar{
  constructor(viewer){
@@ -45,9 +66,9 @@ export class ActionBar{
   this.slots=document.createElement('div');this.slots.className='ab-slots';
   this.el.append(this.top,this.resource,this.slots);viewer.append(this.el);
   this.resName=this.resource.querySelector('.ab-res-name');this.resNum=this.resource.querySelector('.ab-res-num');this.resFill=this.resource.querySelector('.ab-res-fill');
-  this.hero=null;this.last='';this.cd=[];this.nodes=[];this.down=new Set();
+  this.hero=null;this.bar=null;this.sig='';this.last='';this.cd=[];this.nodes=[];this.down=new Set();
   // A slot lights up while its key / mouse button is held.
-  const slotsFor=t=>{const bar=ACTION_BARS[this.hero];return bar?bar.slots.map((x,i)=>x.key===t?i:-1).filter(i=>i>=0):[];};
+  const slotsFor=t=>{const bar=this.bar;return bar?bar.slots.map((x,i)=>x.key===t?i:-1).filter(i=>i>=0):[];};
   const keyName=e=>e.key===' '?'Space':e.key==='Shift'?'Shift':e.key.length===1?e.key.toUpperCase():e.key;
   const set=(t,on)=>{for(const i of slotsFor(t))this.nodes[i]?.classList.toggle('is-lit',on);if(on)this.down.add(t);else this.down.delete(t);};
   if(typeof window!=='undefined'){
@@ -58,9 +79,10 @@ export class ActionBar{
  }
  // Moves an existing health bar element into the bar so health, resource and abilities read as one block.
  adopt(el){if(el&&el.parentNode!==this.top){this.top.append(el);this.el.classList.add('has-health');}}
- setHero(id){
-  if(id===this.hero)return;this.hero=id;this.last='';
-  const bar=ACTION_BARS[id];this.el.hidden=!bar;document.body.classList.toggle('has-action-bar',!!bar);
+ setHero(id,loadout=null){
+  const sig=id+'|'+JSON.stringify(loadout||null);
+  if(sig===this.sig)return;this.sig=sig;this.hero=id;this.last='';
+  const bar=this.bar=barFor(id,loadout);this.el.hidden=!bar;document.body.classList.toggle('has-action-bar',!!bar);
   this.cd=[];this.nodes=[];
   if(!bar){this.slots.replaceChildren();this.resource.hidden=true;return;}
   this.el.dataset.hero=id;
@@ -87,9 +109,10 @@ export class ActionBar{
  }
  // resource: {value,max} or null.
  // cooldowns: remaining seconds per slot (same order as the slots; null/undefined = no cooldown on that ability).
- update(heroId,resource=null,cooldowns=null){
-  this.setHero(heroId);
-  if(!ACTION_BARS[heroId])return;
+ update(heroId,resource=null,cooldowns=null,loadout=null){
+  this.setHero(heroId,loadout);
+  if(!this.bar)return;
+  if(typeof cooldowns==='function')cooldowns=this.bar.slots.map(x=>cooldowns(x.id||x.key));
   if(cooldowns)this.updateCooldowns(cooldowns);
   if(!resource)return;
   const max=Math.max(1,resource.max),v=Math.max(0,Math.min(max,resource.value)),key=Math.round(v)+'/'+max;

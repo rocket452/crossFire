@@ -1,6 +1,6 @@
 // Player volume settings: music and sound effects, 0..1, remembered in localStorage. Everything that makes sound reads these:
 // MissionMusic and HoldSound scale their element volume, Sfx and the synthesized cues route through sfxOut(), a per-context gain.
-import {PRESETS,getQuality,setQuality} from './quality-presets.js?v=r166x';
+import {PRESETS,getQuality,setQuality} from './quality-presets.js?v=r167x';
 const KEY='crossfire.audio';
 const clamp=v=>Math.min(1,Math.max(0,Number.isFinite(+v)?+v:1));
 const listeners=new Set();

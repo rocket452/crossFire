@@ -1,10 +1,10 @@
-import {audioOptionsHtml,bindAudioOptions} from './audio-options.js?v=r166x';
-import {ACTION_BARS,statLine,esc} from './action-bar.js?v=r166x';
+import {audioOptionsHtml,bindAudioOptions} from './audio-options.js?v=r167x';
+import {barFor,statLine,esc} from './action-bar.js?v=r167x';
 // Escape during a mission opens this pause menu: Resume, or Quit (with a confirmation). The game is paused while it is open.
 // Native <dialog> so the rest of the page's "a dialog is open" guards already hold the controls still.
 export class PauseMenu {
- constructor({heroId=()=>null,canOpen=()=>true,onOpen=()=>{},onClose=()=>{},onQuit=()=>{},mount=document.body}){
-  Object.assign(this,{heroId,canOpen,onOpen,onClose,onQuit,confirming:false});
+ constructor({heroId=()=>null,loadout=()=>null,canOpen=()=>true,onOpen=()=>{},onClose=()=>{},onQuit=()=>{},mount=document.body}){
+  Object.assign(this,{heroId,loadout,canOpen,onOpen,onClose,onQuit,confirming:false});
   const d=this.dialog=document.createElement('dialog');d.className='pause-menu';d.setAttribute('aria-labelledby','pause-menu-title');
   d.addEventListener('cancel',e=>{e.preventDefault();this.escape();});
   d.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(!e.repeat)this.escape();}});
@@ -14,12 +14,12 @@ export class PauseMenu {
  get isOpen(){return this.dialog.open;}
  // The player's abilities, highlighted and hoverable while paused: hovering (or focusing) one fills the description panel.
  abilitiesHtml(){
-  const id=this.heroId?.(),bar=id&&ACTION_BARS[id];if(!bar)return '';
+  const id=this.heroId?.(),bar=id&&barFor(id,this.loadout?.(id));if(!bar)return '';
   const slots=bar.slots.map((a,i)=>'<button type="button" class="pa-slot" data-ability="'+i+'" aria-label="'+esc(a.name+' ('+a.key+')')+'"><span class="pa-sym">'+esc(a.symbol)+'</span><kbd>'+esc(a.key)+'</kbd></button>').join('');
-  return '<div class="pause-abilities" data-hero="'+id+'"><p class="pause-eyebrow">'+esc(bar.label)+' ABILITIES</p><div class="pa-slots">'+slots+'</div><div class="pa-desc" aria-live="polite"><em>Hover an ability to read what it does.</em></div></div>';
+  return '<div class="pause-abilities" data-hero="'+id+'"><p class="pause-eyebrow">'+esc(bar.label)+' ABILITIES</p><div class="pa-slots">'+slots+'</div>'+(bar.passives?.length?'<p class="pa-passive">Passive: '+esc(bar.passives.join(' + '))+'</p>':'')+'<div class="pa-desc" aria-live="polite"><em>Hover an ability to read what it does.</em></div></div>';
  }
  bindAbilities(){
-  const id=this.heroId?.(),bar=id&&ACTION_BARS[id],desc=this.dialog.querySelector('.pa-desc');if(!bar||!desc)return;
+  const id=this.heroId?.(),bar=id&&barFor(id,this.loadout?.(id)),desc=this.dialog.querySelector('.pa-desc');if(!bar||!desc)return;
   const show=i=>{const a=bar.slots[i];desc.innerHTML='<b>'+esc(a.name)+'</b> <kbd>'+esc(a.key)+'</kbd>'+(a.tip?'<p>'+esc(a.tip)+'</p>':'')+statLine(id,a);};
   for(const el of this.dialog.querySelectorAll('.pa-slot')){const i=Number(el.dataset.ability);el.addEventListener('pointerenter',()=>show(i));el.addEventListener('focus',()=>show(i));}
  }
