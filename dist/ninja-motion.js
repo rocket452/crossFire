@@ -1,4 +1,5 @@
 import {RunnerMotion,terrainHeight} from './runner-motion.js?v=424';
+import {sfx} from './sfx.js?v=r165x';
 // Air steering response is 40% lower, retaining more takeoff momentum during turns.
 // Jump height scales with launch speed squared: sqrt(0.7) lowers only the first jump by 30%.
 export const NINJA=Object.freeze({runSpeed:32.2,airSpeed:32.2,airAcceleration:3,airDrag:.15,wallPushSpeed:12.6,wallJumpSpeed:40,jumpSpeed:34*Math.sqrt(.7),doubleJumpSpeed:30,gravity:32,fallGravity:44,terminalSpeed:52,coyoteSeconds:.1,jumpBufferSeconds:.15,dashRange:48,dashSpeed:128.8,dashCooldown:6,dashDamage:320,slowFallSeconds:3,slowFallSpeedScale:.5,shurikenDamage:55,throwInterval:.22,shurikenSpeed:59.5,shurikenScale:2,shurikenRadius:.24,shurikenRange:127.5,maxProjectiles:36});
@@ -21,6 +22,7 @@ export class NinjaMotion {
     ||{x:Math.sin(this.body.yaw),y:0,z:Math.cos(this.body.yaw)};
   }
   if(!direction)return false;
+  sfx.play('kageDash',{at:p,volume:1,priority:true});
   this.liberation?.dashStart(p);this.fallingCut=null;this.dash={direction,grounded,remaining:NINJA.dashRange,origin:{...p},hitUnits:new Set()};this.cooldown=this.backstabDashReady?0:NINJA.dashCooldown+(this.liberation?.loadout?.param('shadow-strike','cooldown',0)||0);
   this.backstabDashReady=false;
   this.slowFall=0;this.jumpBuffer=this.coyote=0;this.dashes++;if(!grounded){this.body.support=null;this.body.departedSupportY=null;this.body.mode='air';}return true;
