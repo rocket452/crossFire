@@ -1,4 +1,4 @@
-import {audioOptions} from './audio-options.js?v=r158x';
+import {audioOptions} from './audio-options.js?v=r159x';
 // Sound effects (Kenney Sci-Fi Sounds, CC0). One shared WebAudio player: clips are fetched and decoded on first use, played from
 // buffers with random variant/pitch, attenuated by distance from the listener (the camera) and panned left/right, with a cap
 // on simultaneous voices and a minimum gap per sound so a burst of explosions cannot turn into noise. Everything is optional:
@@ -32,6 +32,7 @@ export const SFX_FILES={
  infantryGun:['infantry_gun_shot_echo.mp3'], // rifle fire from the infantry crowd (battle.js makeTroops onShot)
  shurikenCharge:['shuriken_charge_glitch.mp3'], // Digital Shuriken charge: a looped glitch that swells with the charge (laser-shuriken.js sound())
  kunaiThrow:['kunai_throw_whoosh.mp3'], // Kage's kunai release (kage-attacks.js)
+ luxBlink:['lux_blink_portal_jump.mp3'], // Luxmancer Solar Blink teleport (out and back)
  voltShock:['volt_rush_shock.mp3'], // Volt Rush Shock (Overload stun) cast
  voltArc:['volt_rush_arcing.mp3'], // Volt Rush crackle while charge is above 50%, louder toward 100%
  voltBeam:['volt_rush_electric_shock.mp3'], // Volt Rush primary fire (Lightning Beam): looped while the beam fires (speedster.js)
@@ -57,7 +58,7 @@ Object.assign(DEFAULTS,{
  infantryGun:{volume:.3,range:200,gap:.3,spread:.08},
  shurikenCharge:{volume:.8,range:400,gap:0,spread:0},
  kunaiThrow:{volume:.6,range:220,gap:.06,spread:.06},
- voltShock:{volume:.8,range:360,gap:.2,spread:.03},
+ luxBlink:{volume:.8,range:360,gap:.15,spread:0},voltShock:{volume:.8,range:360,gap:.2,spread:.03},
  voltArc:{volume:.5,range:200,gap:0,spread:0},
  voltBeam:{volume:.55,range:300,gap:0,spread:0},
  sniperCannon:{volume:.9,range:560,gap:.3,spread:.03},

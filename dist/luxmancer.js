@@ -4,9 +4,9 @@ import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-2
 import {HeroRagdoll} from './hero-ragdoll.js?v=face1';
 import {LuxEffects} from './luxmancer-effects.js?v=455';
 import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=452';
-import {RiftPlayer} from './rift-player.js?v=r158x';
+import {RiftPlayer} from './rift-player.js?v=r159x';
 import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=1';
-import {sfx} from './sfx.js?v=sfx-title-mute-1';
+import {sfx} from './sfx.js?v=r159x';
 import {HoldSound} from './hold-sound.js?v=lux-recharge-1';
 
 const spells={
@@ -326,7 +326,7 @@ export class LuxPlayer extends RiftPlayer {
  blink(direction,roof=null){if(!this.anchor&&this.blinkCooldown<=0&&!this.canStartBlink()){this.hero.lowEnergyTime=.65;return;}super.blink(direction,roof);}
  tickBlink(dt){super.tickBlink(dt);if(this.hero.liberation?.noBlinkCooldown?.())this.blinkCooldown=0;}
  createBlinkAnchor(){return {};}
- showBlink(from,to,direction,returning){if(!returning)this.hero.spend(SOLAR_CONFIG.attackCosts.blink,'blink');this.hero.liberation?.blink(from,to,returning);this.hero.solarEffects.blink(from,to);this.frame();}
+ showBlink(from,to,direction,returning){if(!returning)this.hero.spend(SOLAR_CONFIG.attackCosts.blink,'blink');this.hero.liberation?.blink(from,to,returning);sfx.play('luxBlink',{at:from,volume:1,priority:true});this.hero.solarEffects.blink(from,to);this.frame();}
  updateSolarBlink(dt,allowed,standingBuilding){
   this.tickBlink(dt);
   if(allowed){
