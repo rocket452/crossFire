@@ -26,6 +26,8 @@ export const SFX_FILES={
  beamCannon:['beam_cannon_01.ogg','beam_cannon_02.ogg','beam_cannon_03.wav','beam_cannon_04.ogg'],
  helicopterRotor:['helicopter_rotor_loop_01.wav'],
  helicopterGun:['helicopter_gun_burst_01.wav'],
+ // Pyroclast's thrown fireball: a user-supplied clip (Fireball Spell), trimmed to the 1.06 s that carries sound.
+ pyroclastFireball:['pyroclast_fireball_01.wav'],
  gunShot:['gunfire_single_01.wav','gunfire_single_02.wav','gunfire_single_03_recorded.ogg'],
  shotgun:['gunfire_shotgun_01.wav'],
  electricZap:['electric_shock_01.ogg','electric_shock_02.ogg','electric_shock_03.ogg']
@@ -34,8 +36,10 @@ Object.assign(DEFAULTS,{
  tankCannon:{volume:.7,range:420,gap:.12,spread:.06},heavyCannon:{volume:.85,range:520,gap:.2,spread:.05},photonTorpedo:{volume:.5,range:320,gap:.08,spread:.08},
  missileLaunch:{volume:.5,range:320,gap:.07,spread:.08},gatlingShot:{volume:.3,range:260,gap:.05,spread:.1},gatlingBurst:{volume:.5,range:300,gap:.4,spread:.04},
  beamCannon:{volume:.6,range:480,gap:.2,spread:.05},helicopterRotor:{volume:.35,range:320,gap:0,spread:0},helicopterGun:{volume:.5,range:300,gap:.5,spread:.03},
- gunShot:{volume:.35,range:220,gap:.05,spread:.1},shotgun:{volume:.5,range:240,gap:.2,spread:.06},electricZap:{volume:.4,range:200,gap:.08,spread:.1}
+ gunShot:{volume:.35,range:220,gap:.05,spread:.1},shotgun:{volume:.5,range:240,gap:.2,spread:.06},electricZap:{volume:.4,range:200,gap:.08,spread:.1},
+ pyroclastFireball:{volume:.6,range:320,gap:.12,spread:.1}
 });
+export const SFX_DEFAULTS=DEFAULTS;
 const known=name=>name in SFX_BANK||name in SFX_FILES;
 export class Sfx {
  constructor({base='./sfx/',maxVoices=28}={}){

@@ -10,6 +10,7 @@ import {applyTexturedPyroclast} from './pyroclast-textured.js?v=2';
 import {createFieryAura} from './pyroclast-aura.js?v=2';
 import {FireTrail} from './pyroclast-trail.js?v=2';
 import {modelOptions} from './model-options.js?v=1';
+import {sfx} from './sfx.js?v=sfx-pyro-1';
 
 const UP=new THREE.Vector3(0,1,0);
 // Horizontal clearance kept from building footprints while flying (he is ~4.5 m wide with the cape spread).
@@ -175,6 +176,8 @@ export class Pyroclast {
   art.group.visible=true;art.group.position.copy(from);
   this.fireballs.push({art,target:t,position:from.clone(),velocity:to.sub(from).normalize().multiplyScalar(c.speed),life:c.life,closest:Infinity});
   this.stats.fireballs++;this.fx.kit.glow(from,{size:4,life:.25,grow:1,color:FIRE.hot});this.fx.flash(from,.6);
+  // The supplied fireball clip is thrown with the projectile and pans with the hand that releases it.
+  sfx.play('pyroclastFireball',{at:from,volume:hand==='R'?.9:.8});
   this.lastThrow={hand,time:this.time};this.nextHand=hand==='R'?'L':'R';this.rig.kick('torso',-2.2,0,0);this.rig.kick('pelvis',-1.2,0,0);
  }
  explodeFireball(f,point,hit){
