@@ -17,6 +17,7 @@
 | Luxmancer Solar Communion recharge | [Dragon Studio — Holy Spell Cast](https://drive.google.com/file/d/1pXQY3vaWSwIzlMLTa3aav0F1dmR9vVhP/view?usp=drive_link) (`dragon-studio-holy-spell-cast-450460.mp3`) | `dist/audio/sfx/luxmancer-recharge.mp3` | 6.312 s stereo 48 kHz MP3, played as a held, looping sound by `HoldSound` (`loop:true`). |
 | Pyroclast thrown fireball | [Fireball Spell](https://drive.google.com/file/d/1IZt_9179MZL10zSk9OInAT7YSEofI0cN/view?usp=drive_link) | `dist/audio/sfx/pyroclast_fireball_01.wav` | The supplied MP3 is 8.04 s but only its first ~0.95 s carries sound; the runtime copy is trimmed to 1.06 s (with a 60 ms fade) as 16-bit stereo 48 kHz WAV so it does not hold a voice slot for seven silent seconds. |
 | Pyroclast finale meteor | [Meteor impact](https://drive.google.com/file/d/1AusVzYfdiAXsnWH0NeQVXhSqefII6xnM/view?usp=drive_link) | `dist/audio/sfx/pyroclast_meteor_finale.mp3` | 5.592 s stereo 48 kHz MP3, kept whole: its long decay is the rumble after the closing meteor lands. |
+| Luxmancer Light Volley | [Volley cast](https://drive.google.com/file/d/19dQq827mdqB2geylQrPsxXLOHBiwdYv-/view?usp=drive_link) | `dist/audio/sfx/luxmancer_volley_01.mp3` | 2.455 s stereo 48 kHz MP3, kept whole; played once per volley release rather than once per locked target. |
 
 Neither clip is committed to public GitHub. Copy them into `dist/audio/sfx/` in a private build before publishing to Sites.
 
@@ -33,3 +34,13 @@ Every meteor shower ends with one oversized, unspread meteor aimed directly at t
 Mix: volume 0.7, 520 m range, one-second gap. The supplied file peaks at full scale, so it is mixed below the other clips even though it is the biggest event.
 
 Verification: `node QA/pyroclast-meteor-sound-test.mjs` drives the real `updateMeteors` and checks that only the finale meteor plays, at its landing point, with priority, and not while it is still falling.
+
+## Luxmancer Light Volley
+
+Holding E locks targets; releasing it (or filling the lock cap / 1.4 s hold window) fires one comet per locked target in a fan. The supplied clip plays once for the whole release — the first projectile carries it and the rest pass `sound:false` — so a four- or eight-target volley does not stack identical copies of the same 2.5 s clip on top of each other. It starts at the casting hand, so it follows the hero through the mix, and uses `priority` so it is not lost when the voice cap is busy.
+
+Sunlance and Sunburst keep the previous `laserRetro` report; the old `laserLarge` comet beep is gone.
+
+Mix: volume 0.75, 300 m range, 0.25 s gap, 5% pitch spread.
+
+Verification: `node QA/luxmancer-volley-sound-test.mjs` checks the registry, the private MP3 header, one clip for a four-target volley with all four comets still spawned, and the unchanged reports for the other spells.

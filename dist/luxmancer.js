@@ -6,7 +6,7 @@ import {LuxEffects} from './luxmancer-effects.js?v=455';
 import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=452';
 import {RiftPlayer} from './rift-player.js?v=r119x';
 import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=1';
-import {sfx} from './sfx.js?v=sfx-pyro-finale-1';
+import {sfx} from './sfx.js?v=sfx-lux-volley-1';
 import {HoldSound} from './hold-sound.js?v=lux-recharge-1';
 
 const spells={
@@ -175,7 +175,11 @@ export class Luxmancer {
   this.shots.push({mesh,kind,target,aimPart:options.aimPart,v:velocity,life:s.life,trail:[],sampleTime:0,cast,power:s.damage*(options.scale||1),
    pierced:new Set(),pierce:(this.liberation?.v('Phase Ammunition')||0)+(kind==='lance'&&this.liberation?.v('Prismatic Lance')?8:0)+(kind==='lance'?this.liberation?.loadout?.param('sunlance','pierce',0)||0:0),
    falloff:kind==='lance'?this.liberation?.loadout?.param('sunlance','falloff',1)??1:1});
-  this.castKind=kind;this.castRemaining=kind==='comet'?.36:.23;sfx.play(kind==='comet'?'laserLarge':'laserRetro',{volume:.8,rate:kind==='comet'?1.15:1.3});
+  this.castKind=kind;this.castRemaining=kind==='comet'?.36:.23;
+  // A Light Volley release fires one comet per locked target in the same frame: the supplied volley clip plays once for the
+  // whole fan (options.sound===false on the later projectiles), while Sunlance and Sunburst keep their existing reports.
+  if(kind==='comet'){if(options.sound!==false)sfx.play('luxVolley',{at:origin,volume:1,priority:true});}
+  else sfx.play('laserRetro',{volume:.8,rate:1.3});
   if(kind!=='comet')this.effects.burst(kind,origin,direction,false);else this.effects.solar?.('comet',origin,direction,false);
   return true;
  }
@@ -541,7 +545,7 @@ export class LuxPlayer extends RiftPlayer {
    const seen=new Map(),parts=h.lockParts;
    for(const [i,u] of locked.slice(0,size).entries()){
     const fan=dir.clone().applyAxisAngle(up,(i-(size-1)/2)*.28),k=seen.get(u)||0;seen.set(u,k+1);
-    h.shoot('comet',origin,fan.addScaledVector(up,.4).normalize(),u,{cast,aimPart:parts?.get(u)?.[k]});
+    h.shoot('comet',origin,fan.addScaledVector(up,.4).normalize(),u,{cast,aimPart:parts?.get(u)?.[k],sound:i===0});
    }
    if(size){h.liberation?.nursery(locked[0],cast);h.effects.burst('comet',origin,dir,false);h.cool.comet=spells.comet.gap;}
    h.clearLocks();

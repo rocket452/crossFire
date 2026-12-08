@@ -30,6 +30,8 @@ export const SFX_FILES={
  pyroclastFireball:['pyroclast_fireball_01.wav'],
  // The closing meteor of Pyroclast's meteor shower: a user-supplied 5.6 s impact-and-rumble clip.
  pyroclastMeteorFinale:['pyroclast_meteor_finale.mp3'],
+ // Luxmancer's Light Volley release: a user-supplied 2.5 s fan-of-comets clip.
+ luxVolley:['luxmancer_volley_01.mp3'],
  gunShot:['gunfire_single_01.wav','gunfire_single_02.wav','gunfire_single_03_recorded.ogg'],
  shotgun:['gunfire_shotgun_01.wav'],
  electricZap:['electric_shock_01.ogg','electric_shock_02.ogg','electric_shock_03.ogg']
@@ -41,7 +43,8 @@ Object.assign(DEFAULTS,{
  gunShot:{volume:.35,range:220,gap:.05,spread:.1},shotgun:{volume:.5,range:240,gap:.2,spread:.06},electricZap:{volume:.4,range:200,gap:.08,spread:.1},
  pyroclastFireball:{volume:.6,range:320,gap:.12,spread:.1},
  // Only the finale is this loud: it is the close of the shower and must survive the voice cap.
- pyroclastMeteorFinale:{volume:.7,range:520,gap:1,spread:.03}
+ pyroclastMeteorFinale:{volume:.7,range:520,gap:1,spread:.03},
+ luxVolley:{volume:.75,range:300,gap:.25,spread:.05}
 });
 export const SFX_DEFAULTS=DEFAULTS;
 const known=name=>name in SFX_BANK||name in SFX_FILES;
