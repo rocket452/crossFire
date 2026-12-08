@@ -22,6 +22,14 @@
 
 Neither clip is committed to public GitHub. Copy them into `dist/audio/sfx/` in a private build before publishing to Sites.
 
+## Title screen
+
+The opening title is silent apart from the menu score. `game-entry.js` starts `menuMusic` before it fetches `battle.js`, so the score is already attempting to play while the district loads (browsers may hold it until the first gesture; the retry logic is in `menu-music.js`). Scenes that deploy straight into a mission — convoy, the testing arena, Mission 2 and Mission 3 — start no menu score.
+
+The world simulation keeps running behind the title, so the walker's opening barrage still fires. To keep that out of the mix, `Sfx` has a `setMuted()` switch that is independent of the player's sound preference: muting stops every live one-shot and loop and refuses new ones. `battle.js` mutes it when the title dialog opens and unmutes in `enter` when the mission starts. Wave Defense also stops the menu score at that point; the other title scenes hand over to the briefing, which stops it on deploy.
+
+Verification: `node QA/title-screen-sound-test.mjs` covers the mute switch (including stopping live voices), the battle wiring and the load order, and `node QA/menu-music-test.mjs` still covers autoplay blocking, persistence across menus and stopping for missions.
+
 ## Pyroclast fireball
 
 `Pyroclast.launchFireball` calls `sfx.play('pyroclastFireball',{at:from,volume:hand==='R'?.9:.8})`, playing once per projectile from the hand that releases it. The volley throws three fireballs 0.42 s apart, so the `gap` stays at 0.12 s to give every throw its own transient while the tails overlap naturally. Range is 320 m, matching the height Pyroclast fights at.

@@ -53,7 +53,7 @@ export const SFX_DEFAULTS=DEFAULTS;
 const known=name=>name in SFX_BANK||name in SFX_FILES;
 export class Sfx {
  constructor({base='./sfx/',maxVoices=28}={}){
-  this.base=base;this.maxVoices=maxVoices;this.enabled=true;this.master=.9;this.ctx=null;this.out=null;this.buffers=new Map();this.pending=new Map();
+  this.base=base;this.maxVoices=maxVoices;this.enabled=true;this.muted=false;this.master=.9;this.ctx=null;this.out=null;this.buffers=new Map();this.pending=new Map();
   this.voices=new Set();this.last=new Map();this.loops=new Map();this.listener=null;this.camPos={x:0,y:0,z:0};this.camRight={x:1,y:0,z:0};
  }
  // Call from a user gesture (pointer/key). Safe to call repeatedly.
@@ -88,7 +88,7 @@ export class Sfx {
  }
  // Plays one clip. opts: at (a Vector3-like), volume (multiplier), rate (playback rate multiplier), variant (fixed index).
  play(name,opts={}){
-  if(!this.enabled||!this.ready||!known(name))return null;
+  if(!this.enabled||this.muted||!this.ready||!known(name))return null;
   const D=DEFAULTS[name]||{},now=this.ctx.currentTime;
   if(D.gap&&now-(this.last.get(name)??-1e9)<D.gap)return null;
   const sp=this.spatial(opts.at,opts.range??D.range);if(sp.gain<.01)return null;
@@ -108,7 +108,7 @@ export class Sfx {
  // A looping sound tied to a key (for example an engine). Call every frame while it should sound: loop(key,name,{at,volume}).
  // It fades out by itself shortly after the calls stop (or call stopLoop).
  loop(key,name,opts={}){
-  if(!this.enabled||!this.ready||!known(name))return;
+  if(!this.enabled||this.muted||!this.ready||!known(name))return;
   let l=this.loops.get(key);
   if(!l){l={name,voice:null,loading:false,last:0,opts};this.loops.set(key,l);}
   l.opts=opts;l.last=this.ctx.currentTime;
@@ -117,13 +117,16 @@ export class Sfx {
  stepLoop(key,l){
   const now=this.ctx?.currentTime??0;
   if(!l.voice){if(now-l.last>.6&&!l.loading)this.loops.delete(key);return;}
-  const alive=now-l.last<.25&&this.enabled,D=DEFAULTS[l.name]||{},sp=this.spatial(l.opts.at,l.opts.range??D.range);
+  const alive=now-l.last<.25&&this.enabled&&!this.muted,D=DEFAULTS[l.name]||{},sp=this.spatial(l.opts.at,l.opts.range??D.range);
   const target=alive?(l.opts.volume??1)*(D.volume??.3)*sp.gain:0;
   l.voice.g.gain.setTargetAtTime(target,now,.12);if(l.voice.pan)l.voice.pan.pan.setTargetAtTime(sp.pan,now,.12);
   if(l.opts.rate)l.voice.src.playbackRate.setTargetAtTime(l.opts.rate,now,.2);
   if(!alive&&now-l.last>1){try{l.voice.src.stop();}catch{}this.loops.delete(key);}
  }
  stopLoop(key){const l=this.loops.get(key);if(l)l.last=-9;}
+ // The opening title is silent except for the menu score: mute the world's one-shots and loops, and re-enable them when a
+ // mission starts. This is separate from the player's own sound preference (`enabled`).
+ setMuted(value=true){const muted=!!value;if(muted===this.muted)return;this.muted=muted;if(muted)this.stopAll();}
  stopAll(){for(const key of [...this.loops.keys()])this.stopLoop(key);for(const v of [...this.voices])try{v.src.stop();}catch{}}
 }
 export const sfx=new Sfx();
