@@ -69,7 +69,7 @@ for(const [x,z,chargeFrames] of [[0,0,120],[50,39,18]]){
  step(1,true);
  assert.equal(star.state,'returning');
  assert(!star.groundRange.visible);
- {const f=new THREE.Vector3(0,0,1).applyQuaternion(star.mesh.quaternion),h=new THREE.Vector3(Math.sin(star.hero.yaw||0),0,Math.cos(star.hero.yaw||0));assert(f.distanceTo(h)<1e-6,'disc face looks along the Kage facing direction');}
+ {const f=new THREE.Vector3(0,0,1).applyQuaternion(star.mesh.quaternion);assert(Math.abs(Math.abs(f.y)-1)<1e-6,'disc lies flat (face up) while returning');}
  step(120);
  assert.equal(star.state,'ready');
 }
@@ -95,7 +95,7 @@ console.log('PASS street and raised terrain impacts preserve blade tilt and show
 }
 {
  // The charge glitch loop swells with the charge: quiet at the start, full at max power, and absent when not charging.
- const {sfx}=await import('../dist/sfx.js?v=r168x');
+ const {sfx}=await import('../dist/sfx.js?v=r169x');
  const calls=[],orig=sfx.loop;sfx.loop=(key,name,o)=>{calls.push({key,name,v:o.volume});};
  try{
   const s=new LaserShuriken(hero,config.laserStar);

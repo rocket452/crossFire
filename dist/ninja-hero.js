@@ -17,10 +17,10 @@ import {HeroHurt} from './hero-hurt.js?v=hero-hurt-118';
 import {HeroRagdoll} from './hero-ragdoll.js?v=face1';
 import * as THREE from './vendor/three.module.js';
 import {HumanoidCharacter} from './humanoid-character.js?v=kage-eyes-558';
-import {NinjaMotion,NINJA} from './ninja-motion.js?v=r168x';
-import {useKageSprint} from './kage-sprint.js?v=r168x';
-import {fixKageElbows} from './kage-elbow.js?v=r168x';
-import {swingArms} from './kage-arm-swing.js?v=r168x';
+import {NinjaMotion,NINJA} from './ninja-motion.js?v=r169x';
+import {useKageSprint} from './kage-sprint.js?v=r169x';
+import {fixKageElbows} from './kage-elbow.js?v=r169x';
+import {swingArms} from './kage-arm-swing.js?v=r169x';
 // Which animation drives Kage's forward run: 'pack' (Explosive LLC Unarmed-Run-Forward, arm swing remapped) or 'ual1-sprint'.
 const KAGE_RUN='pack';
 import {terrainHeight} from './runner-motion.js?v=424';
