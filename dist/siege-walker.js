@@ -1,5 +1,5 @@
 import {ENEMY_ALERT} from './enemy-alert.js?v=421';
-import {WalkerWeapons,WALKER_WEAPON_HIT_MULTIPLIER} from './walker-weapons.js?v=r155x';
+import {WalkerWeapons,WALKER_WEAPON_HIT_MULTIPLIER} from './walker-weapons.js?v=r156x';
 import {CannonTracking,CANNON_TRACKING} from './cannon-tracking.js?v=beam-tracking-150';
 import * as THREE from './vendor/three.module.js';
 import {trackedBeamWarningPlan} from './beam-aim.js?v=beam-tracking-61';
@@ -67,8 +67,16 @@ function addSniperBarrel(receiver,cyberpunk){
 
 // The cannon mount sits on the right shoulder. Leave the torso to aim across
 // the Walker's centerline instead of swinging the gun through the chest.
+export const WALKER_CANNON_MAX_PITCH_DEG=36;
+const WALKER_CANNON_MAX_SIN=Math.sin(THREE.MathUtils.degToRad(WALKER_CANNON_MAX_PITCH_DEG));
 export function constrainWalkerCannon(localDirection){
  localDirection.x=Math.max(localDirection.x,-.085*Math.max(0,localDirection.z));
+ // The beam arm may not lift past this angle above the chest's horizontal: beyond ~40deg it swings through the shoulder-mounted
+ // sniper cannon (receiver and barrel) sitting above it, so the arm stops short of that with a margin.
+ if(localDirection.lengthSq()>1e-8){
+  localDirection.normalize();
+  if(localDirection.y>WALKER_CANNON_MAX_SIN){const h=Math.hypot(localDirection.x,localDirection.z),flat=Math.sqrt(1-WALKER_CANNON_MAX_SIN**2);if(h<1e-6)localDirection.set(0,WALKER_CANNON_MAX_SIN,flat);else localDirection.set(localDirection.x/h*flat,WALKER_CANNON_MAX_SIN,localDirection.z/h*flat);}
+ }
  return localDirection.lengthSq()>1e-8?localDirection.normalize():localDirection.set(0,0,1);
 }
 // Blender-built rigid components; combined weapon durability is the combat health pool.

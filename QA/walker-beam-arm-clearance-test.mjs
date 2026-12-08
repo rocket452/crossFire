@@ -1,0 +1,35 @@
+import {registerHooks} from 'node:module';
+registerHooks({resolve(s,c,n){return s==='three'?{url:new URL('../dist/vendor/three.module.js',import.meta.url).href,shortCircuit:true}:n(s,c);}});
+import * as THREE from '../dist/vendor/three.module.js';
+import {SiegeWalker} from '../dist/siege-walker.js';
+import assert from 'node:assert/strict';
+import {gltfModel,spec} from './walker-fixture.mjs';
+const w=new SiegeWalker(new THREE.Scene(),gltfModel,spec,{onFire(){},onDebris(){},onEffect(){}});
+w.root.updateMatrixWorld(true);
+const chest=w.nodes.chest,inv=chest.matrixWorld.clone().invert();
+const L=v=>v.clone().applyMatrix4(inv);
+const sh=L(w.nodes.upperarm_r.getWorldPosition(new THREE.Vector3()));
+const sn=L(w.nodes.plasma_cannon.getWorldPosition(new THREE.Vector3()));
+//console.log('shoulder',sh.toArray().map(n=>+n.toFixed(2)),'sniper',sn.toArray().map(n=>+n.toFixed(2)));
+const mesh=w.meshes.plasma_cannon;mesh.geometry.computeBoundingBox();
+const bb=mesh.geometry.boundingBox.clone();//console.log('receiver bb',bb.min.toArray().map(n=>+n.toFixed(2)),bb.max.toArray().map(n=>+n.toFixed(2)),'scale',mesh.scale.x,'sniperBarrel',w.sniperBarrelBox.center.toArray().map(n=>+n.toFixed(2)),w.sniperBarrelBox.size.toArray().map(n=>+n.toFixed(2)));
+const box=new THREE.Box3();
+mesh.updateWorldMatrix(true,false);const b1=bb.clone().applyMatrix4(mesh.matrixWorld);
+const bar=new THREE.Box3().setFromCenterAndSize(w.sniperBarrelBox.center,w.sniperBarrelBox.size).applyMatrix4(mesh.matrixWorld);
+box.union(b1).union(bar);const wb=new THREE.Box3(L(box.min),L(box.max));
+//console.log('sniper bounds (chest local)',box.min.toArray().map(n=>+n.toFixed(2)),box.max.toArray().map(n=>+n.toFixed(2)));
+const B=new THREE.Box3();B.setFromPoints([L(b1.min),L(b1.max),L(bar.min),L(bar.max)]);
+const arm=3.9,rad=.45;
+import {constrainWalkerCannon,WALKER_CANNON_MAX_PITCH_DEG} from '../dist/siege-walker.js';
+const blocked=d=>{for(let t=.5;t<=arm;t+=.2)if(B.clone().expandByScalar(rad*.5).containsPoint(sh.clone().addScaledVector(d,t)))return true;return false;};
+let raw=0,after=0;
+for(let yaw=-180;yaw<180;yaw+=2)for(let pit=-90;pit<=90;pit+=2){
+ const y=THREE.MathUtils.degToRad(yaw),p=THREE.MathUtils.degToRad(pit),d=new THREE.Vector3(Math.sin(y)*Math.cos(p),Math.sin(p),Math.cos(y)*Math.cos(p));
+ if(blocked(d))raw++;
+ const c=constrainWalkerCannon(d.clone());if(blocked(c))after++;
+ if(pit<=0)assert(c.angleTo(d)<1e-6||d.x<0,'low aim is left alone');
+}
+assert(raw>50,'without the limit the beam arm does pass through the sniper cannon ('+raw+' sampled directions)');
+assert.equal(after,0,'no allowed beam-arm direction intersects the shoulder sniper cannon');
+const up=constrainWalkerCannon(new THREE.Vector3(0,1,0));assert(Math.abs(Math.asin(up.y)-THREE.MathUtils.degToRad(WALKER_CANNON_MAX_PITCH_DEG))<1e-9,'straight up is held at the maximum angle');
+console.log('PASS walker beam arm: max '+WALKER_CANNON_MAX_PITCH_DEG+' deg lift keeps it clear of the shoulder sniper cannon ('+raw+' colliding directions removed)');
