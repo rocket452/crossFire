@@ -1,6 +1,6 @@
 import {Vector3,Group} from './vendor/three.module.js';
-import {LiberationCombat} from './liberation-combat.js?v=r151x';
-import {HEROES,abilityById,passiveById,abilityForKind,heroAbilities} from './loadout-catalog.js?v=r151x';
+import {LiberationCombat} from './liberation-combat.js?v=r153x';
+import {HEROES,abilityById,passiveById,abilityForKind,heroAbilities} from './loadout-catalog.js?v=r153x';
 // City Liberation Loadout run layer.
 // - LoadoutBuild stands in for LiberationBuild: hero health and kill count only. No XP, levels, credits, shop,
 //   evolutions, relics or reward drafts, so the run never opens an upgrade menu.

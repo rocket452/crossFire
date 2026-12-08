@@ -16,7 +16,7 @@ export const ACTION_BARS=Object.freeze({
   {key:'LMB',symbol:'ϟ',name:'Lightning Beam',tip:'Hold to sustain electricity; heavier with more charge'},
   {key:'E',symbol:'⁞',name:'Volt Barrage',tip:'Rapid hitscan shots that follow your charge'},
   {key:'RMB',symbol:'✊',name:'Thunder Punch',tip:'Hold to charge, release to punch'},
-  {key:'C',symbol:'●',name:'Electric Bomb',tip:'Costs 40 charge · lobs a bomb that marks its blast circle'},
+  {key:'C',symbol:'●',name:'Electric Bomb',tip:'Lobs a bomb that marks its blast circle'},
   {key:'R',symbol:'∿',name:'Welding Beam',tip:'Hold to weld with the energy beam'}]},
  lux:{label:'LUXMANCER',resource:{name:'SOLAR',color:'#ffd35c'},slots:[
   {key:'Shift',symbol:'»',name:'Sprint'},
@@ -25,9 +25,16 @@ export const ACTION_BARS=Object.freeze({
   {key:'Q',symbol:'✺',name:'Sunburst'},
   {key:'E',symbol:'✧',name:'Light Volley',tip:'Hold to mark and scatter light across a squad'},
   {key:'RMB',symbol:'⌕',name:'Zoom',tip:'Hold to zoom in'},
-  {key:'Z',symbol:'☄',name:'Celestial Judgment',tip:'Costs 75 · marks a circle, then a celestial being strikes it'},
-  {key:'X',symbol:'⌖',name:'Solar Blink',tip:'Costs 25 · teleport to the aimed spot; press again to return'}]}
+  {key:'Z',symbol:'☄',name:'Celestial Judgment',tip:'Marks a circle, then a celestial being strikes it'},
+  {key:'X',symbol:'⌖',name:'Solar Blink',tip:'Teleport to the aimed spot; press again to return (free)'}]}
 });
+// Real numbers from the hero configs: energy cost ('/s' = drained while held) and cooldown in seconds.
+const STATS={
+ ninja:{Shift:{cd:6},F:{cd:1},G:{cd:1.5},R:{cd:1}},
+ volt:{LMB:{cost:'17.5/s'},E:{cost:'22/s'},RMB:{cost:25},C:{cost:40,cd:6},R:{cost:'17.5/s'}},
+ lux:{LMB:{cost:5,cd:.85},Q:{cost:'0.5 per shot'},E:{cost:'3 per target',cd:4},Z:{cost:75,cd:6},X:{cost:25,cd:2.5}}
+};
+const statLine=(id,s)=>{const t=STATS[id]?.[s.key];if(!t)return '';const unit=id==='lux'?'solar':'charge';return '<span class="ab-stats">'+(t.cost!=null?'<i>Cost '+esc(t.cost)+' '+unit+'</i>':'')+(t.cd?'<i>Cooldown '+t.cd+' s</i>':'')+'</span>';};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 export class ActionBar{
  constructor(viewer){
@@ -57,7 +64,7 @@ export class ActionBar{
   this.cd=[];this.nodes=[];
   if(!bar){this.slots.replaceChildren();this.resource.hidden=true;return;}
   this.el.dataset.hero=id;
-  this.slots.innerHTML=bar.slots.map(s=>'<div class="ab-slot" tabindex="-1" aria-label="'+esc(s.name+' ('+s.key+')')+'"><span class="ab-sym">'+esc(s.symbol)+'</span><kbd class="ab-key">'+esc(s.key)+'</kbd><span class="ab-tip"><b>'+esc(s.name)+'</b><em>'+esc(s.key)+'</em>'+(s.tip?'<small>'+esc(s.tip)+'</small>':'')+'</span><i class="ab-cd" hidden></i><span class="ab-cd-num" hidden></span></div>').join('');
+  this.slots.innerHTML=bar.slots.map(s=>'<div class="ab-slot" tabindex="-1" aria-label="'+esc(s.name+' ('+s.key+')')+'"><span class="ab-sym">'+esc(s.symbol)+'</span><kbd class="ab-key">'+esc(s.key)+'</kbd><span class="ab-tip"><b>'+esc(s.name)+'</b><em>'+esc(s.key)+'</em>'+(s.tip?'<small>'+esc(s.tip)+'</small>':'')+statLine(id,s)+'</span><i class="ab-cd" hidden></i><span class="ab-cd-num" hidden></span></div>').join('');
   this.nodes=[...this.slots.children];this.cd=this.nodes.map(()=>({rem:0,total:0,lit:0}));
   this.resource.hidden=!bar.resource;
   if(bar.resource){this.resName.textContent=bar.resource.name;this.resFill.style.background='linear-gradient(180deg,'+bar.resource.color+',#ffffffaa 140%)';}

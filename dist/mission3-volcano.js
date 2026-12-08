@@ -1206,6 +1206,7 @@ export class LavaSpawn {
     this.shell = new THREE.Mesh(new THREE.IcosahedronGeometry(1.12, 1), new THREE.MeshBasicMaterial({ color: '#ffb84d', wireframe: true, transparent: true, opacity: .65 }));
     this.shell.position.y = 1;
     this.root.add(body, core, this.shell);
+    this.hitY = 1; this.placeholder = [body, core, this.shell]; // swapped out by useModel()
     scene.add(this.root);
     this.combatUnit = damage.add(id, 'robot', this, 90);
     this.shapes = [{ center: { x: position.x, y: (position.y ?? 0) + 1, z: position.z }, half: { x: .8, y: 1, z: .8 }, rotation: IDENTITY_ROTATION }];

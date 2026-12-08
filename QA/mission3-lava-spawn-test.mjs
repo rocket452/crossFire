@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 const root=new URL('../dist/',import.meta.url).href;
 const T=await import(root+'vendor/three.module.js');
-const {LavaSpawn,LAVA_MONSTER}=await import(root+'mission3-volcano.js?v=r151x');
+const {LavaSpawn,LAVA_MONSTER}=await import(root+'mission3-volcano.js?v=r153x');
 const unit={alive:true},damage={add:()=>unit},scene=new T.Scene();
 const spawn=new LavaSpawn(scene,damage,{id:'s',position:{x:0,y:0,z:0},getTargets:()=>[],hurtHeroes:()=>{}});
 // Without the model file (public checkouts, node) the glowing-orb placeholder is used.
-assert.equal(spawn.model,undefined);assert.equal(spawn.placeholder.length,2);assert.equal(spawn.hitY,1);
+assert.equal(spawn.model,undefined);assert.equal(spawn.placeholder.length,3);assert.equal(spawn.hitY,1);
 // Supplying the monster swaps the orb for the shared mesh, scales it to LAVA_MONSTER.height and resizes the hit box.
 const model={geometry:new T.BoxGeometry(1,1,1),material:new T.MeshBasicMaterial()};
 spawn.useModel(model);

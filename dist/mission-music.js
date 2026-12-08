@@ -1,4 +1,4 @@
-import {audioOptions} from './audio-options.js?v=r151x';
+import {audioOptions} from './audio-options.js?v=r153x';
 // Looping background music for a mission. The file is optional: if it is missing or the browser blocks playback, the mission
 // simply runs without it. Playback starts from the mission's start (a user gesture), fades out on completion and pauses while the
 // page is hidden.
@@ -6,6 +6,8 @@ export class MissionMusic {
  // Menu music that outlives its screen (the opening title's track keeps playing through the hero menus): the next track that
  // starts anywhere fades it out, so it hands over to the mission's own music.
  static menu=null;
+ // Fades out whatever menu track is still playing (called when a mission is actually deployed).
+ static stopMenu(seconds=1.2){const m=MissionMusic.menu;MissionMusic.menu=null;m?.stop(seconds);}
  constructor(url,{volume=.5,loop=true}={}){this.url=url;this.volume=volume;this.loop=loop;this.audio=null;this.fade=null;this.wasPlaying=false;audioOptions.onChange(kind=>{if(kind==='music'&&this.audio&&!this.fade)this.audio.volume=this.level;});
   if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>this.visibility());}
  get level(){return this.volume*audioOptions.music;}
