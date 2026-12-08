@@ -10,7 +10,7 @@ import {applyTexturedPyroclast} from './pyroclast-textured.js?v=2';
 import {createFieryAura} from './pyroclast-aura.js?v=2';
 import {FireTrail} from './pyroclast-trail.js?v=2';
 import {modelOptions} from './model-options.js?v=1';
-import {sfx} from './sfx.js?v=sfx-pyro-1';
+import {sfx} from './sfx.js?v=sfx-pyro-finale-1';
 
 const UP=new THREE.Vector3(0,1,0);
 // Horizontal clearance kept from building footprints while flying (he is ~4.5 m wide with the cape spread).
@@ -385,7 +385,9 @@ export class Pyroclast {
     const g=m.landing.y;
     this.fx.explosion(m.landing,m.radius*1.25,{groundY:g});this.stats.explosions++;
     this.meteorFX.impact(m.landing,m.radius,g);
-    if(m.finale){this.fx.explosion(m.landing.clone().add(new THREE.Vector3(0,3,0)),m.radius*1.6,{ground:false});this.fx.decal('shock',m.landing,m.radius*.9,.7);}
+    if(m.finale){this.fx.explosion(m.landing.clone().add(new THREE.Vector3(0,3,0)),m.radius*1.6,{ground:false});this.fx.decal('shock',m.landing,m.radius*.9,.7);
+     // The supplied impact clip belongs to the arrival of the last, oversized meteor, so it lands with the blast.
+     sfx.play('pyroclastMeteorFinale',{at:m.landing,volume:1,priority:true});}
     this.hurtHeroes(m.landing.clone().add(new THREE.Vector3(0,1,0)),m.radius,m.power,{knock:m.finale?20:12,lift:m.finale?13:9});
     this.impactWorld(m.landing,m.radius*.8,null);
     if(m.art)m.art.group.visible=false;this.fx.removeDecal(m.warn);this.meteorFX.releaseBeam(m.beam);this.meteors.splice(this.meteors.indexOf(m),1);

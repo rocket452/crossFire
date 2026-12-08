@@ -28,6 +28,8 @@ export const SFX_FILES={
  helicopterGun:['helicopter_gun_burst_01.wav'],
  // Pyroclast's thrown fireball: a user-supplied clip (Fireball Spell), trimmed to the 1.06 s that carries sound.
  pyroclastFireball:['pyroclast_fireball_01.wav'],
+ // The closing meteor of Pyroclast's meteor shower: a user-supplied 5.6 s impact-and-rumble clip.
+ pyroclastMeteorFinale:['pyroclast_meteor_finale.mp3'],
  gunShot:['gunfire_single_01.wav','gunfire_single_02.wav','gunfire_single_03_recorded.ogg'],
  shotgun:['gunfire_shotgun_01.wav'],
  electricZap:['electric_shock_01.ogg','electric_shock_02.ogg','electric_shock_03.ogg']
@@ -37,7 +39,9 @@ Object.assign(DEFAULTS,{
  missileLaunch:{volume:.5,range:320,gap:.07,spread:.08},gatlingShot:{volume:.3,range:260,gap:.05,spread:.1},gatlingBurst:{volume:.5,range:300,gap:.4,spread:.04},
  beamCannon:{volume:.6,range:480,gap:.2,spread:.05},helicopterRotor:{volume:.35,range:320,gap:0,spread:0},helicopterGun:{volume:.5,range:300,gap:.5,spread:.03},
  gunShot:{volume:.35,range:220,gap:.05,spread:.1},shotgun:{volume:.5,range:240,gap:.2,spread:.06},electricZap:{volume:.4,range:200,gap:.08,spread:.1},
- pyroclastFireball:{volume:.6,range:320,gap:.12,spread:.1}
+ pyroclastFireball:{volume:.6,range:320,gap:.12,spread:.1},
+ // Only the finale is this loud: it is the close of the shower and must survive the voice cap.
+ pyroclastMeteorFinale:{volume:.7,range:520,gap:1,spread:.03}
 });
 export const SFX_DEFAULTS=DEFAULTS;
 const known=name=>name in SFX_BANK||name in SFX_FILES;
