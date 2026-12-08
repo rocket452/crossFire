@@ -113,3 +113,5 @@
 .ab-resource.is-surging .ab-res-name, .ab-resource.is-surging .ab-res-num { color: #eaffff; text-shadow: 0 0 8px #58d6ff; }
 @keyframes ab-surge { from { box-shadow: 0 0 8px 2px #58d6ff, 0 0 18px 5px #58d6ff77; } to { box-shadow: 0 0 16px 5px #bff4ff, 0 0 34px 12px #58d6ffcc; } }
 @media (prefers-reduced-motion: reduce) { .ab-resource.is-surging .ab-res-track { animation: none; } }
+.hero-down .hero-down-actions { display: flex; gap: .7rem; justify-content: center; padding: 0; border: 0; background: none; }
+.hero-down .hero-down-points { color: #ffd35c; font-weight: 700; }

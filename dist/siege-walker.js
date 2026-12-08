@@ -1,11 +1,11 @@
 import {ENEMY_ALERT} from './enemy-alert.js?v=421';
-import {WalkerWeapons,WALKER_WEAPON_HIT_MULTIPLIER} from './walker-weapons.js?v=r169x';
+import {WalkerWeapons,WALKER_WEAPON_HIT_MULTIPLIER} from './walker-weapons.js?v=r170x';
 import {CannonTracking,CANNON_TRACKING} from './cannon-tracking.js?v=beam-tracking-150';
 import * as THREE from './vendor/three.module.js';
 import {trackedBeamWarningPlan} from './beam-aim.js?v=beam-tracking-61';
 import {BeamCycle} from './beam-cycle.js?v=384';
 import {WalkerGait,solveLegKnee,angleDelta,WALKER_TURN_SPEED} from './walker-gait.js?v=384';
-import {sfx} from './sfx.js?v=r169x';
+import {sfx} from './sfx.js?v=r170x';
 
 const SNIPER_BARREL_Y=1.4;
 const SNIPER_BARREL_BASE=1.9;
@@ -297,17 +297,14 @@ export class SiegeWalker {
    aligned=Math.abs(aimError)<.25&&direction.angleTo(desired)<THREE.MathUtils.degToRad(CANNON_TRACKING.startErrorDegrees);
   }else{this.nodes.upperarm_r.rotation.x=-.10-swing*.18;this.cannonTracking.reset();}
   this.trackHead(center,dt);
-  // The beam cannon's report starts the instant he begins targeting (the arm swinging onto the mark), once per attack cycle.
+  // The beam cannon's report starts the moment the red targeting laser appears (the charge phase), once per attack cycle.
   if(!center||this.weapon.phase==='cooling'||this.weapon.phase==='off')this.beamCue=false;
-  else if(!this.beamCue&&this.weapon.phase==='ready'&&this.beamAllowed!==false&&this.isWeaponWorking('beam')){this.beamCue=true;sfx.play('beamCannon',{at:this.nodes.forearm_r.localToWorld(new THREE.Vector3(0,-3.9,0)),volume:1.2,priority:true});}
   const state=this.weapon.step(dt,!!center&&aligned&&this.beamAllowed!==false&&this.isWeaponWorking('beam'));
   if(state.events.includes('charging')){this.beamAim={...center};this.beamSweepOrigin={x:this.root.position.x,y:this.root.position.y,z:this.root.position.z};}
   if(state.events.includes('firing')){this.returnShots++;this.onFire?.();}
   if(state.events.includes('cooling'))this.aiming=false;
   this.root.updateMatrixWorld(true);
   const muzzle=this.nodes.forearm_r.localToWorld(new THREE.Vector3(0,-3.9,0));
-  // The beam cannon's report belongs to the target lock: it starts while the cannon is charging and aiming,
-  // not when the beam finally erupts.
   if(state.events.includes('charging')&&!this.beamCue){this.beamCue=true;sfx.play('beamCannon',{at:muzzle,volume:1.2,priority:true});}
   const direction=new THREE.Vector3(0,-1,0).transformDirection(this.nodes.forearm_r.matrixWorld);
   const plan=state.phase==='charging'&&this.beamAim?trackedBeamWarningPlan(muzzle,direction,this.beamAim):null;
