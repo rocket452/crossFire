@@ -7,6 +7,7 @@ import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=452';
 import {RiftPlayer} from './rift-player.js?v=r119x';
 import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=1';
 import {sfx} from './sfx.js?v=r120x';
+import {HoldSound} from './hold-sound.js?v=lux-recharge-1';
 
 const spells={
  lance:{speed:205,life:1.8,damage:350,gap:.85,charge:1.5,length:3,width:.12,color:0xffdc53},
@@ -77,6 +78,8 @@ export class Luxmancer {
   this.judgment=new CelestialJudgment(scene);
   this.pendingMark=reticle(.55)||new T.Mesh(ring,glow(0xfff1af));
   scene.add(this.pendingMark);
+  // User-supplied Dragon Studio holy-spell clip: held Solar Communion audio.
+  this.rechargeSound=new HoldSound('./audio/sfx/luxmancer-recharge.mp3?v=1',{volume:.65,fadeSeconds:.2,loop:true});
   this.reset();this.setEnabled(false);
  }
  get lockCap(){return Math.min(maxLockMarks,this.liberation?.lockCap?.()??maxLocks);}
@@ -120,7 +123,7 @@ export class Luxmancer {
  reset(refill=true){
   this.ragdoll.cancel();
   if(refill)this.energy=SOLAR_CONFIG.capacity;
-  this.solarMode=null;this.windup=0;this.lowEnergyTime=0;this.solarEffects.reset();
+  this.rechargeSound?.hold(false);this.solarMode=null;this.windup=0;this.lowEnergyTime=0;this.solarEffects.reset();
   if(this.player){this.player.anchor=null;this.player.blinkCooldown=0;if(this.player.roofMarker)this.player.roofMarker.visible=false;}
   for(const shot of this.shots)this.recycle(shot);
   this.shots.length=0;
@@ -132,7 +135,7 @@ export class Luxmancer {
  // A powerful hit knocks her down: casts and the Solar Disc stop, input is ignored and the ragdoll owns the body.
  knockdown(velocity){if(!this.enabled||!this.active)return false;if(this.ragdoll.immune)return 'immune';
   this.liberation?.cannon?.interrupt?.();
-  this.solarMode=null;this.windup=0;this.clearLocks();this.clearLance();this.castRemaining=0;this.castKind=null;this.poseKind=null;this.poseWeight=0;
+  this.rechargeSound?.hold(false);this.solarMode=null;this.windup=0;this.clearLocks();this.clearLance();this.castRemaining=0;this.castKind=null;this.poseKind=null;this.poseWeight=0;
   Object.assign(this.player,{vertical:0,platform:null,grounded:false,anchor:null});return this.ragdoll.start(velocity);}
  ragdollStep(dt){const s=this.ragdoll.update(dt);if(s?.done)Object.assign(this.player,{vertical:0,platform:null,grounded:true});}
  receiveEyeHit(point,power){if(this.liberation&&this.liberation.run.hitHero?.(power)===false)return;if(this.onLiberationHit?.(power)===false)return;if(this.active){this.liberation?.cannon?.interrupt?.();this.player.hurt.hit();}}
@@ -306,7 +309,7 @@ export class LuxPlayer extends RiftPlayer {
   this.hero.energy=energy;
  }
  clear(){
-  super.clear();this.hero.clearLocks();this.hero.clearLance();
+  this.hero.rechargeSound?.hold(false);super.clear();this.hero.clearLocks();this.hero.clearLance();
   if(this.hero.solarMode==='communion'){
    this.hero.solarMode=null;this.hero.solarEffects.pillar.visible=false;
   }
@@ -383,11 +386,12 @@ export class LuxPlayer extends RiftPlayer {
   }
   if(h.solarMode==='communion'){
    super.move(dt,false);
-   if(!this.grounded){h.solarMode=null;return true;}
+   if(!this.grounded){h.solarMode=null;h.rechargeSound?.hold(false);return true;}
    const waiting=Math.min(dt,h.windup);
    h.windup-=waiting;
    if(dt-waiting>1e-8){const gain=(dt-waiting)*h.solarRecharge,max=c.capacity+(h.liberation?.v('Solar Reservoir')?50:0);
     h.liberation?.overflow(Math.max(0,h.energy+gain-max));h.energy=Math.min(max,h.energy+gain);h.liberation?.communion(dt-waiting);}
+   h.rechargeSound?.hold(h.solarMode==='communion');
    return true;
   }
   if(LUX_SOLAR_DISC_ENABLED&&allowInput&&!sprinting&&this.taps.has('KeyC')){
@@ -402,6 +406,7 @@ export class LuxPlayer extends RiftPlayer {
    if(h.solarMode==='landing'&&dt>powered)this.moveDisc(dt-powered,true,allowInput);
   }else if(h.solarMode==='landing')this.moveDisc(dt,true,allowInput);
   else this.move(dt,allowInput,sprinting?c.sprintMultiplier:1);
+  h.rechargeSound?.hold(false);
   return false;
  }
  poseCast(kind,ray){

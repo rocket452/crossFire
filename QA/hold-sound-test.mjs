@@ -10,5 +10,7 @@ h.hold(false);await new Promise(r=>setTimeout(r,60));assert(h.audio.volume<.6&&!
 await new Promise(r=>setTimeout(r,120));assert(h.audio.paused&&h.audio.currentTime===0&&h.audio.volume===.6,'stopped, rewound, volume restored');
 h.hold(true);h.hold(true,false);assert(h.on===false,'the sound preference mutes it');
 h.hold(true,true);assert.equal(log.filter(l=>l.startsWith('play')).length,3,'plays again on the next hold');
+const looping=new HoldSound('loop.mp3',{loop:true});looping.hold(true);assert.equal(looping.audio.loop,true,'held abilities can loop their clip');looping.hold(false);
+assert.equal(h.audio.loop,false,'ordinary charge sounds still play once');
 globalThis.Audio=class{play(){return Promise.reject(new Error('blocked'));}pause(){}};new HoldSound('y').hold(true);await new Promise(r=>setTimeout(r,10));
-console.log('PASS hold sound: lazy load, start/stop with the hold, no restarts, fade out, preference mute, blocked playback harmless');
+console.log('PASS hold sound: lazy load, start/stop with the hold, no restarts, fade out, preference mute, optional looping, blocked playback harmless');
