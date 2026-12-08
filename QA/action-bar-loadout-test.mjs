@@ -10,3 +10,7 @@ const nin=barFor('ninja',{basics:['kunai','slash','shadow-strike'],ultimate:'las
 assert.deepEqual(nin.slots.map(s=>s.key),['Space','F','R','Shift','G']);
 assert.equal(barFor('volt',null).slots.length,7,'no loadout keeps the full kit');
 console.log('action bar follows loadout: ok');
+import {readFileSync as rf} from 'node:fs';
+assert.match(rf(new URL('../dist/battle.js',import.meta.url),'utf8'),/surging:!!runner\.momentum\?\.surging/);
+assert.match(rf(new URL('../dist/liberation.css',import.meta.url),'utf8'),/\.ab-resource\.is-surging/);
+console.log('volt surge glow wired: ok');

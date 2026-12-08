@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {sfxOut} from './audio-options.js?v=r167x';
+import {sfxOut} from './audio-options.js?v=r168x';
 // Shuriken spin angle: angular speed ramps from 0 to the configured speed over spinUpSeconds, then stays constant.
 const spinAngle=(age,speed,ramp)=>ramp>0&&age<ramp?speed*age*age/(2*ramp):speed*(age-ramp*.5);
 // A tapered blade streak in the target-facing plane, revealed from high left to low right.

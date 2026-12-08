@@ -2,7 +2,7 @@
 // ability name on hover, and the hero's health bar and resource bar (if the hero has one) stacked above the slots.
 // Pure DOM; it only writes to the page when a value changes. Slots come from the real bindings (ninja-hero.js, speedster.js,
 // luxmancer.js); heroes the player cannot control directly show no bar.
-import {abilityById,passiveById} from './loadout-catalog.js?v=r167x';
+import {abilityById,passiveById} from './loadout-catalog.js?v=r168x';
 export const ACTION_BARS=Object.freeze({
  ninja:{label:'KAGE',resource:null,slots:[
   {key:'Shift',symbol:'⇢',name:'Dash',tip:'Dash toward the reticle (kills reset it)'},
@@ -115,7 +115,8 @@ export class ActionBar{
   if(typeof cooldowns==='function')cooldowns=this.bar.slots.map(x=>cooldowns(x.id||x.key));
   if(cooldowns)this.updateCooldowns(cooldowns);
   if(!resource)return;
-  const max=Math.max(1,resource.max),v=Math.max(0,Math.min(max,resource.value)),key=Math.round(v)+'/'+max;
+  this.resource.classList.toggle('is-surging',!!resource.surging);
+  const max=Math.max(1,resource.max),v=Math.max(0,Math.min(max,resource.value)),key=Math.round(v)+'/'+max+(resource.surging?'s':'');
   if(key===this.last)return;this.last=key;
   this.resNum.textContent=Math.round(v)+' / '+Math.round(max);this.resFill.style.width=(v/max*100).toFixed(1)+'%';
  }
