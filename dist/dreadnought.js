@@ -6,7 +6,7 @@ import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r119x';
 import {DreadnoughtDebris} from './dreadnought-debris.js?v=r119x';
 import {HullSplit} from './dreadnought-split.js?v=r122x';
 import {segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
-import {sfx} from './sfx.js?v=r160x';
+import {sfx} from './sfx.js?v=r161x';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
 // battery at once: four ventral turrets launch slow photon torpedoes with a wide blast, two dorsal gatling deck
 // guns hose any hero who lands on its walkable upper deck (knocking them off), and the main attacks take turns:
@@ -253,6 +253,8 @@ export class Dreadnought {
   if(!this.spawned)return;
   this.debris.update(dt);
   this.time+=dt;this.aware.update(dt);
+  // Quiet engine bed while the ship is alive; it fades out on its own once it starts dying.
+  if(this.mode==='active')sfx.loop('dreadnought-engine','dreadnoughtEngine',{at:this.root.position,volume:1});
   if(this.mode==='dying'||this.mode==='dead')this.updateDeath(dt);
   else{
    if(!this.overdrive&&this.combatUnit.health<=this.combatUnit.maxHealth*this.config.overdrive.at)this.enterOverdrive();
