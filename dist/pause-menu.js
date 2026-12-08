@@ -1,4 +1,4 @@
-import {audioOptionsHtml,bindAudioOptions} from './audio-options.js?v=r163x';
+import {audioOptionsHtml,bindAudioOptions} from './audio-options.js?v=r164x';
 // Escape during a mission opens this pause menu: Resume, or Quit (with a confirmation). The game is paused while it is open.
 // Native <dialog> so the rest of the page's "a dialog is open" guards already hold the controls still.
 export class PauseMenu {

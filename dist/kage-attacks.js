@@ -4,7 +4,7 @@ import {prepareKunaiModel} from './kage-kunai-model.js?v=original-kunai-441';
 import {LightningKit} from './lightning-kit.js?v=451';
 import {KageSlashDigital} from './kage-slash-digital.js?v=1';
 import {KageSlashTear} from './kage-slash-tear.js?v=2';
-import {sfx} from './sfx.js?v=r163x';
+import {sfx} from './sfx.js?v=r164x';
 const stepHash=n=>{const x=Math.sin(n*12.9898+4.1414)*43758.5453;return x-Math.floor(x);};
 // Slash crescent shader: the sweep head is white-hot, the body cyan and the tail fades to violet.
 export const slashVertex=`attribute vec2 arcUv;varying vec2 vUv;void main(){vUv=arcUv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
@@ -167,7 +167,7 @@ export class KageAttacks {
   for(const shape of unit.shapes){const along=THREE.MathUtils.clamp(new THREE.Vector3().copy(shape.center).sub(center).dot(this.slashDirection),0,c.range),axisPoint=center.clone().addScaledVector(this.slashDirection,along);for(const point of[axisPoint,end])accept(h.shurikenWorld.nearest({shapes:[shape]},point));}return best;
  }
  clearLine(center,point){const hit=this.hero.shurikenWorld.flightSolid(center,point,0,true);return !hit||hit.t>=.97;}
- slash(){if(this.slashCooldown>0)return false;const h=this.hero,c=this.slashConfig(),center=h.root.position.clone().add(new THREE.Vector3(0,c.height,0));this.slashCooldown=c.cooldown;this.slashTime=c.effectSeconds;this.slashes++;h.liberation?.cast('ninja-slash',c.damage,center);this.lastSlashHits=0;this.captureSlashAim(center);this.slashOrigin.copy(center);this.fallingSwing=false;
+ slash(){if(this.slashCooldown>0)return false;const h=this.hero,c=this.slashConfig(),center=h.root.position.clone().add(new THREE.Vector3(0,c.height,0));this.slashCooldown=c.cooldown;sfx.play('kageSlash',{at:center,volume:1,priority:true});this.slashTime=c.effectSeconds;this.slashes++;h.liberation?.cast('ninja-slash',c.damage,center);this.lastSlashHits=0;this.captureSlashAim(center);this.slashOrigin.copy(center);this.fallingSwing=false;
   const cut=c.fallingCut;
   if(h.motion?.mode==='air'&&!h.motion.active&&this.slashDirection.y<=-Math.sin(cut.minDownAngle*Math.PI/180)){
    this.fallingSwing=true;h.motion.startFallingCut(this.slashDirection,cut,(from,to)=>this.fallingStrike(from,to));

@@ -1,4 +1,4 @@
-import {audioOptions} from './audio-options.js?v=r163x';
+import {audioOptions} from './audio-options.js?v=r164x';
 // Sound effects (Kenney Sci-Fi Sounds, CC0). One shared WebAudio player: clips are fetched and decoded on first use, played from
 // buffers with random variant/pitch, attenuated by distance from the listener (the camera) and panned left/right, with a cap
 // on simultaneous voices and a minimum gap per sound so a burst of explosions cannot turn into noise. Everything is optional:
@@ -39,6 +39,7 @@ export const SFX_FILES={
  voltArc:['volt_rush_arcing.mp3'], // Volt Rush crackle while charge is above 50%, louder toward 100%
  voltBeam:['volt_rush_electric_shock.mp3'], // Volt Rush primary fire (Lightning Beam): looped while the beam fires (speedster.js)
  sniperCannon:['sniper_laser_beamer.mp3'], // Siege Walker sniper round (supplied laser beamer; the earlier cannon-shot file sniper_cannon_shot.mp3 is kept as a spare)
+ kageSlash:['kage_slash_swipe.mp3'], // Kage's sword slash (R)
  roninSlash:['ronin_sword_slash.mp3'], // Astra Ronin sword swing / dash slash
  // Pyroclast's thrown fireball: a user-supplied clip (Fireball Spell), trimmed to the 1.06 s that carries sound.
  pyroclastFireball:['pyroclast_fireball_01.wav'],
@@ -64,7 +65,7 @@ Object.assign(DEFAULTS,{
  voltArc:{volume:.5,range:200,gap:0,spread:0},
  voltBeam:{volume:.55,range:300,gap:0,spread:0},
  sniperCannon:{volume:.9,range:560,gap:.3,spread:.03},
- roninSlash:{volume:.7,range:260,gap:.2,spread:.06},
+ kageSlash:{volume:.7,range:260,gap:.2,spread:.05},roninSlash:{volume:.7,range:260,gap:.2,spread:.06},
  gunShot:{volume:.35,range:220,gap:.05,spread:.1},shotgun:{volume:.5,range:240,gap:.2,spread:.06},electricZap:{volume:.4,range:200,gap:.08,spread:.1},
  pyroclastFireball:{volume:.6,range:320,gap:.12,spread:.1},
  // Only the finale is this loud: it is the close of the shower and must survive the voice cap.
