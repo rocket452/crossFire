@@ -293,12 +293,3 @@ dialog.options-dialog{border:0;padding:0;background:transparent;color:#e8f6f2;ma
 
 /* Pause menu: the hero's abilities, highlighted, with a description panel that follows hover/focus. */
 dialog.pause-menu[open]{width:min(94vw,460px)}
-.pause-abilities{margin:0 0 16px;padding:12px 10px;border:1px solid #ffe98a66;border-radius:8px;background:#0b1b24;box-shadow:0 0 18px #ffe98a33,inset 0 0 12px #ffe98a1a}
-.pause-abilities .pause-eyebrow{color:#ffe98a}
-.pa-slots{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:8px 0}
-.pa-slot{position:relative;width:44px;height:44px;border:1px solid #ffe98acc;border-radius:7px;background:linear-gradient(180deg,#34607a,#173549);color:#fff;font:700 20px 'DM Sans',sans-serif;cursor:help;box-shadow:0 0 10px #ffe98a66,inset 0 0 8px #ffffff40}
-.pa-slot:hover,.pa-slot:focus-visible{outline:2px solid #fff6c2;background:linear-gradient(180deg,#5b8aa6,#1d4057);box-shadow:0 0 16px #ffe98a}
-.pa-slot kbd{position:absolute;left:2px;bottom:1px;font:800 9px 'DM Sans',sans-serif;color:#fff;text-shadow:0 0 3px #000}
-.pa-desc{min-height:74px;padding:8px 10px;border-radius:6px;background:#06121a;text-align:left;font-size:13px;line-height:1.35;color:#cfeaf0}
-.pa-desc em{color:#7fa3ad}.pa-desc kbd{padding:0 5px;border:1px solid #88b2b588;border-radius:3px;font-size:11px}.pa-desc p{margin:4px 0}
-.pa-desc .ab-stats{display:flex;gap:10px}.pa-desc .ab-stats i{font-style:normal;font-size:12px;font-weight:700;color:#ffd35c}.pa-desc .ab-stats i+i{color:#8fd8ff}

@@ -115,3 +115,9 @@
 @media (prefers-reduced-motion: reduce) { .ab-resource.is-surging .ab-res-track { animation: none; } }
 .hero-down .hero-down-actions { display: flex; gap: .7rem; justify-content: center; padding: 0; border: 0; background: none; }
 .hero-down .hero-down-points { color: #ffd35c; font-weight: 700; }
+
+/* While paused the live action bar is docked inside the pause dialog (top layer) so it stays visible and hoverable. */
+dialog.pause-menu .action-bar.is-paused { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 1; filter: none; }
+dialog.pause-menu .action-bar.is-paused .ab-slot { cursor: help; }
+dialog.pause-menu .action-bar.is-paused .ab-slot:hover { border-color: #fff6c2; box-shadow: 0 0 14px #ffe98a; }
+dialog.pause-menu .action-bar.is-paused .ab-slot:hover .ab-tip { display: block; }

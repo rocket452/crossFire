@@ -95,7 +95,7 @@ console.log('PASS street and raised terrain impacts preserve blade tilt and show
 }
 {
  // The charge glitch loop swells with the charge: quiet at the start, full at max power, and absent when not charging.
- const {sfx}=await import('../dist/sfx.js?v=r170x');
+ const {sfx}=await import('../dist/sfx.js?v=r171x');
  const calls=[],orig=sfx.loop;sfx.loop=(key,name,o)=>{calls.push({key,name,v:o.volume});};
  try{
   const s=new LaserShuriken(hero,config.laserStar);

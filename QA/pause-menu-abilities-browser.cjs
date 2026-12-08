@@ -1,15 +1,17 @@
-// Pause menu shows the active hero's abilities and a description panel on hover; the P key no longer pauses.
+// Pause menu: the live action bar is docked inside the dialog, visible and hoverable (tooltip shows); it returns to its home on resume.
 const {chromium}=require('playwright');const http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert');
 const root=path.join(__dirname,'../dist');
-const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.url.split('?')[0]));if(q.url.startsWith('/__t')){r.setHeader('content-type','text/html');return r.end('<!doctype html><link rel="stylesheet" href="/battle.css"><link rel="stylesheet" href="/liberation.css"><body></body>');}
+const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.url.split('?')[0]));if(q.url.startsWith('/__t')){r.setHeader('content-type','text/html');return r.end('<!doctype html><link rel="stylesheet" href="/liberation.css"><link rel="stylesheet" href="/battle.css"><body><div class="viewer" style="position:relative;height:600px"></div>');}
  fs.readFile(f,(e,d)=>{if(e){r.statusCode=404;return r.end();}r.setHeader('content-type',f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'application/octet-stream');r.end(d);});}).listen(0);
-(async()=>{const br=await chromium.launch();const p=await br.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+(async()=>{const br=await chromium.launch();const p=await br.newPage({viewport:{width:1000,height:700}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.goto('http://localhost:'+srv.address().port+'/__t');
-const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-assert(!/KeyP/.test(fs.readFileSync(path.join(root,'battle.js'),'utf8')),'no P key handler');assert(!/Pause or resume \(P\)/.test(html),'no P hint');
-const out=await p.evaluate(async()=>{const {PauseMenu}=await import('/pause-menu.js?v=r166x');const m=new PauseMenu({heroId:()=>'lux'});m.open();
- const slots=[...document.querySelectorAll('.pa-slot')];const before=document.querySelector('.pa-desc').textContent;
- slots[6].dispatchEvent(new PointerEvent('pointerenter'));const after=document.querySelector('.pa-desc').textContent;
- const n=new PauseMenu({heroId:()=>null});document.querySelector('dialog').close();n.open();return{count:slots.length,before,after,none:n.dialog.querySelectorAll('.pa-slot').length};});
-assert.equal(out.count,8);assert(/Hover an ability/.test(out.before));assert(/Celestial Judgment/.test(out.after)&&/Cost 75 solar/.test(out.after)&&/Cooldown 6 s/.test(out.after),out.after);assert.equal(out.none,0,'no abilities panel when the controlled hero has no bar');
-assert.deepEqual(errs,[]);console.log('PASS pause menu lists the hero abilities, hover shows description with cost/cooldown; P no longer pauses');await br.close();srv.close();})().catch(e=>{console.error(e);process.exit(1);});
+const tag=fs.readFileSync(path.join(root,'battle.js'),'utf8').match(/pause-menu\.js\?v=([^']+)/)[1];
+assert(!/KeyP/.test(fs.readFileSync(path.join(root,'battle.js'),'utf8')),'no P key handler');
+await p.evaluate(async t=>{const {PauseMenu}=await import('/pause-menu.js?v='+t);const {ActionBar}=await import('/action-bar.js?v='+t);
+ const bar=new ActionBar(document.querySelector('.viewer'));bar.update('lux',{value:50,max:100});window.bar=bar;window.m=new PauseMenu({actionBar:()=>bar});window.m.open();},tag);
+assert.equal(await p.evaluate(()=>bar.el.parentNode===m.dialog),true,'bar docked in the dialog');
+assert.equal(await p.evaluate(()=>document.querySelectorAll('.pa-slot,.pause-abilities').length),0,'no separate ability panel');
+await p.hover('.action-bar .ab-slot:nth-child(5)');
+const tip=await p.evaluate(()=>getComputedStyle(document.querySelectorAll('.action-bar .ab-slot')[4].querySelector('.ab-tip')).display);assert.equal(tip,'block','tooltip visible on hover');
+await p.evaluate(()=>m.close());assert.equal(await p.evaluate(()=>bar.el.parentNode===document.querySelector('.viewer')),true,'bar returns after resume');
+assert.deepEqual(errs,[]);console.log('PASS action bar stays visible and hoverable inside the pause menu and returns on resume');await br.close();srv.close();})().catch(e=>{console.error(e);process.exit(1);});
