@@ -15,7 +15,7 @@ import {MissionMusic} from './mission-music.js?v=r120x';
 // Phase 1: defeat the Walker, the Bruisers and the Drones. Phase 2: an Astra Ronin with more Bruisers, Drones and
 // The Skitters no longer come; two lines of Bruisers come straight for the player while the allies keep fighting. Defeat that force to win.
 export const MISSION1=Object.freeze({
- message:'Robots are attacking! We need help!',reportDelay:4,bastionDelay:5,musicFadeSeconds:3,bastionMusicSwell:22,dialogueSeconds:5.5,
+ message:'Robots are attacking! We need help!',reportDelay:4,bastionDelay:8,musicFadeSeconds:3,bastionMusicSwell:22,dialogueSeconds:5.5,
  // Seconds the field must stay clear before the next phase starts (so a last wreck does not flicker the state).
  clearDelay:2.5,openingDelay:.6,
  // Breathing room after the Walker force falls before the second force is spawned.
@@ -61,7 +61,7 @@ const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Mission1Battle extends MissionEnemyWaves {
  constructor(scene,damage,options){
   super(scene,damage,{...options,formationSize:MISSION1.bruisers.length,droneCount:MISSION1.drones.length,droneBounds:mission1MovementBounds(4)});
-  this.options=options;this.damage=damage;this.scene=scene;this.flow=new Mission1Flow();this.music=new MissionMusic('./audio/steelbreaker-rush.mp3?v=1',{volume:.5});this.bastionMusic=new MissionMusic('./audio/iron-seraph-clash.mp3?v=1',{volume:.55});this.taken=[];
+  this.options=options;this.damage=damage;this.scene=scene;this.flow=new Mission1Flow();this.music=new MissionMusic('./audio/mecha-assault-run.mp3?v=1',{volume:.5});this.bastionMusic=new MissionMusic('./audio/iron-seraph-clash.mp3?v=1',{volume:.55});this.taken=[];
   const R=MISSION1.reinforcements;
   this.reinforcements=new EvacRaiderSquad(scene,damage,{
    ...options.bruiser,idPrefix:'mission-reinforcement',landing:center,count:R.bruisers,lanes:[-4,4],stopZ:center.z,

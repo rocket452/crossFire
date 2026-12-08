@@ -1,6 +1,8 @@
 import * as THREE from './vendor/three.module.js';
 import {terrainHeight} from './runner-motion.js?v=424';
 import {CodeStar} from './laser-star-code.js?v=2';
+import {sfx} from './sfx.js?v=r149x';
+const _f=new THREE.Vector3(),_u=new THREE.Vector3(),_n=new THREE.Vector3(),_z=new THREE.Vector3(0,0,1),_q=new THREE.Quaternion(),_s=new THREE.Quaternion();
 
 const RING_TUBE_RADIUS=.045;
 const HAND_OFFSET=.22;
@@ -9,9 +11,17 @@ const SPAWN_HAND_OFFSET=HAND_OFFSET*1.2;
 // head, so the bigger it grows the higher it rises and the model stays visible.
 const HEAD_CLEARANCE=.25,LIFT_PER_RADIUS=.72,HEAD_TOP=.3;
 
+// Optional uploaded model for the blade (ignored in public checkouts, so the code-drawn star is the fallback).
+let starModel=null;
+export function loadStarModel(){
+ if(!starModel)starModel=typeof fetch==='function'&&typeof location!=='undefined'?fetch('city-assets/licensed-weapons/digital-shuriken.json?v=r149x').then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null);
+ return starModel;
+}
+
 export class LaserShuriken {
  constructor(hero,config){
   this.hero=hero;this.c=config;this.look=new CodeStar(hero);this.mesh=this.look.root;
+  loadStarModel().then(m=>{if(m)this.look.useModel(m);});
   const rangeGeometry=new THREE.RingGeometry(.94,1,64).rotateX(-Math.PI/2);
   const rangeMaterial=new THREE.MeshBasicMaterial({color:0xb5a4ff,side:THREE.DoubleSide,
    transparent:true,opacity:.9,depthWrite:false,toneMapped:false});
@@ -29,6 +39,8 @@ export class LaserShuriken {
   this.voice.stop();this.voice=null;
  }
  sound(){
+  // Charge glitch loop: faint at the start of the charge, full at max power (the loop fades itself out shortly after charging stops).
+  if(this.state==='charging'&&this.hero.shurikenConfig?.feedback?.sound!==false)sfx.loop('shuriken-charge','shurikenCharge',{at:this.mesh.position,volume:.12+.88*this.power*this.power});
   const a=this.hero.shurikenEffects.audio;
   if(!a||a.state!=='running'||!this.hero.shurikenConfig.feedback.sound)return;
   if(!this.voice){
@@ -40,10 +52,12 @@ export class LaserShuriken {
  }
  get power(){return Math.min(1,this.charge/this.c.chargeSeconds);}
  get radius(){return THREE.MathUtils.lerp(this.c.minRadius,this.c.maxRadius,this.power)*(this.variant()==='wide-shuriken'?this.param('scale',1.6):1);}
+ // The star is drawn smaller than its true hit radius (visualScale) so a charged star does not cover the screen; hits and the ground ring use `radius`.
+ get visualRadius(){return this.radius*(this.c.visualScale??1);}
  // Where the star floats while it charges (and where a thrown star starts).
  chargePosition(){
   const character=this.hero.character,position=this.holdPosition(SPAWN_HAND_OFFSET),head=character.world?.('B_Head');
-  if(head)position.y=Math.max(position.y,head.y+HEAD_TOP+HEAD_CLEARANCE+this.radius*LIFT_PER_RADIUS);
+  if(head)position.y=Math.max(position.y,head.y+HEAD_TOP+HEAD_CLEARANCE+this.visualRadius*LIFT_PER_RADIUS);
   return position;
  }
  holdPosition(offset=HAND_OFFSET){
@@ -94,7 +108,7 @@ export class LaserShuriken {
  // How much of the flight path the trailing tear should cover.
  drive(dt){
   const returning=this.state==='returning',trail=returning?Math.min(10,this.mesh.position.distanceTo(this.holdPosition())):Math.min(14,(this.travel||0)+.5);
-  this.look.update(dt,{state:this.state,power:this.power,radius:this.radius,direction:this.direction,camera:this.hero.camera,trail});
+  this.look.update(dt,{state:this.state,power:this.power,radius:this.visualRadius,direction:this.direction,camera:this.hero.camera,trail});
  }
  update(dt,held){
   const c=this.c,h=this.hero,p=this.mesh.position,world=h.shurikenWorld;this.cd=Math.max(0,(this.cd||0)-dt);
@@ -154,11 +168,18 @@ export class LaserShuriken {
    }
    if(this.age>=c.grindSeconds)this.recall();
   }
-  this.mesh.rotation.x=-.85;
-  this.mesh.rotation.z+=dt*(8+this.power*28);
-  this.mesh.scale.setScalar(this.radius);
+  this.spin=(this.spin||0)+dt*(8+this.power*28);
+  if(this.state==='charging'&&this.hero.camera)this.orientEdgeOn();
+  else{this.mesh.rotation.x=-.85;this.mesh.rotation.z=this.spin;}
+  this.mesh.scale.setScalar(this.visualRadius);
   this.drive(dt);
   this.sound();
+ }
+ // While held, turn the disc mostly edge-on to the player's view so it reads as a thin spinning blade, not a screen-filling face.
+ orientEdgeOn(){
+  const cam=this.hero.camera,fwd=_f.set(0,0,-1).applyQuaternion(cam.quaternion),up=_u.set(0,1,0).applyQuaternion(cam.quaternion);
+  const n=_n.copy(fwd).applyAxisAngle(up,THREE.MathUtils.degToRad(this.c.chargeTilt??75));
+  _q.setFromUnitVectors(_z,n);_s.setFromAxisAngle(_z,this.spin);this.mesh.quaternion.copy(_q).multiply(_s);
  }
  get label(){return ({ready:(this.cd||0)>0?'SHURIKEN '+Math.ceil(this.cd)+'s':'DIGITAL SHURIKEN',charging:'RELEASE · '+Math.round(this.power*100)+'%',flying:'STOP STAR',grinding:'RECALL STAR',returning:'RETURNING'})[this.state];}
 }

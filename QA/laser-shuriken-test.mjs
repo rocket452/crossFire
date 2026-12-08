@@ -14,18 +14,18 @@ function robot(x,z){
 const target=robot(0,10);
 const world=new ShurikenWorld(config,{getSections:()=>[],getEnemies:()=>units});
 const hero={scene:new THREE.Scene(),character:{hand:()=>hand,world:()=>new THREE.Vector3(hand.x,hand.y-.9,hand.z)},shurikenWorld:world,getDashEnemies:()=>units,
- shurikenEffects:{tone(){}},aim:()=>new THREE.Vector3(0,Math.max(hand.y+.264,hand.y-.9+.3+.25+3*.72),80),hit:(hit,power,kind)=>events.push({unit:hit.unit,power,kind})};
+ shurikenEffects:{tone(){}},aim:()=>new THREE.Vector3(0,Math.max(hand.y+.264,hand.y-.9+.3+.25+3*.55*.72),80),hit:(hit,power,kind)=>events.push({unit:hit.unit,power,kind})};
 const star=new LaserShuriken(hero,config.laserStar);
 assert.equal(star.radius,.9);
 const step=(frames,held=false)=>{for(let i=0;i<frames;i++)star.update(1/120,held);};
 step(120,true);
 assert.equal(star.power,1);
 assert.equal(star.radius,3);
-assert.equal(star.mesh.scale.x,3);
+assert.ok(Math.abs(star.mesh.scale.x-3*(star.c.visualScale??1))<1e-9,'the star is drawn at visualScale of its hit radius');assert.equal(star.radius,3,'hit radius unchanged');
 const floatY=r=>Math.max(hand.y+.264,hand.y-.9+.3+.25+r*.72);
-assert(Math.abs(star.mesh.position.y-floatY(3))<1e-9,'the full-size charging star floats above Kage’s head, clear of his body');
+assert(Math.abs(star.mesh.position.y-floatY(3*.55))<1e-9,'the full-size charging star floats above Kage’s head, clear of his body');
 step(1);
-assert(Math.abs(star.mesh.position.y-floatY(3))<1e-9,'the released star launches from the charging position');
+assert(Math.abs(star.mesh.position.y-floatY(3*.55))<1e-9,'the released star launches from the charging position');
 step(31);
 assert.equal(star.state,'flying');
 step(1,true);assert.equal(star.host,target);step(60);assert(events.filter(e=>e.kind==='laser-grind').length>=3);
@@ -75,3 +75,36 @@ for(const [x,z,chargeFrames] of [[0,0,120],[50,39,18]]){
  assert.equal(star.state,'ready');
 }
 console.log('PASS street and raised terrain impacts preserve blade tilt and show the charged damage radius until recall');
+
+// Optional uploaded blade model (ignored directory; skipped in public checkouts, where the code-drawn star is used).
+{
+ const file='dist/city-assets/licensed-weapons/digital-shuriken.json';
+ const fresh=new LaserShuriken(hero,config.laserStar),before=fresh.look.blade.geometry;
+ assert.equal(fresh.look.useModel(null),false);assert.equal(fresh.look.useModel({positions:[],indices:[],outline:[]}),false);
+ assert.equal(fresh.look.blade.geometry,before,'bad model data leaves the code-drawn star in place');
+ if(fs.existsSync(file)){
+  const model=JSON.parse(fs.readFileSync(file));
+  assert(fresh.look.useModel(model));
+  const g=fresh.look.blade.geometry,box=new THREE.Box3().setFromBufferAttribute(g.attributes.position);
+  assert(Math.abs(box.max.x-1)<.02&&Math.abs(box.min.y+1)<.02,'the model is normalised to the same unit radius as the code star');
+  assert(box.max.z-box.min.z<.2,'the model stays a thin disc');
+  assert.equal(fresh.look.material.uniforms.uN.value,8);assert(fresh.look.material.uniforms.uHole.value>0);
+  assert(fresh.look.material.fragmentShader.includes('uHole'),'the code texture and lips are still drawn by our shader');
+  fresh.look.edgePoint(3);fresh.update(.1,true);
+  console.log('PASS uploaded shuriken model keeps radius, thickness, centre hole and our shader');
+ }else console.log('SKIP uploaded shuriken model not present');
+}
+{
+ // The charge glitch loop swells with the charge: quiet at the start, full at max power, and absent when not charging.
+ const {sfx}=await import('../dist/sfx.js?v=r149x');
+ const calls=[],orig=sfx.loop;sfx.loop=(key,name,o)=>{calls.push({key,name,v:o.volume});};
+ try{
+  const s=new LaserShuriken(hero,config.laserStar);
+  s.update(1/120,false);assert.equal(calls.length,0,'no charge sound while idle');
+  for(let i=0;i<150;i++)s.update(1/120,true);
+  assert(calls.length>20&&calls.every(c=>c.key==='shuriken-charge'&&c.name==='shurikenCharge'));
+  assert(calls[0].v<.25,'starts quiet');assert(Math.abs(calls.at(-1).v-1)<1e-9,'full volume at max charge');
+  assert(calls.every((c,i)=>i===0||c.v>=calls[i-1].v-1e-9),'volume never drops while charging');
+ }finally{sfx.loop=orig;}
+ console.log('PASS digital shuriken charge sound grows with the charge');
+}

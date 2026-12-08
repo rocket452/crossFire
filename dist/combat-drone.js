@@ -1,11 +1,12 @@
 import {ENEMY_ALERT,inFrontOfEnemy} from './enemy-alert.js?v=421';
 import * as THREE from './vendor/three.module.js';
+import {sfx} from './sfx.js?v=r149x';
 import * as CANNON from './vendor/cannon-es.js';
 import {segmentBoxFraction} from './combat-collision.js';
-import {COMBAT_DRONE} from './combat-drone-config.js?v=397';
+import {COMBAT_DRONE} from './combat-drone-config.js?v=r149x';
 import {DroneFlight} from './combat-drone-flight.js?v=396';
-import {DroneGun} from './combat-drone-gun.js?v=419';
-import {buildCombatDrone} from './combat-drone-model.js?v=perf-1';
+import {DroneGun} from './combat-drone-gun.js?v=r149x';
+import {buildCombatDrone} from './combat-drone-model.js?v=r149x';
 
 const vector=values=>new CANNON.Vec3(...values);
 const half=size=>vector(size.map(value=>value/2));
@@ -214,6 +215,7 @@ export class CombatDrone {
   this.options.onEvent('Combat drone down.');
  }
  sound(kind,seconds){
+  if(kind==='shot'){sfx.play('droneGun',{at:this.root.position,volume:1});return;}
   const audio=this.options.audio();
   if(!audio||audio.state!=='running')return;
   const now=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();

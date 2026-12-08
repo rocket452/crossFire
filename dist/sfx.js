@@ -1,4 +1,4 @@
-import {audioOptions} from './audio-options.js?v=r119x';
+import {audioOptions} from './audio-options.js?v=r149x';
 // Sound effects (Kenney Sci-Fi Sounds, CC0). One shared WebAudio player: clips are fetched and decoded on first use, played from
 // buffers with random variant/pitch, attenuated by distance from the listener (the camera) and panned left/right, with a cap
 // on simultaneous voices and a minimum gap per sound so a burst of explosions cannot turn into noise. Everything is optional:
@@ -16,7 +16,9 @@ const DEFAULTS={
 };
 // Recorded/synth clips shipped with the private build under ./audio/sfx/ (git-ignored, like the music). Each name lists its variants.
 export const SFX_FILES={
- tankCannon:['tank_cannon_shot_01.wav','tank_cannon_shot_03.wav','tank_cannon_shot_04_recorded.ogg'],
+ tankCannon:['tank_cannon_shot_04_recorded.ogg'],
+ eyeLaser:['gunfire_single_02.wav'], // Siege Walker eye bolts
+ droneGun:['gatling_gun_burst_02.wav'], // combat drone gunfire: one 1.25 s burst clip per second of fire
  heavyCannon:['tank_cannon_shot_02_heavy.wav','tank_cannon_shot_05_recorded.ogg','tank_cannon_shot_06_recorded.ogg'],
  // The Dreadnought's photon torpedo reuses the heavy cannon report from the supplied Google Drive audio set.
  photonTorpedo:['tank_cannon_shot_02_heavy.wav'],
@@ -24,8 +26,17 @@ export const SFX_FILES={
  gatlingShot:['gatling_gun_loop_grain_01.wav','gatling_gun_loop_grain_02.wav','gatling_gun_loop_grain_03.wav'],
  gatlingBurst:['gatling_gun_burst_02.wav','gatling_gun_burst_01.wav'],
  beamCannon:['beam_cannon_01.ogg','beam_cannon_02.ogg','beam_cannon_03.wav','beam_cannon_04.ogg'],
- helicopterRotor:['helicopter_rotor_loop_01.wav'],
+ walkerBeam:['walker_beam_01.mp3'], // Siege Walker's seven-second beam cannon: one 7.6 s clip, started when the beam fires
+ helicopterRotor:['helicopter_rotor_dragon.mp3'],
  helicopterGun:['helicopter_gun_burst_01.wav'],
+ infantryGun:['infantry_gun_shot_echo.mp3'], // rifle fire from the infantry crowd (battle.js makeTroops onShot)
+ shurikenCharge:['shuriken_charge_glitch.mp3'], // Digital Shuriken charge: a looped glitch that swells with the charge (laser-shuriken.js sound())
+ kunaiThrow:['kunai_throw_whoosh.mp3'], // Kage's kunai release (kage-attacks.js)
+ voltShock:['volt_rush_shock.mp3'], // Volt Rush Shock (Overload stun) cast
+ voltArc:['volt_rush_arcing.mp3'], // Volt Rush crackle while charge is above 50%, louder toward 100%
+ voltBeam:['volt_rush_electric_shock.mp3'], // Volt Rush primary fire (Lightning Beam): looped while the beam fires (speedster.js)
+ sniperCannon:['sniper_cannon_shot.mp3'], // Siege Walker sniper round
+ roninSlash:['ronin_sword_slash.mp3'], // Astra Ronin sword swing / dash slash
  // Pyroclast's thrown fireball: a user-supplied clip (Fireball Spell), trimmed to the 1.06 s that carries sound.
  pyroclastFireball:['pyroclast_fireball_01.wav'],
  // Volt Rush's ball lightning: a user-supplied clip, its 2.9 s of leading silence trimmed away.
@@ -39,9 +50,18 @@ export const SFX_FILES={
  electricZap:['electric_shock_01.ogg','electric_shock_02.ogg','electric_shock_03.ogg']
 };
 Object.assign(DEFAULTS,{
- tankCannon:{volume:.7,range:420,gap:.12,spread:.06},heavyCannon:{volume:.85,range:520,gap:.2,spread:.05},photonTorpedo:{volume:.5,range:320,gap:.08,spread:.08},
+ tankCannon:{volume:.7,range:420,gap:.2,spread:.04},eyeLaser:{volume:.45,range:420,gap:.09,spread:.05},droneGun:{volume:.5,range:260,gap:1.1,spread:0},heavyCannon:{volume:.85,range:520,gap:.2,spread:.05},photonTorpedo:{volume:.5,range:320,gap:.08,spread:.08},
  missileLaunch:{volume:.5,range:320,gap:.07,spread:.08},gatlingShot:{volume:.3,range:260,gap:.05,spread:.1},gatlingBurst:{volume:.5,range:300,gap:.4,spread:.04},
  beamCannon:{volume:.6,range:480,gap:.2,spread:.05},helicopterRotor:{volume:.35,range:320,gap:0,spread:0},helicopterGun:{volume:.5,range:300,gap:.5,spread:.03},
+ walkerBeam:{volume:.8,range:560,gap:1,spread:0},
+ infantryGun:{volume:.3,range:200,gap:.3,spread:.08},
+ shurikenCharge:{volume:.8,range:400,gap:0,spread:0},
+ kunaiThrow:{volume:.6,range:220,gap:.06,spread:.06},
+ voltShock:{volume:.8,range:360,gap:.2,spread:.03},
+ voltArc:{volume:.5,range:200,gap:0,spread:0},
+ voltBeam:{volume:.55,range:300,gap:0,spread:0},
+ sniperCannon:{volume:.9,range:560,gap:.3,spread:.03},
+ roninSlash:{volume:.7,range:260,gap:.2,spread:.06},
  gunShot:{volume:.35,range:220,gap:.05,spread:.1},shotgun:{volume:.5,range:240,gap:.2,spread:.06},electricZap:{volume:.4,range:200,gap:.08,spread:.1},
  pyroclastFireball:{volume:.6,range:320,gap:.12,spread:.1},
  // Only the finale is this loud: it is the close of the shower and must survive the voice cap.

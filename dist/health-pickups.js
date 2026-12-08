@@ -15,7 +15,7 @@ export const HEALTH_PICKUPS=Object.freeze({
 const C=HEALTH_PICKUPS,GRAVITY=18;
 export class HealthPickups{
  constructor(scene,{random=Math.random,groundHeight=()=>0}={}){
-  this.random=random;this.groundHeight=groundHeight;this.chanceScale=1;this.healScale=1;this.collected={small:0,large:0};this.spawned=0;
+  this.random=random;this.groundHeight=groundHeight;this.collected={small:0,large:0};this.spawned=0;
   const geo=new THREE.IcosahedronGeometry(1,2);
   this.core=new THREE.InstancedMesh(geo,new THREE.MeshBasicMaterial({color:'#5cff86',toneMapped:false}),C.maxActive);
   // Soft glow: a larger sphere whose alpha falls off toward its rim (bright centre, no hard edge), additive and unlit.
@@ -29,7 +29,7 @@ export class HealthPickups{
  }
  reset(){for(const it of this.items)it.active=false;this.active=0;this.core.count=this.halo.count=0;this.core.visible=this.halo.visible=false;this.collected.small=this.collected.large=0;this.spawned=0;}
  // Rolls the drop table for an enemy tier. Returns the orb size dropped ('small'|'large') or null.
- roll(tier){const d=C.drops[tier];if(!d||this.random()>=Math.min(1,d.chance*this.chanceScale))return null;return this.random()<d.large?'large':'small';}
+ roll(tier){const d=C.drops[tier];if(!d||this.random()>=d.chance)return null;return this.random()<d.large?'large':'small';}
  drop(tier,position){const size=this.roll(tier);if(size)this.spawn(position,size==='large');return size;}
  spawn(position,large){
   let it=this.items.find(i=>!i.active);
@@ -48,7 +48,7 @@ export class HealthPickups{
    if(!it.settled){it.vy-=GRAVITY*dt;it.y+=it.vy*dt;if(it.y<=it.floor){it.y=it.floor;if(Math.abs(it.vy)>2.2)it.vy*=-.38;else{it.vy=0;it.settled=true;}}}
    if(hero){
     const dx=hero.x-it.x,dy=hero.y+1-it.y,dz=hero.z-it.z,d=Math.hypot(dx,dy,dz);
-    if(d<C[('collect')][size]){it.active=false;taken++;this.collected[size]++;onCollect?.(C.heal[size]*this.healScale,it.large,it);continue;}
+    if(d<C[('collect')][size]){it.active=false;taken++;this.collected[size]++;onCollect?.(C.heal[size],it.large,it);continue;}
     if(it.settled&&d<C.magnetRange){const k=Math.min(d,C.magnetSpeed*(1.2-d/C.magnetRange)*dt)/d;it.x+=dx*k;it.y+=dy*k*.6;it.z+=dz*k;}
    }
    top=i+1;

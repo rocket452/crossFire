@@ -1,8 +1,8 @@
 import {VOLT_CRITICAL_MASS_ENABLED,VOLT_OVERLOAD_ENABLED,VOLT_RESCUE_DASH_ENABLED,LUX_SOLAR_DISC_ENABLED} from './hero-ability-config.js?v=434';
 import {SOLAR_CONFIG} from './lux-solar.js?v=452';
 import {HEROES} from './hero-roster.js?v=441';
-import {DIFFICULTIES,getDifficulty,setDifficulty} from './mission-difficulty.js?v=r119x';
-import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=r119x';
+import {DIFFICULTIES,getDifficulty,setDifficulty} from './mission-difficulty.js?v=r149x';
+import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=r149x';
 import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=433';
 
 const training={
@@ -182,12 +182,12 @@ export class EvacuationBriefing {
    ${this.difficultyPicker()}
    <footer><a href="?scene=battle">Exit to City Battle</a></footer>`;
  }
- // Difficulty trades damage taken against rewards (health-orb drops); the choice is saved and applies to every mission.
+ // Difficulty scales damage taken (health orbs are the same everywhere); the choice is saved and applies to every mission.
  difficultyPicker(){
   const current=getDifficulty().id,pct=value=>value===1?'standard':`${value>1?'+':'−'}${Math.round(Math.abs(value-1)*100)}%`;
   return `<section class="evac-difficulty" aria-labelledby="evac-difficulty-title"><h3 id="evac-difficulty-title">Threat level</h3>
    <div class="evac-difficulty-options" role="radiogroup" aria-labelledby="evac-difficulty-title">${DIFFICULTIES.map(level=>`<button type="button" role="radio" aria-checked="${level.id===current}" data-difficulty="${level.id}" style="--hero-accent:${level.color}">
-    <strong><span aria-hidden="true">${level.icon}</span> ${level.name}</strong><small>Damage taken ${pct(level.damage)} · Rewards ${pct(level.reward)}</small></button>`).join('')}</div>
+    <strong><span aria-hidden="true">${level.icon}</span> ${level.name}</strong><small>Damage taken ${pct(level.damage)}</small></button>`).join('')}</div>
    <p class="evac-difficulty-blurb" aria-live="polite">${getDifficulty().blurb}</p></section>`;
  }
  objective(){

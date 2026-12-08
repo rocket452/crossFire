@@ -7,13 +7,16 @@ export const VOLT_MOMENTUM=Object.freeze({
  maxEarnScale:2,     // charge per metre at full momentum
  turnLimit:2.4,      // rad/s of heading change that still counts as straight
  minStrafe:.5,
+ surgeLevel:.75,    // momentum at which Volt is surging: the charge bar glows and charge builds faster still
+ surgeEarnBonus:1.5, // extra charge multiplier while surging (on top of earnScale, so ~3x at full momentum)
  fxStart:.04         // level where the screen effect begins to show
 });
 export class VoltMomentum {
  level=0;straightFor=0;
  reset(){this.level=0;this.straightFor=0;}
  get speedScale(){return 1+(VOLT_MOMENTUM.maxSpeedScale-1)*this.level;}
- get earnScale(){return 1+(VOLT_MOMENTUM.maxEarnScale-1)*this.level;}
+ get surging(){return this.level>=VOLT_MOMENTUM.surgeLevel;}
+ get earnScale(){return (1+(VOLT_MOMENTUM.maxEarnScale-1)*this.level)*(this.surging?VOLT_MOMENTUM.surgeEarnBonus:1);}
  get fx(){return Math.max(0,Math.min(1,(this.level-VOLT_MOMENTUM.fxStart)/(1-VOLT_MOMENTUM.fxStart)));}
  // straight: forward input, no sideways input, on the ground, not attacking/dashing/stunned, heading steady, actually moving.
  update(dt,{forward=0,strafe=0,grounded=true,allowed=true,yaw=0,speed=0,base=14,hit=false}={}){
@@ -25,5 +28,5 @@ export class VoltMomentum {
   else{this.straightFor=0;this.level=Math.max(0,this.level-dt/VOLT_MOMENTUM.decaySeconds);}
   return this.level;
  }
- diagnostics(){return{level:this.level,speedScale:this.speedScale,earnScale:this.earnScale,fx:this.fx,straightFor:this.straightFor};}
+ diagnostics(){return{level:this.level,surging:this.surging,speedScale:this.speedScale,earnScale:this.earnScale,fx:this.fx,straightFor:this.straightFor};}
 }

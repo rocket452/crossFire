@@ -5,7 +5,7 @@ const root=new URL('../dist/',import.meta.url).href;
 const T=await import(root+'vendor/three.module.js');
 const {UnitDamage}=await import(root+'combat-collision.js');
 const {PYROCLAST}=await import(root+'pyroclast-config.js?v=461');
-const {Pyroclast}=await import(root+'pyroclast.js?v=476');
+const {Pyroclast}=await import(root+'pyroclast.js?v=r132x');
 
 function fixture({protectedHero=false,dt=1/60}={}){
  const scene=new T.Scene(),events=[],impacts=[],deaths=[];let pyro;
@@ -189,3 +189,13 @@ for(const dt of [1/30,1/60,1/120]){
  assert(pyro.root.position.y>0,'he is back in the air');
  console.log('PASS Pyroclast: flinch cooldown, red flash, 75% punch ragdoll and recovery');
 }
+
+// Army units (tanks, soldiers) carry plain {x,y,z} shape centres; Pyroclast must still measure to them (Mission 3 crashed on this).
+{
+ const f=fixture(),{pyro}=f;
+ const plain={id:'tank',kind:'tank',alive:true,entity:{},shapes:[{center:{x:1,y:2,z:3},half:{x:1,y:1,z:1}}]};
+ const p=pyro.heroPosition(plain);
+ assert(p.isVector3&&p.x===1&&p.y===2&&p.z===3);assert.equal(typeof p.distanceTo,'function');
+ assert.equal(pyro.heroPosition(f.heroUnit),f.heroUnit.shapes[0].center,'hero centres are returned as-is');
+}
+console.log('PASS pyroclast accepts plain army-unit centres');

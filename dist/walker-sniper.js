@@ -110,7 +110,7 @@ export class WalkerSniper {
   this.removeShell();
   this.drawLine(this.round,shot.position,shot.position.clone().addScaledVector(shot.direction,-2),1);
   this.launched++;
-  sfx.play('heavyCannon',{at:shot.position,volume:1.1,priority:true});
+  sfx.play('sniperCannon',{at:shot.position,volume:1.1,priority:true});
   this.onLaunch(shot.position);
  }
 

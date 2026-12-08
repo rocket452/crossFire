@@ -37,6 +37,8 @@ export function buildCombatDrone(config){
  block(frame,ceramic,[0,.71,-.25],[2.33,.23,2.43]);
  block(frame,metal,[0,.1,1.73],[2.1,.95,.5]);
  block(frame,emissive('#ffb25c',2),[0,.21,2.005],[1.55,.17,.07]);
+ // The glowing visor slit above is the drone's front eye: the targeting cone starts here.
+ const eye=new THREE.Object3D();eye.name='Front eye';eye.position.set(0,.21,2.04);frame.add(eye);
  block(frame,metal,[0,-.63,-.5],[2.5,.24,1.54]);
  for(const side of [-1,1]){
   block(frame,ceramic,[side*1.27,.23,.48],[.24,.67,2.3]);
@@ -91,5 +93,5 @@ export function buildCombatDrone(config){
  mergeStaticParts(frame,keep);
  for(const e of engines){mergeStaticParts(e.node,keep);mergeStaticParts(e.fan,keep);}
  mergeStaticParts(turret,keep);mergeStaticParts(pitch,keep);mergeStaticParts(rotor,keep);mergeStaticParts(muzzle,keep);
- return {root,armor,engines,turret,pitch,rotor,muzzle,flash};
+ return {root,armor,engines,turret,pitch,rotor,muzzle,flash,eye};
 }

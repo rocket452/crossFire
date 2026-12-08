@@ -209,3 +209,6 @@ blender --factory-startup --disable-autoexec -b /private/low_poly_robot_by_niko.
 
 - **Runtime files:** copy `niko-quadbot.glb` and `niko-quadbot.json` into the ignored `dist/city-assets/licensed-robots/` for local QA, and force-add them only on `site-licensed-assets`. This adds two files to the private/public runtime difference. Never push the source files or the generated GLB to public GitHub.
 - **Tests:** none need this file any more. See `source/SKITTER.md`.
+
+## Digital Shuriken blade (CC BY 4.0)
+`dist/city-assets/licensed-weapons/digital-shuriken.json` is geometry baked from Abdulowski's CC BY 'Shuriken' by `source/bake_digital_shuriken.py`. It lives in the ignored `licensed-weapons/` directory (not pushed to public GitHub) and is published with the private Sites build; without it the game falls back to the code-drawn star. Keep the attribution in `source/DIGITAL_SHURIKEN_MODEL.md`.

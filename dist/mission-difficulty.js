@@ -1,10 +1,10 @@
-// Mission difficulty. Each level scales the damage the hero takes and, in return, the rewards: health-orb drop odds and how much each orb heals.
+// Mission difficulty. Each level scales the damage the hero takes. Health orbs drop and heal the same on every level.
 // The choice is saved in localStorage and read when a mission starts.
 export const DIFFICULTIES=Object.freeze([
- {id:'recon',name:'Recon',icon:'◌',color:'#7fe3a8',damage:.6,reward:.6,blurb:'Scout the invasion. Robots hit softer, but fewer health orbs fall and they restore less.'},
- {id:'frontline',name:'Frontline',icon:'◐',color:'#58b8ff',damage:1,reward:1,blurb:'The standard fight. Damage and rewards as designed.'},
- {id:'overrun',name:'Overrun',icon:'◍',color:'#ffb347',damage:1.5,reward:1.4,blurb:'The city is swarmed. Robots hit 50% harder; orbs drop more often and heal more.'},
- {id:'zero-hour',name:'Zero Hour',icon:'●',color:'#ff4d5e',damage:2.2,reward:1.9,blurb:'Last stand. Every hit hurts twice over, but the robots shed far richer drops.'}
+ {id:'recon',name:'Recon',icon:'◌',color:'#7fe3a8',damage:.6,blurb:'Scout the invasion. Robots hit 40% softer. Health orbs work as normal.'},
+ {id:'frontline',name:'Frontline',icon:'◐',color:'#58b8ff',damage:1,blurb:'The standard fight. Damage taken as designed.'},
+ {id:'overrun',name:'Overrun',icon:'◍',color:'#ffb347',damage:1.5,blurb:'The city is swarmed. Robots hit 50% harder. Health orbs work as normal.'},
+ {id:'zero-hour',name:'Zero Hour',icon:'●',color:'#ff4d5e',damage:2.2,blurb:'Last stand. Robots hit more than twice as hard. Health orbs work as normal.'}
 ]);
 export const DEFAULT_DIFFICULTY='frontline',STORAGE_KEY='crossfire.difficulty';
 export const difficultyById=id=>DIFFICULTIES.find(entry=>entry.id===id)||DIFFICULTIES.find(entry=>entry.id===DEFAULT_DIFFICULTY);

@@ -32,7 +32,7 @@ export function starShape(){
 
 const VERTEX='varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
 const FRAGMENT=`
-uniform vec2 uPts[12];uniform float uStep;uniform float uAssemble;uniform float uTime;uniform float uColumns;uniform float uRows;uniform vec3 uDigit;uniform vec3 uLip;varying vec2 vP;
+uniform vec2 uPts[12];uniform int uN;uniform float uHole;uniform float uStep;uniform float uAssemble;uniform float uTime;uniform float uColumns;uniform float uRows;uniform vec3 uDigit;uniform vec3 uLip;varying vec2 vP;
 float h(float n){return fract(sin(n*12.9898+4.1414)*43758.5453);}
 // A pixel-font 0 or 1 inside a cell (c in 0..1).
 float glyph(vec2 c,float one){
@@ -44,7 +44,7 @@ float glyph(vec2 c,float one){
 float sdPoly(vec2 p){
  float d=dot(p-uPts[0],p-uPts[0]),s=1.;
  for(int i=0;i<12;i++){
-  int j=i==0?11:i-1;vec2 e=uPts[j]-uPts[i],w=p-uPts[i],b=w-e*clamp(dot(w,e)/dot(e,e),0.,1.);d=min(d,dot(b,b));
+  if(i>=uN)break;int j=i==0?uN-1:i-1;vec2 e=uPts[j]-uPts[i],w=p-uPts[i],b=w-e*clamp(dot(w,e)/dot(e,e),0.,1.);d=min(d,dot(b,b));
   bool c0=p.y>=uPts[i].y,c1=p.y<uPts[j].y,c2=e.x*w.y>e.y*w.x;if((c0&&c1&&c2)||(!c0&&!c1&&!c2))s=-s;
  }
  return s*sqrt(d);
@@ -53,7 +53,7 @@ void main(){
  vec2 p=vP;float a=atan(p.y,p.x);
  // Jagged lips: the edge of the tear is chewed by blocky noise that re-rolls in steps.
  float jag=(h(floor(a*9.5)+uStep*.7)-.5)*.075+(h(floor(length(p)*12.)+floor(a*5.)*3.1+uStep)-.5)*.03;
- float edge=-sdPoly(p)+jag;
+ float edge=min(-sdPoly(p),length(p)-uHole)+jag;
  if(edge<0.)discard;
  // The void: scrolling binary columns, some running up and some down.
  float t=p.x*.5+.5,v=p.y;
@@ -214,13 +214,24 @@ export class CodeStar {
   this.root=new THREE.Group();this.root.name='Laser star';this.fx=new THREE.Group();this.fx.name='Laser star effects';this.scene.add(this.root,this.fx);
   const shape=starShape(),points=shape.getPoints();this.outline=points.slice(0,12).map(p=>new THREE.Vector3(p.x,p.y,0));
   this.material=new THREE.ShaderMaterial({side:THREE.DoubleSide,toneMapped:false,vertexShader:VERTEX,fragmentShader:FRAGMENT,
-   uniforms:{uPts:{value:this.outline.map(p=>new THREE.Vector2(p.x,p.y))},uStep:{value:0},uAssemble:{value:0},uTime:{value:0},uColumns:{value:STAR_FX.columns},uRows:{value:STAR_FX.rows},uDigit:{value:new THREE.Vector3(...STAR_FX.stateDigit.flying)},uLip:{value:new THREE.Vector3(...STAR_FX.stateLip.flying)}}});
+   uniforms:{uPts:{value:this.padOutline()},uN:{value:this.outline.length},uHole:{value:-1},uStep:{value:0},uAssemble:{value:0},uTime:{value:0},uColumns:{value:STAR_FX.columns},uRows:{value:STAR_FX.rows},uDigit:{value:new THREE.Vector3(...STAR_FX.stateDigit.flying)},uLip:{value:new THREE.Vector3(...STAR_FX.stateLip.flying)}}});
   this.blade=new THREE.Mesh(new THREE.ShapeGeometry(shape),this.material);this.root.add(this.blade);
   this.palette=STAR_FX.palette.map(c=>new THREE.Color(c));
   this.orbit=new GlyphCloud(this.fx,40);this.glyphs=new GlyphCloud(this.fx,110);
   this.blocks=new BlockPool(this.fx,260,{grid:STAR_FX.grid});this.rain=new BlockPool(this.fx,110,{grid:.12});this.splinters=new BlockPool(this.fx,120,{blending:THREE.NormalBlending,order:6});
   this.wireShards=new ShardPool(this.fx,36);this.expose=new ExposeFx();
   this.assemble=0;this.tear=null;this.lastState='ready';this.p=new THREE.Vector3();this.q=new THREE.Vector3();
+ }
+ padOutline(){const a=this.outline.map(p=>new THREE.Vector2(p.x,p.y));while(a.length<12)a.push(new THREE.Vector2());return a;}
+ // Swaps the drawn blade for the supplied model's geometry (CC BY 'Shuriken' by Abdulowski; see source/DIGITAL_SHURIKEN_MODEL.md).
+ // The code texture, lips and every effect stay ours: the model only provides silhouette, centre hole, thickness and bevel.
+ useModel(m){
+  if(!m||!Array.isArray(m.positions)||!Array.isArray(m.indices)||!m.outline||m.outline.length<3||m.outline.length>12)return false;
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(m.positions,3));g.setIndex(m.indices);g.computeBoundingSphere();
+  this.blade.geometry.dispose();this.blade.geometry=g;
+  this.outline=m.outline.map(([x,y])=>new THREE.Vector3(x,y,0));
+  this.material.uniforms.uPts.value=this.padOutline();this.material.uniforms.uN.value=this.outline.length;this.material.uniforms.uHole.value=m.hole||-1;
+  this.modelled=true;return true;
  }
  // A point on the star's edge in world space (f along the outline, jittered inward/outward).
  edgePoint(radius,out=new THREE.Vector3()){

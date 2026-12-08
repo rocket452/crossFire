@@ -14,4 +14,9 @@ const run=(m,secs,over={})=>{const dt=1/60;for(let t=0;t<secs;t+=dt)m.update(dt,
  const e3=new RunnerEnergy();e3.earn(1,.05,{momentum:5});assert.ok(e3.amount>0);}
 {const motion=new RunnerMotion(),m=new VoltMomentum();motion.yaw=0;let last=0;for(let i=0;i<60*5;i++){m.update(1/60,{forward:1,speed:Math.hypot(motion.velocity.x,motion.velocity.z),base:14,grounded:motion.mode==='ground',allowed:true,yaw:motion.yaw});motion.runSpeed=14*m.speedScale;motion.step({forward:1,player:true},1/60,[]);}
  const v=Math.hypot(motion.velocity.x,motion.velocity.z);assert.ok(v>22&&v<26,'run speed rises toward ~24.5: '+v);}
+{const m=new VoltMomentum();assert.equal(m.surging,false);for(let i=0;i<60*1;i++)m.update(1/60,{forward:1,speed:30,base:14,grounded:true,allowed:true});
+ const before=m.level;assert.ok(before<VOLT_MOMENTUM.surgeLevel,'not yet surging at '+before.toFixed(2));
+ for(let i=0;i<60*4;i++)m.update(1/60,{forward:1,speed:30,base:14,grounded:true,allowed:true});assert.ok(m.surging&&m.level>=.99,'surging at full momentum');
+ assert.ok(Math.abs(m.earnScale-VOLT_MOMENTUM.maxEarnScale*VOLT_MOMENTUM.surgeEarnBonus)<1e-9,'surge adds a charge-rate bonus: '+m.earnScale);
+ m.update(1/60,{forward:1,speed:30,base:14,grounded:true,allowed:true,hit:true});assert.equal(m.surging,false,'a hit ends the surge');}
 console.log('PASS runner momentum');

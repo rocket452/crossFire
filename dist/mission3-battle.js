@@ -10,7 +10,7 @@ import {CityFire,RubbleField,Volcano,LavaSpawn} from './mission3-volcano.js?v=4'
 // volcano and rains telegraphed lava for ten seconds; every lava ball leaves a LavaSpawn behind. Then the fight resumes.
 export const MISSION3=Object.freeze({
   name:'Mission 3 — Inferno',
-  music:'./audio/pyroclast-theme.wav?v=1',
+  music:'./audio/pyroclast-theme.mp3?v=1',
   volcanoMusic:null,
   spawnHeight:55,
   spawnDistance:26,

@@ -68,11 +68,15 @@ export class PracticeArena {
     // Tall monoliths where the skyscrapers stand: dark slabs with a wireframe outline.
     this.towers = [];
     for (const building of this.buildings) {
+      // The slab is drawn from the building's real collision chunks, so what you see is what you hit.
+      const box = this.collisionBox(building);
       const footprint = Math.max(8, (building.footprint ?? 12) * 1.15);
-      const height = Math.max(26, (building.floors ?? 12) * 3.2 + 12);
-      const geometry = new THREE.BoxGeometry(footprint, height, footprint);
+      const height = box ? box.top - box.bottom : Math.max(26, (building.floors ?? 12) * 3.2 + 12);
+      const geometry = box
+        ? new THREE.BoxGeometry(box.maxX - box.minX, height, box.maxZ - box.minZ)
+        : new THREE.BoxGeometry(footprint, height, footprint);
       const slab = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: PRACTICE.towerColor }));
-      slab.position.set(building.x, height / 2, building.z);
+      slab.position.set(box ? (box.minX + box.maxX) / 2 : building.x, box ? (box.top + box.bottom) / 2 : height / 2, box ? (box.minZ + box.maxZ) / 2 : building.z);
       const outline = new THREE.LineSegments(
         new THREE.EdgesGeometry(geometry),
         new THREE.LineBasicMaterial({ color: PRACTICE.edgeColor, transparent: true, opacity: .5 })
@@ -87,6 +91,22 @@ export class PracticeArena {
       if (batch?.main) batch.main.visible = false;
       if (batch?.shadow) batch.shadow.visible = false;
     }
+  }
+
+  // Axis-aligned bounds of a building's intact collision chunks (null when the physics has no record of it).
+  collisionBox(building) {
+    const record = this.physics?.buildings?.get?.(building.id);
+    if (!record?.chunks?.length) return null;
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, top = -Infinity, bottom = Infinity;
+    for (const c of record.chunks) {
+      if (c.collisionDisabled || c.hidden || c.hasDetached) continue;
+      const p = c.body.position, yaw = c.yaw || 0, cos = Math.abs(Math.cos(yaw)), sin = Math.abs(Math.sin(yaw));
+      const ex = c.size[0] / 2 * cos + c.size[2] / 2 * sin, ez = c.size[0] / 2 * sin + c.size[2] / 2 * cos;
+      minX = Math.min(minX, p.x - ex); maxX = Math.max(maxX, p.x + ex);
+      minZ = Math.min(minZ, p.z - ez); maxZ = Math.max(maxZ, p.z + ez);
+      top = Math.max(top, p.y + c.size[1] / 2); bottom = Math.min(bottom, Math.max(0, p.y - c.size[1] / 2));
+    }
+    return Number.isFinite(minX) && top - bottom > 3 ? { minX, maxX, minZ, maxZ, top, bottom } : null;
   }
 
   // ---- orb targets ------------------------------------------------------------------------

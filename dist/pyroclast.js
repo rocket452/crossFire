@@ -99,7 +99,8 @@ export class Pyroclast {
  // Heroes out of sight for 15 s are forgotten (see target-awareness.js).
  targets(){return this.aware().filter((this.options.getTargets?.()||[]).filter(u=>u.alive&&u.shapes?.length));}
  aware(){return this._aware??=new TargetAwareness({blocked:coverBlocked((a,b,o,r)=>this.options.trace?.(a,b,o,r),this.id),origin:()=>({x:this.root.position.x,y:this.root.position.y+Math.max(2,this.config.eyeHeight||0),z:this.root.position.z})});}
- heroPosition(u){return u.shapes[0].center;}
+ // Targets are heroes (Vector3 centres) or army units (plain {x,y,z} centres): always hand back a Vector3.
+ heroPosition(u){const c=u.shapes[0].center;return c.isVector3?c:new THREE.Vector3(c.x,c.y,c.z);}
  pickTarget(){
   const list=this.targets();if(!list.length)return null;
   const active=list.find(u=>u.entity?.active);if(active)return active;
