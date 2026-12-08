@@ -19,6 +19,8 @@ class MenuMusic {
  get playing(){return this.active&&this.started;}
  start(){
   if(this.active)return;
+  // The title already owns this track (MissionMusic.menu): a second copy would play the theme twice.
+  const owner=MissionMusic.menu;if(owner?.audio&&!owner.audio.paused)return;
   this.active=true;this.started=false;
   this.attempt();
  }

@@ -1,6 +1,7 @@
 import {MathUtils,Spherical,Vector3} from './vendor/three.module.js';
-import {OptionsDialog} from './audio-options.js?v=r157x';
-import {MissionMusic} from './mission-music.js?v=r157x';
+import {OptionsDialog} from './audio-options.js?v=r158x';
+import {menuMusic} from './menu-music.js?v=r158x';
+import {MissionMusic} from './mission-music.js?v=r158x';
 
 // Cut on shot boundaries. Within each shot the camera eases behind its subject.
 export class DefenseTitle {
@@ -63,7 +64,7 @@ export class DefenseTitle {
  }
 
  open(){
-  this.active=true;this.music?.play();if(this.musicThroughMenus)MissionMusic.menu=this.music;
+  this.active=true;if(this.music)menuMusic.stop();this.music?.play();if(this.musicThroughMenus)MissionMusic.menu=this.music;
   document.body.classList.add('show-defense-title');
   this.dialog.showModal();
   this.round();

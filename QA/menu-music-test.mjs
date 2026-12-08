@@ -56,6 +56,6 @@ assert.equal(document.count('pointerdown'),0);
 
 const battle=fs.readFileSync('dist/battle.js','utf8');
 assert.match(battle,/\nif\(districtMode\|\|practiceMode\)menuMusic\.start\(\);/, 'opens with the score');
-assert.match(battle,/\n onStart:\(id,build\)=>\{\r?\n  menuMusic\.stop\(\);/, 'stops when a mission deploys');
+assert.match(battle,/\n onStart:\(id,build\)=>\{\r?\n  menuMusic\.stop\(1\.2\);MissionMusic\.stopMenu\(1\.2\);/, 'stops when a mission deploys');
 assert.ok((battle.match(/menuMusic\.start\(\)/g)||[]).length>=3,'returns when a briefing reopens');
 console.log('PASS menu music: starts with the menu, survives autoplay blocking, persists across menus and stops for missions');

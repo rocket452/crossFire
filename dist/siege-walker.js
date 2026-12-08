@@ -1,5 +1,5 @@
 import {ENEMY_ALERT} from './enemy-alert.js?v=421';
-import {WalkerWeapons,WALKER_WEAPON_HIT_MULTIPLIER} from './walker-weapons.js?v=r157x';
+import {WalkerWeapons,WALKER_WEAPON_HIT_MULTIPLIER} from './walker-weapons.js?v=r158x';
 import {CannonTracking,CANNON_TRACKING} from './cannon-tracking.js?v=beam-tracking-150';
 import * as THREE from './vendor/three.module.js';
 import {trackedBeamWarningPlan} from './beam-aim.js?v=beam-tracking-61';
@@ -182,7 +182,7 @@ export class SiegeWalker {
   for(const w of this.wrecks){this.onRemoveDebris(w.body);w.group.remove(w.mesh);this.nodes[w.name].add(w.mesh);w.mesh.position.set(0,0,0);w.mesh.quaternion.identity();this.scene.remove(w.group);}
   for(const signal of this.signalMeshes.values())signal.visible=true;
   this.wrecks=[];this.detachedParts.clear();this.weapons.reset();this.staggerPose=null;this.stunRemaining=0;this.stunKind=null;this.stuns=0;this.dead=false;this.deathTime=0;this.broken=false;this.hits={shell:0,rocket:0,infantry:0};this.damageByTeam=[0,0];this.heroDamage=0;this.returnShots=0;this.target=null;this.aiming=false;this.lastSmoke=-1;this.targetIndex=0;this.flash=0;this.podRecoil=0;this.plasmaRecoil=0;this.plasmaCharging=false;this.plasmaAim=null;this.beamAllowed=true;this.podWarning={active:false,progress:0,pulse:false};
-  this.cannonTracking.reset();this.weapon.reset();this.eyeTarget=null;this.gazeTarget=null;this.beamAim=null;this.beamSweepOrigin=null;this.onBeam(null);this.root.position.set(0,0,0);this.root.rotation.set(0,0,0);
+  this.cannonTracking.reset();this.beamCue=false;this.weapon.reset();this.eyeTarget=null;this.gazeTarget=null;this.beamAim=null;this.beamSweepOrigin=null;this.onBeam(null);this.root.position.set(0,0,0);this.root.rotation.set(0,0,0);
   for(const [name,n]of Object.entries(this.nodes)){n.rotation.set(0,0,0);n.position.copy(this.restPositions[name]);}
   if(this.nodes.rocket_pod)this.nodes.rocket_pod.rotation.x=-Math.PI/4;if(this.nodes.plasma_cannon)this.nodes.plasma_cannon.rotation.x=0;
   this.walkPose=this.gait.reset(yaw);this.applyWalkPose(this.walkPose);
@@ -297,6 +297,9 @@ export class SiegeWalker {
    aligned=Math.abs(aimError)<.25&&direction.angleTo(desired)<THREE.MathUtils.degToRad(CANNON_TRACKING.startErrorDegrees);
   }else{this.nodes.upperarm_r.rotation.x=-.10-swing*.18;this.cannonTracking.reset();}
   this.trackHead(center,dt);
+  // The beam cannon's report starts the instant he begins targeting (the arm swinging onto the mark), once per attack cycle.
+  if(!center||this.weapon.phase==='cooling'||this.weapon.phase==='off')this.beamCue=false;
+  else if(!this.beamCue&&this.weapon.phase==='ready'&&this.beamAllowed!==false&&this.isWeaponWorking('beam')){this.beamCue=true;sfx.play('beamCannon',{at:this.nodes.forearm_r.localToWorld(new THREE.Vector3(0,-3.9,0)),volume:1.2,priority:true});}
   const state=this.weapon.step(dt,!!center&&aligned&&this.beamAllowed!==false&&this.isWeaponWorking('beam'));
   if(state.events.includes('charging')){this.beamAim={...center};this.beamSweepOrigin={x:this.root.position.x,y:this.root.position.y,z:this.root.position.z};}
   if(state.events.includes('firing')){this.returnShots++;this.onFire?.();}
@@ -305,7 +308,7 @@ export class SiegeWalker {
   const muzzle=this.nodes.forearm_r.localToWorld(new THREE.Vector3(0,-3.9,0));
   // The beam cannon's report belongs to the target lock: it starts while the cannon is charging and aiming,
   // not when the beam finally erupts.
-  if(state.events.includes('charging'))sfx.play('beamCannon',{at:muzzle,volume:1.2,priority:true});
+  if(state.events.includes('charging')&&!this.beamCue){this.beamCue=true;sfx.play('beamCannon',{at:muzzle,volume:1.2,priority:true});}
   const direction=new THREE.Vector3(0,-1,0).transformDirection(this.nodes.forearm_r.matrixWorld);
   const plan=state.phase==='charging'&&this.beamAim?trackedBeamWarningPlan(muzzle,direction,this.beamAim):null;
   this.onBeam({state,from:muzzle,direction,time,plan,aimTarget:this.targetPoint,targetUnit:this.target,attackId:this.weapon.bursts+(state.phase==='charging'?1:0),protectedUnit:this.protectedUnit});

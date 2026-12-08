@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from '../dist/vendor/three.module.js';
 import {SiegeWalker} from '../dist/siege-walker.js';
-import {sfx} from '../dist/sfx.js?v=r120x';
+const sfxTag=fs.readFileSync(new URL('../dist/siege-walker.js',import.meta.url),'utf8').match(/sfx\.js\?v=[\w.-]+/)[0];
+const {sfx}=await import('../dist/'+sfxTag);
 
 // Real Siege Walker rig from the public city asset, driven until its beam cannon commits to a target.
 const bytes=fs.readFileSync(new URL('../dist/city-assets/siege-walker.glb',import.meta.url));
@@ -34,7 +35,7 @@ assert(chargingSeen,'beam cannon reaches its targeting/charge phase');
 assert(firingSeen,'and then fires');
 assert.equal(calls.length,1,'the beam cannon report plays once per attack');
 assert.equal(calls[0].name,'beamCannon');
-assert.equal(calls[0].phase,'charging','the sound starts as the cannon locks on and charges, not when it fires');
+assert.equal(calls[0].phase,'ready','the sound starts the moment he begins targeting, before the charge and long before the beam fires');
 assert(calls[0].opts.at instanceof THREE.Vector3,'sound is placed at the cannon muzzle');
 assert(calls[0].opts.at.distanceTo(muzzle)<12,'muzzle position comes from the walker arm');
 assert.equal(calls[0].opts.priority,true,'boss cue is not dropped by the voice cap');
