@@ -18,6 +18,7 @@
 | Pyroclast thrown fireball | [Fireball Spell](https://drive.google.com/file/d/1IZt_9179MZL10zSk9OInAT7YSEofI0cN/view?usp=drive_link) | `dist/audio/sfx/pyroclast_fireball_01.wav` | The supplied MP3 is 8.04 s but only its first ~0.95 s carries sound; the runtime copy is trimmed to 1.06 s (with a 60 ms fade) as 16-bit stereo 48 kHz WAV so it does not hold a voice slot for seven silent seconds. |
 | Pyroclast finale meteor | [Meteor impact](https://drive.google.com/file/d/1AusVzYfdiAXsnWH0NeQVXhSqefII6xnM/view?usp=drive_link) | `dist/audio/sfx/pyroclast_meteor_finale.mp3` | 5.592 s stereo 48 kHz MP3, kept whole: its long decay is the rumble after the closing meteor lands. |
 | Luxmancer Light Volley | [Volley cast](https://drive.google.com/file/d/19dQq827mdqB2geylQrPsxXLOHBiwdYv-/view?usp=drive_link) | `dist/audio/sfx/luxmancer_volley_01.mp3` | 2.455 s stereo 48 kHz MP3, kept whole; played once per volley release rather than once per locked target. |
+| Volt Rush ball lightning | [Lightning orb](https://drive.google.com/file/d/11i6AYeVlSKXuZQm1onzhJDFa4n-ACId6/view?usp=drive_link) | `dist/audio/sfx/volt_orb_01.wav` | The supplied 8.04 s MP3 opens with 2.9 s of silence; the runtime copy starts 20 ms before the first sound and keeps the 5.14 s tail, downmixed to 32 kHz mono (329 KB). |
 
 Neither clip is committed to public GitHub. Copy them into `dist/audio/sfx/` in a private build before publishing to Sites.
 
@@ -44,3 +45,13 @@ Sunlance and Sunburst keep the previous `laserRetro` report; the old `laserLarge
 Mix: volume 0.75, 300 m range, 0.25 s gap, 5% pitch spread.
 
 Verification: `node QA/luxmancer-volley-sound-test.mjs` checks the registry, the private MP3 header, one clip for a four-target volley with all four comets still spawned, and the unchanged reports for the other spells.
+
+## Volt Rush ball lightning
+
+Press V (or ORB) to begin the one-second cast; `RunnerStorm.launch` reports `onEvent('launch', position)` when the orb actually appears, and `Speedster` answers with `sfx.play('voltOrb',{at:position,volume:1,priority:true})`. The clip therefore starts with the ball, at the ball, and is prioritised over ordinary voices. Blocked launches (`blocked`, which refunds the charge) and catches stay silent for this clip; the other storm events — cast start, catch, zaps — keep the existing short `electricalCue`.
+
+The supplied MP3 spends its first 2.9 s in silence, which would have delayed the sound by nearly three seconds. The runtime WAV begins 20 ms before the first audible sample and keeps the whole 5.14 s decay, downmixed to 32 kHz mono so the long roar costs 329 KB instead of a 1 MB stereo file.
+
+Mix: volume 0.7, 280 m range, 0.5 s gap, 4% pitch spread.
+
+Verification: `node QA/volt-orb-sound-test.mjs` checks the registry, the trimmed WAV header and start-of-sound, the launch event's orb position, and that a blocked cast reports no launch.

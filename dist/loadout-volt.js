@@ -1,5 +1,5 @@
 import {Vector3} from './vendor/three.module.js';
-import {VOLT_STORM} from './runner-storm.js?v=bst3';
+import {VOLT_STORM} from './runner-storm.js?v=volt-orb-1';
 // Volt Rush in City Liberation Loadout: the selected ability variants and passive perks, installed on the run's
 // LoadoutCombat. Controller hooks (energy costs, orb behaviour, punch spend) are set here and
 // removed in dispose(), so nothing leaks into another mode or hero.

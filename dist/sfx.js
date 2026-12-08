@@ -28,6 +28,8 @@ export const SFX_FILES={
  helicopterGun:['helicopter_gun_burst_01.wav'],
  // Pyroclast's thrown fireball: a user-supplied clip (Fireball Spell), trimmed to the 1.06 s that carries sound.
  pyroclastFireball:['pyroclast_fireball_01.wav'],
+ // Volt Rush's ball lightning: a user-supplied clip, its 2.9 s of leading silence trimmed away.
+ voltOrb:['volt_orb_01.wav'],
  // The closing meteor of Pyroclast's meteor shower: a user-supplied 5.6 s impact-and-rumble clip.
  pyroclastMeteorFinale:['pyroclast_meteor_finale.mp3'],
  // Luxmancer's Light Volley release: a user-supplied 2.5 s fan-of-comets clip.
@@ -44,7 +46,8 @@ Object.assign(DEFAULTS,{
  pyroclastFireball:{volume:.6,range:320,gap:.12,spread:.1},
  // Only the finale is this loud: it is the close of the shower and must survive the voice cap.
  pyroclastMeteorFinale:{volume:.7,range:520,gap:1,spread:.03},
- luxVolley:{volume:.75,range:300,gap:.25,spread:.05}
+ luxVolley:{volume:.75,range:300,gap:.25,spread:.05},
+ voltOrb:{volume:.7,range:280,gap:.5,spread:.04}
 });
 export const SFX_DEFAULTS=DEFAULTS;
 const known=name=>name in SFX_BANK||name in SFX_FILES;
