@@ -46,7 +46,6 @@ for(const [x,z,chargeFrames] of [[0,0,120],[50,39,18]]){
  if(outer)outer.entity.root.position.y=floor+.55;
  step(chargeFrames,true);
  assert(!star.groundRange.visible);
- const flightTilt=star.mesh.rotation.x;
  for(let i=0;i<16&&star.state!=='grinding';i++)step(1);
  assert.equal(star.state,'grinding');
  assert.equal(star.host,null,'ground impact takes precedence over latching to the nearby robot');
@@ -56,7 +55,7 @@ for(const [x,z,chargeFrames] of [[0,0,120],[50,39,18]]){
  if(outer)assert(events.some(e=>e.unit===outer&&e.kind==='laser-grind'),'the larger ground radius damages enemies beyond the previous reach');
  assert(star.mesh.position.equals(position),'the grounded shuriken stays at its impact location');
  assert(star.mesh.rotation.z>spin);
- assert.equal(star.mesh.rotation.x,flightTilt);
+ assert.equal(star.mesh.rotation.x,-Math.PI/2);
  const ring=star.groundRange;
  assert(ring.visible);
  const vertices=ring.geometry.attributes.position;
@@ -70,7 +69,7 @@ for(const [x,z,chargeFrames] of [[0,0,120],[50,39,18]]){
  step(1,true);
  assert.equal(star.state,'returning');
  assert(!star.groundRange.visible);
- assert.equal(star.mesh.rotation.x,-Math.PI/2);
+ {const f=new THREE.Vector3(0,0,1).applyQuaternion(star.mesh.quaternion),h=new THREE.Vector3(Math.sin(star.hero.yaw||0),0,Math.cos(star.hero.yaw||0));assert(f.distanceTo(h)<1e-6,'disc face looks along the Kage facing direction');}
  step(120);
  assert.equal(star.state,'ready');
 }
@@ -96,7 +95,7 @@ console.log('PASS street and raised terrain impacts preserve blade tilt and show
 }
 {
  // The charge glitch loop swells with the charge: quiet at the start, full at max power, and absent when not charging.
- const {sfx}=await import('../dist/sfx.js?v=r156x');
+ const {sfx}=await import('../dist/sfx.js?v=r157x');
  const calls=[],orig=sfx.loop;sfx.loop=(key,name,o)=>{calls.push({key,name,v:o.volume});};
  try{
   const s=new LaserShuriken(hero,config.laserStar);

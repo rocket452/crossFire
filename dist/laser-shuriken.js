@@ -1,8 +1,8 @@
 import * as THREE from './vendor/three.module.js';
 import {terrainHeight} from './runner-motion.js?v=424';
 import {CodeStar} from './laser-star-code.js?v=2';
-import {sfx} from './sfx.js?v=r156x';
-const _f=new THREE.Vector3(),_u=new THREE.Vector3(),_n=new THREE.Vector3(),_z=new THREE.Vector3(0,0,1),_q=new THREE.Quaternion(),_s=new THREE.Quaternion();
+import {sfx} from './sfx.js?v=r157x';
+const _f=new THREE.Vector3(),_u=new THREE.Vector3(),_n=new THREE.Vector3(),_z=new THREE.Vector3(0,0,1),_y=new THREE.Vector3(0,1,0),_q=new THREE.Quaternion(),_s=new THREE.Quaternion();
 
 const RING_TUBE_RADIUS=.045;
 const HAND_OFFSET=.22;
@@ -14,7 +14,7 @@ const HEAD_CLEARANCE=.25,LIFT_PER_RADIUS=.72,HEAD_TOP=.3;
 // Optional uploaded model for the blade (ignored in public checkouts, so the code-drawn star is the fallback).
 let starModel=null;
 export function loadStarModel(){
- if(!starModel)starModel=typeof fetch==='function'&&typeof location!=='undefined'?fetch('city-assets/licensed-weapons/digital-shuriken.json?v=r156x').then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null);
+ if(!starModel)starModel=typeof fetch==='function'&&typeof location!=='undefined'?fetch('city-assets/licensed-weapons/digital-shuriken.json?v=r157x').then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null);
  return starModel;
 }
 
@@ -163,11 +163,14 @@ export class LaserShuriken {
   }
   this.spin=(this.spin||0)+dt*(8+this.power*28);
   if(this.state==='charging'&&this.hero.camera)this.orientEdgeOn();
-  else{this.mesh.rotation.x=-Math.PI/2;this.mesh.rotation.z=this.spin;}
+  else if(this.state==='grinding'){this.mesh.rotation.x=-Math.PI/2;this.mesh.rotation.z=this.spin;}
+  else this.faceKage();
   this.mesh.scale.setScalar(this.visualRadius);
   this.drive(dt);
   this.sound();
  }
+ // Outside the charge the disc stands perpendicular to the Kage: its face looks along his facing direction and it spins about that axis.
+ faceKage(){_q.setFromAxisAngle(_y,this.hero.yaw||0);_s.setFromAxisAngle(_z,this.spin);this.mesh.quaternion.copy(_q).multiply(_s);}
  // While held, turn the disc mostly edge-on to the player's view so it reads as a thin spinning blade, not a screen-filling face.
  orientEdgeOn(){
   const cam=this.hero.camera,fwd=_f.set(0,0,-1).applyQuaternion(cam.quaternion),up=_u.set(0,1,0).applyQuaternion(cam.quaternion);
