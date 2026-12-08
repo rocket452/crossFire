@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import {terrainHeight} from './runner-motion.js?v=424';
 import {CodeStar} from './laser-star-code.js?v=2';
-import {sfx} from './sfx.js?v=r154x';
+import {sfx} from './sfx.js?v=r155x';
 const _f=new THREE.Vector3(),_u=new THREE.Vector3(),_n=new THREE.Vector3(),_z=new THREE.Vector3(0,0,1),_q=new THREE.Quaternion(),_s=new THREE.Quaternion();
 
 const RING_TUBE_RADIUS=.045;
@@ -14,7 +14,7 @@ const HEAD_CLEARANCE=.25,LIFT_PER_RADIUS=.72,HEAD_TOP=.3;
 // Optional uploaded model for the blade (ignored in public checkouts, so the code-drawn star is the fallback).
 let starModel=null;
 export function loadStarModel(){
- if(!starModel)starModel=typeof fetch==='function'&&typeof location!=='undefined'?fetch('city-assets/licensed-weapons/digital-shuriken.json?v=r154x').then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null);
+ if(!starModel)starModel=typeof fetch==='function'&&typeof location!=='undefined'?fetch('city-assets/licensed-weapons/digital-shuriken.json?v=r155x').then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null);
  return starModel;
 }
 
@@ -163,7 +163,7 @@ export class LaserShuriken {
   }
   this.spin=(this.spin||0)+dt*(8+this.power*28);
   if(this.state==='charging'&&this.hero.camera)this.orientEdgeOn();
-  else{this.mesh.rotation.x=-.85;this.mesh.rotation.z=this.spin;}
+  else{this.mesh.rotation.x=-Math.PI/2;this.mesh.rotation.z=this.spin;}
   this.mesh.scale.setScalar(this.visualRadius);
   this.drive(dt);
   this.sound();

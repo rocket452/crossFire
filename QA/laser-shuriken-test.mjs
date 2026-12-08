@@ -70,7 +70,7 @@ for(const [x,z,chargeFrames] of [[0,0,120],[50,39,18]]){
  step(1,true);
  assert.equal(star.state,'returning');
  assert(!star.groundRange.visible);
- assert.equal(star.mesh.rotation.x,-.85);
+ assert.equal(star.mesh.rotation.x,-Math.PI/2);
  step(120);
  assert.equal(star.state,'ready');
 }
@@ -96,7 +96,7 @@ console.log('PASS street and raised terrain impacts preserve blade tilt and show
 }
 {
  // The charge glitch loop swells with the charge: quiet at the start, full at max power, and absent when not charging.
- const {sfx}=await import('../dist/sfx.js?v=r154x');
+ const {sfx}=await import('../dist/sfx.js?v=r155x');
  const calls=[],orig=sfx.loop;sfx.loop=(key,name,o)=>{calls.push({key,name,v:o.volume});};
  try{
   const s=new LaserShuriken(hero,config.laserStar);
