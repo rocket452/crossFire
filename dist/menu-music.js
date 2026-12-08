@@ -4,6 +4,8 @@ import {MissionMusic} from './mission-music.js?v=r120x';
 // score takes over.
 const TRACK='./audio/steelbreaker-rush.mp3?v=1';
 const GESTURES=['pointerdown','keydown','touchstart'];
+// Not gestures, but each is a moment a blocked score can succeed (tab shown, window focused, page restored).
+const WAKES=['focus','visibilitychange','pageshow'];
 class MenuMusic {
  constructor(){
   this.music=new MissionMusic(TRACK,{volume:.42});
@@ -36,6 +38,7 @@ class MenuMusic {
   for(const type of GESTURES)on
    ?document.addEventListener(type,this.gesture,{capture:true,passive:true})
    :document.removeEventListener(type,this.gesture,{capture:true,passive:true});
+  if(typeof window!=='undefined'&&window.addEventListener)for(const type of WAKES)on?window.addEventListener(type,this.gesture):window.removeEventListener(type,this.gesture);
  }
  giveUp(){this.active=false;this.started=false;this.listen(false);this.music.stop();}
  stop(seconds=0){this.active=false;this.started=false;this.listen(false);this.music.stop(seconds);}
