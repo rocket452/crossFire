@@ -34,8 +34,8 @@ const STATS={
  volt:{LMB:{cost:'17.5/s'},E:{cost:'22/s'},RMB:{cost:25},C:{cost:40,cd:6},R:{cost:'17.5/s'}},
  lux:{LMB:{cost:5,cd:.85},Q:{cost:'0.5 per shot'},E:{cost:'3 per target',cd:4},Z:{cost:75,cd:6},X:{cost:25,cd:2.5}}
 };
-const statLine=(id,s)=>{const t=STATS[id]?.[s.key];if(!t)return '';const unit=id==='lux'?'solar':'charge';return '<span class="ab-stats">'+(t.cost!=null?'<i>Cost '+esc(t.cost)+' '+unit+'</i>':'')+(t.cd?'<i>Cooldown '+t.cd+' s</i>':'')+'</span>';};
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+export const statLine=(id,s)=>{const t=STATS[id]?.[s.key];if(!t)return '';const unit=id==='lux'?'solar':'charge';return '<span class="ab-stats">'+(t.cost!=null?'<i>Cost '+esc(t.cost)+' '+unit+'</i>':'')+(t.cd?'<i>Cooldown '+t.cd+' s</i>':'')+'</span>';};
+export const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 export class ActionBar{
  constructor(viewer){
   this.el=document.createElement('div');this.el.className='action-bar';this.el.hidden=true;this.el.setAttribute('role','toolbar');this.el.setAttribute('aria-label','Abilities');
