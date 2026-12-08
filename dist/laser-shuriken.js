@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import {terrainHeight} from './runner-motion.js?v=424';
 import {CodeStar} from './laser-star-code.js?v=2';
-import {sfx} from './sfx.js?v=r153x';
+import {sfx} from './sfx.js?v=r154x';
 const _f=new THREE.Vector3(),_u=new THREE.Vector3(),_n=new THREE.Vector3(),_z=new THREE.Vector3(0,0,1),_q=new THREE.Quaternion(),_s=new THREE.Quaternion();
 
 const RING_TUBE_RADIUS=.045;
@@ -14,7 +14,7 @@ const HEAD_CLEARANCE=.25,LIFT_PER_RADIUS=.72,HEAD_TOP=.3;
 // Optional uploaded model for the blade (ignored in public checkouts, so the code-drawn star is the fallback).
 let starModel=null;
 export function loadStarModel(){
- if(!starModel)starModel=typeof fetch==='function'&&typeof location!=='undefined'?fetch('city-assets/licensed-weapons/digital-shuriken.json?v=r153x').then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null);
+ if(!starModel)starModel=typeof fetch==='function'&&typeof location!=='undefined'?fetch('city-assets/licensed-weapons/digital-shuriken.json?v=r154x').then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null);
  return starModel;
 }
 
@@ -35,20 +35,13 @@ export class LaserShuriken {
   this.mesh.visible=false;this.seen.clear();this.stopSound();
  }
  stopSound(){
-  if(!this.voice)return;
-  this.voice.stop();this.voice=null;
+  sfx.stopLoop('shuriken-charge');
  }
  sound(){
   // Charge glitch loop: faint at the start of the charge, full at max power (the loop fades itself out shortly after charging stops).
-  if(this.state==='charging'&&this.hero.shurikenConfig?.feedback?.sound!==false)sfx.loop('shuriken-charge','shurikenCharge',{at:this.mesh.position,volume:.12+.88*this.power*this.power});
-  const a=this.hero.shurikenEffects.audio;
-  if(!a||a.state!=='running'||!this.hero.shurikenConfig.feedback.sound)return;
-  if(!this.voice){
-   const osc=a.createOscillator(),gain=a.createGain();osc.type='triangle';gain.gain.value=.022;
-   osc.connect(gain);gain.connect(a.destination);osc.onended=()=>{osc.disconnect();gain.disconnect();};osc.start();this.voice=osc;
-  }
-  const hz=this.state==='charging'?170+570*this.power:this.state==='grinding'?135:this.state==='returning'?950:425;
-  this.voice.frequency.setTargetAtTime(hz,a.currentTime,.035);
+  // The glitch loop lives only while the star is being charged and visible; it is cut the moment it launches or vanishes.
+  if(this.state!=='charging'||!this.mesh.visible)sfx.stopLoop('shuriken-charge');
+  else if(this.hero.shurikenConfig?.feedback?.sound!==false)sfx.loop('shuriken-charge','shurikenCharge',{at:this.mesh.position,volume:.12+.88*this.power*this.power});
  }
  get power(){return Math.min(1,this.charge/this.c.chargeSeconds);}
  get radius(){return THREE.MathUtils.lerp(this.c.minRadius,this.c.maxRadius,this.power)*(this.variant()==='wide-shuriken'?this.param('scale',1.6):1);}
@@ -104,7 +97,7 @@ export class LaserShuriken {
  // 'ricochet-star' bounces from enemy to enemy and cannot be stopped.
  variant(){return this.hero.liberation?.loadout?.variant('laser-star')||null;}
  param(key,fallback){return this.hero.liberation?.loadout?.param('laser-star',key,fallback)??fallback;}
- recall(){this.state='returning';this.groundRange.visible=false;this.seen.clear();this.hero.shurikenEffects.tone(1080,true);}
+ recall(){this.state='returning';this.groundRange.visible=false;this.seen.clear();}
  // How much of the flight path the trailing tear should cover.
  drive(dt){
   const returning=this.state==='returning',trail=returning?Math.min(10,this.mesh.position.distanceTo(this.holdPosition())):Math.min(14,(this.travel||0)+.5);
