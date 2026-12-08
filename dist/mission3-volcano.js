@@ -1,7 +1,82 @@
 import * as THREE from './vendor/three.module.js';
+import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
 
 const IDENTITY_ROTATION = Object.freeze({ x: 0, y: 0, z: 0, w: 1 });
 const UP = new THREE.Vector3(0, 1, 0);
+const _dir = new THREE.Vector3();
+const _quat = new THREE.Quaternion();
+const _from = new THREE.Vector3();
+const _to = new THREE.Vector3();
+const _scale = new THREE.Vector3();
+const _matrix = new THREE.Matrix4();
+const _color = new THREE.Color();
+const _mix = new THREE.Color();
+
+// Prepare any primitive geometry so mergeGeometries receives matching non-indexed attributes + vertex colors.
+function prepareColored(geometry, colorFn) {
+  const g = geometry.index ? geometry.toNonIndexed() : geometry.clone();
+  if (g.hasAttribute('uv')) g.deleteAttribute('uv');
+  g.computeVertexNormals();
+  const pos = g.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    colorFn(pos.getX(i), pos.getY(i), pos.getZ(i), _color);
+    colors[i * 3] = _color.r;
+    colors[i * 3 + 1] = _color.g;
+    colors[i * 3 + 2] = _color.b;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return g;
+}
+
+function preparePlain(geometry) {
+  const g = geometry.index ? geometry.toNonIndexed() : geometry.clone();
+  if (g.hasAttribute('uv')) g.deleteAttribute('uv');
+  g.computeVertexNormals();
+  return g;
+}
+
+// Build a jagged multi-segment lightning bolt along a vertical/diagonal span.
+function buildLightningBoltGeometry(segments = 6, height = 16, jaggedness = 3.2) {
+  const parts = [];
+  const segGeom = new THREE.BoxGeometry(.22, 1, .22);
+  let x = 0, y = 0, z = 0;
+  for (let i = 0; i < segments; i++) {
+    const ny = (i + 1) / segments * height;
+    const nx = i === segments - 1 ? 0 : (Math.random() - .5) * jaggedness * 2;
+    const nz = i === segments - 1 ? 0 : (Math.random() - .5) * jaggedness * 2;
+    _from.set(x, y, z);
+    _to.set(nx, ny, nz);
+    _dir.subVectors(_to, _from);
+    const len = _dir.length() || 1;
+    _dir.normalize();
+    _quat.setFromUnitVectors(UP, _dir);
+    _matrix.compose(_from.clone().lerp(_to, .5), _quat, _scale.set(1, len, 1));
+    const piece = preparePlain(segGeom);
+    piece.applyMatrix4(_matrix);
+    parts.push(piece);
+    if (i > 0 && i < segments - 1 && Math.random() < .55) {
+      const bx = nx + (Math.random() - .5) * jaggedness * 2.2;
+      const by = ny + height / segments * (.7 + Math.random() * .6);
+      const bz = nz + (Math.random() - .5) * jaggedness * 2.2;
+      _from.set(nx, ny, nz);
+      _to.set(bx, by, bz);
+      _dir.subVectors(_to, _from);
+      const blen = _dir.length() || 1;
+      _dir.normalize();
+      _quat.setFromUnitVectors(UP, _dir);
+      _matrix.compose(_from.clone().lerp(_to, .5), _quat, _scale.set(.65, blen, .65));
+      const branch = preparePlain(segGeom);
+      branch.applyMatrix4(_matrix);
+      parts.push(branch);
+    }
+    x = nx; y = ny; z = nz;
+  }
+  segGeom.dispose();
+  const merged = mergeGeometries(parts, false);
+  for (const p of parts) p.dispose();
+  return merged;
+}
 
 // The lava monster model (user-supplied, simplified to ~15k triangles and a 512px colour map). It lives in the ignored
 // licensed-robots directory, so public checkouts keep the glowing-orb placeholder. Geometry and material are shared by every spawn.
@@ -68,41 +143,493 @@ export class CityFire {
   reset() { this.group.visible = true; }
 }
 
-// A massive volcano that rises under Pyroclast, erupts for a fixed time and sinks again. Lava balls are ballistic and
-// each carries a ground-ring telegraph marking where it will land; the landing is reported through onImpact.
-export class Volcano {
-  constructor(scene, { position, bounds, groundY = 0, height = 30, maxBalls = 9, ballInterval = .62, getPlayerPosition = null, onImpact = () => {}, onEruptionEnd = () => {} }) {
-    Object.assign(this, { scene, bounds, groundY, height, maxBalls, ballInterval, getPlayerPosition, onImpact, onEruptionEnd });
-    loadLavaMonster();
-    this.center = new THREE.Vector3(position.x, groundY, position.z);
+// Short burning rubble piles left where buildings were cleared from the player's start area.
+export class RubbleField {
+  constructor(scene, spots = []) {
+    this.scene = scene;
     this.group = new THREE.Group();
+    this.group.name = 'Mission 3 burning rubble';
+    scene.add(this.group);
+    this.flames = [];
+    const flameGeometry = new THREE.ConeGeometry(1, 1, 7, 1, true);
+    const rubbleMaterial = new THREE.MeshStandardMaterial({ color: '#2a2420', roughness: 1 });
+    for (const [i, spot] of spots.entries()) {
+      const footprint = Math.max(6, spot.footprint ?? 10);
+      const height = 1.1 + (i % 3) * .45;
+      const pile = new THREE.Mesh(new THREE.BoxGeometry(footprint * .55, height, footprint * .5), rubbleMaterial);
+      pile.position.set(spot.x, height / 2, spot.z);
+      pile.rotation.y = i * .7;
+      this.group.add(pile);
+      for (let k = 0; k < 3; k++) {
+        const size = 1.2 + k * .5;
+        const piece = new THREE.Mesh(new THREE.BoxGeometry(size, .55, size * .8), rubbleMaterial);
+        piece.position.set(spot.x + Math.cos(k * 2.1) * footprint * .32, .28, spot.z + Math.sin(k * 2.1) * footprint * .32);
+        piece.rotation.set(k * .4, k * 1.1, k * .2);
+        this.group.add(piece);
+      }
+      for (let k = 0; k < 2; k++) {
+        const mesh = new THREE.Mesh(flameGeometry, new THREE.MeshBasicMaterial({
+          color: k ? '#ffb02e' : '#ff4d12', transparent: true, opacity: .5, depthWrite: false,
+          blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+        }));
+        mesh.position.set(spot.x + (k - .5) * footprint * .3, height, spot.z + (k ? -.3 : .3) * footprint * .3);
+        this.group.add(mesh);
+        this.flames.push({ mesh, baseY: height, phase: i * 1.9 + k * 2.1, width: 2 + footprint * .1, height: 3.5 + (i % 3) });
+      }
+    }
+  }
+
+  update(dt, time) {
+    for (const flame of this.flames) {
+      const flicker = .75 + .25 * Math.sin(time * 9 + flame.phase) + .12 * Math.sin(time * 23 + flame.phase * 2);
+      const sy = flame.height * (.7 + .3 * flicker);
+      flame.mesh.scale.set(flame.width * flicker, sy, flame.width * flicker);
+      flame.mesh.position.y = flame.baseY + sy / 2;
+      flame.mesh.rotation.y = time * .6 + flame.phase;
+      flame.mesh.material.opacity = .3 + .25 * flicker;
+    }
+  }
+}
+
+// A massive volcano that rises under Pyroclast, erupts for a fixed time and sinks again. The rise is staged: the ground
+// cracks, fractures and booms for several seconds, tectonic crust slabs heave outward as the vertex-colored mountain tears
+// slowly out of the street, magma rivers glow down carved gullies, and a towering ash anvil with volcanic lightning,
+// molten geysers, shockwave rings and meteoric lava bombs erupts above the city.
+const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+const smoothstep = t => t * t * (3 - 2 * t);
+const smootherstep = t => t * t * t * (t * (t * 6 - 15) + 10);
+const TAU = Math.PI * 2;
+
+export class Volcano {
+  constructor(scene, {
+    position, bounds, groundY = 0, height = 30, maxBalls = 9, ballInterval = .62,
+    riseSeconds = 9, rumbleSeconds = 4.5, sinkSeconds = 3.2, eruptAtRaise = .6,
+    getPlayerPosition = null, onImpact = () => {}, onEruptionEnd = () => {}, onRumble = null, onBoom = null
+  }) {
+    Object.assign(this, { scene, bounds, groundY, height, maxBalls, ballInterval, getPlayerPosition, onImpact, onEruptionEnd, onRumble, onBoom });
+    this.center = new THREE.Vector3(position.x, groundY, position.z);
+    this.riseSeconds = riseSeconds;
+    this.rumbleSeconds = rumbleSeconds;
+    this.sinkSeconds = sinkSeconds;
+    this.eruptAtRaise = eruptAtRaise;
+    this.baseRadius = Math.max(16, height * .72);
+    this.topRadius = Math.max(4, height * .16);
+
+    this.group = new THREE.Group();
+    this.group.name = 'Pyroclast volcano';
     this.group.position.set(position.x, groundY, position.z);
     this.group.visible = false;
     scene.add(this.group);
+    this.groundGroup = new THREE.Group();
+    this.rockGroup = new THREE.Group();
+    this.group.add(this.groundGroup, this.rockGroup);
 
-    this.rock = new THREE.Mesh(
-      new THREE.CylinderGeometry(4.5, 20, height, 12, 3),
-      new THREE.MeshStandardMaterial({ color: '#241612', roughness: .95, metalness: .05, flatShading: true })
+    // Scorched earth, molten moat, fiery surge collar and central subterranean rupture glow.
+    this.scorch = new THREE.Mesh(
+      new THREE.CircleGeometry(this.baseRadius * 1.6, 44).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: '#110906', transparent: true, opacity: .86, depthWrite: false })
     );
-    this.crater = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 1.4, 14), new THREE.MeshBasicMaterial({ color: '#ff7a1a' }));
-    this.fountain = new THREE.Mesh(
-      new THREE.ConeGeometry(2.6, 10, 8, 1, true),
-      new THREE.MeshBasicMaterial({ color: '#ffb347', transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
-    );
-    this.light = new THREE.PointLight('#ff6a22', 0, 90, 2);
-    this.group.add(this.rock, this.crater, this.fountain, this.light);
+    this.scorch.position.y = .035;
+    this.groundGroup.add(this.scorch);
 
-    this.ballGeometry = new THREE.IcosahedronGeometry(1.15, 1);
-    this.glowGeometry = new THREE.IcosahedronGeometry(1.9, 1);
-    this.ballMaterial = new THREE.MeshBasicMaterial({ color: '#ff7a1a' });
-    this.glowMaterial = new THREE.MeshBasicMaterial({ color: '#ffd27a', transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false });
-    this.ringGeometry = new THREE.RingGeometry(1.5, 2.1, 24).rotateX(-Math.PI / 2);
+    this.ruptureGlow = new THREE.Mesh(
+      new THREE.CircleGeometry(this.baseRadius * .68, 36).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: '#ff6a18', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    this.ruptureGlow.position.y = .05;
+    this.groundGroup.add(this.ruptureGlow);
+
+    this.moat = new THREE.Mesh(
+      new THREE.RingGeometry(this.baseRadius * .84, this.baseRadius * 1.12, 48).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: '#ff5a16', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+    );
+    this.moat.position.y = .07;
+    this.groundGroup.add(this.moat);
+
+    this.surgeRing = new THREE.Mesh(
+      new THREE.CylinderGeometry(this.baseRadius * 1.06, this.baseRadius * 1.32, 3.2, 32, 1, true),
+      new THREE.MeshBasicMaterial({ color: '#ff6e20', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+    );
+    this.surgeRing.position.y = 1.4;
+    this.groundGroup.add(this.surgeRing);
+
+    // A ring of fire jets that ignites around the rim of the moat as the mountain comes up.
+    this.baseFires = [];
+    const baseFlamGeometry = new THREE.ConeGeometry(1, 1, 7, 1, true);
+    for (let i = 0; i < 12; i++) {
+      const angle = i / 12 * TAU + .2;
+      const radius = this.baseRadius * (1.02 + (i % 3) * .05);
+      const material = new THREE.MeshBasicMaterial({
+        color: i % 3 === 0 ? '#ffd27a' : '#ff5a12', transparent: true, opacity: 0,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+      });
+      const mesh = new THREE.Mesh(baseFlamGeometry, material);
+      mesh.position.set(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+      mesh.rotation.y = -angle;
+      this.groundGroup.add(mesh);
+      this.baseFires.push({ mesh, material, phase: i * .9, height: 4.5 + (i % 4) * 1.6, width: 1.6 + (i % 3) * .5 });
+    }
+
+    // Jagged branching ground fissures that split outward and blaze with magma before breakthrough.
+    this.cracks = [];
+    const segGeom = new THREE.BoxGeometry(1, .045, 1);
+    for (let i = 0; i < 16; i++) {
+      const length = this.baseRadius * (.9 + (i % 5) * .14);
+      const parts = [];
+      let cx = 0, cz = 0;
+      const steps = 4;
+      for (let s = 0; s < steps; s++) {
+        const nx = (s + 1) / steps * length;
+        const nz = s === steps - 1 ? (i % 2 ? .4 : -.4) : Math.sin(s * 2.4 + i * 1.7) * 1.3;
+        const dx = nx - cx, dz = nz - cz;
+        const slen = Math.hypot(dx, dz) + .18;
+        const yaw = -Math.atan2(dz, dx);
+        const w = (.34 + (i % 3) * .18) * (1 - s * .15);
+        _matrix.compose(
+          new THREE.Vector3((cx + nx) * .5, .055, (cz + nz) * .5),
+          _quat.setFromEuler(new THREE.Euler(0, yaw, 0)),
+          _scale.set(slen, 1, w)
+        );
+        const seg = preparePlain(segGeom);
+        seg.applyMatrix4(_matrix);
+        parts.push(seg);
+        if (s === 1 || s === 2) {
+          const bAngle = yaw + (s % 2 ? .68 : -.68);
+          const blen = length * .26;
+          _matrix.compose(
+            new THREE.Vector3(nx + Math.cos(-bAngle) * blen * .45, .055, nz + Math.sin(-bAngle) * blen * .45),
+            _quat.setFromEuler(new THREE.Euler(0, bAngle, 0)),
+            _scale.set(blen, 1, w * .65)
+          );
+          const branch = preparePlain(segGeom);
+          branch.applyMatrix4(_matrix);
+          parts.push(branch);
+        }
+        cx = nx; cz = nz;
+      }
+      const crackGeom = mergeGeometries(parts, false);
+      for (const p of parts) p.dispose();
+      const angle = i / 16 * TAU + (i % 2 ? .11 : -.07);
+      const material = new THREE.MeshBasicMaterial({
+        color: i % 4 === 0 ? '#ffe48a' : i % 2 ? '#ff8b28' : '#ff4d12',
+        transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      const mesh = new THREE.Mesh(crackGeom, material);
+      mesh.rotation.y = -angle;
+      mesh.scale.set(.4, 1, 1);
+      this.groundGroup.add(mesh);
+      this.cracks.push({ mesh, material, phase: i * .8, angle });
+    }
+    segGeom.dispose();
+
+    // Tectonic crust slabs around the perimeter that shudder and pitch violently outward as the volcano breaks ground.
+    this.slabs = [];
+    const slabBaseGeom = new THREE.BoxGeometry(1, 1, 1);
+    const slabMat = new THREE.MeshStandardMaterial({
+      color: '#201714', roughness: .96, metalness: .08, flatShading: true, emissive: '#3a0e03', emissiveIntensity: .28
+    });
+    for (let i = 0; i < 12; i++) {
+      const angle = i / 12 * TAU + (i % 2 ? .08 : -.06);
+      const pivot = new THREE.Group();
+      const pivotR = this.baseRadius * (.98 + (i % 3) * .06);
+      pivot.position.set(Math.cos(angle) * pivotR, 0, Math.sin(angle) * pivotR);
+      pivot.rotation.y = -angle;
+      const width = this.baseRadius * .46;
+      const depth = this.baseRadius * .38;
+      const thick = 1.2 + (i % 3) * .55;
+      const slabMesh = new THREE.Mesh(slabBaseGeom, slabMat);
+      slabMesh.position.set(-depth * .45, thick * .35, 0);
+      slabMesh.scale.set(depth, thick, width);
+      slabMesh.rotation.set((i % 2 ? .08 : -.08), (i % 3 - 1) * .12, 0);
+      pivot.add(slabMesh);
+      this.groundGroup.add(pivot);
+      this.slabs.push({ pivot, baseY: 0, maxTilt: .55 + (i % 4) * .12, phase: i * 1.1 });
+    }
+
+    // Jagged vertex-colored volcano cone with carved gullies, recessed caldera, and 10 broken basalt buttress spurs.
+    const rockRaw = new THREE.CylinderGeometry(this.topRadius, this.baseRadius, height, 36, 16, false);
+    const vertices = rockRaw.attributes.position;
+    for (let i = 0; i < vertices.count; i++) {
+      const x = vertices.getX(i), y = vertices.getY(i), z = vertices.getZ(i);
+      const r = Math.hypot(x, z);
+      const t = (y + height / 2) / height;
+      if (r < 1e-4) {
+        // Pull the summit center down to form a deep caldera bowl rather than a flat plateau.
+        if (y > 0) vertices.setY(i, y - 3.6);
+        continue;
+      }
+      const angle = Math.atan2(z, x);
+      const k = this.rockWobble(angle, t);
+      vertices.setX(i, x * k);
+      vertices.setZ(i, z * k);
+      // Carve a slight stepped shelf & caldera lip depression near the top.
+      if (t > .92 && r < this.topRadius * .85) vertices.setY(i, y - 2.2);
+    }
+    const rockColored = prepareColored(rockRaw, (x, y, z, out) => {
+      const t = clamp01((y + height / 2) / height);
+      const angle = Math.atan2(z, x);
+      const channel = this.channelMask(angle, t);
+      const ridge = clamp01(.5 + .5 * Math.sin(angle * 9.1 - .7 + t * 2.6));
+      const r = Math.hypot(x, z);
+      // Dark volcanic basalt base, warmer crust on lower slopes, molten ember glow in carved channels & caldera interior.
+      out.setRGB(.09 + ridge * .06, .06 + ridge * .035, .05 + ridge * .025, THREE.SRGBColorSpace);
+      if (channel > .35) {
+        const g = smoothstep((channel - .35) / .65);
+        out.lerp(_mix.setRGB(.95, .28, .05, THREE.SRGBColorSpace), g * (.55 + t * .35));
+      }
+      if (t > .88 && r < this.topRadius * .95) {
+        out.lerp(_mix.setRGB(1, .45, .1, THREE.SRGBColorSpace), .75);
+      } else if (t < .18) {
+        out.lerp(_mix.setRGB(.45, .12, .03, THREE.SRGBColorSpace), (1 - t / .18) * .45);
+      }
+    });
+    rockRaw.dispose();
+
+    const mountainParts = [rockColored];
+    const spurRaw = new THREE.ConeGeometry(1, 1, 6, 1, false);
+    for (let i = 0; i < 10; i++) {
+      const angle = i / 10 * TAU + .28;
+      const size = this.baseRadius * (.2 + (i % 3) * .065);
+      const spurHeight = height * (.22 + (i % 4) * .055);
+      const spur = prepareColored(spurRaw, (x, y, z, out) => {
+        const st = clamp01(y + .5);
+        out.setRGB(.11 + st * .05, .07 + st * .03, .06 + st * .02, THREE.SRGBColorSpace);
+        if (st < .28) out.lerp(_mix.setRGB(.6, .16, .04, THREE.SRGBColorSpace), (1 - st / .28) * .5);
+      });
+      spur.applyMatrix4(new THREE.Matrix4().compose(
+        new THREE.Vector3(Math.cos(angle) * this.baseRadius * .82, -height / 2 + spurHeight * .42, Math.sin(angle) * this.baseRadius * .82),
+        new THREE.Quaternion().setFromEuler(new THREE.Euler((i % 2 ? .12 : -.09), -angle, (i % 3 - 1) * .1)),
+        new THREE.Vector3(size, spurHeight, size * .88)
+      ));
+      mountainParts.push(spur);
+    }
+    spurRaw.dispose();
+    const mountainGeometry = mergeGeometries(mountainParts, false);
+    for (const part of mountainParts) part.dispose();
+    this.rock = new THREE.Mesh(mountainGeometry, new THREE.MeshStandardMaterial({
+      vertexColors: true, roughness: .94, metalness: .06, flatShading: true,
+      emissive: '#3a0d02', emissiveIntensity: .35
+    }));
+    this.rock.position.y = height / 2;
+    this.rockGroup.add(this.rock);
+
+    // Continuous sinuous lava rivers + white-hot inner magma cores hugging the carved mountain gullies.
+    this.veinMaterial = new THREE.MeshBasicMaterial({
+      color: '#ff5210', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    this.veinCoreMaterial = new THREE.MeshBasicMaterial({
+      color: '#ffe284', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const veinParts = [];
+    const veinCoreParts = [];
+    const streamSeg = new THREE.BoxGeometry(1, 1, 1);
+    for (let v = 0; v < 7; v++) {
+      const baseAngle = v / 7 * TAU;
+      const segs = 10;
+      for (let s = 0; s < segs; s++) {
+        const t1 = .95 - s * .085;
+        const t2 = .95 - (s + 1) * .085;
+        const a1 = baseAngle + this.channelWave(t1);
+        const a2 = baseAngle + this.channelWave(t2);
+        const r1 = this.surfaceRadius(a1, t1) * 1.035;
+        const r2 = this.surfaceRadius(a2, t2) * 1.035;
+        _from.set(Math.cos(a1) * r1, -height / 2 + t1 * height, Math.sin(a1) * r1);
+        _to.set(Math.cos(a2) * r2, -height / 2 + t2 * height, Math.sin(a2) * r2);
+        _dir.subVectors(_to, _from);
+        const len = _dir.length() + .35;
+        _dir.normalize();
+        _quat.setFromUnitVectors(UP, _dir);
+        const width = .62 + Math.sin(s * 1.1 + v) * .18 + s * .045;
+        const outer = preparePlain(streamSeg);
+        outer.applyMatrix4(_matrix.compose(_from.clone().lerp(_to, .5), _quat, _scale.set(width, len, .48)));
+        veinParts.push(outer);
+        if (s < 7) {
+          const core = preparePlain(streamSeg);
+          core.applyMatrix4(_matrix.compose(_from.clone().lerp(_to, .5), _quat, _scale.set(width * .42, len * 1.02, .56)));
+          veinCoreParts.push(core);
+        }
+      }
+    }
+    streamSeg.dispose();
+    const veinGeometry = mergeGeometries(veinParts, false);
+    const veinCoreGeometry = mergeGeometries(veinCoreParts, false);
+    for (const part of veinParts) part.dispose();
+    for (const part of veinCoreParts) part.dispose();
+    this.rock.add(new THREE.Mesh(veinGeometry, this.veinMaterial));
+    this.rock.add(new THREE.Mesh(veinCoreGeometry, this.veinCoreMaterial));
+
+    // Crater caldera, boiling magma core, glowing rim teeth and multi-layered plasma/lava fountain.
+    this.craterGroup = new THREE.Group();
+    this.craterGroup.visible = false;
+    this.group.add(this.craterGroup);
+    this.crater = new THREE.Mesh(
+      new THREE.CylinderGeometry(this.topRadius * .86, this.topRadius * .62, 2.4, 24, 1, true),
+      new THREE.MeshBasicMaterial({ color: '#ff6a18', side: THREE.DoubleSide })
+    );
+    this.crater.position.y = .2;
+    this.lavaPool = new THREE.Mesh(
+      new THREE.CircleGeometry(this.topRadius * .74, 24).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: '#ffae38' })
+    );
+    this.lavaPool.position.y = .85;
+    this.lavaCore = new THREE.Mesh(
+      new THREE.SphereGeometry(this.topRadius * .46, 16, 10, 0, TAU, 0, Math.PI * .5),
+      new THREE.MeshBasicMaterial({ color: '#fff2b0', transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    this.lavaCore.position.y = .8;
+    this.craterRim = new THREE.Mesh(
+      new THREE.TorusGeometry(this.topRadius * .84, .48, 8, 28).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: '#ff9632', transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    this.craterRim.position.y = 1.25;
+    this.craterGroup.add(this.crater, this.lavaPool, this.lavaCore, this.craterRim);
+
+    // 3-layer eruption fountain: white-hot spire + swirling orange magma cone + wide outer flare.
+    this.fountainCoreMat = new THREE.MeshBasicMaterial({ color: '#fff3ba', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    this.fountainMidMat = new THREE.MeshBasicMaterial({ color: '#ff7a1c', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    this.fountainMaterial = new THREE.MeshBasicMaterial({ color: '#ff3b08', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    this.fountain = new THREE.Group();
+    this.fountain.position.y = .9;
+    this.fountainCore = new THREE.Mesh(new THREE.ConeGeometry(2.1, 18, 12, 1, true), this.fountainCoreMat);
+    this.fountainCore.position.y = 9;
+    this.fountainMid = new THREE.Mesh(new THREE.ConeGeometry(3.8, 22, 12, 1, true), this.fountainMidMat);
+    this.fountainMid.position.y = 11;
+    this.fountainOuter = new THREE.Mesh(new THREE.ConeGeometry(6.2, 19, 14, 1, true), this.fountainMaterial);
+    this.fountainOuter.position.y = 9.5;
+    this.fountain.add(this.fountainCore, this.fountainMid, this.fountainOuter);
+    this.craterGroup.add(this.fountain);
+
+    this.light = new THREE.PointLight('#ff6e1f', 0, 145, 1.7);
+    this.group.add(this.light);
+
+    // Towering pyroclastic ash column + under-lit magma smoke + electric volcanic lightning bolts.
+    this.ash = [];
+    const ashGeometry = new THREE.IcosahedronGeometry(1, 1);
+    for (let i = 0; i < 14; i++) {
+      const material = new THREE.MeshBasicMaterial({ color: i % 3 === 0 ? '#1b1614' : i % 2 ? '#29211d' : '#3a2e28', transparent: true, opacity: 0, depthWrite: false });
+      const mesh = new THREE.Mesh(ashGeometry, material);
+      this.group.add(mesh);
+      this.ash.push({ mesh, material, phase: i / 14, drift: (i % 2 ? 1 : -1) * (2.2 + i % 4), age: i * .28, life: 3.9 });
+    }
+    this.ashGlow = [];
+    for (let i = 0; i < 6; i++) {
+      const material = new THREE.MeshBasicMaterial({ color: i % 2 ? '#ff5816' : '#ff8c28', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+      const mesh = new THREE.Mesh(ashGeometry, material);
+      this.group.add(mesh);
+      this.ashGlow.push({ mesh, material, phase: i / 6, age: i * .35, life: 2.1 });
+    }
+    this.lightning = [];
+    for (let i = 0; i < 3; i++) {
+      const material = new THREE.MeshBasicMaterial({ color: i === 0 ? '#ffffff' : '#d8c2ff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+      const mesh = new THREE.Mesh(buildLightningBoltGeometry(6, 17, 3.6), material);
+      mesh.visible = false;
+      this.group.add(mesh);
+      this.lightning.push({ mesh, material, life: 0, maxLife: .12, cooldown: .4 + i * .7 });
+    }
+
+    // Arcing molten geyser droplets raining down from the crater.
+    this.geyser = [];
+    const geyserGeometry = new THREE.ConeGeometry(.26, 1.6, 5);
+    for (let i = 0; i < 28; i++) {
+      const material = new THREE.MeshBasicMaterial({ color: i % 3 === 0 ? '#fff0a4' : '#ff6f1a', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+      const mesh = new THREE.Mesh(geyserGeometry, material);
+      mesh.visible = false;
+      this.group.add(mesh);
+      this.geyser.push({ mesh, material, alive: false, age: 0, life: 0, velocity: new THREE.Vector3(), scale: 1 });
+    }
+
+    this.embers = [];
+    const emberGeometry = new THREE.IcosahedronGeometry(.18, 0);
+    for (let i = 0; i < 28; i++) {
+      const material = new THREE.MeshBasicMaterial({ color: i % 3 ? '#ff7a1a' : '#ffe288', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+      const mesh = new THREE.Mesh(emberGeometry, material);
+      mesh.visible = false;
+      this.group.add(mesh);
+      this.embers.push({ mesh, material, alive: false, age: 0, life: 0, velocity: new THREE.Vector3(), size: .16 });
+    }
+
+    // Dust, ballistic debris and shockwave rings that peel off the mountain as it climbs.
+    this.dust = [];
+    const dustGeometry = new THREE.IcosahedronGeometry(1, 0);
+    for (let i = 0; i < 18; i++) {
+      const material = new THREE.MeshBasicMaterial({ color: '#6b5b4d', transparent: true, opacity: 0, depthWrite: false });
+      const mesh = new THREE.Mesh(dustGeometry, material);
+      mesh.visible = false;
+      this.group.add(mesh);
+      this.dust.push({ mesh, material, alive: false, age: 0, life: 0, velocity: new THREE.Vector3(), size: 1, grow: 2 });
+    }
+    this.debris = [];
+    const debrisGeometry = new THREE.DodecahedronGeometry(.55, 0);
+    const debrisMaterial = new THREE.MeshStandardMaterial({ color: '#2e1e17', roughness: 1, flatShading: true, emissive: '#3d0e02', emissiveIntensity: .35 });
+    for (let i = 0; i < 16; i++) {
+      const mesh = new THREE.Mesh(debrisGeometry, debrisMaterial);
+      mesh.visible = false;
+      this.group.add(mesh);
+      this.debris.push({ mesh, alive: false, age: 0, life: 0, velocity: new THREE.Vector3(), spin: new THREE.Vector3(), size: 1 });
+    }
+    this.waveGeometry = new THREE.RingGeometry(.88, 1, 48).rotateX(-Math.PI / 2);
+    this.rings = [];
+
+    // Meteoric lava bombs + comet tails + dual-ring telegraphs + impact splashes.
+    this.ballGeometry = new THREE.IcosahedronGeometry(1.18, 1);
+    this.glowGeometry = new THREE.IcosahedronGeometry(2.05, 1);
+    this.tailGeometry = new THREE.ConeGeometry(1.2, 5.4, 8, 1, true);
+    this.tailGeometry.translate(0, -2.7, 0);
+    this.ballMaterial = new THREE.MeshBasicMaterial({ color: '#ff8a1f' });
+    this.glowMaterial = new THREE.MeshBasicMaterial({ color: '#ffe088', transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false });
+    this.tailMaterial = new THREE.MeshBasicMaterial({ color: '#ff5210', transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    this.ringGeometry = new THREE.RingGeometry(1.6, 2.25, 28).rotateX(-Math.PI / 2);
+    this.ringFillGeometry = new THREE.CircleGeometry(1.55, 24).rotateX(-Math.PI / 2);
+
+    // Expanding fireball shells for the breakthrough and the eruption blast.
+    this.bursts = [];
+    const burstGeometry = new THREE.IcosahedronGeometry(1, 1);
+    for (let i = 0; i < 3; i++) {
+      const material = new THREE.MeshBasicMaterial({
+        color: i === 0 ? '#fff0b4' : '#ff6a18', transparent: true, opacity: 0,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      const mesh = new THREE.Mesh(burstGeometry, material);
+      mesh.visible = false;
+      this.group.add(mesh);
+      this.bursts.push({ mesh, material, alive: false, age: 0, life: 0, from: 1, to: 10, peak: .9, squash: 1 });
+    }
     this.balls = [];
     this.flashes = [];
     this.raise = 0;
-    this.rising = false;
+    this.rumble = 0;
+    this.stage = 'idle';
     this.erupting = false;
-    this.sinking = false;
+    this.pendingEruption = 0;
+    this.eruptSeconds = 0;
+    this.sinkFrom = 0;
+    this.rumbleClock = this.riseClock = this.sinkClock = this.eruptClock = this.ballClock = this.boomClock = 0;
+    this.time = 0;
+  }
+
+  channelWave(t) {
+    return .14 * Math.sin(t * 7.5 + .6);
+  }
+
+  channelMask(angle, t) {
+    const shifted = angle - this.channelWave(t);
+    const wave = Math.cos(shifted * 7);
+    return wave > 0 ? Math.pow(wave, 5) : 0;
+  }
+
+  // The same silhouette function is used to displace the rock, carve gullies, and seat the magma rivers on its surface.
+  rockWobble(angle, t) {
+    const channel = this.channelMask(angle, t);
+    return 1
+      + .17 * Math.sin(angle * 4.7 + 1.3) * (1 - t * .42)
+      + .10 * Math.sin(angle * 9.1 - .7 + t * 2.6)
+      + .05 * Math.sin(angle * 15.3 + 2.4 - t * 5.1)
+      - .095 * channel * (.45 + .55 * (1 - t));
+  }
+
+  surfaceRadius(angle, t) {
+    const base = this.baseRadius + (this.topRadius - this.baseRadius) * t;
+    return base * this.rockWobble(angle, t);
   }
 
   craterWorld(target = new THREE.Vector3()) {
@@ -110,27 +637,78 @@ export class Volcano {
   }
 
   reset() {
-    for (const ball of this.balls) { this.scene.remove(ball.mesh); this.scene.remove(ball.ring); }
+    for (const ball of this.balls) { this.scene.remove(ball.mesh); this.scene.remove(ball.ring); this.scene.remove(ball.fill); }
     this.balls.length = 0;
     for (const flash of this.flashes) this.scene.remove(flash.ring);
     this.flashes.length = 0;
+    for (const ring of this.rings) { this.group.remove(ring.mesh); ring.material.dispose(); }
+    this.rings.length = 0;
+    for (const puff of this.dust) { puff.alive = false; puff.mesh.visible = false; puff.material.opacity = 0; }
+    for (const chunk of this.debris) { chunk.alive = false; chunk.mesh.visible = false; }
+    for (const ember of this.embers) { ember.alive = false; ember.mesh.visible = false; ember.material.opacity = 0; }
+    for (const drop of this.geyser) { drop.alive = false; drop.mesh.visible = false; drop.material.opacity = 0; }
+    for (const puff of this.ash) puff.material.opacity = 0;
+    for (const glow of this.ashGlow) glow.material.opacity = 0;
+    for (const burst of this.bursts) { burst.alive = false; burst.mesh.visible = false; burst.material.opacity = 0; }
+    for (const bolt of this.lightning) { bolt.mesh.visible = false; bolt.material.opacity = 0; bolt.life = 0; }
+    for (const crack of this.cracks) { crack.material.opacity = 0; crack.mesh.scale.set(.4, 1, 1); }
+    for (const slab of this.slabs) { slab.pivot.rotation.z = 0; slab.pivot.position.y = 0; }
+    this.veinMaterial.opacity = 0;
+    this.veinCoreMaterial.opacity = 0;
+    this.fountainMaterial.opacity = 0;
+    this.fountainMidMat.opacity = 0;
+    this.fountainCoreMat.opacity = 0;
+    this.moat.material.opacity = 0;
+    this.ruptureGlow.material.opacity = 0;
+    this.surgeRing.material.opacity = 0;
+    for (const fire of this.baseFires) { fire.material.opacity = 0; fire.mesh.visible = false; }
+    this.scorch.material.opacity = .86;
     this.raise = 0;
-    this.rising = this.erupting = this.sinking = false;
+    this.rumble = 0;
+    this.stage = 'idle';
+    this.erupting = false;
+    this.pendingEruption = 0;
+    this.eruptSeconds = 0;
+    this.sinkFrom = 0;
+    this.rumbleClock = this.riseClock = this.sinkClock = this.eruptClock = this.ballClock = this.boomClock = 0;
     this.group.visible = false;
+    this.craterGroup.visible = false;
     this.light.intensity = 0;
   }
 
-  rise(seconds = 1.4) {
-    this.rising = true;
-    this.raiseSeconds = seconds;
+  rise(seconds = this.riseSeconds) {
+    this.riseSeconds = Math.max(.05, seconds);
+    this.raise = 0;
+    this.rumble = 0;
+    this.erupting = false;
+    this.pendingEruption = 0;
+    this.sinkFrom = 0;
+    this.rumbleClock = this.riseClock = this.sinkClock = this.eruptClock = this.ballClock = 0;
+    this.boomClock = .5;
+    this.stage = this.rumbleSeconds > 0 ? 'rumble' : 'rising';
     this.group.visible = true;
+    this.craterGroup.visible = true;
+    this.onBoom?.(this.center.clone(), .7);
   }
 
   startEruption(seconds = 10) {
+    this.pendingEruption = seconds;
+    if (this.raise >= this.eruptAtRaise || this.stage === 'idle') this.beginEruption();
+  }
+
+  beginEruption() {
+    if (this.erupting) return;
+    this.eruptSeconds = this.pendingEruption || this.eruptSeconds || 10;
+    this.pendingEruption = 0;
     this.erupting = true;
-    this.eruptSeconds = seconds;
     this.eruptClock = 0;
-    this.ballClock = 0;
+    this.ballClock = .35;
+    this.spawnRing(this.baseRadius * .45, this.baseRadius * 1.75, 1.5, '#ffb448', .7);
+    this.spawnRing(this.baseRadius * .2, this.baseRadius * .9, .9, '#fff2c0', .8);
+    this.spawnBurst(this.height * this.raise + 3, 2, 16, .75, .95, 1.5);
+    this.spawnBurst(this.height * this.raise + 1, 1, 9, .5, .8, .7);
+    this.spawnGeyser(14);
+    this.onBoom?.(this.craterWorld(new THREE.Vector3()), 1);
   }
 
   randomTarget() {
@@ -164,39 +742,395 @@ export class Volcano {
     const mesh = new THREE.Mesh(this.ballGeometry, this.ballMaterial);
     mesh.position.copy(start);
     const glow = new THREE.Mesh(this.glowGeometry, this.glowMaterial);
-    mesh.add(glow);
+    const tail = new THREE.Mesh(this.tailGeometry, this.tailMaterial);
+    mesh.add(glow, tail);
     this.scene.add(mesh);
-    const ring = new THREE.Mesh(this.ringGeometry, new THREE.MeshBasicMaterial({ color: '#ff5a1f', transparent: true, opacity: .5, depthWrite: false, side: THREE.DoubleSide }));
+    const ring = new THREE.Mesh(this.ringGeometry, new THREE.MeshBasicMaterial({ color: '#ff5a1f', transparent: true, opacity: .55, depthWrite: false, side: THREE.DoubleSide }));
     ring.position.set(target.x, this.groundY + .08, target.z);
-    this.scene.add(ring);
-    this.balls.push({ mesh, ring, start, target, velocity, time, age: 0, gravity });
+    const fill = new THREE.Mesh(this.ringFillGeometry, new THREE.MeshBasicMaterial({ color: '#ff8e2b', transparent: true, opacity: .18, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    fill.position.set(target.x, this.groundY + .07, target.z);
+    fill.scale.setScalar(.15);
+    this.scene.add(ring, fill);
+    this.balls.push({ mesh, tail, ring, fill, start, target, velocity, time, age: 0, gravity });
   }
 
   impact(ball) {
     this.scene.remove(ball.mesh);
-    ball.ring.material.opacity = .9;
-    ball.ring.scale.setScalar(1);
+    this.scene.remove(ball.fill);
+    ball.ring.material.opacity = .95;
+    ball.ring.scale.setScalar(1.1);
     this.flashes.push({ ring: ball.ring, age: 0 });
+    // Spray sparks upward in volcano local coordinates where the meteor strikes.
+    const lx = ball.target.x - this.center.x, lz = ball.target.z - this.center.z;
+    for (let s = 0; s < 4; s++) {
+      const ember = this.embers.find(item => !item.alive);
+      if (!ember) break;
+      ember.alive = true;
+      ember.age = 0;
+      ember.life = .7 + Math.random() * .6;
+      ember.size = .22 + Math.random() * .2;
+      ember.mesh.visible = true;
+      ember.mesh.position.set(lx, .4, lz);
+      ember.mesh.scale.setScalar(ember.size);
+      const a = Math.random() * TAU, sp = 3 + Math.random() * 6;
+      ember.velocity.set(Math.cos(a) * sp, 7 + Math.random() * 7, Math.sin(a) * sp);
+      ember.material.opacity = 1;
+    }
     this.onImpact(ball.target.clone(), ball);
   }
 
+  spawnRing(from = .4, to = 3, life = 1.2, color = '#ff8a3c', opacity = .5) {
+    const material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(this.waveGeometry, material);
+    mesh.position.y = .12;
+    mesh.scale.setScalar(from);
+    this.group.add(mesh);
+    this.rings.push({ mesh, material, age: 0, life, from, to, opacity });
+  }
+
+  spawnBurst(y, from, to, life, peak, squash = 1) {
+    const burst = this.bursts.find(item => !item.alive);
+    if (!burst) return;
+    burst.alive = true;
+    burst.age = 0;
+    burst.life = life;
+    burst.from = from;
+    burst.to = to;
+    burst.peak = peak;
+    burst.squash = squash;
+    burst.mesh.visible = true;
+    burst.mesh.position.set(0, y, 0);
+    burst.mesh.scale.setScalar(from);
+    burst.material.opacity = peak;
+  }
+
+  spawnDust(count = 1) {
+    for (let n = 0; n < count; n++) {
+      const puff = this.dust.find(item => !item.alive);
+      if (!puff) return;
+      const angle = Math.random() * TAU;
+      const radius = this.baseRadius * (.72 + Math.random() * .5);
+      puff.alive = true;
+      puff.age = 0;
+      puff.life = 1.5 + Math.random() * 1.5;
+      puff.size = 1.3 + Math.random() * 2.4;
+      puff.grow = 1.7 + Math.random() * 1.7;
+      puff.mesh.visible = true;
+      puff.mesh.position.set(Math.cos(angle) * radius, .4 + Math.random() * 1.4, Math.sin(angle) * radius);
+      puff.mesh.scale.setScalar(puff.size);
+      puff.mesh.rotation.set(Math.random() * TAU, Math.random() * TAU, 0);
+      puff.velocity.set(Math.cos(angle) * (1.8 + Math.random() * 4.5), 1.4 + Math.random() * 3.2, Math.sin(angle) * (1.8 + Math.random() * 4.5));
+      puff.material.opacity = .36;
+    }
+  }
+
+  spawnDebris(count = 1) {
+    for (let n = 0; n < count; n++) {
+      const chunk = this.debris.find(item => !item.alive);
+      if (!chunk) return;
+      const angle = Math.random() * TAU;
+      const radius = this.baseRadius * (.45 + Math.random() * .48);
+      chunk.alive = true;
+      chunk.age = 0;
+      chunk.life = 1.8 + Math.random() * 1.4;
+      chunk.size = .55 + Math.random() * 1.5;
+      chunk.mesh.visible = true;
+      chunk.mesh.position.set(Math.cos(angle) * radius, .5, Math.sin(angle) * radius);
+      chunk.mesh.scale.setScalar(chunk.size);
+      chunk.mesh.rotation.set(Math.random() * TAU, Math.random() * TAU, Math.random() * TAU);
+      const out = 6 + Math.random() * 11;
+      chunk.velocity.set(Math.cos(angle) * out, 14 + Math.random() * 15, Math.sin(angle) * out);
+      chunk.spin.set((Math.random() - .5) * 9, (Math.random() - .5) * 9, (Math.random() - .5) * 9);
+    }
+  }
+
+  spawnEmbers(count = 1, fromCrater = false) {
+    for (let n = 0; n < count; n++) {
+      const ember = this.embers.find(item => !item.alive);
+      if (!ember) return;
+      const angle = Math.random() * TAU;
+      const radius = fromCrater ? Math.random() * this.topRadius * .8 : this.baseRadius * Math.random() * 1.1;
+      ember.alive = true;
+      ember.age = 0;
+      ember.life = 1.4 + Math.random() * 1.6;
+      ember.size = .14 + Math.random() * .22;
+      ember.mesh.visible = true;
+      const y = fromCrater ? this.height * this.raise + 2 : .4 + Math.random() * 2;
+      ember.mesh.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+      ember.mesh.scale.setScalar(ember.size);
+      ember.velocity.set((Math.random() - .5) * 6, 6 + Math.random() * 11, (Math.random() - .5) * 6);
+      ember.material.opacity = .98;
+    }
+  }
+
+  spawnGeyser(count = 1) {
+    const top = this.height * this.raise + 1.2;
+    for (let n = 0; n < count; n++) {
+      const drop = this.geyser.find(item => !item.alive);
+      if (!drop) return;
+      const angle = Math.random() * TAU;
+      const r = Math.random() * this.topRadius * .65;
+      const spread = 4 + Math.random() * 10;
+      drop.alive = true;
+      drop.age = 0;
+      drop.life = 1.5 + Math.random() * .9;
+      drop.scale = .7 + Math.random() * .85;
+      drop.mesh.visible = true;
+      drop.mesh.position.set(Math.cos(angle) * r, top, Math.sin(angle) * r);
+      drop.velocity.set(Math.cos(angle) * spread, 19 + Math.random() * 16, Math.sin(angle) * spread);
+      drop.material.opacity = .95;
+    }
+  }
+
   update(dt, time) {
-    if (this.rising) {
-      this.raise = Math.min(1, this.raise + dt / this.raiseSeconds);
-      if (this.raise >= 1) this.rising = false;
+    this.time = time;
+    if (this.stage === 'rumble') {
+      this.rumbleClock += dt;
+      const k = clamp01(this.rumbleClock / this.rumbleSeconds);
+      this.rumble = .2 + .8 * smoothstep(k);
+      if (this.rumbleClock >= this.rumbleSeconds) {
+        this.stage = 'rising';
+        this.riseClock = 0;
+        this.rumble = 1;
+        this.spawnRing(this.baseRadius * .35, this.baseRadius * 1.45, 1.6, '#ffc86a', .7);
+        this.spawnBurst(2.5, 2, 13, .8, .85, .55);
+        this.spawnDust(7);
+        this.spawnDebris(7);
+        this.onBoom?.(this.center.clone(), 1);
+      }
+    } else if (this.stage === 'rising') {
+      this.riseClock += dt;
+      const k = clamp01(this.riseClock / this.riseSeconds);
+      this.raise = smootherstep(k);
+      this.rumble = 1 - .35 * k;
+      if (k >= 1) {
+        this.raise = 1;
+        this.stage = 'risen';
+        this.rumble = .45;
+        this.spawnRing(this.baseRadius * .5, this.baseRadius * 1.65, 1.8, '#ff9a3c', .6);
+        this.spawnBurst(this.height + 4, 3, 20, .9, .7, .8);
+        this.spawnDust(8);
+        this.onBoom?.(this.center.clone(), .9);
+      }
+    } else if (this.stage === 'sinking') {
+      this.sinkClock += dt;
+      const k = clamp01(this.sinkClock / this.sinkSeconds);
+      this.raise = this.sinkFrom * (1 - smootherstep(k));
+      this.rumble = .5 * (1 - k);
+      if (k >= 1) {
+        this.raise = 0;
+        this.stage = 'idle';
+        this.rumble = 0;
+        this.group.visible = false;
+        this.craterGroup.visible = false;
+      }
     }
-    if (this.sinking) {
-      this.raise = Math.max(0, this.raise - dt / .9);
-      if (this.raise <= 0) { this.sinking = false; this.group.visible = false; }
-    }
+    if (this.pendingEruption > 0 && (this.raise >= this.eruptAtRaise || this.stage === 'risen')) this.beginEruption();
+
     const top = this.height * this.raise;
     this.rock.position.y = this.height / 2 - (1 - this.raise) * this.height;
-    this.crater.position.y = top;
-    this.fountain.position.y = top + 5;
-    this.fountain.scale.y = .8 + .35 * Math.sin(time * 12);
-    this.fountain.material.opacity = this.erupting ? .55 + .3 * Math.abs(Math.sin(time * 9)) : 0;
-    this.light.position.y = top + 4;
-    this.light.intensity = this.raise * (this.erupting ? 4 + Math.abs(Math.sin(time * 17)) * 3 : 1.2);
+    this.craterGroup.position.y = top;
+    this.craterGroup.visible = this.stage !== 'idle';
+    this.craterGroup.scale.setScalar(.25 + .75 * Math.min(1, this.raise * 1.6 + this.rumble * .7));
+    this.groundGroup.visible = this.stage !== 'idle';
+
+    // Tectonic slabs shudder during rumble and heave outward as the mountain pushes through the street.
+    const heave = clamp01(this.raise * 2.1 + (this.stage === 'rumble' ? this.rumble * .22 : 0));
+    for (const slab of this.slabs) {
+      const jitter = this.rumble * .05 * Math.sin(time * 28 + slab.phase);
+      slab.pivot.rotation.z = heave * slab.maxTilt + jitter;
+      slab.pivot.position.y = slab.baseY + heave * .75 + Math.max(0, jitter * 2);
+    }
+
+    this.lavaPool.material.color.setHSL(.07 + .018 * Math.sin(time * 4), 1, .58 + .09 * Math.sin(time * 6));
+    this.lavaCore.scale.set(1 + .12 * Math.sin(time * 9), .7 + .4 * Math.sin(time * 13), 1 + .12 * Math.cos(time * 9));
+    this.moat.material.opacity = this.raise * .42 * (.75 + .25 * Math.sin(time * 3.4));
+    this.ruptureGlow.material.opacity = Math.max(this.rumble * .55, this.raise * .25) * (.8 + .2 * Math.sin(time * 8));
+    this.ruptureGlow.scale.setScalar(.55 + .45 * Math.max(this.rumble, this.raise));
+    this.surgeRing.material.opacity = (this.raise * .16 + (this.erupting ? .22 : 0)) * (.75 + .25 * Math.sin(time * 7));
+    this.surgeRing.rotation.y = -time * .5;
+
+    const fireHeat = clamp01(this.raise * 1.4 + (this.erupting ? .6 : 0) - .15);
+    for (const fire of this.baseFires) {
+      const flicker = .7 + .3 * Math.sin(time * 11 + fire.phase) + .12 * Math.sin(time * 27 + fire.phase * 2);
+      const h = fire.height * fireHeat * (.55 + .45 * flicker);
+      fire.mesh.visible = fireHeat > .02;
+      fire.mesh.scale.set(fire.width * flicker, h, fire.width * flicker);
+      fire.mesh.position.y = h * .42;
+      fire.material.opacity = fireHeat * (.22 + .3 * flicker) * (this.erupting ? 1 : .55);
+    }
+    this.craterRim.material.opacity = .6 + .35 * Math.sin(time * 5.5);
+
+    const veinPulse = .38 + .2 * Math.sin(time * 4.8) + (this.erupting ? .2 : 0);
+    this.veinMaterial.opacity = Math.min(1, this.raise * 1.2) * veinPulse;
+    this.veinCoreMaterial.opacity = Math.min(1, this.raise * 1.1) * (veinPulse * .85 + (this.erupting ? .18 : 0));
+
+    const crackGlow = Math.max(this.rumble * .95, this.raise * .65);
+    const crackGrow = .45 + .65 * smoothstep(Math.min(1, this.rumble * .9 + this.raise));
+    for (const crack of this.cracks) {
+      crack.material.opacity = crackGlow * (.38 + .28 * Math.sin(time * 6 + crack.phase));
+      crack.mesh.scale.set(crackGrow, 1, .9 + .35 * crackGlow);
+    }
+
+    const heat = smoothstep(clamp01((this.raise - .38) / .62));
+    const eruptBoost = this.erupting ? 1 : .35;
+    this.fountainCoreMat.opacity = heat * eruptBoost * (.65 + .3 * Math.abs(Math.sin(time * 11)));
+    this.fountainMidMat.opacity = heat * eruptBoost * (.52 + .28 * Math.abs(Math.sin(time * 8.5 + 1)));
+    this.fountainMaterial.opacity = heat * eruptBoost * (.4 + .22 * Math.abs(Math.sin(time * 7 + 2)));
+    this.fountainCore.scale.set(.9 + .15 * Math.sin(time * 15), .8 + .42 * Math.sin(time * 14), .9 + .15 * Math.cos(time * 15));
+    this.fountainMid.scale.set(1 + .1 * Math.cos(time * 9), .75 + .38 * Math.sin(time * 11 + .8), 1 + .1 * Math.sin(time * 9));
+    this.fountainOuter.scale.set(1 + .12 * Math.sin(time * 6), .75 + .3 * Math.sin(time * 8 + 1.6), 1 + .12 * Math.cos(time * 6));
+    this.fountainCore.rotation.y = time * 1.4;
+    this.fountainMid.rotation.y = -time * .95;
+    this.fountainOuter.rotation.y = time * .55;
+
+    this.light.position.y = top + 7;
+    this.light.intensity = this.rumble * 1.5 + this.raise * 1.8 + (this.erupting ? 4.4 + Math.abs(Math.sin(time * 16)) * 2.4 : 0);
+
+    // Towering pyroclastic ash anvil + underlit fire glow inside the lower plume.
+    for (const puff of this.ash) {
+      puff.age += dt;
+      if (puff.age > puff.life) puff.age -= puff.life;
+      const k = puff.age / puff.life;
+      const spread = k > .65 ? 1 + (k - .65) * 4.5 : 1;
+      puff.mesh.position.set(
+        puff.drift * k * 2.1 * spread,
+        top + 2 + k * 34,
+        Math.sin(puff.phase * TAU + k * 5.5) * (2.5 + k * 5.5) * spread
+      );
+      puff.mesh.scale.setScalar(1.6 + k * 6.4 * spread);
+      puff.material.opacity = .24 * Math.sin(Math.PI * k) * Math.min(1, this.raise * 2 + this.rumble * .25);
+    }
+    for (const glow of this.ashGlow) {
+      glow.age += dt;
+      if (glow.age > glow.life) glow.age -= glow.life;
+      const k = glow.age / glow.life;
+      glow.mesh.position.set(
+        Math.cos(glow.phase * TAU + time * .7) * (1.8 + k * 3.5),
+        top + 3 + k * 14,
+        Math.sin(glow.phase * TAU + time * .7) * (1.8 + k * 3.5)
+      );
+      glow.mesh.scale.setScalar(2.4 + k * 4.2);
+      glow.material.opacity = (.14 + (this.erupting ? .22 : 0)) * Math.sin(Math.PI * k) * heat;
+    }
+
+    // Volcanic lightning flickers inside the upper ash plume.
+    for (const bolt of this.lightning) {
+      if (bolt.life > 0) {
+        bolt.life -= dt;
+        bolt.material.opacity = bolt.life > 0 ? .85 * (bolt.life / bolt.maxLife) : 0;
+        if (bolt.life <= 0) bolt.mesh.visible = false;
+      } else if ((this.erupting || (this.stage === 'rising' && this.raise > .65)) && (bolt.cooldown -= dt) <= 0) {
+        bolt.cooldown = this.erupting ? .45 + Math.random() * 1.1 : 1.5 + Math.random() * 1.8;
+        bolt.maxLife = .09 + Math.random() * .08;
+        bolt.life = bolt.maxLife;
+        const a = Math.random() * TAU, r = 2 + Math.random() * 6;
+        bolt.mesh.position.set(Math.cos(a) * r, top + 11 + Math.random() * 8, Math.sin(a) * r);
+        bolt.mesh.rotation.set((Math.random() - .5) * .45, Math.random() * TAU, (Math.random() - .5) * .45);
+        bolt.mesh.visible = true;
+        bolt.material.opacity = .95;
+      }
+    }
+
+    // Fireball shells: a fast white-hot core that blooms into an orange dome.
+    for (const burst of this.bursts) {
+      if (!burst.alive) continue;
+      burst.age += dt;
+      const k = clamp01(burst.age / burst.life);
+      const size = burst.from + (burst.to - burst.from) * (1 - (1 - k) * (1 - k));
+      burst.mesh.scale.set(size, size * burst.squash, size);
+      burst.mesh.rotation.y += dt * .9;
+      burst.material.opacity = burst.peak * Math.pow(1 - k, 1.6);
+      if (k >= 1) { burst.alive = false; burst.mesh.visible = false; burst.material.opacity = 0; }
+    }
+
+    if (this.stage === 'rumble') {
+      if (Math.random() < dt * 9) this.spawnDust(1);
+      if (Math.random() < dt * 7) this.spawnDebris(1);
+      if (Math.random() < dt * 22) this.spawnEmbers(1, false);
+    } else if (this.stage === 'rising') {
+      if (Math.random() < dt * 11) this.spawnDust(1);
+      if (Math.random() < dt * 5) this.spawnDebris(1);
+      if (Math.random() < dt * 18) this.spawnEmbers(1, this.raise > .65);
+      if (this.raise > .55 && Math.random() < dt * 10) this.spawnGeyser(1);
+    } else if (this.erupting) {
+      if (Math.random() < dt * 28) this.spawnEmbers(2, true);
+      if (Math.random() < dt * 18) this.spawnGeyser(1);
+      if (Math.random() < dt * 4) this.spawnDust(1);
+    } else if (this.stage === 'sinking') {
+      if (Math.random() < dt * 5) this.spawnDust(1);
+    }
+
+    if (this.stage === 'rumble' || this.stage === 'rising') {
+      this.boomClock -= dt;
+      if (this.boomClock <= 0) {
+        this.boomClock = this.stage === 'rumble' ? .95 + Math.random() * .55 : 1.3 + Math.random() * .8;
+        this.spawnRing(this.baseRadius * .4, this.baseRadius * (1.2 + Math.random() * .55), 1.4 + Math.random() * .6, '#ff7a2a', .38);
+        this.spawnDust(2);
+        this.onBoom?.(this.center.clone(), this.stage === 'rumble' ? .55 : .75);
+      }
+    }
+
+    for (const drop of this.geyser) {
+      if (!drop.alive) continue;
+      drop.age += dt;
+      drop.velocity.y -= 28 * dt;
+      drop.mesh.position.addScaledVector(drop.velocity, dt);
+      _dir.copy(drop.velocity);
+      if (_dir.lengthSq() > .01) {
+        _dir.normalize();
+        drop.mesh.quaternion.setFromUnitVectors(UP, _dir);
+      }
+      const k = clamp01(drop.age / drop.life);
+      drop.mesh.scale.set(drop.scale, drop.scale * (1 + Math.min(1.5, drop.velocity.length() * .04)), drop.scale);
+      drop.material.opacity = .95 * (1 - k * k);
+      if (k >= 1 || drop.mesh.position.y < .2) { drop.alive = false; drop.mesh.visible = false; drop.material.opacity = 0; }
+    }
+
+    for (const puff of this.dust) {
+      if (!puff.alive) continue;
+      puff.age += dt;
+      const k = puff.age / puff.life;
+      puff.mesh.position.addScaledVector(puff.velocity, dt);
+      puff.velocity.multiplyScalar(1 - Math.min(.9, dt * .8));
+      puff.velocity.y += dt * .6;
+      puff.mesh.scale.setScalar(puff.size * (1 + k * puff.grow));
+      puff.mesh.rotation.y += dt * .3;
+      puff.material.opacity = .38 * Math.sin(Math.PI * Math.min(1, k));
+      if (k >= 1) { puff.alive = false; puff.mesh.visible = false; puff.material.opacity = 0; }
+    }
+
+    for (const chunk of this.debris) {
+      if (!chunk.alive) continue;
+      chunk.age += dt;
+      chunk.velocity.y -= 34 * dt;
+      chunk.mesh.position.addScaledVector(chunk.velocity, dt);
+      chunk.mesh.rotation.x += chunk.spin.x * dt;
+      chunk.mesh.rotation.y += chunk.spin.y * dt;
+      chunk.mesh.rotation.z += chunk.spin.z * dt;
+      if (chunk.age >= chunk.life || chunk.mesh.position.y < -.5) { chunk.alive = false; chunk.mesh.visible = false; }
+    }
+
+    for (const ember of this.embers) {
+      if (!ember.alive) continue;
+      ember.age += dt;
+      const k = ember.age / ember.life;
+      ember.mesh.position.addScaledVector(ember.velocity, dt);
+      ember.velocity.x *= 1 - Math.min(.6, dt * .5);
+      ember.velocity.z *= 1 - Math.min(.6, dt * .5);
+      ember.velocity.y += dt * 1.5;
+      ember.mesh.scale.setScalar(ember.size * (1 - k * .5));
+      ember.material.opacity = .95 * (1 - k);
+      if (k >= 1) { ember.alive = false; ember.mesh.visible = false; ember.material.opacity = 0; }
+    }
+
+    for (let i = this.rings.length - 1; i >= 0; i--) {      const ring = this.rings[i];
+      ring.age += dt;
+      const k = clamp01(ring.age / ring.life);
+      ring.mesh.scale.setScalar(ring.from + (ring.to - ring.from) * smoothstep(k));
+      ring.material.opacity = ring.opacity * (1 - k);
+      if (k >= 1) { this.group.remove(ring.mesh); ring.material.dispose(); this.rings.splice(i, 1); }
+    }
 
     if (this.erupting) {
       this.eruptClock += dt;
@@ -204,7 +1138,12 @@ export class Volcano {
       if (this.ballClock <= 0 && this.balls.length < this.maxBalls) { this.spawnBall(); this.ballClock = this.ballInterval; }
       if (this.eruptClock >= this.eruptSeconds) {
         this.erupting = false;
-        this.sinking = true;
+        this.stage = 'sinking';
+        this.sinkClock = 0;
+        this.sinkFrom = this.raise;
+        this.spawnRing(this.baseRadius * .6, this.baseRadius * 1.5, 1.6, '#ff8a3c', .5);
+        this.spawnDust(7);
+        this.onBoom?.(this.center.clone(), .9);
         this.onEruptionEnd();
       }
     }
@@ -214,11 +1153,16 @@ export class Volcano {
       ball.age += dt;
       ball.velocity.y -= ball.gravity * dt;
       ball.mesh.position.addScaledVector(ball.velocity, dt);
+      _dir.copy(ball.velocity);
+      if (_dir.lengthSq() > .01) {
+        _dir.normalize();
+        ball.tail.quaternion.setFromUnitVectors(UP, _dir);
+      }
       const k = Math.min(1, ball.age / ball.time);
-      ball.ring.material.opacity = .25 + .55 * k;
-      ball.ring.scale.setScalar(1.35 - .55 * k + .06 * Math.sin(ball.age * 24));
-      ball.mesh.rotation.x += dt * 3;
-      ball.mesh.rotation.y += dt * 4;
+      ball.ring.material.opacity = .28 + .6 * k;
+      ball.ring.scale.setScalar(1.4 - .6 * k + .07 * Math.sin(ball.age * 24));
+      ball.fill.scale.setScalar(.15 + .85 * k);
+      ball.fill.material.opacity = .12 + .35 * k;
       if (ball.age >= ball.time || ball.mesh.position.y <= this.groundY + .6) {
         this.impact(ball);
         this.balls.splice(i, 1);
@@ -227,10 +1171,19 @@ export class Volcano {
     for (let i = this.flashes.length - 1; i >= 0; i--) {
       const flash = this.flashes[i];
       flash.age += dt;
-      const k = flash.age / .45;
-      flash.ring.material.opacity = Math.max(0, .9 * (1 - k));
-      flash.ring.scale.setScalar(1 + k * 3);
+      const k = flash.age / .55;
+      flash.ring.material.opacity = Math.max(0, .95 * (1 - k));
+      flash.ring.scale.setScalar(1.1 + k * 3.6);
       if (k >= 1) { this.scene.remove(flash.ring); this.flashes.splice(i, 1); }
+    }
+
+    if (this.onRumble) {
+      let shake = 0;
+      if (this.stage === 'rumble') shake = .25 + .5 * clamp01(this.rumbleClock / Math.max(.001, this.rumbleSeconds));
+      else if (this.stage === 'rising') shake = .75 - .35 * clamp01(this.riseClock / this.riseSeconds);
+      else if (this.erupting) shake = .24 + .18 * Math.abs(Math.sin(time * 11));
+      else if (this.stage === 'sinking') shake = .35 * (1 - clamp01(this.sinkClock / this.sinkSeconds));
+      if (shake > .02) this.onRumble(shake, this);
     }
   }
 }
@@ -246,13 +1199,13 @@ export class LavaSpawn {
     this.fireballs = [];
     this.root = new THREE.Group();
     this.root.position.set(position.x, position.y ?? 0, position.z);
-    const body = new THREE.Mesh(new THREE.IcosahedronGeometry(.8, 1), new THREE.MeshBasicMaterial({ color: '#ff6a1e' }));
+    const body = new THREE.Mesh(new THREE.IcosahedronGeometry(.78, 1), new THREE.MeshBasicMaterial({ color: '#ff6a1e' }));
     body.position.y = 1;
-    const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(1.12, 1), new THREE.MeshBasicMaterial({ color: '#ffd27a', wireframe: true, transparent: true, opacity: .6 }));
-    shell.position.y = 1;
-    this.root.add(body, shell);
-    this.placeholder = [body, shell];
-    this.hitY = 1;
+    const core = new THREE.Mesh(new THREE.IcosahedronGeometry(.44, 1), new THREE.MeshBasicMaterial({ color: '#ffe694', transparent: true, opacity: .9, blending: THREE.AdditiveBlending }));
+    core.position.y = 1;
+    this.shell = new THREE.Mesh(new THREE.IcosahedronGeometry(1.12, 1), new THREE.MeshBasicMaterial({ color: '#ffb84d', wireframe: true, transparent: true, opacity: .65 }));
+    this.shell.position.y = 1;
+    this.root.add(body, core, this.shell);
     scene.add(this.root);
     this.combatUnit = damage.add(id, 'robot', this, 90);
     this.shapes = [{ center: { x: position.x, y: (position.y ?? 0) + 1, z: position.z }, half: { x: .8, y: 1, z: .8 }, rotation: IDENTITY_ROTATION }];
@@ -291,7 +1244,9 @@ export class LavaSpawn {
     const from = this.root.position.clone();
     from.y += this.model ? LAVA_MONSTER.height * .62 : 1.2;
     const to = new THREE.Vector3(player.x, player.y + 1, player.z);
-    const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(.35, 1), new THREE.MeshBasicMaterial({ color: '#ff9a3c' }));
+    const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(.34, 1), new THREE.MeshBasicMaterial({ color: '#ff9a3c' }));
+    const halo = new THREE.Mesh(new THREE.IcosahedronGeometry(.56, 1), new THREE.MeshBasicMaterial({ color: '#ffe08a', transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false }));
+    mesh.add(halo);
     mesh.position.copy(from);
     this.scene.add(mesh);
     this.fireballs.push({ mesh, velocity: to.sub(from).normalize().multiplyScalar(19), life: 2.4 });
@@ -307,6 +1262,8 @@ export class LavaSpawn {
       this.root.rotation.y = Math.atan2(dx, dz);
     }
     this.root.position.y = .1 + Math.abs(Math.sin(time * 2 + this.age)) * .15;
+    this.shell.rotation.y += dt * 1.8;
+    this.shell.rotation.x += dt * 1.1;
     const shape = this.shapes[0];
     shape.center.x = p.x; shape.center.y = p.y + this.hitY; shape.center.z = p.z;
     this.flash = Math.max(0, this.flash - dt);

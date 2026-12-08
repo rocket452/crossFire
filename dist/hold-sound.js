@@ -2,8 +2,8 @@ import {audioOptions} from './audio-options.js?v=r149x';
 // A sound that plays while something is held (for example charging a punch) and fades out when it is let go.
 // Cheap to call every frame: hold(true/false). Missing files or blocked playback are harmless.
 export class HoldSound {
- constructor(url,{volume=.7,fadeSeconds=.15}={}){this.url=url;this.volume=volume;this.fadeSeconds=fadeSeconds;this.audio=null;this.on=false;this.fade=null;}
- ensure(){if(!this.audio&&typeof Audio!=='undefined'){this.audio=new Audio(this.url);this.audio.preload='auto';}return this.audio;}
+ constructor(url,{volume=.7,fadeSeconds=.15,loop=false}={}){this.url=url;this.volume=volume;this.fadeSeconds=fadeSeconds;this.loop=loop;this.audio=null;this.on=false;this.fade=null;}
+ ensure(){if(!this.audio&&typeof Audio!=='undefined'){this.audio=new Audio(this.url);this.audio.preload='auto';this.audio.loop=this.loop;}return this.audio;}
  // `enabled` is the player's sound preference.
  hold(active,enabled=true){
   const want=!!active&&enabled!==false;

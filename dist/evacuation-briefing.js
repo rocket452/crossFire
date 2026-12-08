@@ -70,7 +70,7 @@ export const MISSIONS=[
  {id:'city-battle',name:'Mission 1 — City Battle',icon:'⚔',color:'#58b8ff',blurb:'Join the allied force against a Siege Walker, Bruisers and Combat Drones, then the Astra Ronin and the Bastion.',scene:'mission-1',select:true},
  {id:'dreadnought-fleet',name:'Mission 2 — Dreadnought Fleet',icon:'✈',color:'#ff5fa8',blurb:'Hold the open ground at the city\u2019s edge and bring down four Dreadnought battleships before they reach the city.',scene:'mission-2',select:true},
  {id:'inferno',name:'Mission 3 — Inferno',icon:'🔥',color:'#ff6b3d',blurb:'The city is burning. Pyroclast descends to finish it off \u2014 and at half health he raises a volcano that rains lava across the map.',scene:'mission-3',select:true},
- {id:'practice-arena',name:'Practice Arena',icon:'⌗',color:'#7dffc4',blurb:'A digital simulation space: flat grid ground, monolith towers, endless health. Spawn bruisers, drones and floating orb targets to train against.',scene:'practice',select:false},
+ {id:'practice-arena',name:'Practice Arena (Do This First!)',icon:'⌗',color:'#7dffc4',blurb:'A digital simulation space: flat grid ground, monolith towers, endless health. Spawn bruisers, drones and floating orb targets to train against.',scene:'practice',select:true},
 ];
 
 export function evacuationTeam(lead,current){
@@ -83,8 +83,8 @@ export class EvacuationBriefing {
  // `loadout` (City Liberation Loadout): a LoadoutScreen that replaces hero choice and tutorial; it calls back
  // with the hero and the selected build.
  // `heroLoadout` (missions): a LoadoutScreen shown after the hero is chosen; Deploy starts the mission with that build.
- constructor({inputMode,onStart,armyMission=false,combatOnly=false,defenseMode=false,liberationMode=false,loadout=null,heroLoadout=null,hasLoadout=()=>false}){
-  this.inputMode=inputMode;this.loadout=loadout;this.heroLoadout=heroLoadout;this.hasLoadout=hasLoadout;
+ constructor({inputMode,onStart,armyMission=false,combatOnly=false,defenseMode=false,liberationMode=false,practice=false,loadout=null,heroLoadout=null,hasLoadout=()=>false}){
+  this.inputMode=inputMode;this.practice=practice;this.loadout=loadout;this.heroLoadout=heroLoadout;this.hasLoadout=hasLoadout;
   if(heroLoadout){heroLoadout.onDeploy=(hero,build)=>this.onStart(hero,build);heroLoadout.onBack=()=>this.open('choose');}
   if(loadout){loadout.onDeploy=(hero,build)=>this.deploy(hero,build);loadout.onBack=()=>this.open('objective');}
   this.onStart=onStart;
@@ -95,6 +95,7 @@ export class EvacuationBriefing {
   this.dialog.setAttribute('aria-labelledby','evac-briefing-title');
   this.dialog.addEventListener('cancel',event=>{
    event.preventDefault();
+   if(this.practice){this.closePractice();return;}
    if(this.step==='tutorial')this.show('choose');
    else if(this.step==='choose')this.show('objective');
   });
@@ -103,6 +104,7 @@ export class EvacuationBriefing {
   if(this.dialog.open)return;
   this.pending=true;
   this.hero=null;
+  if(this.practice)step='choose';
   if(this.loadout&&step==='choose'){this.openLoadout();return;}
   const host=this.defenseMode?document.querySelector('.viewer'):document.body;
   host.append(this.dialog);
@@ -114,6 +116,9 @@ export class EvacuationBriefing {
   (this.dialog.querySelector('[data-next]')||this.dialog.querySelector('h2')).focus();
  }
  openLoadout(){if(this.dialog.open)this.dialog.close();this.dialog.remove();this.unsubscribe?.();this.unsubscribe=null;this.loadout.open();}
+ // Practice Arena: hero selection deploys straight into the arena (no tutorial step).
+ closePractice(){if(this.dialog.open)this.dialog.close();this.unsubscribe?.();this.unsubscribe=null;this.dialog.remove();}
+ deployPractice(){this.pending=false;const hero=this.hero;this.closePractice();this.onStart(hero);}
  deploy(hero,build){if(!this.pending)return;this.pending=false;if(this.dialog.open)this.dialog.close();this.unsubscribe?.();this.unsubscribe=null;this.onStart(hero,build);this.dialog.remove();}
  show(step){
   if(this.loadout&&step==='choose'){this.openLoadout();return;}
@@ -152,6 +157,7 @@ export class EvacuationBriefing {
   if(next)next.onclick=()=>this.show('choose');
   for(const card of this.dialog.querySelectorAll('[data-hero]'))card.onclick=()=>{
    this.hero=card.dataset.hero;
+   if(this.practice){this.deployPractice();return;}
    // Heroes with a loadout screen skip the How-to-play step: the guide sits beside the loadout.
    if(this.heroLoadout&&this.hasLoadout(this.hero)&&this.pending){this.pending=false;this.dialog.close();this.unsubscribe?.();this.unsubscribe=null;this.dialog.remove();this.heroLoadout.open(this.hero);return;}
    this.show('tutorial');
@@ -211,15 +217,15 @@ export class EvacuationBriefing {
    <footer><a href="?scene=battle">Exit to City Battle</a><button type="button" data-next>Choose hero</button></footer>`;
  }
  choices(){
-  return `<div class="evac-briefing-heroes">${(this.defenseMode?['volt','ninja','violet','rift','lux']:this.liberationMode||this.armyMission?['volt','ninja','lux']:['volt','ninja']).map(id=>{
+  return `<div class="evac-briefing-heroes">${(this.practice?['volt','ninja','lux','violet','rift','mochi','prism','ember']:this.defenseMode?['volt','ninja','violet','rift','lux']:this.liberationMode||this.armyMission?['volt','ninja','lux']:['volt','ninja']).map(id=>{
    const hero=HEROES.find(entry=>entry.id===id);
    return `<button type="button" class="evac-briefing-hero" data-hero="${id}" style="--hero-accent:${hero.color}">
     <span class="evac-hero-icon" aria-hidden="true">${hero.icon}</span><strong>${hero.name}</strong>
-    <span>${id==='lux'?'Snipe from cover and mark enemies for seeking light.':id==='rift'?'Blink, return, and redirect incoming fire.':id==='violet'?'Fly, block incoming fire, and unleash a force beam.':id==='volt'?(!this.combatOnly&&VOLT_RESCUE_DASH_ENABLED?'Carry civilians out of danger with a lightning dash.':'Build charge at high speed and strike with lightning.'):!this.combatOnly&&KAGE_BOMB_ABILITIES_ENABLED?'Shield civilians from damage with protective smoke.':'Throw a laser star and teleport behind enemies marked with kunai.'}</span>
+    <span>${this.practice?'Train against bruisers, drones and floating orb targets.':id==='lux'?'Snipe from cover and mark enemies for seeking light.':id==='rift'?'Blink, return, and redirect incoming fire.':id==='violet'?'Fly, block incoming fire, and unleash a force beam.':id==='volt'?(!this.combatOnly&&VOLT_RESCUE_DASH_ENABLED?'Carry civilians out of danger with a lightning dash.':'Build charge at high speed and strike with lightning.'):!this.combatOnly&&KAGE_BOMB_ABILITIES_ENABLED?'Shield civilians from damage with protective smoke.':'Throw a laser star and teleport behind enemies marked with kunai.'}</span>
    </button>`;
   }).join('')}</div>
-  ${this.debugHtml()}
-  <footer><button type="button" class="secondary" data-back>Back</button></footer>`;
+  ${this.debugHtml()}${this.practice?'':`
+  <footer><button type="button" class="secondary" data-back>Back</button></footer>`}`;
  }
  debugHtml(){
   if(!(this.liberationMode||this.armyMission)||!debugAvailable())return '';const d=debugSettings();

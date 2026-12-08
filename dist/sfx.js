@@ -20,8 +20,9 @@ export const SFX_FILES={
  eyeLaser:['gunfire_single_02.wav'], // Siege Walker eye bolts
  droneGun:['gatling_gun_burst_02.wav'], // combat drone gunfire: one 1.25 s burst clip per second of fire
  heavyCannon:['tank_cannon_shot_02_heavy.wav','tank_cannon_shot_05_recorded.ogg','tank_cannon_shot_06_recorded.ogg'],
- photonTorpedo:['photon_torpedo_01.ogg','photon_torpedo_02.ogg','photon_torpedo_03.ogg','photon_torpedo_04.ogg'],
- missileLaunch:['missile_blast_02.mp3'],
+ // The Dreadnought's photon torpedo reuses the heavy cannon report from the supplied Google Drive audio set.
+ photonTorpedo:['tank_cannon_shot_02_heavy.wav'],
+ missileLaunch:['missile_launch_01.wav','missile_launch_03_rocket.ogg'],
  gatlingShot:['gatling_gun_loop_grain_01.wav','gatling_gun_loop_grain_02.wav','gatling_gun_loop_grain_03.wav'],
  gatlingBurst:['gatling_gun_burst_02.wav','gatling_gun_burst_01.wav'],
  beamCannon:['beam_cannon_01.ogg','beam_cannon_02.ogg','beam_cannon_03.wav','beam_cannon_04.ogg'],
@@ -33,9 +34,17 @@ export const SFX_FILES={
  kunaiThrow:['kunai_throw_whoosh.mp3'], // Kage's kunai release (kage-attacks.js)
  voltShock:['volt_rush_shock.mp3'], // Volt Rush Shock (Overload stun) cast
  voltArc:['volt_rush_arcing.mp3'], // Volt Rush crackle while charge is above 50%, louder toward 100%
- voltBeam:['volt_rush_electric_shock.mp3'], // Volt Rush primary fire (Lightning Beam): looped while the beam is firing (speedster.js)
+ voltBeam:['volt_rush_electric_shock.mp3'], // Volt Rush primary fire (Lightning Beam): looped while the beam fires (speedster.js)
  sniperCannon:['sniper_cannon_shot.mp3'], // Siege Walker sniper round
  roninSlash:['ronin_sword_slash.mp3'], // Astra Ronin sword swing / dash slash
+ // Pyroclast's thrown fireball: a user-supplied clip (Fireball Spell), trimmed to the 1.06 s that carries sound.
+ pyroclastFireball:['pyroclast_fireball_01.wav'],
+ // Volt Rush's ball lightning: a user-supplied clip, its 2.9 s of leading silence trimmed away.
+ voltOrb:['volt_orb_01.wav'],
+ // The closing meteor of Pyroclast's meteor shower: a user-supplied 5.6 s impact-and-rumble clip.
+ pyroclastMeteorFinale:['pyroclast_meteor_finale.mp3'],
+ // Luxmancer's Light Volley release: a user-supplied 2.5 s fan-of-comets clip.
+ luxVolley:['luxmancer_volley_01.mp3'],
  gunShot:['gunfire_single_01.wav','gunfire_single_02.wav','gunfire_single_03_recorded.ogg'],
  shotgun:['gunfire_shotgun_01.wav'],
  electricZap:['electric_shock_01.ogg','electric_shock_02.ogg','electric_shock_03.ogg']
@@ -43,13 +52,28 @@ export const SFX_FILES={
 Object.assign(DEFAULTS,{
  tankCannon:{volume:.7,range:420,gap:.2,spread:.04},eyeLaser:{volume:.45,range:420,gap:.09,spread:.05},droneGun:{volume:.5,range:260,gap:1.1,spread:0},heavyCannon:{volume:.85,range:520,gap:.2,spread:.05},photonTorpedo:{volume:.5,range:320,gap:.08,spread:.08},
  missileLaunch:{volume:.5,range:320,gap:.07,spread:.08},gatlingShot:{volume:.3,range:260,gap:.05,spread:.1},gatlingBurst:{volume:.5,range:300,gap:.4,spread:.04},
- beamCannon:{volume:.6,range:480,gap:.2,spread:.05},walkerBeam:{volume:.8,range:560,gap:1,spread:0},helicopterRotor:{volume:.35,range:320,gap:0,spread:0},helicopterGun:{volume:.5,range:300,gap:.5,spread:.03},
- infantryGun:{volume:.3,range:200,gap:.3,spread:.08},shurikenCharge:{volume:.8,range:400,gap:0,spread:0},kunaiThrow:{volume:.6,range:220,gap:.06,spread:.06},voltShock:{volume:.8,range:360,gap:.2,spread:.03},voltArc:{volume:.5,range:200,gap:0,spread:0},voltBeam:{volume:.55,range:300,gap:0,spread:0},sniperCannon:{volume:.9,range:560,gap:.3,spread:.03},roninSlash:{volume:.7,range:260,gap:.2,spread:.05},gunShot:{volume:.35,range:220,gap:.05,spread:.1},shotgun:{volume:.5,range:240,gap:.2,spread:.06},electricZap:{volume:.4,range:200,gap:.08,spread:.1}
+ beamCannon:{volume:.6,range:480,gap:.2,spread:.05},helicopterRotor:{volume:.35,range:320,gap:0,spread:0},helicopterGun:{volume:.5,range:300,gap:.5,spread:.03},
+ walkerBeam:{volume:.8,range:560,gap:1,spread:0},
+ infantryGun:{volume:.3,range:200,gap:.3,spread:.08},
+ shurikenCharge:{volume:.8,range:400,gap:0,spread:0},
+ kunaiThrow:{volume:.6,range:220,gap:.06,spread:.06},
+ voltShock:{volume:.8,range:360,gap:.2,spread:.03},
+ voltArc:{volume:.5,range:200,gap:0,spread:0},
+ voltBeam:{volume:.55,range:300,gap:0,spread:0},
+ sniperCannon:{volume:.9,range:560,gap:.3,spread:.03},
+ roninSlash:{volume:.7,range:260,gap:.2,spread:.06},
+ gunShot:{volume:.35,range:220,gap:.05,spread:.1},shotgun:{volume:.5,range:240,gap:.2,spread:.06},electricZap:{volume:.4,range:200,gap:.08,spread:.1},
+ pyroclastFireball:{volume:.6,range:320,gap:.12,spread:.1},
+ // Only the finale is this loud: it is the close of the shower and must survive the voice cap.
+ pyroclastMeteorFinale:{volume:.7,range:520,gap:1,spread:.03},
+ luxVolley:{volume:.75,range:300,gap:.25,spread:.05},
+ voltOrb:{volume:.7,range:280,gap:.5,spread:.04}
 });
+export const SFX_DEFAULTS=DEFAULTS;
 const known=name=>name in SFX_BANK||name in SFX_FILES;
 export class Sfx {
  constructor({base='./sfx/',maxVoices=28}={}){
-  this.base=base;this.maxVoices=maxVoices;this.enabled=true;this.master=.9;this.ctx=null;this.out=null;this.buffers=new Map();this.pending=new Map();
+  this.base=base;this.maxVoices=maxVoices;this.enabled=true;this.muted=false;this.master=.9;this.ctx=null;this.out=null;this.buffers=new Map();this.pending=new Map();
   this.voices=new Set();this.last=new Map();this.loops=new Map();this.listener=null;this.camPos={x:0,y:0,z:0};this.camRight={x:1,y:0,z:0};
  }
  // Call from a user gesture (pointer/key). Safe to call repeatedly.
@@ -84,7 +108,7 @@ export class Sfx {
  }
  // Plays one clip. opts: at (a Vector3-like), volume (multiplier), rate (playback rate multiplier), variant (fixed index).
  play(name,opts={}){
-  if(!this.enabled||!this.ready||!known(name))return null;
+  if(!this.enabled||this.muted||!this.ready||!known(name))return null;
   const D=DEFAULTS[name]||{},now=this.ctx.currentTime;
   if(D.gap&&now-(this.last.get(name)??-1e9)<D.gap)return null;
   const sp=this.spatial(opts.at,opts.range??D.range);if(sp.gain<.01)return null;
@@ -104,7 +128,7 @@ export class Sfx {
  // A looping sound tied to a key (for example an engine). Call every frame while it should sound: loop(key,name,{at,volume}).
  // It fades out by itself shortly after the calls stop (or call stopLoop).
  loop(key,name,opts={}){
-  if(!this.enabled||!this.ready||!known(name))return;
+  if(!this.enabled||this.muted||!this.ready||!known(name))return;
   let l=this.loops.get(key);
   if(!l){l={name,voice:null,loading:false,last:0,opts};this.loops.set(key,l);}
   l.opts=opts;l.last=this.ctx.currentTime;
@@ -113,13 +137,16 @@ export class Sfx {
  stepLoop(key,l){
   const now=this.ctx?.currentTime??0;
   if(!l.voice){if(now-l.last>.6&&!l.loading)this.loops.delete(key);return;}
-  const alive=now-l.last<.25&&this.enabled,D=DEFAULTS[l.name]||{},sp=this.spatial(l.opts.at,l.opts.range??D.range);
+  const alive=now-l.last<.25&&this.enabled&&!this.muted,D=DEFAULTS[l.name]||{},sp=this.spatial(l.opts.at,l.opts.range??D.range);
   const target=alive?(l.opts.volume??1)*(D.volume??.3)*sp.gain:0;
   l.voice.g.gain.setTargetAtTime(target,now,.12);if(l.voice.pan)l.voice.pan.pan.setTargetAtTime(sp.pan,now,.12);
   if(l.opts.rate)l.voice.src.playbackRate.setTargetAtTime(l.opts.rate,now,.2);
   if(!alive&&now-l.last>1){try{l.voice.src.stop();}catch{}this.loops.delete(key);}
  }
  stopLoop(key){const l=this.loops.get(key);if(l)l.last=-9;}
+ // The opening title is silent except for the menu score: mute the world's one-shots and loops, and re-enable them when a
+ // mission starts. This is separate from the player's own sound preference (`enabled`).
+ setMuted(value=true){const muted=!!value;if(muted===this.muted)return;this.muted=muted;if(muted)this.stopAll();}
  stopAll(){for(const key of [...this.loops.keys()])this.stopLoop(key);for(const v of [...this.voices])try{v.src.stop();}catch{}}
 }
 export const sfx=new Sfx();

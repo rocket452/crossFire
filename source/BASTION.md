@@ -44,7 +44,7 @@ Impacts produce expanding plasma bursts/sparks and damage within a 3.4-metre rad
 
 1. **Reset, 3.2 seconds:** core shut, weapon modules vulnerable. Reposition or break a power bank or the cannon.
 2. **Wind-up, 1 second:** the upcoming chest/back plate glows amber and vents sparks. A rising cue warns of the pulse.
-3. **Pulse, 2.6 seconds:** ground/body rings sweep out with a narrow gap and 0.8-second lingering damage. Leaving the body or threading its gap remains valid. A successful body-gap crossing extends the next exposure by 40%. The Gatling starts spinning in the last 0.65 seconds of the pulse.
+3. **Pulse, 2.6 seconds:** ground/body rings sweep out with a narrow gap and 0.8-second lingering damage. Leaving the body or threading its gap remains valid. A successful body-gap crossing extends the next exposure by 40%. The Gatling starts spinning in the last 1.8 seconds of the pulse, then completes its pre-fire windup at the start of the barrage.
 4. **Attack barrage:** Gatling lasts 7.2 seconds / 10.08 after a gap; plasma rain stays at 3.6 / 5.04 seconds. the core opens. On Gatling cycles the cannon fires the configured 72 / 88 / 104 nominal shots by escalation tier, paced across the window. Each shot independently has a seeded one-in-three chance to lead the target using its recent velocity; otherwise it aims at the target’s current position. Small spread and limited-rate aiming make steering matter. Misaligned shots are skipped rather than queued into an instantaneous burst.
 On plasma-rain cycles the cannon instead launches the telegraphed skyward cluster described above.
 5. Repeat, rotating among four chest/back core positions. Cycle 3+ adds two overlapping pulses during the barrage. Defeat stops emissions and clears hazards; reset restores poses, spin, banks and cannon.
@@ -66,7 +66,7 @@ All values live in `dist/bastion-config.json`; reload after editing.
 | `timings.reset / windup / pulse / barrage` | 3.2 / 1 / 2.6 / 3.6 s (rain) | Positioning, warning and firing windows |
 | `barrage.countByCycle` | 72 / 88 / 104 | About 10 / 12.2 / 14.4 shots per second |
 | `gatling.speed / radius / spread` | 72 m/s / 2.48 m / 0.1404 | Bolt pacing, size and spread |
-| `gatling.spinupSeconds / alignment` | 0.65 s / 0.32 rad | Spin warning and firing alignment |
+| `gatling.spinupSeconds / alignment` | 1.8 s / 0.32 rad | Pre-fire spin warning and firing alignment |
 | `gatling.leadChance` | 0.3333333333333333 | Independent lead probability per shot; otherwise direct aim |
 | `gatling.leadSeconds / maxLeadDistance` | 5 s / 360 m | Intercept prediction bounded by projectile lifetime |
 | `gatling.aimResponse / yawLimit / pitchLimit` | 12 / 1.25 rad / 1.2 rad | Stabilized weapon tracking and gun articulation |
@@ -369,3 +369,11 @@ tuning in `BASTION_BREAKUP`):
 - the smoke;
 - the fireball burning out;
 - reset returning every piece to its place (compared with a fresh Bastion) and stopping the smoke.
+
+## Longer Gatling windup and centered muzzle energy
+
+`gatling.spinupSeconds` is now **1.8 seconds**, up from 0.65. Every Gatling barrage begins with that full pre-fire interval, including when a distant hero skips the close-range pulse. The state adds the windup to the existing firing window instead of shortening it: an ordinary opening barrage is 11.8 seconds (1.8 + 10), while the original shot count and ten-shot-per-second cadence are preserved. Gap extension applies only to the firing window. Artillery and laser-wall timings are unchanged.
+
+Each six-barrel gun now has an additive energy core and ring in the open center of its muzzle face, just ahead of the barrels. They grow and brighten with accumulated spin-up time, remain fully charged during fire, and are independent per gun. A destroyed or stunned gun stops charging; reset hides the effects and restores the rig. The effects use shared low-poly geometry and add four render meshes, with no new textures or licensed assets. The measured model is now 16,952 triangles / 197 render meshes in the Node state fixture, below the existing 18,000 / 220 ceiling.
+
+Verification: `node QA/bastion-gatling-windup-test.mjs` covers the pulse-skipping case, zero shots before the windup completes, growing centered muzzle energy, independent destroyed guns and reset. `node QA/bastion-state-test.mjs` verifies the new phase duration while preserving the 200-bolt twin-gun stream, firing cadence, projectile behavior, model budget and defeat/reset lifecycle. Existing beam-wall, pulse, artillery, heavy-frame, arm and weapon-mount Node suites pass; browser and physical-phone rendering were not measured in this checkout.

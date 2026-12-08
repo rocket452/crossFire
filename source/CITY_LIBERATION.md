@@ -203,3 +203,11 @@ all on open streets.
 - **Wide shots.** Towers of 30–42 m flank the Walker's home, so wide shots sweep ±0.3 rad (`orbitSpan` 0.6) looking up the
   avenue from the hero-start side, with the arcology behind the Walker. They also use the same obstruction pull-in as the
   hero shots and the drag orbit, so the camera never sits inside a building.
+
+## Luxmancer Communion recharge audio
+
+Solar Communion now plays the user-supplied **Freesound community — FX Light** clip ([Google Drive source](https://drive.google.com/file/d/1mjn0KR7W5M197TmmkILb7qFia9rVsiOk/view?usp=drive_link), original filename `freesound_community-fx-light-90387.mp3`), replacing the earlier Dragon Studio holy-spell clip. The runtime copy is `dist/audio/sfx/luxmancer-recharge.mp3`, in the ignored private-audio directory; it is a 9.816-second stereo 48 kHz MP3, loaded as `?v=2` so browsers drop the old file, and it is not committed to public GitHub. Confirm the Freesound item's licence before publishing a build.
+
+The sound begins with Communion's gathering windup rather than waiting for the first energy gain, loops for the whole channel, and fades on release, sprinting, losing ground, knockdown, input clear, hero exit or reset. `HoldSound` now accepts an optional `loop` flag for this kind of held ability; ordinary one-shot charge sounds are unchanged.
+
+Verification: `node QA/luxmancer-recharge-sound-test.mjs` exercises the real Communion controller and every sound transition, and `node QA/hold-sound-test.mjs` covers lazy loading, restart suppression, fade-out, mute preference, looping and blocked playback. Browser decoding verified the supplied file's duration, channel count and sample rate.

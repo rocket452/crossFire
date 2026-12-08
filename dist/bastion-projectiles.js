@@ -10,7 +10,7 @@ export class BastionProjectiles {
  constructor(boss){this.boss=boss;this.config=boss.config;this.cyberpunk=this.config.appearance==='cyberpunk';this.energyEffects=new RaiderEnergyEffects(boss.scene,this.cyberpunk?{intensity:1.8}:undefined);this.orbs=[];this.sequence=0;this.plan=[];this.emitted=0;this.clearedSafe=0;this.deflected=0;this.splits=0;this.curves=0;this.dummy=new THREE.Object3D();const geometry=new THREE.IcosahedronGeometry(1,1);this.mesh=new THREE.InstancedMesh(geometry,new THREE.MeshBasicMaterial({color:'#ffffff'}),this.config.barrage.maxProjectiles);this.halo=new THREE.InstancedMesh(geometry,new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.15,depthWrite:false,blending:THREE.AdditiveBlending}),this.config.barrage.maxProjectiles);this.mesh.material=markVisibleProjectile(this.mesh.material);this.mesh.renderOrder=90;this.outline=new THREE.InstancedMesh(geometry,markVisibleProjectile(new THREE.MeshBasicMaterial({color:this.cyberpunk?'#18234d':this.config.gatling.outlineColor,side:THREE.BackSide,toneMapped:false,fog:false})),this.config.barrage.maxProjectiles);this.outline.name='Gatling plasma contrast outline';this.outline.renderOrder=91;this.outline.frustumCulled=false;this.outline.instanceMatrix.setUsage(THREE.DynamicDrawUsage);this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);this.halo.instanceMatrix.setUsage(THREE.DynamicDrawUsage);this.mesh.frustumCulled=this.halo.frustumCulled=false;this.debugMesh=new THREE.InstancedMesh(geometry,new THREE.MeshBasicMaterial({color:boss.config.debug.hitboxColor,wireframe:true,transparent:true,opacity:.6,depthTest:false}),this.config.barrage.maxProjectiles);this.debugMesh.frustumCulled=false;this.debugMesh.visible=false;boss.scene.add(this.mesh,this.outline,this.halo,this.debugMesh);this.mesh.count=this.outline.count=this.halo.count=this.debugMesh.count=0;this.reset();}
  reset(){this.energyEffects.reset();this.targetPrevious=null;this.targetVelocity=new THREE.Vector3();this.offAimShots=0;this.directShots=this.leadShots=0;this.orbs=[];this.plan=[];this.barragePlanned=0;this.emitted=this.clearedSafe=this.deflected=this.splits=this.curves=0;this.mesh.count=this.outline.count=this.halo.count=this.debugMesh.count=0;}
  beginBarrage(){
-  const b=this.boss,s=b.state,c=this.config,g=c.gatling,gatling=s.patterns.includes('gatling');
+  const b=this.boss,s=b.state,c=this.config,g=c.gatling,gatling=s.patterns.includes('gatling'),windup=gatling?s.barrageWindup:0,fireDuration=Math.max(0,s.barrageDuration-windup);
   const gun=gatling?[g.gunModule,g.secondGunModule].find(i=>!s.launchers[i].destroyed):undefined;
   this.plan=[];
   if(gatling&&gun===undefined){this.barragePlanned=0;return;}
@@ -21,10 +21,10 @@ export class BastionProjectiles {
   for(let i=0;i<base;i++){
    const launcher=gun??i%s.launchers.length;
    if(s.launchers[launcher].destroyed)continue;
-   this.plan.push({at:i/base*s.barrageDuration,index:i,launcher,pattern:s.patterns[i%s.patterns.length],aimMode:mode(),phase});
+   this.plan.push({at:windup+i/base*fireDuration,index:i,launcher,pattern:s.patterns[i%s.patterns.length],aimMode:mode(),phase});
   }
   for(let i=0;i<extra;i++){
-   this.plan.push({at:(i+.5)/extra*s.barrageDuration,index:i,launcher:gun??s.launchers.findIndex(l=>!l.destroyed),
+   this.plan.push({at:windup+(i+.5)/extra*fireDuration,index:i,launcher:gun??s.launchers.findIndex(l=>!l.destroyed),
     pattern:gatling?'gatling':'pressure',aimMode:mode(),phase});
   }
   this.plan.sort((a,b)=>a.at-b.at);

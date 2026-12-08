@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
-import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r149x';
-import {PYROCLAST} from './pyroclast-config.js?v=461';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r119x';
+import {PYROCLAST} from './pyroclast-config.js?v=462';
 import {buildPyroclast} from './pyroclast-model.js?v=559';
 import {PyroclastFX,FlameTornado,flame,meteorTail,FIRE} from './pyroclast-fx.js?v=461';
 import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=461';
@@ -10,8 +10,11 @@ import {applyTexturedPyroclast} from './pyroclast-textured.js?v=2';
 import {createFieryAura} from './pyroclast-aura.js?v=2';
 import {FireTrail} from './pyroclast-trail.js?v=2';
 import {modelOptions} from './model-options.js?v=1';
+import {sfx} from './sfx.js?v=sfx-title-mute-1';
 
 const UP=new THREE.Vector3(0,1,0);
+// Horizontal clearance kept from building footprints while flying (he is ~4.5 m wide with the cape spread).
+const FLIGHT_RADIUS=2.2;
 const ease=t=>t*t*(3-2*t);
 
 // Flying flame supervillain for Combat Testing. Registers one damage unit with head/torso/leg
@@ -58,7 +61,7 @@ export class Pyroclast {
   this.velocity=new THREE.Vector3();this.goal=new THREE.Vector3();this.time=0;this.retarget=0;this.orbitAngle=Math.random()*Math.PI*2;
   this.state={name:'idle',t:0,duration:0};this.cycleIndex=0;this.goalSpot=null;this.goalClock=0;this.stunRemaining=0;this.deathTime=0;
   this.stats={fireballs:0,tornadoes:0,meteors:0,heroHits:0,explosions:0,attacks:0};this.target=null;
-  this.nextHand='R';this.lastThrow=null;this.prevHealth=null;this.flinchClock=0;this.rig?.reset();
+  this.nextHand='R';this.lastThrow=null;this.prevHealth=null;this.flinchClock=0;this.recoil=0;this.rig?.reset();
  }
  spawn(position=this.config.spawn){
   this.reset();
@@ -104,13 +107,50 @@ export class Pyroclast {
   return list.reduce((a,b)=>a.shapes[0].center.distanceToSquared(this.root.position)<b.shapes[0].center.distanceToSquared(this.root.position)?a:b);
  }
  ground(x,z){const p=this.options.rainLanding?.(x,z);return p?p.y:0;}
+ // Street level under a point — never a rooftop. Flight is kept off roofs so crossing a building never snaps him
+ // up onto it; `ground` still returns rooftops for where attacks and ragdoll landings meet the world.
+ street(x,z){const g=this.options.groundHeight?.(x,z);return Number.isFinite(g)?g:0;}
+ // Building footprints the flight must not pass through (axis-aligned boxes with a `top`).
+ boxes(){return this.options.getBuildingBoxes?.()||[];}
+ // A footprint blocks only while the flight level is below its roof: with a rooftop goal above it he climbs over.
+ blockedAt(x,z,boxes){
+  const ceiling=this.goal.y;
+  for(const b of boxes){if(ceiling>=(b.top??Infinity))continue;
+   if(x>b.minX-FLIGHT_RADIUS&&x<b.maxX+FLIGHT_RADIUS&&z>b.minZ-FLIGHT_RADIUS&&z<b.maxZ+FLIGHT_RADIUS)return true;}
+  return false;
+ }
+ // Steer round a building rather than climbing onto it: keep the clear heading closest to the one we want.
+ steer(want){
+  const boxes=this.boxes(),flat=Math.hypot(want.x,want.z);if(!boxes.length||flat<.05)return want;
+  const p=this.root.position,base=Math.atan2(want.x,want.z);
+  for(const off of [0,.35,-.35,.7,-.7,1.05,-1.05,1.45,-1.45,1.85,-1.85,2.25,-2.25]){
+   const a=base+off;
+   if([6,12,18].every(r=>!this.blockedAt(p.x+Math.sin(a)*r,p.z+Math.cos(a)*r,boxes))){want.x=Math.sin(a)*flat;want.z=Math.cos(a)*flat;break;}
+  }
+  return want;
+ }
+ // Safety net: if he is already inside a footprint (spawn, zip or a tight corner), slide him out sideways and drop
+ // the inward velocity instead of lifting him onto the roof.
+ slideOutOfBuildings(p){
+  const boxes=this.boxes();if(!boxes.length)return;
+  for(const b of boxes){
+   if(p.y>=(b.top??Infinity)-1)continue;
+   if(p.x<=b.minX-FLIGHT_RADIUS||p.x>=b.maxX+FLIGHT_RADIUS||p.z<=b.minZ-FLIGHT_RADIUS||p.z>=b.maxZ+FLIGHT_RADIUS)continue;
+   const left=p.x-(b.minX-FLIGHT_RADIUS),right=(b.maxX+FLIGHT_RADIUS)-p.x,back=p.z-(b.minZ-FLIGHT_RADIUS),front=(b.maxZ+FLIGHT_RADIUS)-p.z;
+   const m=Math.min(left,right,back,front);
+   if(m===left){p.x=b.minX-FLIGHT_RADIUS;if(this.velocity.x>0)this.velocity.x=0;}
+   else if(m===right){p.x=b.maxX+FLIGHT_RADIUS;if(this.velocity.x<0)this.velocity.x=0;}
+   else if(m===back){p.z=b.minZ-FLIGHT_RADIUS;if(this.velocity.z>0)this.velocity.z=0;}
+   else{p.z=b.maxZ+FLIGHT_RADIUS;if(this.velocity.z<0)this.velocity.z=0;}
+  }
+ }
  hurtHeroes(point,radius,power,{knock=10,lift=6,key=null,interval=0}={}){
   let hits=0;
   for(const u of this.targets()){
    const c=this.heroPosition(u);if(c.distanceTo(point)>radius+.6)continue;
    const h=u.entity;if(!h||h.isDamageProtected?.())continue;
    if(key){const id=key+':'+u.id,next=this.hitClock.get(id)||0;if(this.time<next)continue;this.hitClock.set(id,this.time+interval);}
-   // options.heroPowerScale turns attack power into hero damage where heroes have hit points (City Liberation).
+   // options.heroPowerScale turns attack power into hero damage where heroes have hit points (City Liberation, Mission 3).
    if(h.receiveEyeHit?.(point,power*(this.options.heroPowerScale??1))===false)continue;hits++;this.stats.heroHits++;
    const away=c.clone().sub(point).setY(0);if(away.lengthSq()<1e-4)away.set(Math.random()-.5,0,Math.random()-.5);
    away.normalize().multiplyScalar(knock);away.y=lift;(h.motion?.body||h.motion)?.applyKnockback?.(away,{duration:.5,drag:1.6});
@@ -137,6 +177,8 @@ export class Pyroclast {
   art.group.visible=true;art.group.position.copy(from);
   this.fireballs.push({art,target:t,position:from.clone(),velocity:to.sub(from).normalize().multiplyScalar(c.speed),life:c.life,closest:Infinity});
   this.stats.fireballs++;this.fx.kit.glow(from,{size:4,life:.25,grow:1,color:FIRE.hot});this.fx.flash(from,.6);
+  // The supplied fireball clip is thrown with the projectile and pans with the hand that releases it.
+  sfx.play('pyroclastFireball',{at:from,volume:hand==='R'?.9:.8});
   this.lastThrow={hand,time:this.time};this.nextHand=hand==='R'?'L':'R';this.rig.kick('torso',-2.2,0,0);this.rig.kick('pelvis',-1.2,0,0);
  }
  explodeFireball(f,point,hit){
@@ -266,10 +308,12 @@ export class Pyroclast {
   const spot=this.goalSpot||center;this.goal.set(spot.x,(spot.ground??this.ground(center.x,center.z))+altitude,spot.z);
   const b=this.config.bounds||ARENA_BOUNDS;this.goal.x=THREE.MathUtils.clamp(this.goal.x,b.minX,b.maxX);this.goal.z=THREE.MathUtils.clamp(this.goal.z,b.minZ,b.maxZ);
   const want=this.goal.clone().sub(p);const dist=want.length();
-  want.setLength(Math.min(f.maxSpeed*(holding?.35:1),dist*1.2));if(stunned)want.set(0,-1.5,0);
+  want.setLength(Math.min(f.maxSpeed*(holding?.35:1),dist*1.2));if(stunned)want.set(0,-1.5,0);else this.steer(want);
   const dv=want.sub(this.velocity),step=f.acceleration*dt;if(dv.length()>step)dv.setLength(step);this.velocity.add(dv);
   p.addScaledVector(this.velocity,dt);
-  p.y=Math.max(p.y,this.ground(p.x,p.z)+3);
+  this.slideOutOfBuildings(p);
+  // Street floor only: a rooftop under the flight path must not lift him onto it.
+  p.y=Math.max(p.y,this.street(p.x,p.z)+3);
   // Face the target; lean into motion.
   const look=t?center.clone().sub(p):this.velocity.clone();
   const yaw=Math.atan2(look.x,look.z);let d=yaw-this.root.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));this.root.rotation.y+=d*Math.min(1,dt*3);
@@ -342,7 +386,9 @@ export class Pyroclast {
     const g=m.landing.y;
     this.fx.explosion(m.landing,m.radius*1.25,{groundY:g});this.stats.explosions++;
     this.meteorFX.impact(m.landing,m.radius,g);
-    if(m.finale){this.fx.explosion(m.landing.clone().add(new THREE.Vector3(0,3,0)),m.radius*1.6,{ground:false});this.fx.decal('shock',m.landing,m.radius*.9,.7);}
+    if(m.finale){this.fx.explosion(m.landing.clone().add(new THREE.Vector3(0,3,0)),m.radius*1.6,{ground:false});this.fx.decal('shock',m.landing,m.radius*.9,.7);
+     // The supplied impact clip belongs to the arrival of the last, oversized meteor, so it lands with the blast.
+     sfx.play('pyroclastMeteorFinale',{at:m.landing,volume:1,priority:true});}
     this.hurtHeroes(m.landing.clone().add(new THREE.Vector3(0,1,0)),m.radius,m.power,{knock:m.finale?20:12,lift:m.finale?13:9});
     this.impactWorld(m.landing,m.radius*.8,null);
     if(m.art)m.art.group.visible=false;this.fx.removeDecal(m.warn);this.meteorFX.releaseBeam(m.beam);this.meteors.splice(this.meteors.indexOf(m),1);
@@ -368,9 +414,14 @@ export class Pyroclast {
  animate(dt){
   const P=this.model.parts,s=this.state,t=this.time,a=this.attack,c=this.config;
   // Flinch when damage lands (throttled so sustained fire reads as a stagger, not a seizure).
-  const hp=this.combatUnit?.health;this.flinchClock-=dt;this.hitFlash=Math.max(0,(this.hitFlash||0)-dt*3.2);
+  const hp=this.combatUnit?.health;this.flinchClock-=dt;this.hitFlash=Math.max(0,(this.hitFlash||0)-dt*3.2);this.recoil=Math.max(0,(this.recoil||0)-dt*3.4);
   // Damage flashes him red and makes him flinch, but not again until the flinch cooldown has run out.
-  if(this.prevHealth!==null&&hp<this.prevHealth&&this.mode==='flying'&&this.flinchClock<=0){this.rig.flinch(.3+Math.min(1.1,(this.prevHealth-hp)/350));this.flinchClock=c.flinchCooldown;this.hitFlash=1;this.flinches=(this.flinches||0)+1;}
+  if(this.prevHealth!==null&&hp<this.prevHealth&&this.mode==='flying'&&this.flinchClock<=0){
+   const hit=this.prevHealth-hp;
+   this.rig.flinch(.35+Math.min(1.15,hit/300));this.flinchClock=c.flinchCooldown;this.hitFlash=1;this.recoil=1;this.flinches=(this.flinches||0)+1;
+   // Embers burst off the chest so the recoil reads even when the camera is far from the boss.
+   this.fx.kit.spark(this.aimPoint(),12,2.4,1,{life:.5,size:.11,gravity:-3,spread:1.2});
+  }
   this.model.flash?.(this.hitFlash);this.model.textured?.flash?.(this.hitFlash);
   this.prevHealth=hp??null;
   // Where the hero is, relative to the head, in body space (root already yaws to face them).
@@ -381,7 +432,8 @@ export class Pyroclast {
   const cloth=this.rig.update(dt,{t,mode:this.ragdoll?'dying':this.mode,state:s,attack:a,stunned:this.stunRemaining>0&&this.mode==='flying',localVel,look,
    throw:{last:this.lastThrow,next:this.nextHand,untilNext,remaining:a==='fireballs'?fb.count-this.fired:0}});
   if(this.model.textured?.body.visible)this.model.textured.limitLegs();
-  this.model.body.position.y=Math.sin(t*1.7)*c.flight.bob;this.model.body.rotation.z=Math.sin(t*.9)*.025;
+  this.model.body.position.y=Math.sin(t*1.7)*c.flight.bob+this.recoil*.28;this.model.body.position.z=this.recoil*.55;
+  this.model.body.rotation.x=-this.recoil*.24;this.model.body.rotation.z=Math.sin(t*.9)*.025;
   // Fire: crown flares during attacks, veins and rims burn hotter and the aura flares with them.
   const fury=this.mode==='flying'?(s.name==='windup'||s.name==='attack'?1.25:1):Math.max(0,1-this.deathTime/c.deathSeconds);
   this.model.update(t,{heat:fury*(this.stunRemaining>0?.55:1),flow:cloth.flow,sway:cloth.sway,rim:.8+.4*fury});
@@ -407,6 +459,7 @@ export class Pyroclast {
  }
  diagnostics(){
   return {spawned:this.spawned,mode:this.mode,state:this.state.name,attack:this.attack||null,health:this.combatUnit?.health??0,maxHealth:this.config.health,
+   flinches:this.flinches||0,flinchCooldown:this.config.flinchCooldown,flinchClock:+(this.flinchClock||0).toFixed(2),recoil:+(this.recoil||0).toFixed(2),
    position:this.root.position.toArray().map(v=>+v.toFixed(2)),fireballs:this.fireballs.length,tornadoes:this.tornadoes.length,meteors:this.meteors.length,stats:{...this.stats}};
  }
 }

@@ -1,6 +1,6 @@
 // Pyroclast: flying flame supervillain for Combat Testing. Tuning only; no scene state.
 export const PYROCLAST=Object.freeze({
- health:14000,
+ health:9800,
  height:5.4,
  spawn:{x:0,y:14,z:-18},
  flight:{maxSpeed:13,acceleration:9,minAltitude:8,maxAltitude:15,meteorAltitude:20,orbitMin:20,orbitMax:30,retargetSeconds:3.2,bob:.35},

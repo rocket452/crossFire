@@ -32,7 +32,7 @@ export class PracticeArena {
     this.sequence = 0;
     this.orbs = [];
     this.buildEnvironment();
-    this.buildHud();
+    this.buildOverlay();
     for (let i = 0; i < PRACTICE.orbCount; i++) this.spawnOrb();
   }
 
@@ -195,58 +195,12 @@ export class PracticeArena {
     }
   }
 
-  // ---- spawn controls ---------------------------------------------------------------------
-  setControl(id, value) {
-    const element = document.getElementById(id);
-    if (!element) return false;
-    element.value = value;
-    element.dispatchEvent(new Event('change'));
-    return true;
-  }
-
-  spawnEnemies(kind) {
-    if (kind === 'bruisers') {
-      this.setControl('test-enemy-preset', 'basic');
-      this.setControl('test-drones', '0');
-    } else if (kind === 'drone') {
-      this.setControl('test-enemy-preset', 'drone');
-    } else return;
-    document.getElementById('test-spawn')?.click();
-    this.onEvent(kind === 'drone' ? 'Combat drone deployed.' : 'Bruiser squad deployed.');
-  }
-
-  action(name) {
-    if (name === 'orb') this.spawnOrb();
-    else if (name === 'clear-orbs') this.clearOrbs();
-    else this.spawnEnemies(name);
-  }
-
-  buildHud() {
-    if (document.querySelector('.practice-hud')) return;
+  // ---- matrix overlay ---------------------------------------------------------------------
+  buildOverlay() {
+    if (document.querySelector('.practice-scanlines')) return;
     const style = document.createElement('style');
-    style.textContent = `
-.practice-hud{position:fixed;left:16px;bottom:16px;z-index:40;display:flex;flex-direction:column;gap:8px;padding:13px 15px;background:rgba(1,12,6,.84);border:1px solid rgba(43,255,134,.65);color:#8bffc9;font:12px/1.45 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 0 26px rgba(43,255,134,.16);max-width:min(320px,calc(100vw - 32px))}
-.practice-hud b{color:#d2ffe5;font-size:13px;letter-spacing:.16em}
-.practice-hud small{opacity:.65;text-transform:none;letter-spacing:.02em}
-.practice-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.practice-hud button{appearance:none;background:rgba(43,255,134,.06);border:1px solid rgba(43,255,134,.45);color:#b9ffd7;font:inherit;padding:7px 8px;cursor:pointer;text-align:left}
-.practice-hud button:hover{background:rgba(43,255,134,.18);border-color:#2bff86}
-.practice-scanlines{position:fixed;inset:0;z-index:39;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,30,12,.25) 0 1px,transparent 1px 3px);opacity:.35}`;
+    style.textContent = `.practice-scanlines{position:fixed;inset:0;z-index:39;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,30,12,.25) 0 1px,transparent 1px 3px);opacity:.35}`;
     document.head.append(style);
-    const hud = this.hud = document.createElement('div');
-    hud.className = 'practice-hud';
-    hud.innerHTML = `<b>⌗ Practice Arena</b><small>Simulation space · infinite health</small>
-<div class="practice-actions">
-<button type="button" data-practice="bruisers">Spawn bruisers</button>
-<button type="button" data-practice="drone">Spawn drone</button>
-<button type="button" data-practice="orb">Spawn orb</button>
-<button type="button" data-practice="clear-orbs">Clear orbs</button>
-</div>`;
-    hud.addEventListener('click', event => {
-      const action = event.target.closest?.('[data-practice]')?.dataset.practice;
-      if (action) this.action(action);
-    });
-    document.body.append(hud);
     const scanlines = document.createElement('div');
     scanlines.className = 'practice-scanlines';
     document.body.append(scanlines);

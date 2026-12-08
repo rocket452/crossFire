@@ -1,0 +1,65 @@
+# Sound effects
+
+`dist/sfx.js` owns the game's shared WebAudio player. Clips live in `dist/audio/sfx/`, which the repository ignores (`.gitignore` → `dist/audio/`), so the public checkout holds the playback code and documentation while the audio files ship with the private build. Missing files are harmless: `Sfx.load` caches a `null` buffer and the game stays silent.
+
+## Adding a clip
+
+1. Put the file in `dist/audio/sfx/` using the existing `name_01.wav` / `name_02.ogg` style.
+2. Register the file list in `SFX_FILES` (`dist/sfx.js`), and add mix defaults to `DEFAULTS`: `volume`, `range` in metres, minimum `gap` between plays in seconds, and random `spread` in playback rate.
+3. Play it with `sfx.play(name,{at,volume,rate})`. `at` is the world position used for distance falloff and left/right panning.
+4. Use `sfx.loop(key,name,{at,volume})` every frame for sustained sounds; the loop fades out on its own shortly after the calls stop.
+5. Bump the `sfx.js` cache tag in every file that imports it. They must share one tag: two tags would instantiate two `Sfx` singletons and two audio graphs.
+
+## User-supplied clips
+
+| Sound | Source | Runtime file | Notes |
+| --- | --- | --- | --- |
+| Luxmancer Solar Communion recharge | [Freesound community — FX Light](https://drive.google.com/file/d/1mjn0KR7W5M197TmmkILb7qFia9rVsiOk/view?usp=drive_link) (`freesound_community-fx-light-90387.mp3`) | `dist/audio/sfx/luxmancer-recharge.mp3` | 9.816 s stereo 48 kHz MP3, played as a held, looping sound by `HoldSound` (`loop:true`). It swells from silence and decays back to silence, so the loop seam is clean. Replaced the earlier Dragon Studio clip. Confirm the Freesound item's licence (CC0 or attribution) before publishing a build. |
+| Pyroclast thrown fireball | [Fireball Spell](https://drive.google.com/file/d/1IZt_9179MZL10zSk9OInAT7YSEofI0cN/view?usp=drive_link) | `dist/audio/sfx/pyroclast_fireball_01.wav` | The supplied MP3 is 8.04 s but only its first ~0.95 s carries sound; the runtime copy is trimmed to 1.06 s (with a 60 ms fade) as 16-bit stereo 48 kHz WAV so it does not hold a voice slot for seven silent seconds. |
+| Pyroclast finale meteor | [Meteor impact](https://drive.google.com/file/d/1AusVzYfdiAXsnWH0NeQVXhSqefII6xnM/view?usp=drive_link) | `dist/audio/sfx/pyroclast_meteor_finale.mp3` | 5.592 s stereo 48 kHz MP3, kept whole: its long decay is the rumble after the closing meteor lands. |
+| Luxmancer Light Volley | [Volley cast](https://drive.google.com/file/d/19dQq827mdqB2geylQrPsxXLOHBiwdYv-/view?usp=drive_link) | `dist/audio/sfx/luxmancer_volley_01.mp3` | 2.455 s stereo 48 kHz MP3, kept whole; played once per volley release rather than once per locked target. |
+| Volt Rush ball lightning | [Lightning orb](https://drive.google.com/file/d/11i6AYeVlSKXuZQm1onzhJDFa4n-ACId6/view?usp=drive_link) | `dist/audio/sfx/volt_orb_01.wav` | The supplied 8.04 s MP3 opens with 2.9 s of silence; the runtime copy starts 20 ms before the first sound and keeps the 5.14 s tail, downmixed to 32 kHz mono (329 KB). |
+
+Neither clip is committed to public GitHub. Copy them into `dist/audio/sfx/` in a private build before publishing to Sites.
+
+## Title screen
+
+The opening title is silent apart from the menu score. `game-entry.js` starts `menuMusic` before it fetches `battle.js`, so the score is already attempting to play while the district loads (browsers may hold it until the first gesture; the retry logic is in `menu-music.js`). Scenes that deploy straight into a mission — convoy, the testing arena, Mission 2 and Mission 3 — start no menu score.
+
+The world simulation keeps running behind the title, so the walker's opening barrage still fires. To keep that out of the mix, `Sfx` has a `setMuted()` switch that is independent of the player's sound preference: muting stops every live one-shot and loop and refuses new ones. `battle.js` mutes it when the title dialog opens and unmutes in `enter` when the mission starts. Wave Defense also stops the menu score at that point; the other title scenes hand over to the briefing, which stops it on deploy.
+
+Verification: `node QA/title-screen-sound-test.mjs` covers the mute switch (including stopping live voices), the battle wiring and the load order, and `node QA/menu-music-test.mjs` still covers autoplay blocking, persistence across menus and stopping for missions.
+
+## Pyroclast fireball
+
+`Pyroclast.launchFireball` calls `sfx.play('pyroclastFireball',{at:from,volume:hand==='R'?.9:.8})`, playing once per projectile from the hand that releases it. The volley throws three fireballs 0.42 s apart, so the `gap` stays at 0.12 s to give every throw its own transient while the tails overlap naturally. Range is 320 m, matching the height Pyroclast fights at.
+
+Verification: `node QA/pyroclast-fireball-sound-test.mjs` checks the registry entry, mix values, the trimmed WAV header and duration, one panned clip per throw with alternating hand volume, and silence when no projectile slot is free.
+
+## Pyroclast finale meteor
+
+Every meteor shower ends with one oversized, unspread meteor aimed directly at the target (`meteors.finale`: 7.5 m blast, 2.3 s telegraph, 1.1 s fall, 2.4× scale, double power). When that rock lands, `updateMeteors` calls `sfx.play('pyroclastMeteorFinale',{at:m.landing,volume:1,priority:true})` alongside the second explosion and shock decal. The sound starts on impact rather than during the descent, so the loudest part of the supplied clip lands with the blast; `priority` lets it displace an ordinary voice if the mix is already saturated. Ordinary shower meteors stay silent — they keep their own explosion effects.
+
+Mix: volume 0.7, 520 m range, one-second gap. The supplied file peaks at full scale, so it is mixed below the other clips even though it is the biggest event.
+
+Verification: `node QA/pyroclast-meteor-sound-test.mjs` drives the real `updateMeteors` and checks that only the finale meteor plays, at its landing point, with priority, and not while it is still falling.
+
+## Luxmancer Light Volley
+
+Holding E locks targets; releasing it (or filling the lock cap / 1.4 s hold window) fires one comet per locked target in a fan. The supplied clip plays once for the whole release — the first projectile carries it and the rest pass `sound:false` — so a four- or eight-target volley does not stack identical copies of the same 2.5 s clip on top of each other. It starts at the casting hand, so it follows the hero through the mix, and uses `priority` so it is not lost when the voice cap is busy.
+
+Sunlance and Sunburst keep the previous `laserRetro` report; the old `laserLarge` comet beep is gone.
+
+Mix: volume 0.75, 300 m range, 0.25 s gap, 5% pitch spread.
+
+Verification: `node QA/luxmancer-volley-sound-test.mjs` checks the registry, the private MP3 header, one clip for a four-target volley with all four comets still spawned, and the unchanged reports for the other spells.
+
+## Volt Rush ball lightning
+
+Press V (or ORB) to begin the one-second cast; `RunnerStorm.launch` reports `onEvent('launch', position)` when the orb actually appears, and `Speedster` answers with `sfx.play('voltOrb',{at:position,volume:1,priority:true})`. The clip therefore starts with the ball, at the ball, and is prioritised over ordinary voices. Blocked launches (`blocked`, which refunds the charge) and catches stay silent for this clip; the other storm events — cast start, catch, zaps — keep the existing short `electricalCue`.
+
+The supplied MP3 spends its first 2.9 s in silence, which would have delayed the sound by nearly three seconds. The runtime WAV begins 20 ms before the first audible sample and keeps the whole 5.14 s decay, downmixed to 32 kHz mono so the long roar costs 329 KB instead of a 1 MB stereo file.
+
+Mix: volume 0.7, 280 m range, 0.5 s gap, 4% pitch spread.
+
+Verification: `node QA/volt-orb-sound-test.mjs` checks the registry, the trimmed WAV header and start-of-sound, the launch event's orb position, and that a blocked cast reports no launch.

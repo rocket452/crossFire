@@ -1,18 +1,18 @@
 import * as THREE from './vendor/three.module.js';
-import {MissionEnemyWaves} from './mission-enemy-waves.js?v=510';
+import {MissionEnemyWaves} from './mission-enemy-waves.js?v=r13as';
 import {HeroEvolutionCombat} from './liberation-evolutions.js?v=439';
 import {LiberationBuild} from './liberation-build.js?v=r149x';
 import {LoadoutBuild,LoadoutSession,LoadoutCombat} from './loadout-run.js?v=r149x';
 import {HealthPickups} from './health-pickups.js?v=r149x';
 import {debugInvincible} from './loadout-store.js?v=r149x';
 import {installLoadout} from './loadout-heroes.js?v=r9x';
-import {AstraRonin} from './astra-ronin.js?v=r149x';
-import {Pyroclast} from './pyroclast.js?v=r149x';
-import {PYROCLAST} from './pyroclast-config.js?v=461';
+import {AstraRonin} from './astra-ronin.js?v=r13bi';
+import {Pyroclast} from './pyroclast.js?v=lux-volley-1';
+import {PYROCLAST} from './pyroclast-config.js?v=462';
 import {TitanBoss} from './titan.js?v=513';
-import {Dreadnought} from './dreadnought.js?v=r149x';
+import {Dreadnought} from './dreadnought.js?v=r13an';
 import {CombatDrone} from './combat-drone.js?v=477';
-import {Skitter} from './skitter.js?v=520';
+import {Skitter} from './skitter.js?v=r13bh';
 import {SKITTER} from './skitter-config.js?v=520';
 import {EvacuationNavigation} from './evacuation-navigation.js?v=evacuation-57';
 import {escortMovementBounds} from './evac-approach.js?v=315';
@@ -58,8 +58,8 @@ export const LIBERATION_STAGES=Object.freeze({
  miniboss:{at:315,kinds:['ronin','pyroclast','titan','dreadnought'],trickle:{gap:24,cap:3,packs:['B','D']}},
  // Mini-boss tuning for City Liberation's 120 HP heroes (Combat Testing keeps the full RONIN values).
  ronin:{health:3900,swordDamage:16,overheadDamage:24,dashDamage:22,waveDamage:12,initialDelay:2.5,guardInitialDelay:6,flightStartRange:90},
- // Pyroclast: fireball 14, tornado 14 per tick, meteor 14 (finale 28) after heroPowerScale.
- pyroclast:{health:2600,heroPowerScale:14,openingDelay:3},
+ // Pyroclast: fireball 28, tornado 28 per tick, meteor 28 (finale 56) after heroPowerScale.
+ pyroclast:{health:1820,heroPowerScale:28,openingDelay:3},
  // TITAN-06: fist 20, beam 15 per tick, blaster 10 a round (+6 splash), crush 30, ring 15, stomp 8 after heroPowerScale.
  titan:{health:3200,heroPowerScale:10},
  // DREADNOUGHT: photon torpedo 9 (+6 in its 7 m blast), deck gun 1.2 a round, missile 13, ion beam 15 per tick,
@@ -99,7 +99,7 @@ export class CityLiberation extends MissionEnemyWaves {
    arena:{movementBounds:entryBounds,dashBounds:entryBounds},navigationNodes:streetX.flatMap(x=>streetZ.map(z=>({x,z}))),onEvent:()=>{}});
   // Pyroclast flies over the district, kept inside its bounds; meteors and tornadoes land on the real rooftops/streets.
   const P=LIBERATION_STAGES.pyroclast;
-  this.pyroclast=new Pyroclast(scene,damage,{texturedModel:options.pyroclastTexturedModel,getTargets:options.getTargets,trace:options.bruiser.trace,visible:options.visible,rainLanding:options.pyroclastGround,
+  this.pyroclast=new Pyroclast(scene,damage,{texturedModel:options.pyroclastTexturedModel,getTargets:options.getTargets,trace:options.bruiser.trace,visible:options.visible,rainLanding:options.pyroclastGround,groundHeight:options.groundHeight,getBuildingBoxes:options.titanBuildingBoxes,
    onImpact:options.onPyroclastImpact,onDeath:options.bruiser.onDeath,onEvent:()=>{},heroPowerScale:P.heroPowerScale},
    {...PYROCLAST,health:P.health,openingDelay:P.openingDelay,bounds:entryBounds});
   // TITAN-06 drops into the streets (needs its model; battle.js loads it for City Liberation). It steers round the

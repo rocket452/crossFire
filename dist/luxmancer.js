@@ -6,7 +6,8 @@ import {LuxEffects} from './luxmancer-effects.js?v=455';
 import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=452';
 import {RiftPlayer} from './rift-player.js?v=r149x';
 import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=1';
-import {sfx} from './sfx.js?v=r149x';
+import {sfx} from './sfx.js?v=sfx-title-mute-1';
+import {HoldSound} from './hold-sound.js?v=lux-recharge-1';
 
 const spells={
  lance:{speed:205,life:1.8,damage:350,gap:.85,charge:1.5,length:3,width:.12,color:0xffdc53},
@@ -77,6 +78,8 @@ export class Luxmancer {
   this.judgment=new CelestialJudgment(scene);
   this.pendingMark=reticle(.55)||new T.Mesh(ring,glow(0xfff1af));
   scene.add(this.pendingMark);
+  // User-supplied holy-spell clip: held Solar Communion audio.
+  this.rechargeSound=new HoldSound('./audio/sfx/luxmancer-recharge.mp3?v=2',{volume:.65,fadeSeconds:.2,loop:true});
   this.reset();this.setEnabled(false);
  }
  get lockCap(){return Math.min(maxLockMarks,this.liberation?.lockCap?.()??maxLocks);}
@@ -121,7 +124,7 @@ export class Luxmancer {
  reset(refill=true){
   this.ragdoll.cancel();
   if(refill)this.energy=SOLAR_CONFIG.capacity;
-  this.solarMode=null;this.windup=0;this.lowEnergyTime=0;this.solarEffects.reset();
+  this.rechargeSound?.hold(false);this.solarMode=null;this.windup=0;this.lowEnergyTime=0;this.solarEffects.reset();
   if(this.player){this.player.anchor=null;this.player.blinkCooldown=0;if(this.player.roofMarker)this.player.roofMarker.visible=false;}
   for(const shot of this.shots)this.recycle(shot);
   this.shots.length=0;
@@ -133,7 +136,7 @@ export class Luxmancer {
  // A powerful hit knocks her down: casts and the Solar Disc stop, input is ignored and the ragdoll owns the body.
  knockdown(velocity){if(!this.enabled||!this.active)return false;if(this.ragdoll.immune)return 'immune';
   this.liberation?.cannon?.interrupt?.();
-  this.solarMode=null;this.windup=0;this.clearLocks();this.clearLance();this.castRemaining=0;this.castKind=null;this.poseKind=null;this.poseWeight=0;
+  this.rechargeSound?.hold(false);this.solarMode=null;this.windup=0;this.clearLocks();this.clearLance();this.castRemaining=0;this.castKind=null;this.poseKind=null;this.poseWeight=0;
   Object.assign(this.player,{vertical:0,platform:null,grounded:false,anchor:null});return this.ragdoll.start(velocity);}
  ragdollStep(dt){const s=this.ragdoll.update(dt);if(s?.done)Object.assign(this.player,{vertical:0,platform:null,grounded:true});}
  receiveEyeHit(point,power){if(this.liberation&&this.liberation.run.hitHero?.(power)===false)return;if(this.onLiberationHit?.(power)===false)return;if(this.active){this.liberation?.cannon?.interrupt?.();this.player.hurt.hit();}}
@@ -173,7 +176,11 @@ export class Luxmancer {
   this.shots.push({mesh,kind,target,aimPart:options.aimPart,v:velocity,life:s.life,trail:[],sampleTime:0,cast,power:s.damage*(options.scale||1),
    pierced:new Set(),pierce:(this.liberation?.v('Phase Ammunition')||0)+(kind==='lance'&&this.liberation?.v('Prismatic Lance')?8:0)+(kind==='lance'?this.liberation?.loadout?.param('sunlance','pierce',0)||0:0),
    falloff:kind==='lance'?this.liberation?.loadout?.param('sunlance','falloff',1)??1:1});
-  this.castKind=kind;this.castRemaining=kind==='comet'?.36:.23;sfx.play(kind==='comet'?'laserLarge':'laserRetro',{volume:.8,rate:kind==='comet'?1.15:1.3});
+  this.castKind=kind;this.castRemaining=kind==='comet'?.36:.23;
+  // A Light Volley release fires one comet per locked target in the same frame: the supplied volley clip plays once for the
+  // whole fan (options.sound===false on the later projectiles), while Sunlance and Sunburst keep their existing reports.
+  if(kind==='comet'){if(options.sound!==false)sfx.play('luxVolley',{at:origin,volume:1,priority:true});}
+  else sfx.play('laserRetro',{volume:.8,rate:1.3});
   if(kind!=='comet')this.effects.burst(kind,origin,direction,false);else this.effects.solar?.('comet',origin,direction,false);
   return true;
  }
@@ -307,7 +314,7 @@ export class LuxPlayer extends RiftPlayer {
   this.hero.energy=energy;
  }
  clear(){
-  super.clear();this.hero.clearLocks();this.hero.clearLance();
+  this.hero.rechargeSound?.hold(false);super.clear();this.hero.clearLocks();this.hero.clearLance();
   if(this.hero.solarMode==='communion'){
    this.hero.solarMode=null;this.hero.solarEffects.pillar.visible=false;
   }
@@ -384,11 +391,12 @@ export class LuxPlayer extends RiftPlayer {
   }
   if(h.solarMode==='communion'){
    super.move(dt,false);
-   if(!this.grounded){h.solarMode=null;return true;}
+   if(!this.grounded){h.solarMode=null;h.rechargeSound?.hold(false);return true;}
    const waiting=Math.min(dt,h.windup);
    h.windup-=waiting;
    if(dt-waiting>1e-8){const gain=(dt-waiting)*h.solarRecharge,max=c.capacity+(h.liberation?.v('Solar Reservoir')?50:0);
     h.liberation?.overflow(Math.max(0,h.energy+gain-max));h.energy=Math.min(max,h.energy+gain);h.liberation?.communion(dt-waiting);}
+   h.rechargeSound?.hold(h.solarMode==='communion');
    return true;
   }
   if(LUX_SOLAR_DISC_ENABLED&&allowInput&&!sprinting&&this.taps.has('KeyC')){
@@ -403,6 +411,7 @@ export class LuxPlayer extends RiftPlayer {
    if(h.solarMode==='landing'&&dt>powered)this.moveDisc(dt-powered,true,allowInput);
   }else if(h.solarMode==='landing')this.moveDisc(dt,true,allowInput);
   else this.move(dt,allowInput,sprinting?c.sprintMultiplier:1);
+  h.rechargeSound?.hold(false);
   return false;
  }
  poseCast(kind,ray){
@@ -537,7 +546,7 @@ export class LuxPlayer extends RiftPlayer {
    const seen=new Map(),parts=h.lockParts;
    for(const [i,u] of locked.slice(0,size).entries()){
     const fan=dir.clone().applyAxisAngle(up,(i-(size-1)/2)*.28),k=seen.get(u)||0;seen.set(u,k+1);
-    h.shoot('comet',origin,fan.addScaledVector(up,.4).normalize(),u,{cast,aimPart:parts?.get(u)?.[k]});
+    h.shoot('comet',origin,fan.addScaledVector(up,.4).normalize(),u,{cast,aimPart:parts?.get(u)?.[k],sound:i===0});
    }
    if(size){h.liberation?.nursery(locked[0],cast);h.effects.burst('comet',origin,dir,false);h.cool.comet=spells.comet.gap;}
    h.clearLocks();
