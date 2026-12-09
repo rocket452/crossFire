@@ -1,8 +1,8 @@
 import {VOLT_CRITICAL_MASS_ENABLED,VOLT_OVERLOAD_ENABLED,VOLT_RESCUE_DASH_ENABLED,LUX_SOLAR_DISC_ENABLED} from './hero-ability-config.js?v=434';
 import {SOLAR_CONFIG} from './lux-solar.js?v=452';
-import {HEROES} from './hero-roster.js?v=r195x';
-import {DIFFICULTIES,getDifficulty,setDifficulty} from './mission-difficulty.js?v=r195x';
-import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=r195x';
+import {HEROES} from './hero-roster.js?v=r196x';
+import {DIFFICULTIES,getDifficulty,setDifficulty} from './mission-difficulty.js?v=r196x';
+import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=r196x';
 import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=433';
 
 const training={
