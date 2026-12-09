@@ -9,7 +9,7 @@ await p.goto('http://x.test/');
 const out=await p.evaluate(async()=>{
  const T=await import('/vendor/three.module.js'),{VampireFlyer,VampirePlayer,VAMPIRE,predatorColor}=await import('/vampire-flyer.js');
  const scene=new T.Scene(),camera=new T.PerspectiveCamera();const hits=[],kinds=[];
- const robot={alive:true,kind:'robot',shapes:[{center:new T.Vector3(0,1,40),half:{x:1.5,y:1.5,z:1.5},part:'body'}]};
+ const stuns=[];const robot={entity:{stun:s=>stuns.push(s)},alive:true,kind:'robot',shapes:[{center:new T.Vector3(0,1,40),half:{x:1.5,y:1.5,z:1.5},part:'body'}]};
  const v=new VampireFlyer(scene,{getUnits:()=>[robot],onHit:(h,pt,power,kind)=>{hits.push(power);kinds.push(kind);}});
  v.player=new VampirePlayer(v,{camera,canvas:document.getElementById('c'),viewport:document.getElementById('v'),controls:{},inputMode:{desktop:false},spawn:{x:0,y:0,z:0},bounds:{minX:-116,maxX:116,minZ:-116,maxZ:116},terrain:()=>0,getPlatforms:()=>[],blocked:()=>null,paused:()=>false,getBoxes:()=>[{minX:50,maxX:60,minZ:-10,maxZ:20,top:20}]});
  v.setEnabled(true);v.player.enter({yaw:0,pitch:0});const r={};const run=(s)=>{for(let i=0;i<s*60;i++)v.update(1/60);};
@@ -50,9 +50,9 @@ const out=await p.evaluate(async()=>{
  run(.6);r.mistEnd=[v.form,v.invuln,!v.mist,v.mistCooldown>0];
  // blood bomb: hold R in flight (cost scales with charge), release drops it
  v.form='air';v.fuel=100;v.root.position.set(0,30,-14);v.heading.set(0,0,1);v.speed=22;v.mistCooldown=0;kinds.length=0;
- v.player.keys.add('KeyR');run(1.1);const ch=v.bombCharge,reticle=v.fx.reticle.visible,glow=v.fx.charge.visible;v.player.keys.delete('KeyR');run(.05);
+ v.player.pitch=-.78;v.player.keys.add('KeyR');run(1.1);const ch=v.bombCharge,reticle=v.fx.reticle.visible,glow=v.fx.charge.visible;v.root.position.set(0,30,0);v.player.pitch=-Math.atan(30.2/40);v.player.keys.delete('KeyR');v.step?.(0);run(.02);
  const fuelBefore=100;r.bombCharge=[ch>.3&&ch<.7,reticle,glow,v.bombs.length,v.fuel<fuelBefore&&v.fuel>fuelBefore-71];
- run(3);r.bombHit=kinds.includes('vampire-bomb');
+ run(3);r.bombHit=kinds.includes('vampire-bomb');r.bombDbg=[v.lastEvent,v.bombs.length,v.root.position.toArray().map(x=>+x.toFixed(1)),kinds.slice(-3)];
  // first strike from a perch
  v.form='ground';v.root.position.set(55,20,0);v.fuel=50;v.perched=false;v.wasPerched=false;run(1);r.firstStrike=v.firstStrikeReady;
 
@@ -64,14 +64,14 @@ const out=await p.evaluate(async()=>{
  v.form='air';v.fuel=60;v.root.position.set(-80,8,-80);v.heading.set(0,-.2,1).normalize();v.speed=22;v.player.pitch=-.4;v.lungeCooldown=0;v.player.press('Shield');run(2);r.lungeGround=[v.form,!v.latched,!v.lunge];
  // Zero fuel: cannot take off.
  v.fuel=0;v.player.press('Space');r.zeroTakeoff=v.form;
- r.bursts=v.stats.bursts;r.debug=document.querySelector('.vampire-debug').textContent.includes('fuel');
+ r.bursts=v.stats.bursts;r.stuns=stuns.length;r.debug=document.querySelector('.vampire-debug').textContent.includes('fuel');
  return r;});
 console.log(out);
 assert.equal(out.startForm,'ground');assert.equal(out.afterTakeoff[0],'air');assert.equal(out.afterTakeoff[1],100-15);
 assert.ok(out.turned<1.2,'limited turn rate');assert.ok(out.speed>=14,'no hover');
 assert.ok(out.boostDrain>out.cruiseDrain/2*1.5,'boost drains faster');
 assert.ok(out.diveHits>=1,'dive bomb damages robot');assert.equal(out.miss[0],'ground');
-assert.deepEqual(out.roof,['ground',20]);assert.equal(out.zeroTakeoff,'ground');assert.ok(out.debug);assert.ok(out.bursts>=2,'transformation bursts');
+assert.deepEqual(out.roof,['ground',20]);assert.equal(out.zeroTakeoff,'ground');assert.ok(out.debug);assert.ok(out.stuns>3,'draining stuns the victim');assert.ok(out.bursts>=2,'transformation bursts');
 assert.equal(out.claw[0],3,'claw hits three times');assert.ok(out.claw[1][2]>out.claw[1][0]*1.5,'finisher is heavier');
 assert.ok(out.bite[0]>=3&&out.bite[1],'drain bite damages and refuels');assert.ok(out.biteInterrupt,'hit interrupts bite');
 assert.deepEqual(out.tag,[1,true],'tag shot works at zero fuel');assert.ok(out.leak,'tagged robots leak pickups');assert.ok(out.pickupFuel>0,'pickup restores fuel');

@@ -25,13 +25,13 @@ export const VAMPIRE={
  // Drain bite: hold on the ground, rooted; drains the nearest robot in front into blood fuel.
  // Bite while flying: a fast lunge forward. Hitting a robot transforms him and latches on to drain it; hitting the ground only transforms him.
  lunge:{cost:8,speed:58,turnRate:.5,duration:1,cooldown:1.5,contact:1.8,latchMin:.8},
- bite:{range:4.2,dps:34,fuelPerSec:22,maxTime:3.5,tick:.25,interruptOnHit:true},
+ bite:{stun:.6,range:4.2,dps:34,fuelPerSec:22,maxTime:3.5,tick:.25,interruptOnHit:true},
  // Tag shot (air or ground, costs no fuel so it works while gliding): tagged robots leak blood pickups.
  tag:{range:160,aimTolerance:2.5,damage:4,duration:8,leakInterval:1.4,pickupFuel:7,pickupLife:12,pickupRadius:3,cooldown:.9},
  // Mist step: invulnerable dash that always ends in flight form. A hit absorbed in the first perfectWindow refunds cooldown+fuel.
  mist:{cooldown:6,distance:15,time:.22,invulnTime:.4,perfectWindow:.18,refundFraction:.7,refundFuel:10,exitSpeed:24},
  // Blood bomb ultimate (hold R in air): cost scales with charge when scaleCostWithCharge; chargeSlowsTurn is off by default.
- bomb:{scaleCostWithCharge:true,flatCost:50,minCost:25,maxCost:70,chargeTime:2.2,minRadius:7,maxRadius:20,minDamage:160,maxDamage:420,gravity:30,chargeSlowsTurn:false,chargeTurnScale:.5}
+ bomb:{scaleCostWithCharge:true,flatCost:50,minCost:25,maxCost:70,chargeTime:2.2,minRadius:7,maxRadius:20,minDamage:160,maxDamage:420,speed:75,maxRange:220,chargeSlowsTurn:false,chargeTurnScale:.5}
 };
 
 // Predator-vision outline colour for a health fraction: green → yellow → red, pulsing near death.
@@ -143,6 +143,7 @@ export class VampireFlyer {
  strike(unit,power,kind,point,{firstStrike=true}={}){
   let mult=this.damageMult(unit);
   if(firstStrike&&this.firstStrikeReady){mult*=VAMPIRE.firstStrike.mult;this.firstStrikeReady=false;this.lastEvent='patient first strike x'+VAMPIRE.firstStrike.mult;}
+  if(kind==='vampire-bite'&&VAMPIRE.bite.stun>0)unit.entity?.stun?.(VAMPIRE.bite.stun);// draining stuns the victim
   this.onHit?.({kind:'unit',unit,part:unit.shapes[0]?.part,point},point,power*mult,kind);
  }
  spawnPickup(at){
@@ -184,9 +185,11 @@ export class VampireFlyer {
   }
   // Falling blood bombs and explosions.
   for(let i=this.bombs.length-1;i>=0;i--){
-   const b=this.bombs[i];b.vel.y-=F.bomb.gravity*dt;b.mesh.position.addScaledVector(b.vel,dt);
+   const b=this.bombs[i];b.mesh.position.addScaledVector(b.vel,dt);
    const floor=this.player?.surface(b.mesh.position.x,b.mesh.position.z,b.mesh.position.y+1)??0;
-   if(b.mesh.position.y<=floor+.4){
+   const reached=b.target&&b.mesh.position.distanceTo(b.target)<F.bomb.speed*dt*.75;
+   const contact=this.robots().some(u=>{const n=this.nearestShape(u,b.mesh.position);return n&&n.dist<=1.5;});
+   if(b.mesh.position.y<=floor+.4||reached||contact){
     const p=b.mesh.position.clone();p.y=floor+.4;this.scene.remove(b.mesh);this.bombs.splice(i,1);
     const hits=this.blast(p,b.radius,b.damage,'vampire-bomb');this.boom(p,b.radius);this.shake?.(2);this.lastEvent=`blood bomb hit ${hits} (r${b.radius.toFixed(0)})`;
    }
@@ -536,18 +539,18 @@ export class VampirePlayer extends ManualHeroControls {
    if(h.form==='air'&&this.keys.has('KeyR')===false&&c>.03){
     h.spendFuel(this.bombCost(c));
     const p=h.root.position,mesh=new T.Mesh(fx.bombGeo,fx.bombMat);mesh.position.set(p.x,p.y+1,p.z);mesh.scale.setScalar(1+c);this.scene_add(mesh);
-    h.bombs.push({mesh,vel:new T.Vector3(h.heading.x*h.speed,Math.min(0,h.heading.y*h.speed)-4,h.heading.z*h.speed),radius:T.MathUtils.lerp(B.minRadius,B.maxRadius,c),damage:T.MathUtils.lerp(B.minDamage,B.maxDamage,c)});
+    const from=mesh.position.clone(),aim=this.bombTarget(),dir=aim.clone().sub(from).normalize();
+    h.bombs.push({mesh,target:aim,vel:dir.multiplyScalar(B.speed),radius:T.MathUtils.lerp(B.minRadius,B.maxRadius,c),damage:T.MathUtils.lerp(B.minDamage,B.maxDamage,c)});
     h.stats.bomb++;h.lastEvent=`bomb away (cost ${this.bombCost(c).toFixed(0)})`;
    }else if(this.keys.has('KeyR')&&h.form==='air')h.bombLocked=true;
   }
  }
  scene_add(mesh){this.hero.scene.add(mesh);}
- // Ground point where a bomb dropped now would land (ballistic with the current heading and speed).
+ // Ground point the reticle sits on: where the crosshair ray (from the chest along the camera aim) first meets a surface.
  bombTarget(){
-  const h=this.hero,B=VAMPIRE.bomb,p=h.root.position,floor=this.surface(p.x,p.z,p.y);
-  const drop=Math.max(1,p.y+1-floor),t=Math.sqrt(2*drop/B.gravity)+.05;
-  const x=p.x+h.heading.x*h.speed*t,z=p.z+h.heading.z*h.speed*t;
-  return new T.Vector3(x,this.surface(x,z,p.y)+.15,z);
+  const h=this.hero,B=VAMPIRE.bomb,o=this.chest(),d=this.aimDirection(),p=new T.Vector3();
+  for(let t=2;t<=B.maxRange;t+=2){p.copy(o).addScaledVector(d,t);const floor=this.surface(p.x,p.z,p.y+2);if(p.y<=floor+.2)return new T.Vector3(p.x,floor+.15,p.z);}
+  p.copy(o).addScaledVector(d,B.maxRange);return new T.Vector3(p.x,this.surface(p.x,p.z,p.y)+.15,p.z);
  }
  refreshHud(){
   const h=this.hero,F=VAMPIRE;
