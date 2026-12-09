@@ -233,7 +233,7 @@ export class VampireFlyer {
 export class VampirePlayer extends ManualHeroControls {
  constructor(hero,options){
   super(hero,{...options,cameraDistance:7.5,cameraHeight:3.4},{
-   hint:'AIR: mouse steer · W boost · S slow · LMB dive bomb · RMB bite lunge · T tag shot · hold R blood bomb · E land  |  GROUND: WASD · LMB claw combo · hold RMB drain bite · Space take off · stand still on a roof to perch  |  Shift mist step · V vision · K refuel (debug)',
+   hint:'AIR: mouse steer · W boost · S slow · LMB dive bomb · RMB bite lunge (drain channels until you act) · T tag shot · hold R blood bomb · E land  |  GROUND: WASD · LMB claw combo · hold RMB drain bite · Space take off · stand still on a roof to perch  |  Shift mist step · V vision · K refuel (debug)',
    actions:[['Strike','Fire'],['Bite','Shield'],['Bomb','KeyR'],['Mist','ShiftLeft'],['Boost','KeyW'],['Land','KeyE'],['Fly','Space'],['Vision','KeyV'],['Tag','KeyT']],
    codes:['KeyW','KeyS','KeyA','KeyD','Space','KeyE','KeyK','KeyV','KeyR','KeyT','ShiftLeft','ShiftRight']
   });
@@ -398,9 +398,9 @@ export class VampirePlayer extends ManualHeroControls {
  }
  // The lunge connected: he transforms in place, clings to the robot and drains it.
  latch(unit){
-  const h=this.hero;h.lunge=null;h.form='ground';h.speed=0;h.velocity.set(0,0,0);h.latched=unit;h.biting=true;h.biteTime=0;h.biteTick=0;h.latchAge=0;h.lastEvent='latched on: draining';h.shake?.(1);
+  const h=this.hero;h.lunge=null;h.form='ground';h.speed=0;h.velocity.set(0,0,0);h.latched=unit;h.latchKeys=null;h.biting=true;h.biteTime=0;h.biteTick=0;h.latchAge=0;h.lastEvent='latched on: draining';h.shake?.(1);
  }
- unlatch(){const h=this.hero;if(!h.latched)return;h.latched=null;h.biting=false;h.form='falling';h.velocity.set(0,0,0);}
+ unlatch(){const h=this.hero;if(!h.latched)return;h.latched=null;h.latchKeys=null;h.biting=false;h.form='falling';h.velocity.set(0,0,0);}
  diveContact(point){
   for(const unit of this.hero.getUnits?.()||[]){
    if(!unit.alive||unit.kind!=='robot'||unit.hidden)continue;
@@ -473,7 +473,11 @@ export class VampirePlayer extends ManualHeroControls {
   if(h.latched){
    const u=h.latched;h.latchAge+=dt;
    const n=u.alive?h.nearestShape(u,this.chest()):null;
-   if(!n||!h.biting||h.biteTime>=B.maxTime||(h.latchAge>VAMPIRE.lunge.latchMin&&!this.keys.has('Shield')))return this.unlatch();
+   // The latched drain channels until the target dies or the player acts (any new key/button press or stick input).
+   if(!h.latchKeys)h.latchKeys=new Set(this.keys);
+   const acted=h.latchAge>.25&&([...this.keys].some(k=>k!=='Shield'&&!h.latchKeys.has(k))||Math.hypot(this.stick.value.x,this.stick.value.y)>.5);
+   for(const k of h.latchKeys)if(!this.keys.has(k))h.latchKeys.delete(k);
+   if(!n||!h.biting||acted)return this.unlatch();
    h.biteTime+=dt;h.visual.rotation.set(0,Math.atan2(n.point.x-h.root.position.x,n.point.z-h.root.position.z),0);
    h.fuel=Math.min(VAMPIRE.fuel.max,h.fuel+B.fuelPerSec*dt);h.biteTick+=dt;
    if(h.biteTick>=B.tick){h.biteTick-=B.tick;h.strike(u,B.dps*B.tick,'vampire-bite',n.point);h.stats.bite++;}
