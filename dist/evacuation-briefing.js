@@ -60,8 +60,9 @@ const training={
    ['Tag shot (frightens enemies)','T','Tag'],
    ['Predator vision','V','Vision'],
    ['Blood bomb','Hold R','Hold Bomb'],
-   ['Mist step','Shift','Mist'],
-   ['Take off / land','Space / E','Fly / Land']
+   ['Mist step','Q','Mist'],
+   ['Run / jump','Shift / Space','Run / Jump'],
+   ['Take off / land','C / E','Fly / Land']
   ],
   bonus:'Drain bites heal you. A bite on a boss drains for 2 seconds, then backflips you back into flight. Tagged enemies flee for 15 seconds.'
  },

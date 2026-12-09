@@ -20,13 +20,15 @@ export const ACTION_BARS=Object.freeze({
   {key:'C',symbol:'●',name:'Electric Bomb',tip:'Lobs a bomb that marks its blast circle'},
   {key:'R',symbol:'∿',name:'Welding Beam',tip:'Hold to weld with the energy beam'}]},
  vampire:{label:'DIGITAL VAMPIRE',resource:{name:'BLOOD',color:'#ff2448'},slots:[
-  {key:'Space',symbol:'🦇',name:'Take Off',tip:'Transform into a bat and take off'},
+  {key:'Shift',symbol:'»',name:'Run',tip:'Hold to run on the ground'},
+  {key:'Space',symbol:'↟',name:'Jump'},
   {id:'vclaw',key:'LMB',symbol:'⚔',name:'Claw Combo / Dive Bomb',tip:'Ground: 3-hit claw combo, the finisher grants blood · Air: dive bomb'},
   {id:'vbite',key:'RMB',symbol:'🩸',name:'Bite Lunge',tip:'Invincible dash; latches on and drains blood until you act'},
-  {id:'vmist',key:'Shift',symbol:'☁',name:'Mist Step',tip:'Dodge through mist; a perfect dodge refunds blood'},
+  {id:'vmist',key:'Q',symbol:'☁',name:'Mist Step',tip:'Dodge through mist; a perfect dodge refunds blood'},
   {id:'vtag',key:'T',symbol:'◉',name:'Tag Shot',tip:'Tag an enemy; tagged enemies flee in fear'},
   {key:'R',symbol:'✹',name:'Blood Bomb',tip:'Hold to charge, release to drop'},
   {key:'V',symbol:'◎',name:'Predator Vision',tip:'Reveal enemies and their health'},
+  {key:'C',symbol:'🦇',name:'Take Off',tip:'Transform into a bat and take off (also works mid-jump)'},
   {key:'E',symbol:'⇩',name:'Land',tip:'Land from the air'}]},
  lux:{label:'LUXMANCER',resource:{name:'SOLAR',color:'#ffd35c'},slots:[
   {key:'Shift',symbol:'»',name:'Sprint'},

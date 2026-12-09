@@ -17,7 +17,7 @@ export const VAMPIRE={
  // Cloak: a tiny Verlet cloth (cols x rows particles, one draw call), simulated only while the humanoid form is visible.
  cloak:{enabled:true,cols:7,rows:8,length:1.55,flare:1.6,hemSharpness:7,drape:.22,shoulderScale:1.15,backOffset:.16,color:0x16060b,hemColor:0xc01030,
   rate:60,maxSteps:3,iterations:3,shear:.35,gravity:14,damping:.985,flutter:6,bodyRadius:.36,bodyBottom:.35,bodyTop:1.85},
- ground:{walkSpeed:7,gravity:24,takeoffLift:14,takeoffSpeed:18,landRange:60,quickEscapeLaunch:false},
+ ground:{walkSpeed:7,sprintScale:1.8,jumpSpeed:10,gravity:24,takeoffLift:14,takeoffSpeed:18,landRange:60,quickEscapeLaunch:false},
  hitStagger:.35,
  // Perch: standing still on a roof at least minHeight above the terrain (requireRoof false: any high ground counts).
  perch:{requireRoof:true,minHeight:6,settle:.4,trickleRegen:3},
@@ -310,7 +310,7 @@ export class VampireFlyer {
   if(this.bat){this.bat.visible=batNow;this.visual.visible=!batNow;this.flapBat(dt,batNow);}
   // Wing flap: spread and still in flight, folded on the ground.
   const t=performance.now()/1000,spread=this.form==='air'?(this.diving?.25:1):.35;
-  if(this.character.update){const clip=this.stagger>0?'Stunned':this.mist?'Roll':this.biting||this.swinging>0?(this.comboIdx%2?'Attack':'AttackLeft'):this.form==='air'?(this.diving?'Roll':'Fall'):this.form==='falling'?'Fall':this.walking?'Run':'Idle';this.character.update(clip,dt,{rate:clip==='Run'?.8:1});}
+  if(this.character.update){const clip=this.stagger>0?'Stunned':this.mist?'Roll':this.biting||this.swinging>0?(this.comboIdx%2?'Attack':'AttackLeft'):this.form==='air'?(this.diving?'Roll':'Fall'):this.form==='falling'?'Fall':this.walking?'Run':'Idle';this.character.update(clip,dt,{rate:clip==='Run'?(this.sprinting?1.25:.8):1});}
   this.wings.forEach((w,i)=>{w.rotation.y=(i?1:-1)*(1-spread)*1.2;w.rotation.z=(i?1:-1)*(this.form==='air'&&!this.diving&&!this.gliding?Math.sin(t*9)*.25:0);});
   if(this.cloak){const batNow2=this.form==='air'||!!this.mist,show=this.enabled&&!(this.bat&&batNow2);this.cloak.setVisible(show);if(show){this.root.updateMatrixWorld(true);const p=this.root.position;this.cloak.update(dt,this.player?.surface?this.player.surface(p.x,p.z,p.y):p.y);}}
  }
@@ -319,9 +319,9 @@ export class VampireFlyer {
 export class VampirePlayer extends ManualHeroControls {
  constructor(hero,options){
   super(hero,{...options,cameraDistance:7.5,cameraHeight:3.4},{
-   hint:'AIR: mouse steer · W boost · S slow · LMB dive bomb · RMB bite lunge (invincible dash; latches on and drains until you act, bosses: 2 s drain then backflip) · T tag shot · hold R blood bomb · E land  |  GROUND: WASD · LMB claw combo · RMB invincible bite lunge: latch on and drain · Space take off · stand still on a roof to perch  |  Shift mist step · V vision · K refuel (debug)',
-   actions:[['Strike','Fire'],['Bite','Shield'],['Bomb','KeyR'],['Mist','ShiftLeft'],['Boost','KeyW'],['Land','KeyE'],['Fly','Space'],['Vision','KeyV'],['Tag','KeyT']],
-   codes:['KeyW','KeyS','KeyA','KeyD','Space','KeyE','KeyK','KeyV','KeyR','KeyT','ShiftLeft','ShiftRight']
+   hint:'AIR: mouse steer · W boost · S slow · LMB dive bomb · RMB bite lunge (invincible dash; latches on and drains until you act, bosses: 2 s drain then backflip) · T tag shot · hold R blood bomb · E land · C take off  |  GROUND: WASD · LMB claw combo · RMB invincible bite lunge: latch on and drain · Space jump · Shift run · C take off · stand still on a roof to perch  |  Q mist step · V vision · K refuel (debug)',
+   actions:[['Strike','Fire'],['Bite','Shield'],['Bomb','KeyR'],['Mist','KeyQ'],['Boost','KeyW'],['Land','KeyE'],['Jump','Space'],['Fly','KeyC'],['Vision','KeyV'],['Tag','KeyT']],
+   codes:['KeyW','KeyS','KeyA','KeyD','Space','KeyE','KeyK','KeyV','KeyR','KeyT','KeyQ','KeyC','ShiftLeft','ShiftRight']
   });
   this.rightButton='Shield';
   this.hud.classList.add('vampire-player');
@@ -339,9 +339,10 @@ export class VampirePlayer extends ManualHeroControls {
   if(key==='Fire')this.diveTap=true;
   if(key==='KeyT')this.tagTap=true;
   if(key==='Shield'&&(h.form==='air'||h.form==='ground'))this.lungeTap=true;
-  if(key==='ShiftLeft'||key==='ShiftRight')this.mistTap=true;
+  if(key==='KeyQ')this.mistTap=true;
   if(key==='KeyE'&&h.form==='air'&&!h.diving)this.land();
-  if(key==='Space'&&h.form==='ground')this.takeoff();
+  if(key==='KeyC'&&(h.form==='ground'||h.form==='falling'))this.takeoff();
+  if(key==='Space'&&h.form==='ground')this.jump();
   if(key==='KeyK'&&VAMPIRE.fuel.debugRefill)h.fuel=VAMPIRE.fuel.max;
   if(key==='KeyV')h.visionToggle=!h.visionToggle;
  }
@@ -369,6 +370,16 @@ export class VampirePlayer extends ManualHeroControls {
   return top;
  }
  aimDirection(){return new T.Vector3(Math.sin(this.yaw)*Math.cos(this.pitch),Math.sin(this.pitch),Math.cos(this.yaw)*Math.cos(this.pitch)).normalize();}
+ // Space: a plain hop on the ground (C takes off into bat flight, also from mid-jump).
+ jump(){
+  const h=this.hero,F=VAMPIRE;
+  if(h.stagger>0||h.biting||h.latched||h.swinging>0)return;
+  const k=this.keys,f=Number(k.has('KeyW'))-Number(k.has('KeyS'))+this.stick.value.y,r=Number(k.has('KeyD'))-Number(k.has('KeyA'))+this.stick.value.x;
+  const run=k.has('ShiftLeft')||k.has('ShiftRight'),sp=F.ground.walkSpeed*(run?F.ground.sprintScale:1);
+  h.velocity.set((Math.sin(this.yaw)*f-Math.cos(this.yaw)*r)*sp,F.ground.jumpSpeed,(Math.cos(this.yaw)*f+Math.sin(this.yaw)*r)*sp);
+  if(h.velocity.x||h.velocity.z){const l=Math.hypot(h.velocity.x,h.velocity.z);if(l>sp){h.velocity.x*=sp/l;h.velocity.z*=sp/l;}}
+  h.form='falling';h.root.position.y+=.05;h.lastEvent='jump';
+ }
  takeoff(){
   const h=this.hero,F=VAMPIRE;
   if(h.latched){h.latched=null;h.biting=false;}
@@ -526,7 +537,8 @@ export class VampirePlayer extends ManualHeroControls {
   if(h.latched){h.walking=false;return;}
   if(F.fuel.groundRegen)h.fuel=Math.min(F.fuel.max,h.fuel+F.fuel.groundRegen*dt);
   const rooted=h.stagger>0||h.biting,f=rooted?0:Number(k.has('KeyW'))-Number(k.has('KeyS'))+this.stick.value.y,r=rooted?0:Number(k.has('KeyD'))-Number(k.has('KeyA'))+this.stick.value.x;
-  const move=new T.Vector3(Math.sin(this.yaw)*f-Math.cos(this.yaw)*r,0,Math.cos(this.yaw)*f+Math.sin(this.yaw)*r).clampLength(0,1).multiplyScalar(F.ground.walkSpeed*dt);
+  const move=new T.Vector3(Math.sin(this.yaw)*f-Math.cos(this.yaw)*r,0,Math.cos(this.yaw)*f+Math.sin(this.yaw)*r).clampLength(0,1).multiplyScalar(F.ground.walkSpeed*(k.has('ShiftLeft')||k.has('ShiftRight')?F.ground.sprintScale:1)*dt);
+  h.sprinting=!rooted&&(k.has('ShiftLeft')||k.has('ShiftRight'))&&(f||r);
   const next=p.clone().add(move);
   const top=this.surface(next.x,next.z,p.y);
   if(top>p.y+.6)next.copy(p);// wall
