@@ -279,7 +279,9 @@ function startDesktopPlay(){
 if(practiceMode){
  const hint=document.createElement('div');hint.className='practice-hint';hint.innerHTML='<kbd>U</kbd> Spawn a random Bruiser or Drone at the center of the map';viewport.append(hint);
  window.addEventListener('keydown',event=>{if(event.code!=='KeyU'||event.repeat||paused||event.ctrlKey||event.metaKey||event.altKey||document.querySelector('dialog[open]'))return;if(!document.querySelector('.viewer.is-running'))return;
-  const kind=testingArena?.spawnRandom?.();if(kind){feed?.('Training: '+(kind==='drone'?'Drone':'Bruiser')+' spawned at the center.');}});
+  spawnTraining();});
+ const spawnTraining=()=>{const kind=testingArena?.spawnRandom?.();if(kind){feed?.('Training: '+(kind==='drone'?'Drone':'Bruiser')+' spawned at the center.');}};
+ const spawnBtn=document.createElement('button');spawnBtn.type='button';spawnBtn.className='practice-spawn';spawnBtn.textContent='Spawn enemy';spawnBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(paused||!document.querySelector('.viewer.is-running'))return;spawnTraining();});viewport.append(spawnBtn);
 }
 window.addEventListener('keydown',event=>{
  if(pauseMenu&&event.key==='Escape'&&!document.querySelector('dialog[open]')&&!runner?.settingsOpen&&!heroGuide?.isOpen){
