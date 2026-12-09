@@ -195,6 +195,15 @@ export class VampireFlyer {
    mesh.position.copy(at).addScaledVector(face,-.6);mesh.position.y+=.1;mesh.quaternion.copy(q0);mesh.scale.setScalar(r*.7);mesh.renderOrder=15;this.scene.add(mesh);
    this.shards.push({mesh,slash:true,q0,base:r,dir:idx===1?-1:1,width:w,age:0,life:fin?.38:.26,v:new T.Vector3(),spin:new T.Vector3(),sharedGeo:true});
   }
+  // Claw rake (Wolf-style): parallel tapered red streaks, one per claw, swept slightly ahead of the crescent with a short stagger.
+  const claws=fin?4:3,face=new T.Vector3(Math.sin(yaw),0,Math.cos(yaw)),q0=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),yaw+Math.PI/2).premultiply(new T.Quaternion().setFromAxisAngle(face,F.slashRoll[idx])),nrm=new T.Vector3(0,0,1).applyQuaternion(q0);
+  const clawLen=fin?2.1:1.7,cg=new T.RingGeometry(.9,1,28,1,Math.PI-clawLen/2,clawLen);
+  for(let i=0;i<claws;i++){
+   const off=(i-(claws-1)/2)*(fin?.42:.38),r=fin?5.2:4,tint=i%2?0xff5a6a:0xff1030;
+   const mat=new T.MeshBasicMaterial({color:tint,transparent:true,opacity:0,side:T.DoubleSide,toneMapped:false,depthWrite:false}),mesh=new T.Mesh(cg,mat);
+   mesh.position.copy(at).addScaledVector(face,-.5).addScaledVector(nrm,off);mesh.position.y+=.1;mesh.quaternion.copy(q0);mesh.scale.set(r*.8,r*.8*(.85+.15*Math.cos(i)),1);mesh.renderOrder=16;mesh.visible=false;this.scene.add(mesh);
+   this.shards.push({mesh,slash:true,claw:true,delay:i*.025,q0,base:r,dir:idx===1?-1:1,width:1.15,age:0,life:fin?.42:.3,v:new T.Vector3(),spin:new T.Vector3()});
+  }
  }
  bloodSpray(at,n){
   if(!at)return;const mats=this.fx.digital;
@@ -277,7 +286,8 @@ export class VampireFlyer {
   for(let i=this.shards.length-1;i>=0;i--){
    const s=this.shards[i];s.age+=dt;const k=Math.min(1,s.age/s.life);
    if(s.ring){s.mesh.scale.setScalar(.5+VAMPIRE.transform.ringRadius*k);s.mesh.material.opacity=1-k;}
-   else if(s.slash){const e=1-(1-k)*(1-k);s.mesh.scale.setScalar(s.base*(.7+.45*e));s.mesh.material.opacity=.95*(1-k*k);s.mesh.quaternion.copy(s.q0).multiply(new T.Quaternion().setFromAxisAngle(this.fwdAxis,s.dir*(e-.5)*.9*s.width));}
+   else if(s.slash&&s.claw&&s.age<s.delay){s.age-=0;}
+   else if(s.slash){const e=1-(1-k)*(1-k);s.mesh.visible=true;s.mesh.scale.setScalar(s.base*(.7+.45*e));s.mesh.material.opacity=(s.claw?1:.95)*(1-k*k*k);if(s.claw)s.mesh.scale.z=1;s.mesh.quaternion.copy(s.q0).multiply(new T.Quaternion().setFromAxisAngle(this.fwdAxis,s.dir*(e-.5)*.9*s.width));}
    else if(s.bat){
     s.v.applyAxisAngle(this.upAxis,s.swirl*dt);s.v.y+=3*dt;s.v.multiplyScalar(Math.exp(-1.6*dt));s.mesh.position.addScaledVector(s.v,dt);
     const fl=Math.sin((s.age*22)+s.phase);s.mesh.scale.set(s.base*(.55+.45*Math.abs(fl)),s.base,s.base*(1-.35*k)).multiplyScalar(k>.7?1-(k-.7)/.3:1);
