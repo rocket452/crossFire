@@ -31,6 +31,11 @@ export const SFX_FILES={
  helicopterGun:['helicopter_gun_burst_01.wav'],
  infantryGun:['infantry_gun_shot_echo.mp3'], // rifle fire from the infantry crowd (battle.js makeTroops onShot)
  shurikenCharge:['shuriken_charge_glitch.mp3'], // Digital Shuriken charge: a looped glitch that swells with the charge (laser-shuriken.js sound())
+ // Digital Shuriken wind-up: a user-supplied riser trimmed to the 0.8 s charge that ends as the star launches.
+ shurikenWind:['shuriken_wind_01.wav'],
+ // Digital Shuriken release and recall: one user-supplied glitch clip, with the return using a reversed runtime copy.
+ shurikenThrow:['shuriken_throw_01.wav'],
+ shurikenReturn:['shuriken_return_01.wav'],
  kunaiThrow:['kunai_throw_whoosh.mp3'], // Kage's kunai release (kage-attacks.js)
  dreadnoughtEngine:['dreadnought_engine.mp3'], // Dreadnought's growling engine: a quiet 1-minute loop while it is active
  luxLance:['lux_lance_ping.mp3'], // Luxmancer Sunlance (long-range piercing shot) release
@@ -63,6 +68,9 @@ Object.assign(DEFAULTS,{
  walkerBeam:{volume:.8,range:560,gap:1,spread:0},
  infantryGun:{volume:.3,range:200,gap:.3,spread:.08},
  shurikenCharge:{volume:.8,range:400,gap:0,spread:0},
+ shurikenWind:{volume:.6,range:260,gap:.5,spread:.03},
+ shurikenThrow:{volume:.8,range:320,gap:.2,spread:.03},
+ shurikenReturn:{volume:.75,range:320,gap:.2,spread:.02},
  kunaiThrow:{volume:.6,range:220,gap:.06,spread:.06},
  dreadnoughtEngine:{volume:.12,range:700,gap:0,spread:0},luxLance:{volume:.8,range:520,gap:.1,spread:.03},luxBlink:{volume:.8,range:360,gap:.15,spread:0},voltShock:{volume:.8,range:360,gap:.2,spread:.03},
  voltArc:{volume:.5,range:200,gap:0,spread:0},

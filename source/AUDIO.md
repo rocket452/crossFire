@@ -20,6 +20,8 @@
 | Luxmancer Light Volley | [Volley cast](https://drive.google.com/file/d/19dQq827mdqB2geylQrPsxXLOHBiwdYv-/view?usp=drive_link) | `dist/audio/sfx/luxmancer_volley_01.mp3` | 2.455 s stereo 48 kHz MP3, kept whole; played once per volley release rather than once per locked target. |
 | Volt Rush ball lightning | [Lightning orb](https://drive.google.com/file/d/11i6AYeVlSKXuZQm1onzhJDFa4n-ACId6/view?usp=drive_link) | `dist/audio/sfx/volt_orb_01.wav` | The supplied 8.04 s MP3 opens with 2.9 s of silence; the runtime copy starts 20 ms before the first sound and keeps the 5.14 s tail, downmixed to 32 kHz mono (329 KB). |
 | Volt Rush dash | User-supplied `Electric_speedster_h_#2-1796788671768.wav` | `dist/audio/sfx/volt_dash_01.wav` | The supplied file is 8 s of stereo 48 kHz audio that swells in and then holds a steady electric hum. The runtime copy takes 1.5 s from the full-volume middle, normalizes the very quiet source (peak 0.03) and fades both ends, as 48 kHz mono 16-bit WAV (141 KB). |
+| Digital Shuriken wind-up | User-supplied `i_want_to_make_a_sou_#2-1796788945789.wav` | `dist/audio/sfx/shuriken_wind_01.wav` | The supplied 6 s stereo 48 kHz riser; the runtime copy takes the 0.8 s build-up that ends at its climax, normalizes the quiet source (peak 0.17) and fades both ends, as 48 kHz mono 16-bit WAV (75 KB). |
+| Digital Shuriken throw and return | User-supplied `throwing_a_glitching_#2-1796789072203.wav` | `dist/audio/sfx/shuriken_throw_01.wav` and `shuriken_return_01.wav` | The supplied 3 s stereo 48 kHz clip is one glitch transient followed by a decay. The runtime copies keep the first 1.6 s; the return is the same audio reversed, so its transient lands last. Both are 48 kHz mono 16-bit WAV (150 KB each). |
 
 None of these clips are committed to public GitHub. Copy them into `dist/audio/sfx/` in a private build before publishing to Sites.
 
@@ -74,3 +76,13 @@ The supplied 8-second clip is mostly a slow swell into a steady hum and is far l
 Mix: volume 0.7, 300 m range, 0.35 s gap, 4% pitch spread.
 
 Verification: `node QA/volt-dash-sound-test.mjs` checks the registry and mix, the private WAV header and normalized peak, that a successful player and CPU dash play the clip, that a rejected dash request stays silent, and that every `sfx.js` importer shares one cache tag.
+
+## Digital Shuriken wind-up, throw and recall
+
+The digital shuriken charges for 0.8 s (`ninja-shuriken-config.json` → `laserStar.chargeSeconds`). Starting the charge now layers two sounds: the existing `shurikenCharge` glitch loop and a one-shot `sfx.play('shurikenWind',{at:this.mesh.position,volume:1,priority:true})`. On release, as the state changes from `charging` to `flying`, it calls `sfx.play('shurikenThrow',{at:p,volume:1,priority:true})`. When `recall()` begins the return trip it calls `sfx.play('shurikenReturn',{at:this.mesh.position,volume:1})`.
+
+Web Audio cannot play a buffer backwards, so the return clip is a separate, pre-reversed runtime file rather than a negative playback rate. Because the source throws its glitch transient at the start and decays afterwards, the reversed copy opens quietly and ends on the transient — the hit lands just as the blade reaches Kage.
+
+Mix: wind-up volume 0.6, 260 m; throw 0.8, 320 m; return 0.75, 320 m; both directions keep a 0.2 s gap so repeated throws do not stack. All three respect `shurikenConfig.feedback.sound`.
+
+Verification: `node QA/digital-shuriken-sound-test.mjs` checks the registry and mix, each private WAV's header, duration and normalized peak, that the return file is the throw sampled backwards, that the reversal opens on the quiet tail and ends on the transient, the three `laser-shuriken.js` call sites, and one shared `sfx.js` cache tag.

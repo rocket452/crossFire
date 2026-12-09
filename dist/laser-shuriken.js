@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import {terrainHeight} from './runner-motion.js?v=424';
 import {CodeStar} from './laser-star-code.js?v=3';
-import {sfx} from './sfx.js?v=r191x';
+import {sfx} from './sfx.js?v=r192x';
 const _f=new THREE.Vector3(),_u=new THREE.Vector3(),_n=new THREE.Vector3(),_z=new THREE.Vector3(0,0,1),_y=new THREE.Vector3(0,1,0),_q=new THREE.Quaternion(),_s=new THREE.Quaternion();
 
 const RING_TUBE_RADIUS=.045;
@@ -97,7 +97,7 @@ export class LaserShuriken {
  // 'ricochet-star' bounces from enemy to enemy and cannot be stopped.
  variant(){return this.hero.liberation?.loadout?.variant('laser-star')||null;}
  param(key,fallback){return this.hero.liberation?.loadout?.param('laser-star',key,fallback)??fallback;}
- recall(){this.state='returning';this.groundRange.visible=false;this.seen.clear();}
+ recall(){this.state='returning';this.groundRange.visible=false;this.seen.clear();if(this.hero.shurikenConfig?.feedback?.sound!==false)sfx.play('shurikenReturn',{at:this.mesh.position,volume:1});}
  // How much of the flight path the trailing tear should cover.
  drive(dt){
   const returning=this.state==='returning',trail=returning?Math.min(10,this.mesh.position.distanceTo(this.holdPosition())):Math.min(14,(this.travel||0)+.5);
@@ -107,7 +107,7 @@ export class LaserShuriken {
   const c=this.c,h=this.hero,p=this.mesh.position,world=h.shurikenWorld;this.cd=Math.max(0,(this.cd||0)-dt);
   const pressed=held&&!this.held,released=!held&&this.held;this.held=held;
   if(pressed){
-   if(this.state==='ready'&&this.cd<=0){this.state='charging';this.charge=0;this.mesh.visible=true;}
+   if(this.state==='ready'&&this.cd<=0){this.state='charging';this.charge=0;this.mesh.visible=true;if(this.hero.shurikenConfig?.feedback?.sound!==false)sfx.play('shurikenWind',{at:this.mesh.position,volume:1,priority:true});}
    else if(this.state==='flying'){if(this.variant()!=='ricochet-star')this.stop();}
    else if(this.state==='grinding')this.recall();
   }
@@ -116,7 +116,7 @@ export class LaserShuriken {
    p.copy(this.chargePosition());this.charge=Math.min(c.chargeSeconds,this.charge+dt*(1+(h.liberation?.v('Overclock Chip')||0)/100));
    if(released){
     this.direction.copy(h.aim()).sub(p).normalize();this.state='flying';this.travel=0;this.bounces=0;this.bounceFactor=1;h.liberation?.cast('laser-grind',this.c.grindDamage||65,p);
-    this.grace=0;this.seen.clear();this.host=this.recent=null;h.throwPose=.18;
+    this.grace=0;this.seen.clear();this.host=this.recent=null;h.throwPose=.18;if(this.hero.shurikenConfig?.feedback?.sound!==false)sfx.play('shurikenThrow',{at:p,volume:1,priority:true});
    }
   }
   if(this.state==='flying'||this.state==='returning'){
