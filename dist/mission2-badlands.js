@@ -150,14 +150,24 @@ butte(-34,-438,22,20,102,{layers:6,lobe:false});butte(104,-440,20,18,80,{layers:
 export const BADLANDS=Object.freeze(out.map(Object.freeze));
 export const BADLANDS_RAMPS=Object.freeze(RAMPS);
 
-// A few simple, large formations (the full badlands above are not used for now): flat-topped blocks, a stepped mesa and a plain arch,
-// every one under the fleet's cruise height so the Dreadnoughts fly straight over them.
+// A handful of simple but very large formations, varied in size and shape, built to be fought across: stepped terraces that can be bounded up,
+// sheer towers to wall-run, stepping pillars, a bridge and an arch, with summits at the Dreadnoughts' hover height (cruise 46) so a hero
+// standing on top can reach a hull. Every top stays under cruise + 10, so the ships fly over them rather than steering round.
 const simple=[];
 function slab(cx,cz,sx,sz,y0,h,tone){const cap=.5;simple.push({kind:'stone',tone,type:'wall',x:cx,y:y0+(h-cap)/2,z:cz,sx,sy:h-cap,sz},{kind:'stone',tone,type:'slab',cap:true,x:cx,y:y0+h-cap/2,z:cz,sx,sy:cap,sz});}
-slab(-74,-150,34,26,0,22,0);slab(-74,-150,24,18,22,14,1);
-slab(78,-168,38,28,0,24,0);slab(78,-168,26,20,24,12,1);slab(78,-168,14,12,36,8,2);
-slab(-60,-250,30,24,0,30,1);slab(-60,-250,20,16,30,12,2);
-slab(64,-262,28,22,0,26,0);slab(64,-262,18,14,26,12,2);
-// Plain arch beside the road: two piers and a lintel, a 14 m opening.
-slab(-58,-205,10,14,0,24,1);slab(-32,-205,10,14,0,24,1);slab(-45,-205,40,14,24,8,2);
+// West Stair Mesa: eight 5 m terraces stepping up toward the north, so it can be bounded up tier by tier to a 40 m crown.
+for(let i=0;i<8;i++)slab(-95,-170-i*2.6,64-i*5,46-i*3.5,i*5,5,i<3?0:i<6?1:2);
+// East Great Butte: a sheer 46 m tower to wall-run, with a 20 m pedestal beside it and three stepping pillars leading up to the pedestal.
+slab(112,-215,40,34,0,46,0);slab(84,-215,22,20,0,20,1);
+slab(60,-198,8,8,0,8,1);slab(66,-186,8,8,0,13,1);slab(76,-196,8,8,0,18,1);
+// Twin towers joined by a high bridge with open ground beneath it.
+slab(-150,-250,24,24,0,40,1);slab(-95,-250,24,24,0,46,2);slab(-122.5,-250,31,12,34,4,1);
+// Flanking pillars at the road, tall and slim.
+slab(-27,-236,12,12,0,48,0);slab(28,-244,10,10,0,40,1);slab(-26,-120,10,10,0,52,2);
+// East arch: two 30 m piers with a broad lintel over a 22 m opening.
+slab(128,-150,10,14,0,30,1);slab(172,-150,10,14,0,30,1);slab(150,-150,54,14,30,8,2);
+// East L-ridge: a long 30 m wall with an elbow and a 14 m raised step on the corner.
+slab(165,-290,20,70,0,30,0);slab(132,-318,46,20,0,30,0);slab(165,-318,16,16,30,14,2);
+// Low cover along the approach: a long bench and a wedge of low blocks.
+slab(54,-108,50,10,0,12,0);slab(-50,-100,14,22,0,9,1);slab(-34,-92,12,12,0,15,1);
 export const BADLANDS_SIMPLE=Object.freeze(simple.map(Object.freeze));
