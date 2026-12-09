@@ -19,7 +19,7 @@ for fr in range(F0,F1+1):
     elev.append(sum(e)/2)
 elev=np.array(elev);print('elev deg',np.round(np.degrees(elev)))
 mid=float(np.median(elev[:]))*0+math.radians(10)
-delta=(elev-mid)*0.5
+delta=(elev-mid)*0.85
 for o in list(sc.objects): bpy.data.objects.remove(o,do_unlink=True)
 bpy.ops.import_scene.gltf(filepath=SRC)
 mesh=[o for o in sc.objects if o.type=='MESH'][0]
@@ -75,7 +75,7 @@ for i,fr in enumerate(range(F0,F1+1)):
         # bone local axes: use world-ish via matrix: bone along X => local Z ~ world -Y/Y; find axis by test below
         AX=AXIS
         w.rotation_euler[AX]=a*SGN
-        tip.rotation_euler[AX]=a*.2*SGN
+        tip.rotation_euler[AX]=a*.3*SGN
         w.keyframe_insert('rotation_euler',frame=fr-F0+1)
         tip.keyframe_insert('rotation_euler',frame=fr-F0+1)
 bpy.ops.object.mode_set(mode='OBJECT')

@@ -189,10 +189,13 @@ export class VampireFlyer {
   const dur=h.batAction.getClip().duration,F=VAMPIRE.transform;
   const up=h.heading.y,boost=h.speed>F_BOOST;
   let rate=1,hold=null;
-  if(h.lunge||h.diving)hold=0;else if(h.gliding)hold=dur*.28;else if(h.mist)rate=1.8;else rate=boost?1.7:up>.25?1.45:up<-.25?.5:1;
+  if(h.lunge||h.diving)hold=0;else if(h.gliding)hold=dur*.28;else if(h.mist)rate=1.8;else rate=boost?1.7:up>.25?1.45:1;
+  // The steeper the descent, the shallower the stroke: the wings settle toward the spread rest pose and hold like a glide.
+  const wantW=hold!==null?1:1-T.MathUtils.clamp((-up-.08)/.38,0,1)*.93;h.flapW=T.MathUtils.lerp(h.flapW??1,wantW,1-Math.exp(-5*dt));
+  h.batAction.setEffectiveWeight(h.flapW);rate*=.45+.55*h.flapW;
   if(hold!==null){const cur=((h.batT%dur)+dur)%dur;h.batT=T.MathUtils.lerp(cur,hold,1-Math.exp(-8*dt));}else h.batT+=dt*rate;
   h.batAction.time=((h.batT%dur)+dur)%dur;h.batMixer.update(0);
-  const ph=h.batT/dur*Math.PI*2,amp=hold===null?F.bob*Math.min(1.3,rate):0;
+  const ph=h.batT/dur*Math.PI*2,amp=hold===null?F.bob*Math.min(1.3,rate)*h.flapW:0;
   h.bat.position.y=F.batHeight+Math.cos(ph-.5)*amp;
   h.flareTarget=T.MathUtils.clamp(((h.prevSpeed??h.speed)-h.speed)*.04,0,.35);h.prevSpeed=h.speed;
   // Faint digital motes shed from the wing tips while boosting, diving or lunging.
