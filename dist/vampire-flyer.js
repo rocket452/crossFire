@@ -33,7 +33,7 @@ export const VAMPIRE={
  lunge:{cost:8,speed:95,turnRate:.45,duration:.8,cooldown:1.5,contact:2.2,latchMin:.8,landOnBuildings:true},
  bite:{groundDrain:false,stun:.6,range:4.2,dps:34,fuelPerSec:22,maxTime:3.5,tick:.25,interruptOnHit:false},
  // Tag shot (air or ground, costs no fuel so it works while gliding): tagged robots leak blood pickups.
- tag:{requireLineOfSight:false,lockOn:{enabled:true,extraTolerance:6},fear:{enabled:true,speedScale:1.6,duration:4,cooldown:8,debugLine:16},range:160,aimTolerance:2.5,damage:4,duration:8,leakInterval:1.4,pickupFuel:7,pickupLife:12,pickupRadius:3,cooldown:.9},
+ tag:{requireLineOfSight:false,lockOn:{enabled:true,extraTolerance:6},fear:{enabled:true,speedScale:1.5,duration:15,cooldown:8,debugLine:16},range:160,aimTolerance:2.5,damage:4,duration:8,leakInterval:1.4,pickupFuel:7,pickupLife:12,pickupRadius:3,cooldown:.9},
  // Mist step: invulnerable dash that always ends in flight form. A hit absorbed in the first perfectWindow refunds cooldown+fuel.
  mist:{cooldown:6,distance:15,time:.22,invulnTime:.4,perfectWindow:.18,refundFraction:.7,refundFuel:10,exitSpeed:24},
  // Blood bomb ultimate (hold R in air): cost scales with charge when scaleCostWithCharge; chargeSlowsTurn is off by default.

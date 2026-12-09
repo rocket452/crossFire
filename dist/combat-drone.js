@@ -288,7 +288,7 @@ export class CombatDrone {
  }
  update(dt,targets){
   if(!this.spawned)return;
-  this.clock+=dt;tickFear(this,dt);this.stunRemaining=Math.max(0,this.stunRemaining-dt);
+  this.clock+=dt;tickFear(this,dt);this.flight.speedScale=this.fear?this.fear.speedScale:1;this.stunRemaining=Math.max(0,this.stunRemaining-dt);
   const preferred=this.clock<(this.retaliation?.until??0)?this.retaliation.hero:null;
   targets=targets.filter(u=>u.kind!=='hero'||(u.shapes[0]&&this.canAcquireHero(u,this.root.position.distanceTo(u.shapes[0].center))
    &&this.options.visible(this.root.position,u.shapes[0].center)));

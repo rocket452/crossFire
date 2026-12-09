@@ -27,7 +27,7 @@ const out=await p.evaluate(async()=>{
  // one at a time + cooldown: tag a second raider while the first flees
  const u=group[0];aimAt(u);v.tagCooldown=0;v.player.press('KeyT');run(.1);res.second=[!!u.fear,v.lastEvent];
  // fear ends and everything returns to normal behaviour
- run(VAMPIRE.tag.fear.duration);res.ended=[t.fear,v.fearCooldown>=0];
+ run(VAMPIRE.tag.fear.duration+.2);res.ended=[t.fear,v.fearCooldown>=0];
  const a0=t.root.position.distanceTo(heroPos);run(2);res.returns=a0-t.root.position.distanceTo(heroPos);
  // elite resists
  aimAt(elite);v.fearCooldown=0;v.player.press('KeyT');run(.2);res.elite=[v.tags.has(elite.combatUnit),elite.fear,v.lastEvent];

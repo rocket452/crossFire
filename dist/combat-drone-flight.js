@@ -23,10 +23,11 @@ export class DroneFlight {
    this.flightTime+=dt;
    motorResponse=1-Math.exp(-dt/c.motorResponseSeconds);
    const steeringResponse=1-Math.exp(-dt/c.steeringResponseSeconds);
-   const vx=clamp((goal.x-body.position.x)*c.approachGain,-c.maxSpeed,c.maxSpeed);
-   const vz=clamp((goal.z-body.position.z)*c.approachGain,-c.maxSpeed,c.maxSpeed);
-   const ax=clamp((vx-body.velocity.x)*c.speedDamping,-c.maxAcceleration,c.maxAcceleration);
-   const az=clamp((vz-body.velocity.z)*c.speedDamping,-c.maxAcceleration,c.maxAcceleration);
+   const sp=this.speedScale||1,maxV=c.maxSpeed*sp,maxA=c.maxAcceleration*sp;// sp > 1 while the drone is tag-feared
+   const vx=clamp((goal.x-body.position.x)*c.approachGain,-maxV,maxV);
+   const vz=clamp((goal.z-body.position.z)*c.approachGain,-maxV,maxV);
+   const ax=clamp((vx-body.velocity.x)*c.speedDamping,-maxA,maxA);
+   const az=clamp((vz-body.velocity.z)*c.speedDamping,-maxA,maxA);
    this.acceleration.x+=(ax-this.acceleration.x)*steeringResponse;
    this.acceleration.z+=(az-this.acceleration.z)*steeringResponse;
    const ay=clamp((goal.y-body.position.y)*c.altitudeGain-body.velocity.y*c.climbDamping,-5,5);
