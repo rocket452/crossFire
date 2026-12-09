@@ -232,6 +232,8 @@ body.game-viewport-lock{overflow:hidden}
 .lux-energy[data-empty] progress{background:#744627}
 [data-input-mode=touch] .lux-player .violet-buttons{grid-template-columns:repeat(4,auto)}
 [data-input-mode=touch] .lux-player .lux-energy{bottom:142px}
+[data-input-mode=touch] .vampire-player .violet-buttons{grid-template-columns:repeat(3,auto)}
+[data-input-mode=touch] .vampire-player .vampire-fuel{bottom:120px!important}
 /* Volt overcharge (> 75% charge): the charge meter crackles; at full it flares. */
 #runner-energy-meter.is-overcharged{border-color:#8af2ffcc;box-shadow:0 0 10px #3fd8ff66,inset 0 0 8px #3fd8ff33;animation:volt-overcharge .23s steps(2,end) infinite}
 #runner-energy-meter.is-overcharged #runner-energy-fill{background:linear-gradient(90deg,#3fd8ff,#eaffff 70%,#3fd8ff);box-shadow:0 0 8px #7beeff}

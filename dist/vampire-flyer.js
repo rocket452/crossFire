@@ -85,7 +85,7 @@ export class VampirePlayer extends ManualHeroControls {
  constructor(hero,options){
   super(hero,{...options,cameraDistance:7.5,cameraHeight:3.4},{
    hint:'AIR: mouse steer · W boost · S slow · LMB dive bomb · E land  |  GROUND: WASD walk · Space take off · stand still on a roof to perch (predator vision)  |  K refill fuel · V vision (debug)',
-   actions:[['Dive','Fire'],['Land','KeyE'],['Fly','Space']],
+   actions:[['Dive','Fire'],['Boost','KeyW'],['Land','KeyE'],['Fly','Space'],['Vision','KeyV']],
    codes:['KeyW','KeyS','KeyA','KeyD','Space','KeyE','KeyK','KeyV']
   });
   this.rightButton='Shield';
@@ -174,7 +174,7 @@ export class VampirePlayer extends ManualHeroControls {
  }
  fly(dt){
   const h=this.hero,F=VAMPIRE,p=h.root.position,k=this.keys;
-  const boost=k.has('KeyW')&&h.fuel>0&&!h.diving,slow=k.has('KeyS')&&!h.diving;
+  const sy=this.stick.value.y,boost=(k.has('KeyW')||sy>.6)&&h.fuel>0&&!h.diving,slow=(k.has('KeyS')||sy<-.6)&&!h.diving;
   let target,turn;
   if(h.diving){target=this.aimDirection();target.y=Math.min(target.y,F.dive.minDownPitch);turn=F.dive.turnRate;}
   else if(h.gliding){target=this.aimDirection();target.y=F.glide.sinkPitch;turn=F.glide.turnRate;}
