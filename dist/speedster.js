@@ -34,7 +34,7 @@ import {TouchStick} from './touch-stick.js?v=twin-stick-22';
 import {selectRunnerAim} from './runner-aim.js?v=bst1';
 import {RunnerFeedback} from './runner-feedback.js?v=437';
 import {HumanoidCharacter} from './humanoid-character.js?v=kage-armor-323';
-import {sfx} from './sfx.js?v=r190x';
+import {sfx} from './sfx.js?v=r191x';
 export const WALL_ZOOM_OUT=.2;
 export class Speedster {
  constructor({scene,camera,controls,canvas,model,spec,characterModel=null,getSections,traceAim,onElectric,onThunderHit,thunderBlastTargets,onThunderImpact,onBarrageHit=()=>0,onBarrageImpact=()=>{},dashChargeMultiplier=()=>0,getStormTarget=()=>null,getStormSections=null,onStormHit=()=>0,onStormStrikeBuildings=()=>{},onCriticalMass=()=>[],onStun=()=>false,onWeldHit=()=>({}),onDashHit=()=>({}),robotPreparing=()=>false,isPaused,onEnter,onExit,getRobot,getAimTargets=()=>[],getMissileTarget=()=>null,getBuildings=()=>[],getUnits=()=>[],getThreats=()=>[],traceThreat=()=>null,onMoveUnit=()=>{},onPhaseUnit=()=>{},onEvent=()=>{}}){
@@ -188,8 +188,8 @@ export class Speedster {
    input=cpu.input;this.yaw=cpu.yaw;
   }
   if(dialog)this.critical.cancel();if(this.active&&!this.dashHeld)this.releaseDashInput();let started=false;if(this.dashPending&&this.dashHeld)this.dashRequestRemaining=DASH.inputBuffer;this.dashPending=false;
-  if(VOLT_RESCUE_DASH_ENABLED&&this.active&&this.dashHeld&&!dialog&&!this.thunder.active&&this.dashRequestRemaining>0){const moving=Math.hypot(input.forward||0,input.strafe||0)>.15,base=this.heading.movementYaw(this.yaw,input,this.motion.mode),dashYaw=moving?Math.atan2(Math.sin(base)*(input.forward||0)+Math.cos(base)*(input.strafe||0),Math.cos(base)*(input.forward||0)-Math.sin(base)*(input.strafe||0)):this.yaw;started=this.dash.start(this.motion,dashYaw);this.dashRequestRemaining=started?0:Math.max(0,this.dashRequestRemaining-dt);if(!started&&this.dashRequestRemaining===0)this.feedback.message(this.dash.lastFailure==='cooldown'?'WAVE RECHARGING · '+this.dash.cooldown.toFixed(1)+'s':this.dash.lastFailure==='surface'?'LAND ON A STREET OR ROOF TO DASH':'LIGHTNING WAVE BLOCKED');}
-  else if(VOLT_RESCUE_DASH_ENABLED&&!this.active)started=this.dash.tryCPU(this.motion,dt);
+  if(VOLT_RESCUE_DASH_ENABLED&&this.active&&this.dashHeld&&!dialog&&!this.thunder.active&&this.dashRequestRemaining>0){const moving=Math.hypot(input.forward||0,input.strafe||0)>.15,base=this.heading.movementYaw(this.yaw,input,this.motion.mode),dashYaw=moving?Math.atan2(Math.sin(base)*(input.forward||0)+Math.cos(base)*(input.strafe||0),Math.cos(base)*(input.forward||0)-Math.sin(base)*(input.strafe||0)):this.yaw;started=this.dash.start(this.motion,dashYaw);if(started)sfx.play('voltDash',{at:this.root.position,volume:1,priority:true});this.dashRequestRemaining=started?0:Math.max(0,this.dashRequestRemaining-dt);if(!started&&this.dashRequestRemaining===0)this.feedback.message(this.dash.lastFailure==='cooldown'?'WAVE RECHARGING · '+this.dash.cooldown.toFixed(1)+'s':this.dash.lastFailure==='surface'?'LAND ON A STREET OR ROOF TO DASH':'LIGHTNING WAVE BLOCKED');}
+  else if(VOLT_RESCUE_DASH_ENABLED&&!this.active){started=this.dash.tryCPU(this.motion,dt);if(started)sfx.play('voltDash',{at:this.root.position,volume:1});}
   if(started){this.welder.cancel();if(this.active)this.feedback.ready(this.preferences.sound);this.charge.cancel();this.playerBeam.cancel();this.damageClock=0;this.pulse=0;if(!this.active)this.ai.rooftops.cancel(3);}
   const primaryHeld=this.active?(this.heldFire||this.mouseFire||this.pulse>0)&&this.allows('lightning-beam'):!!cpu?.fire;
   const weldHeld=this.active&&!this.critical.charging&&(k.has('r')||this.weldPointer!=null||this.weldButtonHeld)&&this.allows('welding-beam');

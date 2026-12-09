@@ -38,6 +38,8 @@ export const SFX_FILES={
  voltShock:['volt_rush_shock.mp3'], // Volt Rush Shock (Overload stun) cast
  voltArc:['volt_rush_arcing.mp3'], // Volt Rush crackle while charge is above 50%, louder toward 100%
  voltBeam:['volt_rush_electric_shock.mp3'], // Volt Rush primary fire (Lightning Beam): looped while the beam fires (speedster.js)
+ // Volt Rush's rescue dash: a user-supplied electric-speedster clip, trimmed to a 1.5 s full-volume slice.
+ voltDash:['volt_dash_01.wav'],
  sniperCannon:['sniper_laser_beamer.mp3'], // Siege Walker sniper round (supplied laser beamer; the earlier cannon-shot file sniper_cannon_shot.mp3 is kept as a spare)
  kageDash:['kage_dash_cut.mp3'], // Kage's Shift dash (a sword cut)
  kageSlash:['kage_slash_swipe.mp3'], // Kage's sword slash (R)
@@ -65,6 +67,7 @@ Object.assign(DEFAULTS,{
  dreadnoughtEngine:{volume:.12,range:700,gap:0,spread:0},luxLance:{volume:.8,range:520,gap:.1,spread:.03},luxBlink:{volume:.8,range:360,gap:.15,spread:0},voltShock:{volume:.8,range:360,gap:.2,spread:.03},
  voltArc:{volume:.5,range:200,gap:0,spread:0},
  voltBeam:{volume:.55,range:300,gap:0,spread:0},
+ voltDash:{volume:.7,range:300,gap:.35,spread:.04},
  sniperCannon:{volume:.9,range:560,gap:.3,spread:.03},
  kageDash:{volume:.7,range:260,gap:.25,spread:.05},kageSlash:{volume:.7,range:260,gap:.2,spread:.05},roninSlash:{volume:.7,range:260,gap:.2,spread:.06},
  gunShot:{volume:.35,range:220,gap:.05,spread:.1},shotgun:{volume:.5,range:240,gap:.2,spread:.06},electricZap:{volume:.4,range:200,gap:.08,spread:.1},

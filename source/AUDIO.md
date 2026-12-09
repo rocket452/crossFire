@@ -19,8 +19,9 @@
 | Pyroclast finale meteor | [Meteor impact](https://drive.google.com/file/d/1AusVzYfdiAXsnWH0NeQVXhSqefII6xnM/view?usp=drive_link) | `dist/audio/sfx/pyroclast_meteor_finale.mp3` | 5.592 s stereo 48 kHz MP3, kept whole: its long decay is the rumble after the closing meteor lands. |
 | Luxmancer Light Volley | [Volley cast](https://drive.google.com/file/d/19dQq827mdqB2geylQrPsxXLOHBiwdYv-/view?usp=drive_link) | `dist/audio/sfx/luxmancer_volley_01.mp3` | 2.455 s stereo 48 kHz MP3, kept whole; played once per volley release rather than once per locked target. |
 | Volt Rush ball lightning | [Lightning orb](https://drive.google.com/file/d/11i6AYeVlSKXuZQm1onzhJDFa4n-ACId6/view?usp=drive_link) | `dist/audio/sfx/volt_orb_01.wav` | The supplied 8.04 s MP3 opens with 2.9 s of silence; the runtime copy starts 20 ms before the first sound and keeps the 5.14 s tail, downmixed to 32 kHz mono (329 KB). |
+| Volt Rush dash | User-supplied `Electric_speedster_h_#2-1796788671768.wav` | `dist/audio/sfx/volt_dash_01.wav` | The supplied file is 8 s of stereo 48 kHz audio that swells in and then holds a steady electric hum. The runtime copy takes 1.5 s from the full-volume middle, normalizes the very quiet source (peak 0.03) and fades both ends, as 48 kHz mono 16-bit WAV (141 KB). |
 
-Neither clip is committed to public GitHub. Copy them into `dist/audio/sfx/` in a private build before publishing to Sites.
+None of these clips are committed to public GitHub. Copy them into `dist/audio/sfx/` in a private build before publishing to Sites.
 
 ## Title screen
 
@@ -63,3 +64,13 @@ The supplied MP3 spends its first 2.9 s in silence, which would have delayed the
 Mix: volume 0.7, 280 m range, 0.5 s gap, 4% pitch spread.
 
 Verification: `node QA/volt-orb-sound-test.mjs` checks the registry, the trimmed WAV header and start-of-sound, the launch event's orb position, and that a blocked cast reports no launch.
+
+## Volt Rush dash
+
+Hold E (or the DASH button) to start the 30 m lightning wave. `speedster.js` calls `sfx.play('voltDash',{at:this.root.position,volume:1,priority:true})` only when `this.dash.start(...)` returns true, so cooldown, surface and blocked requests stay silent. A CPU Volt's rescue dash answers `this.dash.tryCPU(...)` with the same clip without `priority`: it is still placed in the world but does not crowd out the player's cue.
+
+The supplied 8-second clip is mostly a slow swell into a steady hum and is far longer than the roughly 0.8-second dash. The runtime copy is a 1.5-second slice from the full-volume middle, normalized from the very quiet source (peak 0.03) and faded at both ends, stored as 48 kHz mono 16-bit WAV.
+
+Mix: volume 0.7, 300 m range, 0.35 s gap, 4% pitch spread.
+
+Verification: `node QA/volt-dash-sound-test.mjs` checks the registry and mix, the private WAV header and normalized peak, that a successful player and CPU dash play the clip, that a rejected dash request stays silent, and that every `sfx.js` importer shares one cache tag.
