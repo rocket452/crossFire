@@ -17,7 +17,7 @@
 | Luxmancer Solar Communion recharge | [Freesound community — FX Light](https://drive.google.com/file/d/1mjn0KR7W5M197TmmkILb7qFia9rVsiOk/view?usp=drive_link) (`freesound_community-fx-light-90387.mp3`) | `dist/audio/sfx/luxmancer-recharge.mp3` | 9.816 s stereo 48 kHz MP3, played as a held, looping sound by `HoldSound` (`loop:true`). It swells from silence and decays back to silence, so the loop seam is clean. Replaced the earlier Dragon Studio clip. Confirm the Freesound item's licence (CC0 or attribution) before publishing a build. |
 | Pyroclast thrown fireball | [Fireball Spell](https://drive.google.com/file/d/1IZt_9179MZL10zSk9OInAT7YSEofI0cN/view?usp=drive_link) | `dist/audio/sfx/pyroclast_fireball_01.wav` | The supplied MP3 is 8.04 s but only its first ~0.95 s carries sound; the runtime copy is trimmed to 1.06 s (with a 60 ms fade) as 16-bit stereo 48 kHz WAV so it does not hold a voice slot for seven silent seconds. |
 | Pyroclast finale meteor | [Meteor impact](https://drive.google.com/file/d/1AusVzYfdiAXsnWH0NeQVXhSqefII6xnM/view?usp=drive_link) | `dist/audio/sfx/pyroclast_meteor_finale.mp3` | 5.592 s stereo 48 kHz MP3, kept whole: its long decay is the rumble after the closing meteor lands. |
-| Luxmancer Light Volley | [Volley cast](https://drive.google.com/file/d/19dQq827mdqB2geylQrPsxXLOHBiwdYv-/view?usp=drive_link) | `dist/audio/sfx/luxmancer_volley_01.mp3` | 2.455 s stereo 48 kHz MP3, kept whole; played once per volley release rather than once per locked target. |
+| Luxmancer Light Volley | User-supplied `a_powerful_solar_spe_#4-1796789455501.wav` | `dist/audio/sfx/luxmancer_volley_02.wav` | The supplied 4 s stereo 48 kHz solar burst; the runtime copy keeps the 3.25 s cast and fan roar, drops the silent tail, normalizes the quiet source (peak 0.35) and downmixes to 48 kHz mono 16-bit WAV (305 KB). |
 | Volt Rush ball lightning | [Lightning orb](https://drive.google.com/file/d/11i6AYeVlSKXuZQm1onzhJDFa4n-ACId6/view?usp=drive_link) | `dist/audio/sfx/volt_orb_01.wav` | The supplied 8.04 s MP3 opens with 2.9 s of silence; the runtime copy starts 20 ms before the first sound and keeps the 5.14 s tail, downmixed to 32 kHz mono (329 KB). |
 | Volt Rush dash | User-supplied `Electric_speedster_h_#2-1796788671768.wav` | `dist/audio/sfx/volt_dash_01.wav` | The supplied file is 8 s of stereo 48 kHz audio that swells in and then holds a steady electric hum. The runtime copy takes 1.5 s from the full-volume middle, normalizes the very quiet source (peak 0.03) and fades both ends, as 48 kHz mono 16-bit WAV (141 KB). |
 | Digital Shuriken wind-up | User-supplied `i_want_to_make_a_sou_#2-1796788945789.wav` | `dist/audio/sfx/shuriken_wind_01.wav` | The supplied 6 s stereo 48 kHz riser; the runtime copy takes the 0.8 s build-up that ends at its climax, normalizes the quiet source (peak 0.17) and fades both ends, as 48 kHz mono 16-bit WAV (75 KB). |
@@ -51,13 +51,13 @@ Verification: `node QA/pyroclast-meteor-sound-test.mjs` drives the real `updateM
 
 ## Luxmancer Light Volley
 
-Holding E locks targets; releasing it (or filling the lock cap / 1.4 s hold window) fires one comet per locked target in a fan. The supplied clip plays once for the whole release — the first projectile carries it and the rest pass `sound:false` — so a four- or eight-target volley does not stack identical copies of the same 2.5 s clip on top of each other. It starts at the casting hand, so it follows the hero through the mix, and uses `priority` so it is not lost when the voice cap is busy.
+Holding E locks targets; releasing it (or filling the lock cap / 1.4 s hold window) fires one comet per locked target in a fan. The supplied clip plays once for the whole release — the first projectile carries it and the rest pass `sound:false` — so a four- or eight-target volley does not stack identical copies of the same 3.25 s clip on top of each other. It starts at the casting hand, so it follows the hero through the mix, and uses `priority` so it is not lost when the voice cap is busy.
 
-Sunlance and Sunburst keep the previous `laserRetro` report; the old `laserLarge` comet beep is gone.
+Sunlance plays its own `luxLance` clip; Sunburst keeps the `laserRetro` report.
 
 Mix: volume 0.75, 300 m range, 0.25 s gap, 5% pitch spread.
 
-Verification: `node QA/luxmancer-volley-sound-test.mjs` checks the registry, the private MP3 header, one clip for a four-target volley with all four comets still spawned, and the unchanged reports for the other spells.
+Verification: `node QA/luxmancer-volley-sound-test.mjs` checks the registry, the private WAV header, duration and normalized peak, one clip for a four-target volley with all four comets still spawned, and the unchanged reports for the other spells.
 
 ## Luxmancer Solar Cannon charge
 

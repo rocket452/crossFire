@@ -13,15 +13,24 @@ const {calls}=await import(stubUrl);
 const {SFX_FILES,SFX_DEFAULTS}=await import('../dist/sfx.js?registry');
 
 // 1. Registry and mix.
-assert.deepEqual(SFX_FILES.luxVolley,['luxmancer_volley_01.mp3'],'the volley clip is registered');
+assert.deepEqual(SFX_FILES.luxVolley,['luxmancer_volley_02.wav'],'the volley clip is registered');
 assert.equal(SFX_DEFAULTS.luxVolley.volume,.75,'mix level');
 assert.equal(SFX_DEFAULTS.luxVolley.range,300,'carries 300 m');
 assert.equal(SFX_DEFAULTS.luxVolley.gap,.25,'a volley is one event, so a short guard is enough');
 
-// 2. The supplied 2.455 s MP3 is shipped whole; its tail is the fan's flight roar.
-const bytes=fs.readFileSync('dist/audio/sfx/luxmancer_volley_01.mp3');
-assert.equal(bytes[0],0xff);assert.equal(bytes[1]&0xe0,0xe0,'MPEG audio stream');
-assert(bytes.length>70000,'the supplied clip is present');
+// 2. The supplied 4 s solar burst keeps its whole cast and roar, minus the dead tail.
+const bytes=fs.readFileSync('dist/audio/sfx/luxmancer_volley_02.wav');
+assert.equal(bytes.toString('ascii',0,4),'RIFF');
+assert.equal(bytes.toString('ascii',8,12),'WAVE');
+assert.equal(bytes.readUInt16LE(20),1,'16-bit PCM');
+assert.equal(bytes.readUInt16LE(22),1,'mono');
+assert.equal(bytes.readUInt32LE(24),48000,'the bright cast keeps full sample rate');
+const frames=bytes.readUInt32LE(40)/2,seconds=frames/48000;
+assert(Math.abs(seconds-3.25)<.02,`trimmed the silent tail (${seconds.toFixed(2)} s of the 4 s source)`);
+let peak=0;
+for(let i=44;i<bytes.length;i+=2)peak=Math.max(peak,Math.abs(bytes.readInt16LE(i)));
+assert(peak/32767>.85,`the quiet source is normalized so the volley carries (peak ${(peak/32767).toFixed(2)})`);
+assert(Math.abs(bytes.readInt16LE(44))<peak*.25,'a short fade-in keeps the cast transient from clicking');
 
 // 3. One clip per volley release, not one per locked target.
 const hero=()=>({
