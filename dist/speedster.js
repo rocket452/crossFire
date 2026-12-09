@@ -36,6 +36,8 @@ import {RunnerFeedback} from './runner-feedback.js?v=437';
 import {HumanoidCharacter} from './humanoid-character.js?v=kage-armor-323';
 import {sfx} from './sfx.js?v=r190x';
 export const WALL_ZOOM_OUT=.2;
+// Lightning beam damage is +30% over the tuned base.
+export const VOLT_BEAM_DAMAGE_BONUS=1.3;
 export class Speedster {
  constructor({scene,camera,controls,canvas,model,spec,characterModel=null,getSections,traceAim,onElectric,onThunderHit,thunderBlastTargets,onThunderImpact,onBarrageHit=()=>0,onBarrageImpact=()=>{},dashChargeMultiplier=()=>0,getStormTarget=()=>null,getStormSections=null,onStormHit=()=>0,onStormStrikeBuildings=()=>{},onCriticalMass=()=>[],onStun=()=>false,onWeldHit=()=>({}),onDashHit=()=>({}),robotPreparing=()=>false,isPaused,onEnter,onExit,getRobot,getAimTargets=()=>[],getMissileTarget=()=>null,getBuildings=()=>[],getUnits=()=>[],getThreats=()=>[],traceThreat=()=>null,onMoveUnit=()=>{},onPhaseUnit=()=>{},onEvent=()=>{}}){
   Object.assign(this,{getStormTarget,thunderBlastTargets,dashChargeMultiplier,onCriticalMass,onStun,onWeldHit,robotPreparing,scene,camera,controls,canvas,spec,getSections,traceAim,onElectric,isPaused,onEnter,onExit,getRobot,getAimTargets,getMissileTarget,getBuildings});this.root=new THREE.Group();scene.add(this.root);this.nodes={};model.scene.updateMatrixWorld(true);
@@ -216,7 +218,7 @@ export class Speedster {
    this.root.updateMatrixWorld(true);const local=this.nodes.chest.worldToLocal(target.clone()).sub(this.nodes.upperarm_r.position).normalize();this.nodes.upperarm_r.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),local);this.nodes.forearm_r.rotation.set(0,0,0);
    this.root.updateMatrixWorld(true);this.character?.syncArms(this.nodes);const from=this.character?this.character.hand('R'):this.nodes.forearm_r.localToWorld(new THREE.Vector3(0,-.47,.05));
    let damageTime=charge.damageSeconds;if(this.active){if(damageTime>0)this.ticks++;}else{this.damageClock+=damageTime;damageTime=0;while(this.damageClock>=.08-1e-9){this.damageClock-=.08;damageTime+=.08;this.ticks++;}}
-   damageTime*=beamLook(this.energy.amount/100).damage;
+   damageTime*=beamLook(this.energy.amount/100).damage*VOLT_BEAM_DAMAGE_BONUS;
    const result=this.onElectric(from,target,damageTime,{cpu:!this.active});this.damage+=result.damage||0;if(cpu?.rooftopFire&&result.kind==='robot')this.ai.rooftops.recordDamage(result.damage);this.lastHit=result.kind||null;beam={from,end:new THREE.Vector3(result.end.x,result.end.y,result.end.z),enemyHits:result.enemyHits,chain:result.chain};
   }else this.damageClock=0;
   // Storm Bolts: hold E. Rate, damage and bolt size follow the charge level, so they fall as the barrage drains the tank.
