@@ -53,3 +53,5 @@ assert.match(b,/\['volt','ninja','lux',\.\.\.\(debugAvailable\(\)\?\['violet','r
 console.log('PASS practice hero list is limited to the playable heroes unless debug');}
 assert.match(battle,/defenseMode\|\|practiceMode\?new PauseMenu/,'Esc opens the pause menu in the Practice Arena too');
 console.log('PASS practice arena has the pause menu');
+assert.match(battle,/roster\.has\('violet'\)&&hero\?\.player\)\{setView\('overview'\);hero\.player\.enter\(\{yaw:Math\.PI\},false\)/,'Practice Arena enters Violet Sentinel in player control');
+console.log('PASS practice arena makes Violet and Rift playable');
