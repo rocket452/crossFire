@@ -28,8 +28,8 @@ export const VAMPIRE={
  claw:{damage:26,range:3.8,arc:.2,swingTime:.32,hitDelay:.1,window:.8,finisherMult:1.9,finisherRecovery:.6,fuelOnHit:2},
  // Drain bite: hold on the ground, rooted; drains the nearest robot in front into blood fuel.
  // Bite while flying: a fast lunge forward. Hitting a robot transforms him and latches on to drain it; hitting the ground only transforms him.
- lunge:{cost:8,speed:58,turnRate:.5,duration:1,cooldown:1.5,contact:1.8,latchMin:.8},
- bite:{stun:.6,range:4.2,dps:34,fuelPerSec:22,maxTime:3.5,tick:.25,interruptOnHit:true},
+ lunge:{cost:8,speed:95,turnRate:.45,duration:.8,cooldown:1.5,contact:2.2,latchMin:.8,landOnBuildings:true},
+ bite:{stun:.6,range:4.2,dps:34,fuelPerSec:22,maxTime:3.5,tick:.25,interruptOnHit:false},
  // Tag shot (air or ground, costs no fuel so it works while gliding): tagged robots leak blood pickups.
  tag:{range:160,aimTolerance:2.5,damage:4,duration:8,leakInterval:1.4,pickupFuel:7,pickupLife:12,pickupRadius:3,cooldown:.9},
  // Mist step: invulnerable dash that always ends in flight form. A hit absorbed in the first perfectWindow refunds cooldown+fuel.
@@ -117,8 +117,10 @@ export class VampireFlyer {
    return;}
   if(this.onLiberationHit?.(power)===false)return;
   if(this.active){
+   // Draining cannot be interrupted (bite.interruptOnHit false): he still takes the hit but keeps feeding, unstaggered.
+   if(this.biting&&!VAMPIRE.bite.interruptOnHit){this.player?.hurt.hit();return;}
    this.stagger=Math.max(this.stagger,VAMPIRE.hitStagger);this.player?.hurt.hit();
-   if(this.biting&&VAMPIRE.bite.interruptOnHit){this.biting=false;this.lastEvent='bite interrupted';}
+   if(this.biting){this.biting=false;this.lastEvent='bite interrupted';}
   }
  }
  get predatorVision(){return this.perched||this.visionToggle;}
@@ -358,9 +360,16 @@ export class VampirePlayer extends ManualHeroControls {
   const next=p.clone().addScaledVector(h.heading,h.speed*dt);
   const floor=this.surface(next.x,next.z,p.y);
   if(h.lunge){
-   const hit=this.lungeContact(next);
-   if(hit){p.copy(next);return this.latch(hit);}
-   if(next.y<=floor+.3){next.y=floor;p.copy(next);h.lunge=null;h.form='ground';h.speed=0;h.velocity.set(0,0,0);h.lastEvent='lunge hit the ground: transformed';return;}
+   // Sweep the path in ~1.5 m steps so a 95-speed lunge cannot tunnel through a rooftop, a wall or a robot.
+   const seg=next.clone().sub(p),steps=Math.max(1,Math.ceil(seg.length()/1.5)),q=new T.Vector3();
+   for(let k=1;k<=steps;k++){
+    q.copy(p).addScaledVector(seg,k/steps);
+    const hit=this.lungeContact(q);
+    if(hit){p.copy(q);return this.latch(hit);}
+    const fl=this.surface(q.x,q.z,p.y),roof=F.lunge.landOnBuildings?this.buildingAt(q):null;
+    if(roof){q.y=roof.top;p.copy(q);h.lunge=null;h.form='ground';h.speed=0;h.velocity.set(0,0,0);h.lastEvent='lunge landed on a rooftop';return;}
+    if(q.y<=fl+.3){q.y=fl;p.copy(q);h.lunge=null;h.form='ground';h.speed=0;h.velocity.set(0,0,0);h.lastEvent='lunge hit the ground: transformed';return;}
+   }
    if(h.lunge.t<=0){h.lunge=null;h.lastEvent='lunge ended';}
   }else if(h.diving){
    if(this.diveContact(next))return this.endDive(next,true);
@@ -373,6 +382,11 @@ export class VampirePlayer extends ManualHeroControls {
   p.copy(next);
   this.orient(h.heading,dt);
   if(!h.bat)h.visual.rotation.set((h.diving?1.2:.9)-h.heading.y*.6,Math.atan2(h.heading.x,h.heading.z),0,'YXZ');
+ }
+ // The building box a point is inside (below its roof, above the terrain), if any.
+ buildingAt(q){
+  for(const b of this.getBoxes?.()||[])if(q.x>=b.minX&&q.x<=b.maxX&&q.z>=b.minZ&&q.z<=b.maxZ&&q.y<b.top&&q.y>this.terrain(q.x,q.z)+.5)return b;
+  return null;
  }
  startLunge(){
   const h=this.hero,L=VAMPIRE.lunge;

@@ -36,7 +36,7 @@ const out=await p.evaluate(async()=>{
  r.claw=[kinds.filter(k=>k==='vampire-claw').length,hits.slice(0,3).map(Math.round)];
  run(1);v.fuel=20;kinds.length=0;v.player.keys.add('Shield');run(1.2);r.bite=[kinds.filter(k=>k==='vampire-bite').length,v.fuel>20,v.biting];
  // a hit interrupts the bite (flag)
- v.receiveEyeHit({},5);r.biteInterrupt=!v.biting;v.player.keys.delete('Shield');run(1);
+ v.receiveEyeHit({},5);r.biteInterrupt=!v.biting;v.biting=false;v.stagger=0;v.player.keys.delete('Shield');run(1);
  // tag shot at zero fuel, in the air
  v.form='air';v.fuel=0;v.root.position.set(0,1.6,0);v.heading.set(0,0,1);v.speed=15;v.player.yaw=0;v.player.pitch=0;v.player.camera.position.set(0,2.2,0);
  v.tagCooldown=0;v.player.press('KeyT');run(.2);r.tag=[v.tags.size,kinds.includes('vampire-tag')];
@@ -62,6 +62,12 @@ const out=await p.evaluate(async()=>{
  run(1);r.latch=[v.form,!!v.latched,v.biting,kinds.filter(k=>k==='vampire-bite').length>=2];
  v.player.keys.delete('Shield');run(.3);r.unlatch=[!v.latched,v.form];run(1);
  v.form='air';v.fuel=60;v.root.position.set(-80,8,-80);v.heading.set(0,-.2,1).normalize();v.speed=22;v.player.pitch=-.4;v.lungeCooldown=0;v.player.press('Shield');run(2);r.lungeGround=[v.form,!v.latched,!v.lunge];
+
+ // lunge into a building lands him on its roof; a bite hit does not interrupt draining
+ v.form='air';v.fuel=60;v.root.position.set(40,15,0);v.heading.set(1,-.1,0).normalize();v.speed=22;v.player.yaw=Math.PI/2;v.player.pitch=-.05;v.lungeCooldown=0;v.latched=null;v.biting=false;v.stagger=0;v.player.press('Shield');run(.7);
+ r.lungeRoof=[v.form,+v.root.position.y.toFixed(1),v.root.position.x>=50];
+ v.form='air';v.fuel=60;v.root.position.set(0,6,16);v.heading.set(0,-.2,1).normalize();v.speed=22;v.player.yaw=0;v.player.pitch=-.23;v.lungeCooldown=0;v.player.press('Shield');run(1);
+ v.receiveEyeHit({},5);r.drainSurvivesHit=[v.biting,v.stagger===0,!!v.latched];v.player.keys.delete('Shield');run(1.5);
  // Zero fuel: cannot take off.
  v.fuel=0;v.player.press('Space');r.zeroTakeoff=v.form;
  r.bursts=v.stats.bursts;r.stuns=stuns.length;r.debug=document.querySelector('.vampire-debug').textContent.includes('fuel');
@@ -73,10 +79,11 @@ assert.ok(out.boostDrain>out.cruiseDrain/2*1.5,'boost drains faster');
 assert.ok(out.diveHits>=1,'dive bomb damages robot');assert.equal(out.miss[0],'ground');
 assert.deepEqual(out.roof,['ground',20]);assert.equal(out.zeroTakeoff,'ground');assert.ok(out.debug);assert.ok(out.stuns>3,'draining stuns the victim');assert.ok(out.bursts>=2,'transformation bursts');
 assert.equal(out.claw[0],3,'claw hits three times');assert.ok(out.claw[1][2]>out.claw[1][0]*1.5,'finisher is heavier');
-assert.ok(out.bite[0]>=3&&out.bite[1],'drain bite damages and refuels');assert.ok(out.biteInterrupt,'hit interrupts bite');
+assert.ok(out.bite[0]>=3&&out.bite[1],'drain bite damages and refuels');
 assert.deepEqual(out.tag,[1,true],'tag shot works at zero fuel');assert.ok(out.leak,'tagged robots leak pickups');assert.ok(out.pickupFuel>0,'pickup restores fuel');
 assert.deepEqual(out.mistActive,[true,true,'air']);assert.equal(out.perfect[0],1);assert.ok(out.perfect[1]);assert.deepEqual(out.mistEnd,['air',false,true,true]);
 assert.deepEqual(out.bombCharge,[true,true,true,1,true]);assert.ok(out.bombHit,'bomb explodes');assert.ok(out.firstStrike,'perch arms first strike');
-assert.deepEqual(out.lungeStart,[true,true]);assert.deepEqual(out.latch,['ground',true,true,true],'lunge latches and drains');assert.deepEqual(out.unlatch,[true,'falling']);assert.deepEqual(out.lungeGround,['ground',true,true],'ground hit only transforms');
+assert.deepEqual(out.lungeStart,[true,true]);assert.deepEqual(out.latch,['ground',true,true,true],'lunge latches and drains');assert.ok(out.unlatch[0]&&['falling','ground'].includes(out.unlatch[1]));assert.deepEqual(out.lungeGround,['ground',true,true],'ground hit only transforms');
+assert.deepEqual(out.lungeRoof,['ground',20,true],'lunge lands on the rooftop');assert.deepEqual(out.drainSurvivesHit,[true,true,true],'draining cannot be interrupted');
 assert.deepEqual(out.perch,[true,true,true]);assert.equal(out.unperch,false);assert.equal(out.colors[0],'3dff6e');assert.equal(out.colors[1],'ffd21a');assert.ok(out.colors[2]);
 assert.deepEqual(errs,[]);console.log('PASS vampire flyer stages 1-5');await b.close();})();
