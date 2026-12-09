@@ -119,9 +119,7 @@ export class VampireFlyer {
   if(this.onLiberationHit?.(power)===false)return;
   if(this.active){
    // Draining cannot be interrupted (bite.interruptOnHit false): he still takes the hit but keeps feeding, unstaggered.
-   if(this.biting&&!VAMPIRE.bite.interruptOnHit){this.player?.hurt.hit();return;}
-   this.stagger=Math.max(this.stagger,VAMPIRE.hitStagger);this.player?.hurt.hit();
-   if(this.biting){this.biting=false;this.lastEvent='bite interrupted';}
+   if(this.biting&&VAMPIRE.bite.interruptOnHit){this.biting=false;this.lastEvent='bite interrupted';}
   }
  }
  get predatorVision(){return this.perched||this.visionToggle;}
