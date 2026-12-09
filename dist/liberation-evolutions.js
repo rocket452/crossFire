@@ -1,5 +1,5 @@
 import {Vector3,Line3} from './vendor/three.module.js';
-import {LiberationCombat} from './liberation-combat.js?v=r183x';
+import {LiberationCombat} from './liberation-combat.js?v=r184x';
 const vec=p=>new Vector3().copy(p);
 const crosses=(a,b,p,r)=>new Line3(vec(a),vec(b)).closestPointToPoint(vec(p),true,new Vector3()).distanceToSquared(p)<=r*r;
 const solar='#ffcf55',violet='#ad88ff',electric='#77e4ff';
