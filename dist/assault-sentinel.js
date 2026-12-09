@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {EvacRaider} from './evac-raider.js?v=r196x';
+import {EvacRaider} from './evac-raider.js?v=r197x';
 import {LightningKit,WHITE} from './lightning-kit.js?v=451';
 import {ASSAULT_SENTINEL} from './assault-sentinel-config.js?v=465';
 import {buildSentinelModel} from './assault-sentinel-model.js?v=466';

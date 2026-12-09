@@ -1,14 +1,14 @@
 import * as THREE from './vendor/three.module.js';
-import {MissionEnemyWaves} from './mission-enemy-waves.js?v=r196x';
-import {EvacRaiderSquad} from './evac-raider-squad.js?v=r196x';
-import {CombatDrone} from './combat-drone.js?v=r196x';
+import {MissionEnemyWaves} from './mission-enemy-waves.js?v=r197x';
+import {EvacRaiderSquad} from './evac-raider-squad.js?v=r197x';
+import {CombatDrone} from './combat-drone.js?v=r197x';
 import {COMBAT_DRONE} from './combat-drone-config.js?v=397';
-import {AstraRonin} from './astra-ronin.js?v=r196x';
-import {Skitter} from './skitter.js?v=r196x';
+import {AstraRonin} from './astra-ronin.js?v=r197x';
+import {Skitter} from './skitter.js?v=r197x';
 import {SKITTER} from './skitter-config.js?v=520';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
 import {EVACUATION_LANDING as center} from './evacuation-config.js?v=compact-evac-237';
-import {MissionMusic} from './mission-music.js?v=r196x';
+import {MissionMusic} from './mission-music.js?v=r197x';
 
 // Mission 1 — an EDF-style city battle. The Siege Walker stands in the middle of the district with Bruisers and
 // Combat Drones, already fighting an allied force of tanks, soldiers and helicopters. The player joins from far away.

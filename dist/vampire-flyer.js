@@ -2,7 +2,7 @@
 // no hover, dive bomb) and a ground form (walk, take off). Blood fuel powers flight. Every number lives in VAMPIRE.
 import * as T from './vendor/three.module.js';
 import {ManualHeroControls} from './manual-hero-controls.js?v=zoom1';
-import {VampireCloak} from './vampire-cloak.js?v=r196x';
+import {VampireCloak} from './vampire-cloak.js?v=r197x';
 import {HumanoidCharacter,cloneSkinned} from './humanoid-character.js?v=overall-performance-238';
 
 const F_BOOST=30;

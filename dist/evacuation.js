@@ -1,7 +1,7 @@
 import {buildEvacuationChinook} from './evacuation-chinook-model.js?v=neon-evac-317';
 import {predictCivilianPosition} from './civilian-prediction.js?v=plasma-lead-91';
 import * as THREE from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=r196x';
+import {sfx} from './sfx.js?v=r197x';
 import {EVACUATION_CONFIG,CIVILIAN_SPAWN_INTERVAL,EVACUATION_ENTRANCES,EVACUATION_LANDING,EVACUATION_FLIGHT} from './evacuation-config.js?v=compact-evac-237';
 import {EvacuationNavigation} from './evacuation-navigation.js?v=evacuation-57';
 export const CIVILIAN_WAVE_SIZE=12,MAX_CIVILIANS=72;
