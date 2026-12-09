@@ -217,7 +217,7 @@ export class EvacuationBriefing {
    <footer><a href="?scene=battle">Exit to City Battle</a><button type="button" data-next>Choose hero</button></footer>`;
  }
  choices(){
-  return `<div class="evac-briefing-heroes">${(this.practice?['volt','ninja','lux',...(debugAvailable()?['violet','rift','mochi','prism','ember','vampire']:[])]:this.defenseMode?['volt','ninja','violet','rift','lux']:this.liberationMode||this.armyMission?['volt','ninja','lux']:['volt','ninja']).map(id=>{
+  return `<div class="evac-briefing-heroes">${(this.practice?['volt','ninja','lux','vampire',...(debugAvailable()?['violet','rift','mochi','prism','ember']:[])]:this.defenseMode?['volt','ninja','violet','rift','lux','vampire']:this.liberationMode?['volt','ninja','lux']:this.armyMission?['volt','ninja','lux','vampire']:['volt','ninja']).map(id=>{
    const hero=HEROES.find(entry=>entry.id===id);
    return `<button type="button" class="evac-briefing-hero" data-hero="${id}" style="--hero-accent:${hero.color}">
     <span class="evac-hero-icon" aria-hidden="true">${hero.icon}</span><strong>${hero.name}</strong>

@@ -215,7 +215,7 @@ const sentinelSlamShake=(p)=>{const near=1-Math.min(1,camera.position.distanceTo
 let loaded=false,paused=false,speed=1,simTime=0,frameClock=0,view='overview',slowSeconds=0;let kit={},layout,physics,soldierCrowd,soldierParts,soldierMotion,humanoidModel,pilot,unitDamage,robot,beamEffect,beamCombat,hero,runner,robotMissiles,arsenal,portalHero,walkerSniper,solara,eyeBeams,mochi,ninja,prism,axo,ember,lux;let projectileSequence=0;let playerMissiles=0,playerHits=0,playerBuildingHits=0,playerUnitHits=0;let lastPlayerDamage=null;const buildingRecords=new Map(),chunkBatches={},tanks=[],helicopters=[],troops=[],projectiles=[],particles=[],tracers=[];let shotsFired=0;const weaponImpacts={shell:0,rocket:0,pulse:0,beam:0,electric:0,plasma:0};
 let rosterPause=false;
 const soloRoster=testingMode||mission1Mode;
-const roster=new HeroRoster({luxAvailable:defenseMode||liberationMode||testingMode||armyMission,vampireAvailable:testingMode,maxHeroes:soloRoster?1:3,...(soloRoster?{storage:null}:{}),onOpen:()=>{hero?.player?.exit();portalHero?.player?.exit();lux?.player.exit();vampire?.player.exit();ninja?.exit();runner?.exit();pilot?.exit();rosterPause=paused;paused=true;keys.clear();heightInput=0;},onClose:()=>{paused=rosterPause;$('pause').textContent=paused?'▶':'Ⅱ';$('pause').setAttribute('aria-label',paused?'Resume simulation':'Pause simulation');},onApply:()=>{if(!loaded)return;if(roster.storage&&modelOptions.pendingReload().some(id=>roster.active.includes(id))){location.reload();return;}if(testingMode)$('test-hero').value=roster.active[0];configureHeroes();refreshModelStrips();$('reset').click();if(practiceMode&&deployTestHero){deployTestHero();updateStats();return;}setView(roster.has('ember')?'ember':roster.has('axo')?'axo':roster.has('prism')?'prism':roster.has('mochi')?'mochi':roster.has('rift')?'portal':roster.has('solara')?'solara':roster.has('violet')?'hero':'overview');updateStats();}});roster.bind();
+const roster=new HeroRoster({luxAvailable:defenseMode||liberationMode||testingMode||armyMission,vampireAvailable:testingMode||defenseMode||armyMission,maxHeroes:soloRoster?1:3,...(soloRoster?{storage:null}:{}),onOpen:()=>{hero?.player?.exit();portalHero?.player?.exit();lux?.player.exit();vampire?.player.exit();ninja?.exit();runner?.exit();pilot?.exit();rosterPause=paused;paused=true;keys.clear();heightInput=0;},onClose:()=>{paused=rosterPause;$('pause').textContent=paused?'▶':'Ⅱ';$('pause').setAttribute('aria-label',paused?'Resume simulation':'Pause simulation');},onApply:()=>{if(!loaded)return;if(roster.storage&&modelOptions.pendingReload().some(id=>roster.active.includes(id))){location.reload();return;}if(testingMode)$('test-hero').value=roster.active[0];configureHeroes();refreshModelStrips();$('reset').click();if(practiceMode&&deployTestHero){deployTestHero();updateStats();return;}setView(roster.has('ember')?'ember':roster.has('axo')?'axo':roster.has('prism')?'prism':roster.has('mochi')?'mochi':roster.has('rift')?'portal':roster.has('solara')?'solara':roster.has('violet')?'hero':'overview');updateStats();}});roster.bind();
 // Model strips: the hero dialog shows the looks of the heroes being picked and the enemies in this scene; the testing
 // panel shows the chosen hero and enemy. Both refill themselves whenever the selection changes.
 const sceneEnemyIds=()=>testingMode?[{ronin:'ronin',pyroclast:'pyroclast'}[$('test-enemy-preset')?.value]].filter(Boolean):liberationMode?['ronin','pyroclast']:mission2Mode?[]:armyMission?['ronin']:[];
@@ -314,7 +314,7 @@ function updateActionBar(){const id=actionBarHero();actionBar.update(id,id==='vo
 const missionReport=armyMission?new MissionReport({host:document.querySelector('.viewer')||document.body,onContinue:()=>location.reload()}):null;
 function trackHeroDamage(){
  if(heroDamageTracked||!missionStats)return;heroDamageTracked=true;
- for(const h of [runner,ninja,hero,portalHero,lux,solara,mochi,prism,axo,ember]){
+ for(const h of [runner,ninja,hero,portalHero,lux,vampire,solara,mochi,prism,axo,ember]){
   if(!h||typeof h.receiveEyeHit!=='function')continue;
   // Invincible while ragdolled and for the get-up grace afterwards (HERO_RAGDOLL.grace): enemies skip the hero and hits are ignored.
   if(h.ragdoll){const prior=h.isDamageProtected?.bind(h);h.isDamageProtected=()=>!!prior?.()||heroDowned(h);}
@@ -357,10 +357,11 @@ const evacuationBriefing=districtMode||practiceMode?new EvacuationBriefing({
   setView('overview');
   const mobileDefense=(defenseMode||liberationMode)&&!inputMode.desktop;
   if(!mobileDefense&&!gameIsFullscreen())viewport.scrollIntoView({block:'center'});
-  const player=id==='lux'?lux.player:id==='violet'?hero.player:id==='rift'?portalHero.player:id==='ninja'?ninja:runner;
+  const player=id==='vampire'?vampire.player:id==='lux'?lux.player:id==='violet'?hero.player:id==='rift'?portalHero.player:id==='ninja'?ninja:runner;
   player.enter(defenseMode?RELAY_INTRO:id==='lux'?{yaw:Math.PI}:undefined);
-  if(liberationMode)missionRaiders.start(id,id==='lux'?lux:player,build);
-  if(armyMission){missionRaiders.start(id,id==='lux'?lux:player);applyMissionLoadout(id,build);missionStats.start(simTime);trackHeroDamage();missionReport.hide();missionHealth.start();for(const a of [runner,ninja,lux])a.onLiberationHit=power=>a.active?(heroDowned(a)?false:missionHealth.hit(power)):true;}
+  const startHero=id==='lux'?lux:id==='vampire'?vampire:player;
+  if(liberationMode)missionRaiders.start(id,startHero,build);
+  if(armyMission){missionRaiders.start(id,startHero);applyMissionLoadout(id,build);missionStats.start(simTime);trackHeroDamage();missionReport.hide();missionHealth.start();for(const a of [runner,ninja,lux,vampire])if(a)a.onLiberationHit=power=>a.active?(heroDowned(a)?false:missionHealth.hit(power)):true;}
   if(mobileDefense)setGameFullscreen(true);
   else startDesktopPlay();
  }
@@ -1312,7 +1313,7 @@ if(defenseMode||liberationMode||testingMode||armyMission){
    if(hit.section)physics.impact(point,power*.06,1,hit.section,{source:'luxmancer'});
   }});
  lux.player=new LuxPlayer(lux,groundOptions);
- if(testingMode){const vampireModel=await new GLTFLoader().loadAsync('city-assets/licensed-characters/vampire-model.glb?v=1').catch(()=>null);const vampireBat=await new GLTFLoader().loadAsync('city-assets/licensed-characters/vampire-bat.glb?v=4').catch(()=>null);vampire=new VampireFlyer(scene,{model:vampireModel,batModel:vampireBat,getUnits:()=>unitDamage.units,shake:n=>{droneImpactShake=Math.max(droneImpactShake,Math.min(2.5,n));},onHit:(hit,point,power,kind)=>damageRobotHit(hit,power,kind,true)});vampire.player=new VampirePlayer(vampire,{...manualOptions,getBoxes:climbableBuildingBoxes});const pick=$('test-hero');if(pick&&!pick.querySelector('option[value=vampire]')){const o=document.createElement('option');o.value='vampire';o.textContent='Vampire Flyer';pick.append(o);}vampire.setEnabled(roster.has('vampire'));}
+ if(testingMode||defenseMode||armyMission){const vampireModel=await new GLTFLoader().loadAsync('city-assets/licensed-characters/vampire-model.glb?v=1').catch(()=>null);const vampireBat=await new GLTFLoader().loadAsync('city-assets/licensed-characters/vampire-bat.glb?v=4').catch(()=>null);vampire=new VampireFlyer(scene,{model:vampireModel,batModel:vampireBat,getUnits:()=>unitDamage.units,shake:n=>{droneImpactShake=Math.max(droneImpactShake,Math.min(2.5,n));},onHit:(hit,point,power,kind)=>damageRobotHit(hit,power,kind,true)});vampire.player=new VampirePlayer(vampire,{...(testingMode?manualOptions:groundOptions),getBoxes:climbableBuildingBoxes});const pick=$('test-hero');if(pick&&!pick.querySelector('option[value=vampire]')){const o=document.createElement('option');o.value='vampire';o.textContent='Vampire Flyer';pick.append(o);}vampire.setEnabled(roster.has('vampire'));}
  if(defenseMode){const playLux=document.createElement('button');playLux.id='play-lux';playLux.textContent='Play Luxmancer';
  $('play-runner').after(playLux);
  playLux.onclick=()=>{if(!missionRaiders.ended&&!lux.active){setView('overview');lux.player.enter(RELAY_INTRO,false);startDesktopPlay();}};
