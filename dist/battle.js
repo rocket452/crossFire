@@ -302,15 +302,16 @@ document.addEventListener('pointerlockchange',()=>{
 // Mission 1 report: kills, damage dealt and taken, and a score for speed and low damage taken.
 const missionStats=armyMission?new MissionStats():null;
 // Mission 1 / 2 hero health: 120 HP pool, big health bar, green orbs from defeated robots, Hero down screen (mission-hero-health.js).
-const missionHealth=armyMission?new MissionHeroHealth({viewer:viewport,scene,groundHeight:(x,z)=>terrainHeight(x,z),onDown:()=>heroDeathSequence()}):null;const actionBar=new ActionBar(viewport);if(missionHealth)actionBar.adopt(missionHealth.bar.el);function actionBarHero(){return !inputMode.desktop?null:ninja?.active?'ninja':runner?.active?'volt':lux?.active?'lux':null;}
+const missionHealth=armyMission?new MissionHeroHealth({viewer:viewport,scene,groundHeight:(x,z)=>terrainHeight(x,z),onDown:()=>heroDeathSequence()}):null;const actionBar=new ActionBar(viewport);if(missionHealth)actionBar.adopt(missionHealth.bar.el);function actionBarHero(){return !inputMode.desktop?null:ninja?.active?'ninja':runner?.active?'volt':lux?.active?'lux':vampire?.active?'vampire':null;}
 function actionBarLoadout(id){return testingLoadout?.active&&testingLoadout.heroId===id?testingLoadout.loadout:null;}
 function actionBarCooldown(id){
  switch(id){
   case 'shadow-strike':return ninja.motion?.cooldown;case 'kunai':return ninja.throwTimer;case 'laser-star':return ninja.laserStar?.cd;case 'slash':return ninja.attacks?.slashCooldown;
   case 'sunlance':return lux.cool?.lance;case 'sunburst':return lux.cool?.spray;case 'comet':return lux.cool?.comet;case 'sunfall':return lux.judgment?.cooldown;case 'blink':return lux.player?.blinkCooldown;
-  case 'ball-lightning':return runner.bomb?.cooldown;default:return 0;}
+  case 'ball-lightning':return runner.bomb?.cooldown;
+  case 'vclaw':return vampire?.diveCooldown;case 'vbite':return vampire?.lungeCooldown;case 'vmist':return vampire?.mistCooldown;case 'vtag':return vampire?.tagCooldown;default:return 0;}
 }
-function updateActionBar(){const id=actionBarHero();actionBar.update(id,id==='volt'?{value:runner.energy.amount,max:100,surging:!!runner.momentum?.surging}:id==='lux'?{value:lux.energy,max:lux.energyMax}:null,id?actionBarCooldown:null,id?actionBarLoadout(id):null);}let pendingMissionReport=null,heroDamageTracked=false;
+function updateActionBar(){const id=actionBarHero();actionBar.update(id,id==='volt'?{value:runner.energy.amount,max:100,surging:!!runner.momentum?.surging}:id==='lux'?{value:lux.energy,max:lux.energyMax}:id==='vampire'?{value:vampire.fuel,max:100}:null,id?actionBarCooldown:null,id?actionBarLoadout(id):null);}let pendingMissionReport=null,heroDamageTracked=false;
 const missionReport=armyMission?new MissionReport({host:document.querySelector('.viewer')||document.body,onContinue:()=>location.reload()}):null;
 function trackHeroDamage(){
  if(heroDamageTracked||!missionStats)return;heroDamageTracked=true;

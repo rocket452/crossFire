@@ -123,3 +123,4 @@ dialog.pause-menu .action-bar.is-paused { position: fixed; left: 50%; bottom: 10
 dialog.pause-menu .action-bar.is-paused .ab-slot { cursor: help; }
 dialog.pause-menu .action-bar.is-paused .ab-slot:hover { border-color: #fff6c2; box-shadow: 0 0 14px #ffe98a; }
 dialog.pause-menu .action-bar.is-paused .ab-slot:hover .ab-tip { display: block; }
+.has-action-bar .vampire-player .vampire-fuel { display: none !important; }
