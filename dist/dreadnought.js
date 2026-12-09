@@ -39,7 +39,7 @@ export class Dreadnought {
   // It loses track of a hero it has not seen for 15 s and keeps flying the way it last saw them (see target-awareness.js).
   this.aware=new TargetAwareness({blocked:coverBlocked((a,b,o,r)=>this.options.trace?.(a,b,o,r),this.id),origin:()=>this.ship.point([0,2,2])});
   this.split=new HullSplit(scene,{groundAt:(x,z)=>this.impactGround(x,z),random:()=>this.random(),smoke:(p,s,l,r)=>this.fx.smoke(p,s,l,r),blast:(p,r)=>this.fx.explosion(p,r,{ground:false})});
-  this.debris=new DreadnoughtDebris(scene,{groundAt:(x,z)=>this.impactGround(x,z),random:()=>this.random(),smoke:(p,s,l,r)=>this.fx.smoke(p,s,l,r)});
+  this.debris=new DreadnoughtDebris(scene,{groundAt:(x,z)=>this.groundAt(x,z),random:()=>this.random(),smoke:(p,s,l,r)=>this.fx.smoke(p,s,l,r)});
   // Combat drones the hangar launches. Their owner (Combat Testing / City Liberation) updates them.
   this.drones=options.drones||[];
   this.keel=1.95*config.scale; // hull centre to the bottom of the turrets

@@ -319,7 +319,7 @@ function heroDeathSequence(){
  bankDeathPoints();keys.clear();
  for(const m of [missionRaiders?.music,missionRaiders?.bastionMusic,missionRaiders?.volcanoMusic])try{m?.stop(DEATH_SCREEN_DELAY-.5);}catch{}
  const h=controlledHero();
- if(h?.knockdown){const yaw=h.root?.rotation?.y||0;try{h.knockdown(new THREE.Vector3(-Math.sin(yaw)*4,3.5,-Math.cos(yaw)*4));}catch(error){console.warn('Death ragdoll failed',error);}}
+ if(h?.knockdown){const yaw=h.root?.rotation?.y||0;try{h.knockdown(new THREE.Vector3(-Math.sin(yaw)*4,3.5,-Math.cos(yaw)*4));if(h.ragdoll?.active)h.ragdoll.stayDown=true;}catch(error){console.warn('Death ragdoll failed',error);}}
  setTimeout(()=>{paused=true;keys.clear();document.exitPointerLock?.();missionHealth?.showScreen();},DEATH_SCREEN_DELAY*1000);
 }
 function bankDeathPoints(){

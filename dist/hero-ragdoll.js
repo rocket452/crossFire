@@ -37,7 +37,7 @@ export class HeroRagdoll{
  get immune(){return this.active||this.grace>0||this.immunity>0;}
  // velocity: world launch velocity (m/s) of the body; the upper body also spins away from the hit.
  start(velocity,{spin=HERO_RAGDOLL.spin}={}){
-  const ch=this.character;if(!ch||this.immune)return false;
+  const ch=this.character;if(!ch||this.immune)return false;this.stayDown=false;
   const n=ch.nodes;if(POINTS.some(id=>id!=='headTop'&&!n[id]))return false;
   this.root.updateWorldMatrix(true,true);this.snapshot={};const p={};
   for(const id of POINTS){if(id==='headTop')continue;p[id]=n[id].getWorldPosition(V());}
@@ -58,7 +58,7 @@ export class HeroRagdoll{
   this.history=['tumble'];Object.assign(this,{phase:'tumble',age:0,phaseAge:0,clock:0,groundY:HeroRagdoll.world.ground(p.B_Pelvis.x,p.B_Pelvis.z),lastPelvis:p.B_Pelvis.clone(),velocity:V().copy(velocity),bounces:0,peak:p.B_Pelvis.y,travel:0});
   this.stats.knockdowns++;this.immunity=HERO_RAGDOLL.immunity;return true;
  }
- cancel(){this.phase=null;this.grace=0;this.immunity=0;}
+ cancel(){this.stayDown=false;this.phase=null;this.grace=0;this.immunity=0;}
  // Advances the body; returns {position (feet, for the hero's motion), velocity, yaw, done}.
  update(dt){
   this.grace=Math.max(0,this.grace-dt);this.immunity=Math.max(0,this.immunity-dt);if(!this.active)return null;this.age+=dt;this.phaseAge+=dt;const C=HERO_RAGDOLL,pelvis=this.points.get('B_Pelvis');
@@ -68,7 +68,7 @@ export class HeroRagdoll{
    const speed=pelvis.p.distanceTo(pelvis.prev)/C.substep;this.velocity.copy(pelvis.p).sub(pelvis.prev).divideScalar(C.substep);
    const down=pelvis.p.y<this.groundY+.55*this.scale;
    if(this.phase==='tumble'&&(this.phaseAge>C.minTumble&&speed<C.settleSpeed&&down||this.phaseAge>C.maxTumble&&down||this.phaseAge>C.maxAirborne)){this.phase='rest';this.phaseAge=0;this.history.push('rest');}
-   else if(this.phase==='rest'&&this.phaseAge>=C.rest)this.beginGetUp();
+   else if(this.phase==='rest'&&this.phaseAge>=C.rest&&!this.stayDown)this.beginGetUp();
    this.pose();
   }
   if(this.phase==='getup')this.getUp(dt);
