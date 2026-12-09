@@ -181,3 +181,5 @@ for(const lose of ['phased','hidden','gone']){
 {const {r,hero}=fixture();r.moveSpeed=0;r.cooldown=0;const start=r.shots;for(let i=0;i<60*6&&r.shots===start;i++)r.update(1/60,i/60);
  assert.equal(r.burstRemaining,3);r.stun(1);assert.equal(r.burstRemaining,0,'a stun cuts the burst');const after=r.shots;for(let i=0;i<60*.8;i++)r.update(1/60,i/60);assert.equal(r.shots,after,'no shots while stunned');
  console.log('PASS a started burst fires all four shots after losing the target (phased, hidden, gone); a stun still cuts it');}
+{const {readFileSync}=await import('node:fs');const src=readFileSync(new URL('../dist/spider-bruiser.js',import.meta.url),'utf8');
+ if(!/eyeStatus\(\)\{[^}]*0xffc21a[^}]*0xff1a1a/.test(src)||!/this\.eyeStatus\(\);this\.sync\(\)/.test(src))throw new Error('Bruiser eye: red when ready, yellow while recovering');console.log('PASS Bruiser eye glows red when ready and yellow while recovering');}
