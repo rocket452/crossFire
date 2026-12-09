@@ -1,6 +1,6 @@
 """Skin a static, textured T-pose character mesh onto the licensed humanoid rig.
 
-The game's humanoid heroes (Kage, Volt, ...) run on one 53-joint skeleton with 17 animation clips. A new character
+The game's humanoid heroes (Kage, Volt, Mochi, ...) run on one 53-joint skeleton with 17 animation clips. A new character
 model that arrives as a single unrigged mesh (for example an AI-generated GLB) is fitted to that skeleton like this:
 
 1. The skeleton is re-proportioned to the new body. Joint heights are remapped piecewise through matching landmarks
@@ -37,6 +37,16 @@ CONFIGS = {
         'arm': [(0, 0), (.232, .30), (.486, .52), (.74, .69), (1.006, .837)],
         'leg': 1.3,
         'scarf': True,
+        'triangles': 16000,
+    },
+    # Mochi Pink (user-supplied GLB, 1.12 m tall in its own units; normalised to 1.86 m): a short torso with an oversized head, a ruffled skirt
+    # over the crotch, arms at 1.38 m and platform boots standing wider than the thighs.
+    'mochi': {
+        'name': 'Mochi Pink (textured)',
+        'y': [(0, 0), (.88, .80), (1.43, 1.38), (1.55, 1.49), (1.86, 1.86)],
+        'arm': [(0, 0), (.232, .20), (.486, .43), (.74, .64), (1.006, .846)],
+        'leg': 1.5,
+        'scarf': False,
         'triangles': 16000,
     },
 }

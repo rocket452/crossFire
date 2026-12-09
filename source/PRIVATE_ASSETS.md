@@ -212,3 +212,12 @@ blender --factory-startup --disable-autoexec -b /private/low_poly_robot_by_niko.
 
 ## Digital Shuriken blade (CC BY 4.0)
 `dist/city-assets/licensed-weapons/digital-shuriken.json` is geometry baked from Abdulowski's CC BY 'Shuriken' by `source/bake_digital_shuriken.py`. It lives in the ignored `licensed-weapons/` directory (not pushed to public GitHub) and is published with the private Sites build; without it the game falls back to the code-drawn star. Keep the attribution in `source/DIGITAL_SHURIKEN_MODEL.md`.
+
+## Mochi Pink textured model
+
+The user supplied a static, textured T-pose GLB of Mochi Pink (a 39k-vertex mesh with three textures). It is skinned onto
+the licensed humanoid rig like Kage's textured model, using the `mochi` landmark config in `source/build_textured_rig.py`:
+`python source/build_textured_rig.py --rig humanoid.glb --model mochi.glb --out mochi-model.glb --config mochi`
+(bpy 4.2 or 5.x; the 5.1 module also works). The output (16k triangles, 17 clips, ~2.9 MB) embeds the licensed
+animation data, so it stays in the ignored `dist/city-assets/licensed-characters/` directory and ships only with the
+private Site build. `dist/battle.js` loads it for Mochi and falls back to the colored humanoid body when it is missing.
