@@ -5,6 +5,7 @@ import {SpiderBruiser} from './spider-bruiser.js?v=r198x';
 // gravity (carrying the ship's velocity), lands, recovers for a moment, then walks at the nearest target and opens fire like any Bruiser.
 export const BRUISER_DROP=Object.freeze({gravity:24,landingPause:1,approachDistance:20,moveSpeed:6,maxFall:60,probe:6,detours:[0,.4,.8,1.2,1.7,2.3,2.9],detourSeconds:1.5});
 export class DreadnoughtBruiser {
+ get isBoss(){return true;}// bosses: a vampire lunge drains 2 s, then backflips off
  // Elites and bosses ignore tag fear (see enemy-fear.js).
  get resistsFear(){return true;}
  constructor(scene,damage,options,{id,energyEffects}){

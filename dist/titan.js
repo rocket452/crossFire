@@ -28,6 +28,7 @@ const PART_OF={head:'head',chest:'chest',pelvis:'pelvis',upper_armL:'arm',upper_
 const flat=v=>new THREE.Vector3(v.x,0,v.z);
 
 export class TitanBoss {
+ get isBoss(){return true;}// bosses: a vampire lunge drains 2 s, then backflips off
  // Elites and bosses ignore tag fear (see enemy-fear.js).
  get resistsFear(){return true;}
  constructor(scene,damage,model,options={},config=TITAN){

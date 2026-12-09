@@ -12,6 +12,7 @@ import {angleDistance} from './bastion-geometry.js?v=charged-shuriken-130';
 import {traceImpact} from './combat-collision.js?v=robot-experiments-108';
 import {absorbDirectionalBarrier} from './hero-defense.js?v=390';
 export class Bastion {
+ get isBoss(){return true;}// bosses: a vampire lunge drains 2 s, then backflips off
  // Elites and bosses ignore tag fear (see enemy-fear.js).
  get resistsFear(){return true;}
  constructor(scene,damage,config,{onEvent=()=>{},onPlayerHit=()=>{},onWindup=()=>{},onDeathBlast=()=>{},onWreck=()=>{},onRemoveDebris=()=>{},arenaBounds}={}){Object.assign(this,{scene,damage,config,onEvent,onPlayerHit,onWindup,onDeathBlast,onWreck,onRemoveDebris,arenaBounds});this.model=new BastionModel(scene,config);this.breakup=new BastionBreakup(this.model);this.root=this.model.root;this.state=new BastionState(config);

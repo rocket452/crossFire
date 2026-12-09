@@ -31,6 +31,7 @@ function separated(P,Q){for(const poly of [P,Q])for(let i=0;i<4;i++){const a=pol
 function footprintGap(P,b){const Q=boxCorners(b);if(!separated(P,Q))return 0;let d=Infinity;for(let i=0;i<4;i++){for(const v of P)d=Math.min(d,segDist(v,Q[i],Q[(i+1)%4]));for(const v of Q)d=Math.min(d,segDist(v,P[i],P[(i+1)%4]));}return d;}
 
 export class Dreadnought {
+ get isBoss(){return true;}// bosses: a vampire lunge drains 2 s, then backflips off
  // Elites and bosses ignore tag fear (see enemy-fear.js).
  get resistsFear(){return true;}
  constructor(scene,damage,model,options={},config=DREADNOUGHT){

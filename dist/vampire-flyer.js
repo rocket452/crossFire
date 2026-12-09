@@ -30,7 +30,7 @@ export const VAMPIRE={
  claw:{damage:26,range:3.8,arc:.2,swingTime:.32,hitDelay:.1,window:.8,finisherMult:1.9,finisherRecovery:.6,fuelOnHit:2},
  // Drain bite: hold on the ground, rooted; drains the nearest robot in front into blood fuel.
  // Bite while flying: a fast lunge forward. Hitting a robot transforms him and latches on to drain it; hitting the ground only transforms him.
- lunge:{cost:8,speed:95,turnRate:.45,duration:.8,cooldown:1.5,contact:2.2,latchMin:.8,landOnBuildings:true},
+ lunge:{cost:8,speed:142.5,bossDrain:2,bossBackflip:.6,turnRate:.45,duration:.8,cooldown:1.5,contact:2.2,latchMin:.8,landOnBuildings:true},
  bite:{groundDrain:false,stun:.6,range:4.2,dps:34,fuelPerSec:22,maxTime:3.5,tick:.25,interruptOnHit:false},
  // Tag shot (air or ground, costs no fuel so it works while gliding): tagged robots leak blood pickups.
  tag:{requireLineOfSight:false,lockOn:{enabled:true,extraTolerance:6},fear:{enabled:true,speedScale:1.5,duration:15,cooldown:8,debugLine:16},range:160,aimTolerance:2.5,damage:4,duration:8,leakInterval:1.4,pickupFuel:7,pickupLife:12,pickupRadius:3,cooldown:.9},
@@ -105,7 +105,7 @@ export class VampireFlyer {
   this.form='ground';this.fuel=VAMPIRE.fuel.start;this.speed=0;this.diving=false;this.pullUp=0;this.stagger=0;this.diveCooldown=0;
   this.velocity.set(0,0,0);this.lastEvent='';this.perched=false;this.stillTime=0;this.visionToggle=false;
   Object.assign(this,{biting:false,biteTime:0,biteTarget:null,biteTick:0,swingLock:0,pendingHit:-1,pendingIdx:0,comboIdx:0,comboTimer:0,
-   tagCooldown:0,fearCooldown:0,fearUnit:null,mistCooldown:0,lunge:null,latched:null,lungeCooldown:0,mist:null,invuln:false,bombCharge:0,bombLocked:false,firstStrikeReady:false,swinging:0,stats:{bursts:0,claw:0,bite:0,tag:0,mist:0,perfect:0,bomb:0}});
+   tagCooldown:0,fearCooldown:0,fearUnit:null,backflip:null,mistCooldown:0,lunge:null,latched:null,lungeCooldown:0,mist:null,invuln:false,bombCharge:0,bombLocked:false,firstStrikeReady:false,swinging:0,stats:{bursts:0,claw:0,bite:0,tag:0,mist:0,perfect:0,bomb:0}});
   this.clearEffects?.();
  }
  clearEffects(){
@@ -154,10 +154,10 @@ export class VampireFlyer {
   for(const sh of unit.shapes||[]){const c=sh.center;if(!c)continue;const reach=Math.max(sh.half?.x||0,sh.half?.y||0,sh.half?.z||0),d=Math.hypot(c.x-ref.x,c.y-ref.y,c.z-ref.z)-reach*.6;if(d<best){best=d;point=c;}}
   return point?{point:new T.Vector3(point.x,point.y,point.z),dist:best}:null;
  }
- strike(unit,power,kind,point,{firstStrike=true}={}){
+ strike(unit,power,kind,point,{firstStrike=true,stun=true}={}){
   let mult=this.damageMult(unit);
   if(firstStrike&&this.firstStrikeReady){mult*=VAMPIRE.firstStrike.mult;this.firstStrikeReady=false;this.lastEvent='patient first strike x'+VAMPIRE.firstStrike.mult;}
-  if(kind==='vampire-bite'&&VAMPIRE.bite.stun>0)unit.entity?.stun?.(VAMPIRE.bite.stun);// draining stuns the victim
+  if(kind==='vampire-bite'&&stun&&VAMPIRE.bite.stun>0)unit.entity?.stun?.(VAMPIRE.bite.stun);// draining stuns the victim
   this.onHit?.({kind:'unit',unit,part:unit.shapes[0]?.part,point},point,power*mult,kind);
  }
  spawnPickup(at){
@@ -275,6 +275,7 @@ export class VampireFlyer {
   const batNow=this.form==='air'||!!this.mist;
   if(this.active&&this.wasBat!==undefined&&batNow!==this.wasBat){const at=this.root.position.clone();at.y+=1.2;this.burst(at);}
   this.wasBat=batNow;
+  if(this.backflip){this.backflip.t+=dt;if(this.backflip.t>=this.backflip.dur)this.backflip=null;}
   if(this.bat){this.bat.visible=batNow;this.visual.visible=!batNow;this.flapBat(dt,batNow);}
   // Wing flap: spread and still in flight, folded on the ground.
   const t=performance.now()/1000,spread=this.form==='air'?(this.diving?.25:1):.35;
@@ -287,7 +288,7 @@ export class VampireFlyer {
 export class VampirePlayer extends ManualHeroControls {
  constructor(hero,options){
   super(hero,{...options,cameraDistance:7.5,cameraHeight:3.4},{
-   hint:'AIR: mouse steer · W boost · S slow · LMB dive bomb · RMB bite lunge (invincible dash, latches on and drains until you act) · T tag shot · hold R blood bomb · E land  |  GROUND: WASD · LMB claw combo · RMB invincible bite lunge: latch on and drain · Space take off · stand still on a roof to perch  |  Shift mist step · V vision · K refuel (debug)',
+   hint:'AIR: mouse steer · W boost · S slow · LMB dive bomb · RMB bite lunge (invincible dash; latches on and drains until you act, bosses: 2 s drain then backflip) · T tag shot · hold R blood bomb · E land  |  GROUND: WASD · LMB claw combo · RMB invincible bite lunge: latch on and drain · Space take off · stand still on a roof to perch  |  Shift mist step · V vision · K refuel (debug)',
    actions:[['Strike','Fire'],['Bite','Shield'],['Bomb','KeyR'],['Mist','ShiftLeft'],['Boost','KeyW'],['Land','KeyE'],['Fly','Space'],['Vision','KeyV'],['Tag','KeyT']],
    codes:['KeyW','KeyS','KeyA','KeyD','Space','KeyE','KeyK','KeyV','KeyR','KeyT','ShiftLeft','ShiftRight']
   });
@@ -461,6 +462,14 @@ export class VampirePlayer extends ManualHeroControls {
  latch(unit){
   const h=this.hero;h.lunge=null;h.form='ground';h.speed=0;h.velocity.set(0,0,0);h.latched=unit;h.latchKeys=null;h.biting=true;h.biteTime=0;h.biteTick=0;h.latchAge=0;h.lastEvent='latched on: draining';h.shake?.(1);
  }
+ // Boss drain is over: backflip off the boss and resume flight, climbing away from it.
+ backflipOff(near){
+  const h=this.hero,p=h.root.position,away=new T.Vector3(p.x-near.point.x,0,p.z-near.point.z);
+  if(away.lengthSq()<1e-4)away.set(-Math.sin(this.yaw),0,-Math.cos(this.yaw));
+  away.normalize();h.heading.set(away.x*.6,.8,away.z*.6).normalize();
+  h.latched=null;h.latchKeys=null;h.biting=false;h.form='air';h.speed=VAMPIRE.flight.cruiseSpeed;h.velocity.set(0,0,0);h.lunge=null;
+  h.backflip={t:0,dur:VAMPIRE.lunge.bossBackflip};h.lastEvent='boss drained: backflip, back to flight';h.shake?.(.6);
+ }
  unlatch(){const h=this.hero;if(!h.latched)return;h.latched=null;h.latchKeys=null;h.biting=false;h.form='falling';h.velocity.set(0,0,0);}
  diveContact(point){
   for(const unit of this.hero.getUnits?.()||[]){
@@ -510,6 +519,7 @@ export class VampirePlayer extends ManualHeroControls {
   h.bank=T.MathUtils.lerp(h.bank||0,T.MathUtils.clamp(-yawRate*F.bankScale*.3,-F.maxBank,F.maxBank),1-Math.exp(-7*dt));
   const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),h.visDir);
   q.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),h.bank));
+  if(h.backflip)q.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.min(1,h.backflip.t/h.backflip.dur)*Math.PI*2));
   const flare=h.diving||h.lunge?0:T.MathUtils.clamp((h.flareTarget||0),0,.35);
   if(flare)q.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-flare));
   h.bat.parent.updateWorldMatrix(true,false);h.bat.quaternion.copy(q).premultiply(h.bat.parent.getWorldQuaternion(new T.Quaternion()).invert());
@@ -543,12 +553,14 @@ export class VampirePlayer extends ManualHeroControls {
    const n=u.alive?h.nearestShape(u,this.chest()):null;
    // The latched drain channels until the target dies or the player acts (any new key/button press or stick input).
    if(!h.latchKeys)h.latchKeys=new Set(this.keys);
-   const acted=h.latchAge>.25&&([...this.keys].some(k=>k!=='Shield'&&!h.latchKeys.has(k))||Math.hypot(this.stick.value.x,this.stick.value.y)>.5);
+   const boss=!!u.entity?.isBoss;// bosses: a fixed-length drain, then a backflip off
+   const acted=!boss&&h.latchAge>.25&&([...this.keys].some(k=>k!=='Shield'&&!h.latchKeys.has(k))||Math.hypot(this.stick.value.x,this.stick.value.y)>.5);
    for(const k of h.latchKeys)if(!this.keys.has(k))h.latchKeys.delete(k);
+   if(boss&&n&&h.biting&&h.latchAge>=VAMPIRE.lunge.bossDrain)return this.backflipOff(n);
    if(!n||!h.biting||acted)return this.unlatch();
    h.biteTime+=dt;h.visual.rotation.set(0,Math.atan2(n.point.x-h.root.position.x,n.point.z-h.root.position.z),0);
    h.fuel=Math.min(VAMPIRE.fuel.max,h.fuel+B.fuelPerSec*dt);h.biteTick+=dt;
-   if(h.biteTick>=B.tick){h.biteTick-=B.tick;h.strike(u,B.dps*B.tick,'vampire-bite',n.point);h.stats.bite++;}
+   if(h.biteTick>=B.tick){h.biteTick-=B.tick;h.strike(u,B.dps*B.tick,'vampire-bite',n.point,{stun:!boss});h.stats.bite++;}
    return;
   }
   const want=VAMPIRE.bite.groundDrain&&h.form==='ground'&&this.keys.has('Shield')&&h.stagger<=0&&h.swingLock<=0&&h.fuel<VAMPIRE.fuel.max+1;

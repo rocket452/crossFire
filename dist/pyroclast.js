@@ -21,6 +21,7 @@ const ease=t=>t*t*(3-2*t);
 // shapes, cycles three attacks and hurts heroes through their existing receiveEyeHit reaction.
 const ARENA_BOUNDS=Object.freeze({minX:-105,maxX:105,minZ:-105,maxZ:105});
 export class Pyroclast {
+ get isBoss(){return true;}// bosses: a vampire lunge drains 2 s, then backflips off
  // Elites and bosses ignore tag fear (see enemy-fear.js).
  get resistsFear(){return true;}
  constructor(scene,damage,options={},config=PYROCLAST){
