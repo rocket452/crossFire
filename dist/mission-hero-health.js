@@ -1,11 +1,11 @@
 // Hero health for Mission 1 and Mission 2: a 120-point pool (same as City Liberation), the big health bar, green health orbs dropped
 // by defeated robots, and a "Hero down" screen. Damage arrives through each hero's onLiberationHit hook (installed in battle.js), the same
 // path City Liberation uses. The debug option "Invincible" (loadout-store.js) makes every hit a no-op.
-import {HeroHealthBar} from './hero-health-bar.js?v=r194x';
-import {HealthPickups} from './health-pickups.js?v=r194x';
-import {debugInvincible} from './loadout-store.js?v=r194x';
-import {sfx} from './sfx.js?v=r194x';
-import {getDifficulty} from './mission-difficulty.js?v=r194x';
+import {HeroHealthBar} from './hero-health-bar.js?v=r195x';
+import {HealthPickups} from './health-pickups.js?v=r195x';
+import {debugInvincible} from './loadout-store.js?v=r195x';
+import {sfx} from './sfx.js?v=r195x';
+import {getDifficulty} from './mission-difficulty.js?v=r195x';
 export const MISSION_HERO_HEALTH=Object.freeze({max:120,maxHit:45,safeSeconds:.35});
 const BOSSES=new Set(['SiegeWalker','Bastion','Dreadnought']),MINIBOSSES=new Set(['AstraRonin','Pyroclast','TitanBoss','AssaultSentinel']);
 export function pickupTier(unit){

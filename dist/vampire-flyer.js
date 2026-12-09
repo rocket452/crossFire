@@ -2,9 +2,10 @@
 // no hover, dive bomb) and a ground form (walk, take off). Blood fuel powers flight. Every number lives in VAMPIRE.
 import * as T from './vendor/three.module.js';
 import {ManualHeroControls} from './manual-hero-controls.js?v=zoom1';
-import {VampireCloak} from './vampire-cloak.js?v=r194x';
-import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-238';
+import {VampireCloak} from './vampire-cloak.js?v=r195x';
+import {HumanoidCharacter,cloneSkinned} from './humanoid-character.js?v=overall-performance-238';
 
+const F_BOOST=30;
 export const VAMPIRE={
  fuel:{max:100,start:100,cruiseDrain:2,boostDrain:9,takeoffCost:15,groundRegen:0,debugRefill:true},
  flight:{cruiseSpeed:22,boostSpeed:34,minSpeed:14,accel:18,turnRate:1.7,boostTurnRate:1.1,maxClimb:.75,ceiling:120,groundClearance:1.4},
@@ -71,7 +72,7 @@ export class VampireFlyer {
   // Bat form: the user-supplied static bat mesh (flat, wings along X, head along +Y) laid flat so +Z is forward.
   this.bat=null;
   if(options.batModel){
-   const inner=options.batModel.scene.clone(true);inner.rotation.x=Math.PI/2;inner.scale.setScalar(VAMPIRE.transform.batScale);
+   const inner=cloneSkinned(options.batModel.scene);inner.traverse(o=>{if(o.isMesh)o.frustumCulled=false;});const flyClip=options.batModel.animations?.[0];if(flyClip){this.batMixer=new T.AnimationMixer(inner);this.batAction=this.batMixer.clipAction(flyClip);this.batAction.play();}inner.rotation.x=Math.PI/2;inner.scale.setScalar(VAMPIRE.transform.batScale);
    const flip=new T.Group();flip.rotation.y=VAMPIRE.transform.batYaw;flip.add(inner);this.bat=new T.Group();this.bat.add(flip);this.bat.position.y=VAMPIRE.transform.batHeight;this.bat.visible=false;this.root.add(this.bat);
   }
   this.velocity=new T.Vector3();this.heading=new T.Vector3(0,0,-1);
@@ -222,7 +223,7 @@ export class VampireFlyer {
   const batNow=this.form==='air'||!!this.mist;
   if(this.active&&this.wasBat!==undefined&&batNow!==this.wasBat){const at=this.root.position.clone();at.y+=1.2;this.burst(at);}
   this.wasBat=batNow;
-  if(this.bat){this.bat.visible=batNow;this.visual.visible=!batNow;}
+  if(this.bat){this.bat.visible=batNow;this.visual.visible=!batNow;if(batNow&&this.batMixer)this.batMixer.update(dt*(this.diving?.15:this.gliding?.4:this.mist?1.6:this.speed>F_BOOST?1.5:1));}
   // Wing flap: spread and still in flight, folded on the ground.
   const t=performance.now()/1000,spread=this.form==='air'?(this.diving?.25:1):.35;
   if(this.character.update){const clip=this.stagger>0?'Stunned':this.mist?'Roll':this.biting||this.swinging>0?(this.comboIdx%2?'Attack':'AttackLeft'):this.form==='air'?(this.diving?'Roll':'Fall'):this.form==='falling'?'Fall':this.walking?'Run':'Idle';this.character.update(clip,dt,{rate:clip==='Run'?.8:1});}

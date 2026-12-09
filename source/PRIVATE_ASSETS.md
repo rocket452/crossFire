@@ -234,3 +234,7 @@ The Vampire Flyer's body model was replaced by a second user-supplied armoured m
 Its bat form is a separate static mesh, shrunk for the web with `python source/optimize_static_model.py bat.glb vampire-bat.glb`
 (32k vertices, textures downscaled to JPEG, ~1.5 MB) and loaded from `dist/city-assets/licensed-characters/vampire-bat.glb`.
 `VAMPIRE.transform.batYaw` turns it if it flies backwards. Both files stay private and git-ignored.
+The bat is now animated: the user's static bat is skinned to a small wing rig (Body, WingL/R, TipL/R) and a looping `Fly` clip
+whose wing angles are sampled from the flap of the user-supplied rigged bat (`bat.fbx`). Rebuild with
+`python source/build_animated_bat.py out.glb 1` (needs Blender's `bpy`, the FBX and the optimised static bat at `/tmp/vb/`).
+`VampireFlyer` plays it with an AnimationMixer (faster when boosting, slow in a dive/glide). The output stays private.
