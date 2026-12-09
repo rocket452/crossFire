@@ -293,3 +293,13 @@ dialog.options-dialog{border:0;padding:0;background:transparent;color:#e8f6f2;ma
 
 /* Pause menu: the hero's abilities, highlighted, with a description panel that follows hover/focus. */
 dialog.pause-menu[open]{width:min(94vw,460px)}
+
+/* The game fills the window: the old page chrome (site header, headline, viewport title bar, camera list, details, footer) is hidden. */
+.app>header,main>.headline,.viewer-top,.camera-section,main>.details,.app>footer,main>footer{display:none!important}
+main{max-width:none!important;margin:0!important;padding:0!important}
+.viewer{border:0!important;border-radius:0!important;margin:0!important}
+#viewport{height:100dvh!important;min-height:0!important;max-height:none!important}
+.transport{display:none!important}
+html,body{overflow:hidden;height:100%}
+.app{min-height:0!important;padding:0!important;margin:0!important;max-width:none!important}
+.viewer{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important}

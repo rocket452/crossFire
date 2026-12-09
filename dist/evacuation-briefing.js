@@ -1,8 +1,8 @@
 import {VOLT_CRITICAL_MASS_ENABLED,VOLT_OVERLOAD_ENABLED,VOLT_RESCUE_DASH_ENABLED,LUX_SOLAR_DISC_ENABLED} from './hero-ability-config.js?v=434';
 import {SOLAR_CONFIG} from './lux-solar.js?v=452';
 import {HEROES} from './hero-roster.js?v=441';
-import {DIFFICULTIES,getDifficulty,setDifficulty} from './mission-difficulty.js?v=r172x';
-import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=r172x';
+import {DIFFICULTIES,getDifficulty,setDifficulty} from './mission-difficulty.js?v=r175x';
+import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=r175x';
 import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=433';
 
 const training={
@@ -176,10 +176,10 @@ export class EvacuationBriefing {
  }
  missionList(){
   return `<p class="evac-briefing-lead">Pick a mission, then choose your hero.</p>
-   <div class="evac-briefing-heroes evac-briefing-missions">${MISSIONS.map(mission=>`<button type="button" class="evac-briefing-hero" data-mission="${mission.id}" style="--hero-accent:${mission.color}">
+   <div class="evac-mission-columns"><div class="evac-briefing-heroes evac-briefing-missions">${MISSIONS.map(mission=>`<button type="button" class="evac-briefing-hero" data-mission="${mission.id}" style="--hero-accent:${mission.color}">
     <span class="evac-hero-icon" aria-hidden="true">${mission.icon}</span><strong>${mission.name}</strong><span>${mission.blurb}</span>
    </button>`).join('')}</div>
-   ${this.difficultyPicker()}
+   ${this.difficultyPicker()}</div>
    <footer><a href="?scene=battle">Exit to City Battle</a></footer>`;
  }
  // Difficulty scales damage taken (health orbs are the same everywhere); the choice is saved and applies to every mission.

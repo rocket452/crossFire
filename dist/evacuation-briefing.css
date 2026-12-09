@@ -79,3 +79,11 @@
 .evac-difficulty-options button small { font-size: .72rem; opacity: .75; }
 .evac-difficulty-options button[aria-checked="true"] { border-color: var(--hero-accent); background: rgba(255,255,255,.14); box-shadow: 0 0 0 1px var(--hero-accent); }
 .evac-difficulty-blurb { margin: .6rem 0 0; font-size: .85rem; line-height: 1.4; opacity: .85; }
+
+/* Mission select and threat level side by side (stacked on narrow screens). */
+.evac-mission-columns { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(210px, 1fr); gap: 1.1rem; align-items: start; margin-top: 1rem; }
+.evac-mission-columns .evac-briefing-heroes { margin-top: 0; }
+.evac-mission-columns .evac-difficulty { margin-top: 0; padding-left: 1.1rem; border-left: 1px solid #ffffff22; }
+.evac-mission-columns .evac-difficulty-options { grid-template-columns: 1fr; }
+@media (max-width: 720px) { .evac-mission-columns { grid-template-columns: 1fr; } .evac-mission-columns .evac-difficulty { padding-left: 0; border-left: 0; } }
+.evac-briefing:has(.evac-mission-columns) { width: min(58rem, calc(100% - 2rem)); }

@@ -28,8 +28,8 @@ t.setMuted(true);assert.deepEqual(stopped,['one-shot'],'setting the same state a
 // 2. Battle wires the mute to the opening title only.
 const battle=fs.readFileSync('dist/battle.js','utf8');
 assert.match(battle,/openingTitle\.open\(\);[\s\S]{0,160}sfx\.setMuted\(true\);/, 'the title screen silences world sound effects');
-assert.match(battle,/enter:\(\)=>\{sfx\.setMuted\(false\);/, 'starting the mission restores them');
-assert.match(battle,/enter:\(\)=>\{sfx\.setMuted\(false\);if\(defenseMode\)menuMusic\.stop\(\);/, 'Wave Defense stops the menu score as its round begins');
+assert.match(battle,/enter:inMenus=>\{if\(inMenus\)\{evacuationBriefing\.open\(\);return;\}sfx\.setMuted\(false\);/, 'leaving the title restores them (after the menus when the title plays through them)');
+assert.match(battle,/sfx\.setMuted\(false\);if\(defenseMode\)menuMusic\.stop\(\);/, 'Wave Defense stops the menu score as its round begins');
 
 // 3. The menu score starts before the battle bundle is fetched.
 const entry=fs.readFileSync('dist/game-entry.js','utf8');
@@ -42,3 +42,9 @@ for(const scene of ['mission-1','evacuation','wave-defense','city-liberation','c
 assert(entry.includes('practice'),'practice mode keeps its menu score');
 assert(!entry.includes("scene==='convoy'")&&!entry.includes("scene==='mission-2'")&&!entry.includes("scene==='mission-3'"),'mission scenes that deploy straight away start no menu score');
 console.log('PASS title screen sound: menu score starts with the page, world sound effects are muted behind the title and return with the mission');
+// 4. The title cinematic keeps playing behind mission/hero select (and fullscreen is requested on Start); the mission start tears it down.
+{const t=fs.readFileSync('dist/defense-title.js','utf8');
+assert.match(t,/this\.fullscreen\?\.\(\);\s*if\(this\.musicThroughMenus\)\{this\.inMenus=true;this\.enter\(true\);return;\}/);
+assert.match(t,/finish\(\)\{[\s\S]*this\.active=false;[\s\S]*this\.rebuild\(\);this\.leaveMenus/);
+assert.match(battle,/openingTitle\?\.finish\(\)/,'mission start ends the background title');}
+console.log('PASS title cinematic plays through mission and hero select in fullscreen');

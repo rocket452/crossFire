@@ -1,14 +1,14 @@
 import {MathUtils,Spherical,Vector3} from './vendor/three.module.js';
-import {OptionsDialog} from './audio-options.js?v=r172x';
-import {menuMusic} from './menu-music.js?v=r172x';
-import {MissionMusic} from './mission-music.js?v=r172x';
+import {OptionsDialog} from './audio-options.js?v=r175x';
+import {menuMusic} from './menu-music.js?v=r175x';
+import {MissionMusic} from './mission-music.js?v=r175x';
 
 // Cut on shot boundaries. Within each shot the camera eases behind its subject.
 export class DefenseTitle {
  // orbitSpan (radians, optional) keeps the wide shots' orbit within that arc of the Walker's +z side, sweeping back
  // and forth at the same angular speed instead of circling it.
- constructor({startRound,rebuild,enter,leave,actors,obstruction,openingDelay=0,subtitle='Wave Defense',orbitSpan=null,music=null,musicThroughMenus=false}){
-  Object.assign(this,{startRound,rebuild,enter,leave,actors,obstruction,openingDelay,orbitSpan});
+ constructor({startRound,rebuild,enter,leave,actors,obstruction,openingDelay=0,subtitle='Wave Defense',orbitSpan=null,music=null,musicThroughMenus=false,fullscreen=()=>{}}){
+  Object.assign(this,{startRound,rebuild,enter,leave,actors,obstruction,openingDelay,orbitSpan,fullscreen});
   // Optional start-screen music: plays while the title is open and fades out when the mission starts.
   this.music=music?new MissionMusic(music,{volume:.5}):null;this.musicThroughMenus=!!(music&&musicThroughMenus);
   this.dialog=document.createElement('dialog');
@@ -121,10 +121,20 @@ export class DefenseTitle {
   camera.position.lerp(eye,blend);this.look.lerp(target,blend);
   camera.lookAt(this.look);this.shot=shot;
  }
+ // With music through the menus, the cinematic also keeps playing behind the mission and hero select; the mission
+ // start calls finish() to tear it down. Otherwise the title closes as soon as it is started.
  start(){
   if(!this.active)return;
-  this.active=false;if(!this.musicThroughMenus)this.music?.stop(1.2);this.drag=null;this.orbit=null;this.dialog.close();this.dialog.remove();
+  this.drag=null;this.orbit=null;this.dialog.close();this.dialog.remove();
+  this.fullscreen?.();
+  if(this.musicThroughMenus){this.inMenus=true;this.enter(true);return;}
+  this.active=false;this.music?.stop(1.2);
   document.body.classList.remove('show-defense-title');
   this.rebuild();this.enter();
+ }
+ finish(){
+  if(!this.inMenus)return;this.inMenus=false;this.active=false;
+  document.body.classList.remove('show-defense-title');
+  this.rebuild();this.leaveMenus?.();
  }
 }
