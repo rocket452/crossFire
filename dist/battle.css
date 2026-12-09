@@ -303,3 +303,4 @@ main{max-width:none!important;margin:0!important;padding:0!important}
 html,body{overflow:hidden;height:100%}
 .app{min-height:0!important;padding:0!important;margin:0!important;max-width:none!important}
 .viewer{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important}
+.audio-row input[type=checkbox]{justify-self:start;width:20px;height:20px;accent-color:#7dffc4}

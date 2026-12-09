@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {sfxOut} from './audio-options.js?v=r185x';
+import {sfxOut} from './audio-options.js?v=r186x';
 export class RunnerFeedback {
  constructor(scene){
   this.notice=document.getElementById('runner-rescue-feedback');this.counter=document.getElementById('runner-rescue-count');this.assist=document.getElementById('runner-aim-assist');

@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import {terrainHeight} from './runner-motion.js?v=424';
 import {CodeStar} from './laser-star-code.js?v=3';
-import {sfx} from './sfx.js?v=r185x';
+import {sfx} from './sfx.js?v=r186x';
 const _f=new THREE.Vector3(),_u=new THREE.Vector3(),_n=new THREE.Vector3(),_z=new THREE.Vector3(0,0,1),_y=new THREE.Vector3(0,1,0),_q=new THREE.Quaternion(),_s=new THREE.Quaternion();
 
 const RING_TUBE_RADIUS=.045;
@@ -14,7 +14,7 @@ const HEAD_CLEARANCE=.25,LIFT_PER_RADIUS=.72,HEAD_TOP=.3;
 // Optional uploaded model for the blade (ignored in public checkouts, so the code-drawn star is the fallback).
 let starModel=null;
 export function loadStarModel(){
- if(!starModel)starModel=typeof fetch==='function'&&typeof location!=='undefined'?fetch('city-assets/licensed-weapons/digital-shuriken.json?v=r185x').then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null);
+ if(!starModel)starModel=typeof fetch==='function'&&typeof location!=='undefined'?fetch('city-assets/licensed-weapons/digital-shuriken.json?v=r186x').then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null);
  return starModel;
 }
 

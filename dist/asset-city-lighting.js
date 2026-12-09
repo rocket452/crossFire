@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.js';
+import {bloomOption} from './quality-presets.js?v=r186x';
 
 // A small bloom pyramid. The city, including its stencil-based actor silhouettes,
 // is rendered once. Only bright pixels reach the low-resolution passes.
@@ -162,7 +163,7 @@ export class AssetCityLighting {
     light.intensity=210;
    }
   }
-  if(this.bloom) this.bloom.render(scene,camera);
+  if(this.bloom&&bloomOption.enabled) this.bloom.render(scene,camera);
   else this.renderer.render(scene,camera);
  }
 }

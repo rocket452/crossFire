@@ -67,3 +67,10 @@ export function initQuality() {
   const saved = localStorage.getItem(KEY);
   applyQuality(PRESETS[saved] ? saved : 'high');
 }
+
+// Bloom (the neon glow pass) can be switched off from the options menu, e.g. to test its frame cost. Remembered in localStorage.
+const BLOOM_KEY = 'crossfire.bloom';
+export const bloomOption = {
+  enabled: (() => { try { return localStorage.getItem(BLOOM_KEY) !== 'off'; } catch { return true; } })(),
+  set(on) { this.enabled = !!on; try { localStorage.setItem(BLOOM_KEY, on ? 'on' : 'off'); } catch {} }
+};
