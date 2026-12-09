@@ -9,7 +9,7 @@ import {HumanoidCharacter,cloneSkinned} from './humanoid-character.js?v=overall-
 const F_BOOST=30;
 export const VAMPIRE={
  fuel:{max:100,start:100,cruiseDrain:2,boostDrain:9,takeoffCost:15,groundRegen:0,debugRefill:true},
- flight:{pitchRate:1.5,rollPerPixel:.0035,maxRoll:1.1,rollTurn:2.1,rollLevel:.35,rudder:.9,invertPitch:false,energy:9,cruiseSpeed:22,boostSpeed:34,minSpeed:14,accel:18,turnRate:1.7,boostTurnRate:1.1,maxClimb:.75,ceiling:120,groundClearance:1.4},
+ flight:{throttleSpeed:29,strafeSpeed:16,strafeAccel:7,climbSpeed:13,energy:9,cruiseSpeed:22,boostSpeed:34,minSpeed:14,accel:18,turnRate:1.7,boostTurnRate:1.1,maxClimb:.75,ceiling:120,groundClearance:1.4},
  glide:{speed:15,sinkPitch:-.28,turnRate:1.2},
  dive:{cost:10,speed:46,turnRate:.6,minDownPitch:-.35,damage:140,radius:7,pullUpTime:.6,pullUpSpeed:20,
   missFuelPenalty:10,missStagger:.9,diveGivesFuel:false,diveFuelGain:12,cooldown:.8},
@@ -320,9 +320,9 @@ export class VampireFlyer {
 export class VampirePlayer extends ManualHeroControls {
  constructor(hero,options){
   super(hero,{...options,cameraDistance:7.5,cameraHeight:3.4},{
-   hint:'AIR: W/S pitch · mouse roll (bank to turn) · A/D rudder · Shift boost · LMB dive bomb · RMB bite lunge (invincible dash; latches on and drains until you act, bosses: 2 s drain then backflip) · T tag shot · hold R blood bomb · E land · C take off  |  GROUND: WASD · LMB claw combo · RMB invincible dash: latches onto the first enemy and drains · Space jump · Shift run · C take off · stand still on a roof to perch  |  Q mist step · V vision · K refuel (debug)',
+   hint:'AIR (jet): mouse steer · W throttle · S brake · A/D strafe · Space/Ctrl climb/sink · Shift afterburner · LMB dive bomb · RMB bite lunge (invincible dash; latches on and drains until you act, bosses: 2 s drain then backflip) · T tag shot · hold R blood bomb · E land · C take off  |  GROUND: WASD · LMB claw combo · RMB invincible dash: latches onto the first enemy and drains · Space jump · Shift run · C take off · stand still on a roof to perch  |  Q mist step · V vision · K refuel (debug)',
    actions:[['Strike','Fire'],['Bite','Shield'],['Bomb','KeyR'],['Mist','KeyQ'],['Boost','KeyW'],['Land','KeyE'],['Jump','Space'],['Fly','KeyC'],['Vision','KeyV'],['Tag','KeyT']],
-   codes:['KeyW','KeyS','KeyA','KeyD','Space','KeyE','KeyK','KeyV','KeyR','KeyT','KeyQ','KeyC','ShiftLeft','ShiftRight']
+   codes:['KeyW','KeyS','KeyA','KeyD','Space','KeyE','KeyK','KeyV','KeyR','KeyT','KeyQ','KeyC','ShiftLeft','ShiftRight','ControlLeft']
   });
   this.rightButton='Shield';
   this.hud.classList.add('vampire-player');
@@ -436,7 +436,7 @@ export class VampirePlayer extends ManualHeroControls {
   if(h.mist){this.mistStep(dt);p.x=T.MathUtils.clamp(p.x,this.bounds.minX,this.bounds.maxX);p.z=T.MathUtils.clamp(p.z,this.bounds.minZ,this.bounds.maxZ);this.refreshHud();return;}
   this.biteStep(dt);
   if(h.form!=='ground')h.perched=false,h.stillTime=0;
-  if(h.form!=='air'){this.lastYaw=undefined;h.roll=0;}if(h.form!=='ground')h.gdash=null;
+  if(h.form!=='air'){h.roll=0;h.strafe=h.lift=0;}if(h.form!=='ground')h.gdash=null;
   if(h.form==='air')this.fly(dt);else if(h.form==='falling')this.fall(dt);else this.walk(dt);
   if(h.perched&&!h.wasPerched)h.firstStrikeReady=true;if(!h.perched)h.firstStrikeReady=false;h.wasPerched=h.perched;
   p.x=T.MathUtils.clamp(p.x,this.bounds.minX,this.bounds.maxX);p.z=T.MathUtils.clamp(p.z,this.bounds.minZ,this.bounds.maxZ);
@@ -444,18 +444,13 @@ export class VampirePlayer extends ManualHeroControls {
  }
  fly(dt){
   const h=this.hero,F=VAMPIRE,p=h.root.position,k=this.keys;
-  // Flight controls: W/S pitch (W nose down, S nose up), the mouse rolls (bank = turn), A/D rudder, Shift boosts.
-  const FL=F.flight,sy=this.stick.value.y;
-  if(this.lastYaw!==undefined){// whatever the base look handler did to yaw is a mouse roll, not a heading change
-   const dx=(this.lastYaw-this.yaw)/.003;this.yaw=this.lastYaw;this.pitch=this.lastPitch;
-   h.roll=T.MathUtils.clamp((h.roll||0)+dx*FL.rollPerPixel,-FL.maxRoll,FL.maxRoll);
-   if(!dx)h.roll*=Math.exp(-FL.rollLevel*dt);
-  }
-  const pin=(Number(k.has('KeyS'))-Number(k.has('KeyW'))-sy)*(FL.invertPitch?-1:1);
-  this.pitch=T.MathUtils.clamp(this.pitch+pin*FL.pitchRate*dt,-1.35,1.1);
-  this.yaw+=-Math.sin(h.roll||0)*FL.rollTurn*dt+(Number(k.has('KeyA'))-Number(k.has('KeyD')))*FL.rudder*dt;
-  this.lastYaw=this.yaw;this.lastPitch=this.pitch;
-  const boost=(k.has('ShiftLeft')||k.has('ShiftRight'))&&h.fuel>0&&!h.diving,slow=false;
+  // Falcon-style jet flight: the mouse steers freely toward the crosshair; W throttle, S air brake, A/D strafe and bank, Space/Ctrl climb and sink, Shift afterburner.
+  const FL=F.flight,sy=this.stick.value.y,sx=this.stick.value.x;
+  const boost=(k.has('ShiftLeft')||k.has('ShiftRight'))&&h.fuel>0&&!h.diving,throttle=(k.has('KeyW')||sy>.3)&&!h.diving,slow=(k.has('KeyS')||sy<-.3)&&!h.diving;
+  const sideIn=Number(k.has('KeyD'))-Number(k.has('KeyA'))+sx,liftIn=Number(k.has('Space'))-Number(k.has('ControlLeft')||k.has('ControlRight'));
+  h.strafe=T.MathUtils.lerp(h.strafe||0,T.MathUtils.clamp(sideIn,-1,1)*FL.strafeSpeed,1-Math.exp(-FL.strafeAccel*dt));
+  h.lift=T.MathUtils.lerp(h.lift||0,liftIn*FL.climbSpeed,1-Math.exp(-FL.strafeAccel*dt));
+  h.roll=T.MathUtils.lerp(h.roll||0,T.MathUtils.clamp(sideIn,-1,1)*.75,1-Math.exp(-6*dt));
   let target,turn;
   if(h.lunge){target=this.aimDirection();turn=F.lunge.turnRate;}
   else if(h.diving){target=this.aimDirection();target.y=Math.min(target.y,F.dive.minDownPitch);turn=F.dive.turnRate;}
@@ -468,12 +463,15 @@ export class VampirePlayer extends ManualHeroControls {
   if(angle>1e-4){const axis=new T.Vector3().crossVectors(h.heading,target);if(axis.lengthSq()<1e-8)axis.set(0,1,0);h.heading.applyAxisAngle(axis.normalize(),stepA).normalize();}
   // Energy exchange: climbing trades speed for height, descending gains speed back.
   const energy=(h.lunge||h.diving)?0:-h.heading.y*F.flight.energy;
-  const goal=(h.lunge?F.lunge.speed:h.diving?F.dive.speed:h.gliding?F.glide.speed:boost?F.flight.boostSpeed:slow?F.flight.minSpeed:F.flight.cruiseSpeed)+energy;
+  const goal=(h.lunge?F.lunge.speed:h.diving?F.dive.speed:h.gliding?F.glide.speed:boost?F.flight.boostSpeed:throttle?F.flight.throttleSpeed:slow?F.flight.minSpeed:F.flight.cruiseSpeed)+energy;
   h.speed+=T.MathUtils.clamp(goal-h.speed,-F.flight.accel*dt,F.flight.accel*dt);
   if(!h.diving&&h.pullUp<=0)h.speed=Math.max(h.speed,h.gliding?F.glide.speed*.8:F.flight.minSpeed);
   if(h.lunge){h.lunge.t-=dt;h.speed=Math.max(h.speed,F.lunge.speed*.8);}
   if(!h.diving&&!h.lunge)h.spendFuel((boost?F.fuel.boostDrain:F.fuel.cruiseDrain)*dt);
   const next=p.clone().addScaledVector(h.heading,h.speed*dt);
+  if(!h.lunge&&!h.diving&&(h.strafe||h.lift)){// jet-style sideslip and vertical thrust
+   const side=new T.Vector3().crossVectors(UP,h.heading).normalize().multiplyScalar(-1);next.addScaledVector(side,(h.strafe||0)*dt);next.y+=(h.lift||0)*dt;
+  }
   const floor=this.surface(next.x,next.z,p.y);
   if(h.lunge){
    // Sweep the path in ~1.5 m steps so a 95-speed lunge cannot tunnel through a rooftop, a wall or a robot.

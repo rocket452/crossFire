@@ -54,9 +54,10 @@ const training={
   tip:'Fly over the battlefield, then drop on enemies. Right click for an invincible bite lunge that latches on and drains blood.',
   controls:[
    ['Move and aim','WASD · Mouse','Left stick · Drag the scene'],
-   ['Pitch (in flight)','W nose down · S nose up','Left stick up / down'],
-   ['Roll to turn · rudder','Mouse · A / D','Drag the scene'],
-   ['Boost (flight) / run','Shift','Boost'],
+   ['Steer (jet flight)','Mouse','Drag the scene'],
+   ['Throttle / air brake','W / S','Stick up / down'],
+   ['Strafe · climb / sink','A / D · Space / Ctrl','Stick left / right'],
+   ['Afterburner (flight) / run','Shift','Boost'],
    ['Dive bomb / claw combo','Left click','Fire'],
    ['Bite lunge: latch and drain','Right click','Bite'],
    ['Tag shot (frightens enemies)','T','Tag'],

@@ -15,8 +15,8 @@ const out=await p.evaluate(async()=>{
  v.setEnabled(true);v.player.enter({yaw:0,pitch:0});const r={};const run=(s)=>{for(let i=0;i<s*60;i++)v.update(1/60);};
  r.startForm=v.form;v.player.press('KeyC');r.afterTakeoff=[v.form,v.fuel];
  // Turn radius: aim 180 deg behind; after .5 s heading must not have flipped yet.
- run(1);const h0=v.heading.clone();v.player.yaw-=1000*.003;run(.5);r.turned=h0.angleTo(v.heading);r.speed=v.speed;
- {const p0=v.player.pitch;v.player.keys.add('KeyS');run(.4);r.pitchUp=v.player.pitch-p0;v.player.keys.delete('KeyS');v.player.keys.add('KeyW');run(.8);r.pitchDown=v.player.pitch-p0;v.player.keys.delete('KeyW');v.player.yaw-=500*.003;run(.1);r.roll=v.roll;run(2);r.rollLeveled=Math.abs(v.roll)<Math.abs(r.roll);}
+ run(1);const h0=v.heading.clone();v.player.yaw=Math.PI;run(.5);r.turned=h0.angleTo(v.heading);r.speed=v.speed;
+ {run(2);const hd=v.heading.clone(),p0=v.root.position.clone();v.player.keys.add('KeyD');run(.6);const side=new (v.heading.constructor)().crossVectors(new (v.heading.constructor)(0,1,0),hd).normalize();r.strafe=-v.root.position.clone().sub(p0).dot(side);r.strafeRoll=v.roll;v.player.keys.delete('KeyD');run(1);const y0=v.root.position.y;v.player.keys.add('Space');run(.5);r.climb=v.root.position.y-y0;v.player.keys.delete('Space');v.player.keys.add('KeyW');run(2);r.throttle=v.speed;v.player.keys.delete('KeyW');}
  const f0=v.fuel;run(2);r.cruiseDrain=f0-v.fuel;
  v.player.keys.add('ShiftLeft');const f1=v.fuel;run(1);r.boostDrain=f1-v.fuel;v.player.keys.delete('ShiftLeft');
  // Dive onto the robot from above.
@@ -80,7 +80,7 @@ const out=await p.evaluate(async()=>{
  return r;});
 console.log(out);
 assert.equal(out.startForm,'ground');assert.equal(out.afterTakeoff[0],'air');assert.equal(out.afterTakeoff[1],100-15);
-assert.ok(out.pitchUp>.3&&out.pitchDown<out.pitchUp,'S pitches up, W down');assert.ok(out.roll>.5,'mouse rolls');assert.ok(out.rollLeveled,'roll self-levels');assert.ok(out.turned<1.2,'limited turn rate');assert.ok(out.speed>=14,'no hover');
+assert.ok(out.strafe>3,'D strafes right: '+out.strafe);assert.ok(out.strafeRoll>.3,'bank into strafe');assert.ok(out.climb>2,'Space climbs: '+out.climb);assert.ok(out.throttle>24,'W throttles: '+out.throttle);assert.ok(out.turned<1.2,'limited turn rate');assert.ok(out.speed>=14,'no hover');
 assert.ok(out.boostDrain>out.cruiseDrain/2*1.5,'boost drains faster');
 assert.ok(out.diveHits>=1,'dive bomb damages robot');assert.equal(out.miss[0],'ground');
 assert.deepEqual(out.roof,['ground',20]);assert.equal(out.zeroTakeoff,'ground');assert.ok(out.sprintRatio>1.5,'shift runs faster: '+out.sprintRatio);assert.deepEqual(out.jump,['falling',true],'space jumps');assert.ok(out.jumpUp);assert.equal(out.jumpTakeoff,'air','C takes off mid-jump');assert.ok(out.debug);assert.ok(out.stuns>3,'draining stuns the victim');assert.ok(out.bursts>=2,'transformation bursts');

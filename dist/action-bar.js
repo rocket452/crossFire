@@ -20,7 +20,7 @@ export const ACTION_BARS=Object.freeze({
   {key:'C',symbol:'●',name:'Electric Bomb',tip:'Lobs a bomb that marks its blast circle'},
   {key:'R',symbol:'∿',name:'Welding Beam',tip:'Hold to weld with the energy beam'}]},
  vampire:{label:'DIGITAL VAMPIRE',resource:{name:'BLOOD',color:'#ff2448'},slots:[
-  {key:'Shift',symbol:'»',name:'Run / Boost',tip:'Hold to run on the ground, or boost in flight'},
+  {key:'Shift',symbol:'»',name:'Run / Boost',tip:'Hold to run on the ground, or afterburner in flight'},
   {key:'Space',symbol:'↟',name:'Jump'},
   {id:'vclaw',key:'LMB',symbol:'⚔',name:'Claw Combo / Dive Bomb',tip:'Ground: 3-hit claw combo, the finisher grants blood · Air: dive bomb'},
   {id:'vbite',key:'RMB',symbol:'🩸',name:'Bite Lunge',tip:'Invincible dash; latches on and drains blood until you act'},
