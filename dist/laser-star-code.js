@@ -247,7 +247,7 @@ export class CodeStar {
   this.wireShards.burst(at,12);
   // A hole opens where the star struck, like the slash's.
   this.hero.tears?.pop(at.clone(),camera,Math.min(1.6,.55+.3*r));
-  for(let k=0;k<16;k++)this.glyphs.emit({p:at.clone(),v:new THREE.Vector3(rand(-1,1),rand(-.3,1),rand(-1,1)).normalize().multiplyScalar(rand(2,6)),gravity:5,life:rand(.4,.8),size:rand(.22,.4),color:this.pick().getHex()});
+  for(let k=0;k<8;k++)this.glyphs.emit({p:at.clone(),v:new THREE.Vector3(rand(-1,1),rand(-.3,1),rand(-1,1)).normalize().multiplyScalar(rand(2,6)),gravity:5,life:rand(.4,.8),size:rand(.22,.4),color:this.pick().getHex()});
   for(let k=0;k<14;k++)this.splinters.emit({p:at,v:new THREE.Vector3(rand(-1,1),rand(-.2,1),rand(-1,1)).normalize().multiplyScalar(rand(2,6)),gravity:7,scale:new THREE.Vector3(rand(.1,.3),rand(.04,.12),rand(.1,.25)),color:Math.random()<.3?0x3fe6ff:0x18222d,life:rand(.5,1.1),spin:new THREE.Vector3(rand(-6,6),rand(-6,6),rand(-6,6))});
  }
  update(dt,c){
@@ -260,7 +260,7 @@ export class CodeStar {
   // Digits spill out around the star: scattered while it charges, riding its outline once it is formed.
   let n=0;
   if(showing){
-   const count=Math.round(10+30*this.assemble),q=this.root.quaternion;
+   const count=Math.round(5+15*this.assemble),q=this.root.quaternion;
    for(let i=0;i<count;i++){
     const spread=(1-this.assemble)*(1.3+2.4*hash(i+9)),rr=.5+.65*hash(i+4)+spread,a=i*2.399+t*(.8+hash(i)*1.4)*(i%2?1:-1);
     this.p.set(Math.cos(a)*rr,Math.sin(a)*rr,(hash(i+33)-.5)*(.15+spread*.6)).applyQuaternion(q).multiplyScalar(r).add(this.root.position);
@@ -288,11 +288,11 @@ export class CodeStar {
   // A short trail of characters that fall apart.
   if(moving){
    const right=new THREE.Vector3().crossVectors(UP,dir);if(right.lengthSq()<1e-6)right.set(1,0,0);right.normalize();const up=new THREE.Vector3().crossVectors(dir,right).normalize();
-   this.rate('glyphs',70,dt,()=>{
+   this.rate('glyphs',35,dt,()=>{
     const o=this.root.position.clone().addScaledVector(right,rand(-.6,.6)*r).addScaledVector(up,rand(-.6,.6)*r).addScaledVector(dir,-rand(0,.8));
     this.glyphs.emit({p:o,v:new THREE.Vector3(rand(-.8,.8),rand(-.8,.2),rand(-.8,.8)),gravity:2.2,life:rand(.3,.55),size:(.18+.1*r)*rand(.7,1.2),color:Math.random()<.3?0xe9ffff:Math.random()<.2?0xff2440:0x3fe6ff});
    });
-  }else if(grinding)this.rate('glyphs',34,dt,()=>{
+  }else if(grinding)this.rate('glyphs',17,dt,()=>{
    this.glyphs.emit({p:this.edgePoint(r),v:new THREE.Vector3(rand(-.5,.5),rand(.6,1.6),rand(-.5,.5)),life:rand(.35,.6),size:.2+.08*r,color:0xc9bbff});
   });
   this.updateTear(c,moving,grinding,dir);
