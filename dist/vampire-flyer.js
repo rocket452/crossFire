@@ -10,8 +10,19 @@ export const VAMPIRE={
  dive:{cost:10,speed:46,turnRate:.6,minDownPitch:-.35,damage:140,radius:7,pullUpTime:.6,pullUpSpeed:20,
   missFuelPenalty:10,missStagger:.9,diveGivesFuel:false,diveFuelGain:12,cooldown:.8},
  ground:{walkSpeed:7,gravity:24,takeoffLift:14,takeoffSpeed:18,landRange:60},
- hitStagger:.35
+ hitStagger:.35,
+ // Perch: standing still on a roof at least minHeight above the terrain (requireRoof false: any high ground counts).
+ perch:{requireRoof:true,minHeight:6,settle:.4,trickleRegen:3},
+ vision:{nearDeath:.25,pulseHz:3}
 };
+
+// Predator-vision outline colour for a health fraction: green → yellow → red, pulsing near death.
+const healthy=new T.Color('#3dff6e'),hurt=new T.Color('#ffd21a'),dying=new T.Color('#ff1a2e'),flash=new T.Color('#ffffff');
+export function predatorColor(f,time=0){
+ f=T.MathUtils.clamp(f,0,1);const c=f>.5?hurt.clone().lerp(healthy,(f-.5)*2):dying.clone().lerp(hurt,f*2);
+ if(f<=VAMPIRE.vision.nearDeath)c.lerp(flash,.45*(.5+.5*Math.sin(time*Math.PI*2*VAMPIRE.vision.pulseHz)));
+ return c;
+}
 
 const UP=new T.Vector3(0,1,0);
 function placeholder(){
@@ -36,10 +47,11 @@ export class VampireFlyer {
  }
  reset(){
   this.form='ground';this.fuel=VAMPIRE.fuel.start;this.speed=0;this.diving=false;this.pullUp=0;this.stagger=0;this.diveCooldown=0;
-  this.velocity.set(0,0,0);this.lastEvent='';
+  this.velocity.set(0,0,0);this.lastEvent='';this.perched=false;this.stillTime=0;this.visionToggle=false;
  }
  setEnabled(value){this.enabled=value;this.root.visible=value;if(!value){this.player?.exit();this.reset();}}
  receiveEyeHit(point,power){if(this.onLiberationHit?.(power)===false)return;if(this.active){this.stagger=Math.max(this.stagger,VAMPIRE.hitStagger);this.player?.hurt.hit();}}
+ get predatorVision(){return this.perched||this.visionToggle;}
  get gliding(){return this.form==='air'&&this.fuel<=0;}
  spendFuel(n){this.fuel=T.MathUtils.clamp(this.fuel-n,0,VAMPIRE.fuel.max);}
  // Damage robots near point; returns number of units hit.
@@ -67,9 +79,9 @@ export class VampireFlyer {
 export class VampirePlayer extends ManualHeroControls {
  constructor(hero,options){
   super(hero,{...options,cameraDistance:7.5,cameraHeight:3.4},{
-   hint:'AIR: mouse steer · W boost · S slow · LMB dive bomb · E land  |  GROUND: WASD walk · Space take off  |  K refill fuel (debug)',
+   hint:'AIR: mouse steer · W boost · S slow · LMB dive bomb · E land  |  GROUND: WASD walk · Space take off · stand still on a roof to perch (predator vision)  |  K refill fuel · V vision (debug)',
    actions:[['Dive','Fire'],['Land','KeyE'],['Fly','Space']],
-   codes:['KeyW','KeyS','KeyA','KeyD','Space','KeyE','KeyK']
+   codes:['KeyW','KeyS','KeyA','KeyD','Space','KeyE','KeyK','KeyV']
   });
   this.rightButton='Shield';
   this.hud.classList.add('vampire-player');
@@ -88,6 +100,7 @@ export class VampirePlayer extends ManualHeroControls {
   if(key==='KeyE'&&h.form==='air'&&!h.diving)this.land();
   if(key==='Space'&&h.form==='ground')this.takeoff();
   if(key==='KeyK'&&VAMPIRE.fuel.debugRefill)h.fuel=VAMPIRE.fuel.max;
+  if(key==='KeyV')h.visionToggle=!h.visionToggle;
  }
  clear(){super.clear();this.diveTap=false;}
  enter(intro={yaw:Math.PI},respawn=true){
@@ -149,6 +162,7 @@ export class VampirePlayer extends ManualHeroControls {
   if(this.paused())return;
   h.stagger=Math.max(0,h.stagger-dt);h.diveCooldown=Math.max(0,h.diveCooldown-dt);h.pullUp=Math.max(0,h.pullUp-dt);
   if(this.diveTap){this.diveTap=false;if(h.form==='air')this.startDive();}
+  if(h.form!=='ground')h.perched=false,h.stillTime=0;
   if(h.form==='air')this.fly(dt);else if(h.form==='falling')this.fall(dt);else this.walk(dt);
   p.x=T.MathUtils.clamp(p.x,this.bounds.minX,this.bounds.maxX);p.z=T.MathUtils.clamp(p.z,this.bounds.minZ,this.bounds.maxZ);
   this.refreshHud();
@@ -207,11 +221,16 @@ export class VampirePlayer extends ManualHeroControls {
   else next.y=top;
   if(move.lengthSq()>1e-8)h.visual.rotation.set(0,Math.atan2(move.x,move.z),0);
   p.copy(next);
+  const P=F.perch,high=p.y-this.terrain(p.x,p.z)>=P.minHeight,onRoof=!P.requireRoof||(this.getBoxes?.()||[]).some(b=>p.x>=b.minX&&p.x<=b.maxX&&p.z>=b.minZ&&p.z<=b.maxZ&&Math.abs(b.top-p.y)<.6);
+  h.stillTime=move.lengthSq()>1e-8||h.stagger>0?0:h.stillTime+dt;
+  const was=h.perched;h.perched=high&&onRoof&&h.stillTime>=P.settle;
+  if(h.perched&&!was)h.lastEvent='perched: predator vision';
+  if(h.perched)h.fuel=Math.min(F.fuel.max,h.fuel+P.trickleRegen*dt);
  }
  refreshHud(){
   const h=this.hero,F=VAMPIRE;
   this.fuelBar.style.width=`${100*h.fuel/F.fuel.max}%`;
-  this.output.textContent=`${h.form==='air'?(h.diving?'DIVE':h.gliding?'GLIDE':'AIR'):h.form==='falling'?'LANDING':'GROUND'} · Blood ${Math.round(h.fuel)}`;
-  this.debug.textContent=`form   ${h.form}${h.diving?' (dive)':''}${h.gliding?' (glide)':''}\nfuel   ${h.fuel.toFixed(1)}/${F.fuel.max}\nspeed  ${h.speed.toFixed(1)}\nalt    ${(h.root.position.y-this.surface(h.root.position.x,h.root.position.z,h.root.position.y)).toFixed(1)}\nstagger ${h.stagger.toFixed(2)}\nevent  ${h.lastEvent}`;
+  this.output.textContent=`${h.form==='air'?(h.diving?'DIVE':h.gliding?'GLIDE':'AIR'):h.form==='falling'?'LANDING':h.perched?'PERCHED':'GROUND'} · Blood ${Math.round(h.fuel)}`;
+  this.debug.textContent=`form   ${h.form}${h.diving?' (dive)':''}${h.gliding?' (glide)':''}\nfuel   ${h.fuel.toFixed(1)}/${F.fuel.max}\nspeed  ${h.speed.toFixed(1)}\nalt    ${(h.root.position.y-this.surface(h.root.position.x,h.root.position.z,h.root.position.y)).toFixed(1)}\nperch  ${h.perched?'yes':'no'}  vision ${h.predatorVision?'on':'off'}\nstagger ${h.stagger.toFixed(2)}\nevent  ${h.lastEvent}`;
  }
 }

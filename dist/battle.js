@@ -6,7 +6,7 @@ const tankFrom=new THREE.Vector3(),heliFrom=new THREE.Vector3(),heliRoute=new TH
 const TANK_SHAPE_HALF={x:1.75,y:1.05,z:2.3},HELI_BODY_HALF={x:1.1,y:1.05,z:2.25},HELI_TAIL_HALF={x:.40,y:.5,z:1.8};
 const EFFECT_KINDS=['smoke','buildingSmoke','flash','spark'],effectCounts={smoke:0,buildingSmoke:0,flash:0,spark:0},damagedUnitScratch=[];
 import {Luxmancer,LuxPlayer} from './luxmancer.js?v=r191x';
-import {VampireFlyer,VampirePlayer} from './vampire-flyer.js?v=r191x';
+import {VampireFlyer,VampirePlayer,predatorColor} from './vampire-flyer.js?v=r191x';
 let vampire=null;
 import {RiftPlayer} from './rift-player.js?v=r119x';
 import {VioletPlayer} from './violet-player.js?v=zoom1';
@@ -1336,8 +1336,18 @@ minimap.setWorld({bounds:testingMode?COMBAT_ARENA.bounds:convoyMode?convoyConfig
   // The title screen stays silent apart from the menu score: the walker's opening barrage is visual only.
   sfx.setMuted(true);}else if(evacuationBriefing)evacuationBriefing.open(pickHero?'choose':undefined);else feed('Defenders deployed. Choose Heroes to change your team.');}catch(e){console.error(e);$('loading').innerHTML='<b>The district could not load.</b><span>Reload this page to try again.</span>';}}
 const actorSilhouettes=new ActorSilhouettes();
+// Vampire Flyer predator vision: every live robot is outlined through cover, coloured by remaining health
+// (green healthy → yellow → red), and enemies near death pulse bright red.
+const predatorVision=new ActorSilhouettes({perActor:true});predatorVision.setEnemyVisibility(false);
+function updatePredatorVision(){
+ const on=!!(vampire?.active&&vampire.predatorVision&&unitDamage);predatorVision.setEnemyVisibility(on);if(!on)return;
+ const units=unitDamage.units.filter(u=>u.kind==='robot'&&u.alive&&!u.hidden&&u.entity?.root);
+ predatorVision.update(units.map(u=>u.entity),null,new Set(),simTime,[vampire]);
+ for(const u of units)predatorVision.tint(u.entity,predatorColor(u.maxHealth>0?u.health/u.maxHealth:1,simTime));
+}
 function updateActorSilhouettes(){
  if(!loaded)return;
+ updatePredatorVision();
  actorSilhouettes.setEnemyVisibility(false); // enemies are no longer outlined through buildings (civilians still are)
  const people=civilianScene()?.civilians||[],danger=targetedCivilianGroups(people,{walker:robot,missiles:robotMissiles?.missiles,plasma:walkerSniper?.shells,plasmaClock:walkerSniper?.clock,predictCivilian:(unit,seconds)=>evacuation?.predictCivilian(unit,seconds),raiders:activeRaiders()?.members});for(const c of people)if(c.silhouetteHitUntil>simTime)danger.add(c.group||c);actorSilhouettes.update([robot,...(argus?[argus,...argus.drones.alive,...argus.attacks.pylons.members.filter(p=>p.unit?.alive).map(p=>p.unit.entity)]:[]),...(bastionTest()?[bastionTest().boss]:[]),...(activeRaiders()?.members||[]),...(activeRaiders()?.flightDrones||[]),...(armyMission&&missionRaiders?.ronin?.spawned&&!missionRaiders.ronin.dead?[missionRaiders.ronin]:[])],civilianScene(),danger,simTime,[runner,hero,solara,portalHero,mochi,ninja,prism,axo,ember]);}
 // The controlled hero's camera swings toward a point for a few seconds (the Astra Ronin's arrival). Mouse input still works
