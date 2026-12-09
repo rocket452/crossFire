@@ -1,6 +1,6 @@
 import {DroneTracks} from './drone-tracks.js?v=tracked-drones-64';
 import * as THREE from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=r189x';
+import {sfx} from './sfx.js?v=r190x';
 // Original low-poly mechanical dressing. Shared geometry/materials; gameplay owns the stable climbable volumes.
 export class BastionArt {
  constructor(model){
