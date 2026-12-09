@@ -32,11 +32,13 @@ export class MissionReport{
  constructor({host=document.body,title='Mission Report',onContinue,exitHref='?scene=battle'}={}){
   this.host=host;this.title=title;this.onContinue=onContinue;this.exitHref=exitHref;this.dialog=null;
  }
- show(r){
-  this.hide();
+ // `r.defeat` ({penalty:.75,kept,lost}) turns it into the mission-loss report: the same breakdown, then the death penalty and the points kept,
+ // with Restart / Quit instead of the victory footer (`onRestart`, `onQuit`).
+ show(r,{onRestart,onQuit}={}){
+  this.hide();const lost=!!r.defeat;
   const d=document.createElement('dialog');d.className='evac-briefing mission-report';d.setAttribute('aria-labelledby','mission-report-title');
   const row=(label,value,pts)=>`<tr><th scope="row">${label}</th><td>${value}</td><td>${pts===undefined?'':'+'+pts.toLocaleString()}</td></tr>`;
-  d.innerHTML=`<div class="evac-briefing-inner"><header><p class="evac-briefing-stage">Mission complete</p><h2 id="mission-report-title" tabindex="-1">${this.title}</h2></header>
+  d.innerHTML=`<div class="evac-briefing-inner"><header><p class="evac-briefing-stage">${lost?'Mission failed':'Mission complete'}</p><h2 id="mission-report-title" tabindex="-1">${this.title}</h2></header>
    <div class="mission-report-grade" aria-label="Grade ${r.grade}"><strong>${r.grade}</strong><span>${r.total.toLocaleString()} points</span></div>
    <table class="mission-report-table"><tbody>
     ${row('Mission cleared','',r.points.clear)}
@@ -44,11 +46,13 @@ export class MissionReport{
     ${row('Completion time',formatTime(r.seconds)+' <small>(faster is better)</small>',r.points.speed)}
     ${row('Damage taken',r.damageTaken.toLocaleString()+' <small>(less is better)</small>',r.points.care)}
     ${row('Damage dealt',r.damageDealt.toLocaleString())}
+    ${lost?`<tr class="mission-report-penalty"><th scope="row">Death penalty</th><td>${Math.round(r.defeat.penalty*100)}% of the total</td><td>\u2212${r.defeat.lost.toLocaleString()}</td></tr><tr class="mission-report-kept"><th scope="row">Points kept</th><td></td><td>+${r.defeat.kept.toLocaleString()}</td></tr>`:''}
    </tbody></table>
-   ${r.wallet!=null?`<p class="mission-report-bank"><b>+${r.banked.toLocaleString()}</b> mission points banked · ${r.wallet.toLocaleString()} total. Spend them to unlock variants and perks on the <a href="?scene=city-liberation-loadout">City Liberation Loadout</a> screen.</p>`:''}
-   <footer><a href="${this.exitHref}">Exit to City Battle</a><button type="button" data-continue>Back to missions</button></footer></div>`;
+   ${lost?`<p class="mission-report-bank"><b>+${r.defeat.kept.toLocaleString()}</b> mission points banked (${Math.round(r.defeat.penalty*100)}% death penalty).</p>`:''}
+   ${!lost&&r.wallet!=null?`<p class="mission-report-bank"><b>+${r.banked.toLocaleString()}</b> mission points banked · ${r.wallet.toLocaleString()} total. Spend them to unlock variants and perks on the <a href="?scene=city-liberation-loadout">City Liberation Loadout</a> screen.</p>`:''}
+   <footer>${lost?'<button type="button" data-restart>Restart mission</button><button type="button" data-quit>Quit to mission select</button>':`<a href="${this.exitHref}">Exit to City Battle</a><button type="button" data-continue>Back to missions</button>`}</footer></div>`;
   d.addEventListener('cancel',e=>e.preventDefault());
-  d.querySelector('[data-continue]').onclick=()=>this.onContinue?.();
+  const on=(sel,fn)=>{const b=d.querySelector(sel);if(b)b.onclick=fn;};on('[data-continue]',()=>this.onContinue?.());on('[data-restart]',()=>(onRestart||this.onContinue)?.());on('[data-quit]',()=>onQuit?.());
   this.host.append(d);this.dialog=d;d.showModal();d.querySelector('h2').focus();
   return d;
  }

@@ -320,12 +320,12 @@ function heroDeathSequence(){
  for(const m of [missionRaiders?.music,missionRaiders?.bastionMusic,missionRaiders?.volcanoMusic])try{m?.stop(DEATH_SCREEN_DELAY-.5);}catch{}
  const h=controlledHero();
  if(h?.knockdown){const yaw=h.root?.rotation?.y||0;try{h.knockdown(new THREE.Vector3(-Math.sin(yaw)*4,3.5,-Math.cos(yaw)*4));if(h.ragdoll?.active)h.ragdoll.stayDown=true;}catch(error){console.warn('Death ragdoll failed',error);}}
- setTimeout(()=>{paused=true;keys.clear();document.exitPointerLock?.();missionHealth?.showScreen();},DEATH_SCREEN_DELAY*1000);
+ setTimeout(()=>{paused=true;keys.clear();document.exitPointerLock?.();if(deathReport)missionReport.show(deathReport,{onRestart:()=>location.reload(),onQuit:()=>{const u=new URL(location.href);u.search='';location.assign(u);}});else missionHealth?.showScreen();},DEATH_SCREEN_DELAY*1000);
 }
+let deathReport=null;
 function bankDeathPoints(){
- let kept=0;
- try{const report=missionStats?.finish(simTime);if(report){kept=Math.round(report.total*DEATH_POINT_FRACTION);if(kept>0)new LoadoutStore().awardPoints(kept);}}catch(error){console.warn('Mission points could not be banked',error);}
- missionHealth?.setPoints('+'+kept.toLocaleString()+' mission points banked (75% death penalty)');
+ deathReport=null;
+ try{const report=missionStats?.finish(simTime);if(report){const kept=Math.round(report.total*DEATH_POINT_FRACTION);if(kept>0)new LoadoutStore().awardPoints(kept);report.defeat={penalty:1-DEATH_POINT_FRACTION,kept,lost:report.total-kept};deathReport=report;}}catch(error){console.warn('Mission points could not be banked',error);}
 }
 const missionCompleted=()=>{missionHealth?.reset();pendingMissionReport=missionStats?.finish(simTime)||null;};
 // The report's score is banked as mission points, spent on the City Liberation Loadout screen.
