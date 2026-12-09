@@ -61,6 +61,8 @@ export const SFX_FILES={
  luxCannonCharge:['luxmancer_solar_cannon_charge.wav'],
  // Luxmancer Solar Cannon detonation: the user-supplied 8 s divine blast, trimmed to its 6.8 s of impact and tail.
  luxCannonImpact:['luxmancer_solar_cannon_impact.wav'],
+ // Luxmancer Light Volley comet detonation: the user-supplied 3 s spell strike, trimmed to its 1.8 s hit and fizzle.
+ luxVolleyImpact:['luxmancer_volley_impact.wav'],
  gunShot:['gunfire_single_01.wav','gunfire_single_02.wav','gunfire_single_03_recorded.ogg'],
  shotgun:['gunfire_shotgun_01.wav'],
  electricZap:['electric_shock_01.ogg','electric_shock_02.ogg','electric_shock_03.ogg']
@@ -89,6 +91,7 @@ Object.assign(DEFAULTS,{
  luxVolley:{volume:.75,range:300,gap:.25,spread:.05},
  luxCannonCharge:{volume:.7,range:320,gap:0,spread:0},
  luxCannonImpact:{volume:.9,range:400,gap:.2,spread:.04},
+ luxVolleyImpact:{volume:.8,range:300,gap:.06,spread:.05},
  voltOrb:{volume:.7,range:280,gap:.5,spread:.04}
 });
 export const SFX_DEFAULTS=DEFAULTS;

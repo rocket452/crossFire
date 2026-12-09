@@ -32,6 +32,20 @@ for(let i=44;i<bytes.length;i+=2)peak=Math.max(peak,Math.abs(bytes.readInt16LE(i
 assert(peak/32767>.85,`the quiet source is normalized so the volley carries (peak ${(peak/32767).toFixed(2)})`);
 assert(Math.abs(bytes.readInt16LE(44))<peak*.25,'a short fade-in keeps the cast transient from clicking');
 
+// 2b. The detonation clip is registered and keeps only the useful strike.
+assert.deepEqual(SFX_FILES.luxVolleyImpact,['luxmancer_volley_impact.wav'],'the comet detonation is registered');
+assert.equal(SFX_DEFAULTS.luxVolleyImpact.volume,.8,'detonation mix level');
+assert.equal(SFX_DEFAULTS.luxVolleyImpact.range,300,'detonation carries 300 m');
+assert(SFX_DEFAULTS.luxVolleyImpact.gap>0,'a small guard keeps a fan of impacts from stacking');
+const ib=fs.readFileSync('dist/audio/sfx/luxmancer_volley_impact.wav');
+assert.equal(ib.toString('ascii',0,4),'RIFF');assert.equal(ib.toString('ascii',8,12),'WAVE');
+assert.equal(ib.readUInt16LE(20),1,'16-bit PCM');assert.equal(ib.readUInt16LE(22),1,'mono');
+assert.equal(ib.readUInt32LE(24),48000,'full sample rate');
+const iframes=ib.readUInt32LE(40)/2,isec=iframes/48000;
+assert(Math.abs(isec-1.8)<.02,`trimmed to the 1.8 s strike (${isec.toFixed(2)} s of the 3 s source)`);
+let ipeak=0;for(let i=44;i<ib.length;i+=2)ipeak=Math.max(ipeak,Math.abs(ib.readInt16LE(i)));
+assert(ipeak/32767>.85,`the detonation is normalized (peak ${(ipeak/32767).toFixed(2)})`);
+
 // 3. One clip per volley release, not one per locked target.
 const hero=()=>({
  shots:[],scene:{add(){}},free:{lance:[],spray:[],comet:[]},energy:100,liberation:null,
@@ -54,4 +68,20 @@ assert.equal(fake.shots.length,4,'all four comets still spawn');
 calls.length=0;
 shoot(fake,'lance');shoot(fake,'spray');
 assert.deepEqual(calls.map(c=>c.name),['luxLance','laserRetro'],'other spells are unchanged');
+
+// 5. Each comet that lands plays the supplied detonation at its impact point; other spells do not.
+const shot=(kind,pos)=>({mesh:{position:pos},kind,v:new T.Vector3(0,0,1),life:1,power:100,pierce:0,pierced:new Set(),trail:[],sampleTime:0,target:null,aimPart:null,cast:{}});
+const field={shots:[],liberation:null,effects:{burst(){},update(){}},onHit(){},recycle(s){this.recycled=s;}};
+field.traceBolt=()=>null;
+const hitPoint=new T.Vector3(12,2,-9);
+const comet=shot('comet',new T.Vector3(0,2,0));
+field.shots.push(comet);field.traceBolt=()=>({point:hitPoint,unit:null,cast:{}});
+calls.length=0;Luxmancer.prototype.stepShots.call(field,.016);
+const blasts=calls.filter(c=>c.name==='luxVolleyImpact');
+assert.equal(blasts.length,1,'a landed comet plays the detonation once');
+assert.deepEqual(blasts[0].at,[12,2,-9],'the detonation is heard at the impact point');
+assert.equal(field.recycled,comet,'the comet is still consumed normally');
+field.shots.push(shot('lance',new T.Vector3(0,2,0)));
+calls.length=0;Luxmancer.prototype.stepShots.call(field,.016);
+assert.equal(calls.filter(c=>c.name==='luxVolleyImpact').length,0,'Sunlance does not borrow the volley detonation');
 console.log('PASS Luxmancer volley sound: registered private clip, one prioritised clip per Light Volley release, per-spell reports unchanged');

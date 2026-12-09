@@ -18,6 +18,7 @@
 | Pyroclast thrown fireball | [Fireball Spell](https://drive.google.com/file/d/1IZt_9179MZL10zSk9OInAT7YSEofI0cN/view?usp=drive_link) | `dist/audio/sfx/pyroclast_fireball_01.wav` | The supplied MP3 is 8.04 s but only its first ~0.95 s carries sound; the runtime copy is trimmed to 1.06 s (with a 60 ms fade) as 16-bit stereo 48 kHz WAV so it does not hold a voice slot for seven silent seconds. |
 | Pyroclast finale meteor | [Meteor impact](https://drive.google.com/file/d/1AusVzYfdiAXsnWH0NeQVXhSqefII6xnM/view?usp=drive_link) | `dist/audio/sfx/pyroclast_meteor_finale.mp3` | 5.592 s stereo 48 kHz MP3, kept whole: its long decay is the rumble after the closing meteor lands. |
 | Luxmancer Light Volley | User-supplied `a_powerful_solar_spe_#4-1796789455501.wav` | `dist/audio/sfx/luxmancer_volley_02.wav` | The supplied 4 s stereo 48 kHz solar burst; the runtime copy keeps the 3.25 s cast and fan roar, drops the silent tail, normalizes the quiet source (peak 0.35) and downmixes to 48 kHz mono 16-bit WAV (305 KB). |
+| Luxmancer Light Volley detonation | User-supplied `a_spell_strikes_an_e_#1-1796789545189.wav` | `dist/audio/sfx/luxmancer_volley_impact.wav` | The supplied 3 s stereo 48 kHz spell strike; the runtime copy keeps the 1.8 s hit and fizzle, drops the dead tail, normalizes the source (peak 0.81) and downmixes to 48 kHz mono 16-bit WAV (169 KB). |
 | Volt Rush ball lightning | [Lightning orb](https://drive.google.com/file/d/11i6AYeVlSKXuZQm1onzhJDFa4n-ACId6/view?usp=drive_link) | `dist/audio/sfx/volt_orb_01.wav` | The supplied 8.04 s MP3 opens with 2.9 s of silence; the runtime copy starts 20 ms before the first sound and keeps the 5.14 s tail, downmixed to 32 kHz mono (329 KB). |
 | Volt Rush dash | User-supplied `Electric_speedster_h_#2-1796788671768.wav` | `dist/audio/sfx/volt_dash_01.wav` | The supplied file is 8 s of stereo 48 kHz audio that swells in and then holds a steady electric hum. The runtime copy takes 1.5 s from the full-volume middle, normalizes the very quiet source (peak 0.03) and fades both ends, as 48 kHz mono 16-bit WAV (141 KB). |
 | Digital Shuriken wind-up | User-supplied `i_want_to_make_a_sou_#2-1796788945789.wav` | `dist/audio/sfx/shuriken_wind_01.wav` | The supplied 6 s stereo 48 kHz riser; the runtime copy takes the 0.8 s build-up that ends at its climax, normalizes the quiet source (peak 0.17) and fades both ends, as 48 kHz mono 16-bit WAV (75 KB). |
@@ -55,9 +56,11 @@ Holding E locks targets; releasing it (or filling the lock cap / 1.4 s hold wind
 
 Sunlance plays its own `luxLance` clip; Sunburst keeps the `laserRetro` report.
 
-Mix: volume 0.75, 300 m range, 0.25 s gap, 5% pitch spread.
+Each comet that lands plays `sfx.play('luxVolleyImpact',{at:hit.point,volume:1})` inside `stepShots`, so the supplied spell strike is heard where the comet detonates (not at the casting hand). Only `kind==='comet'` triggers it, so Sunlance and Sunburst keep their own impact reports. The small gap keeps a simultaneous fan from stacking into clipping.
 
-Verification: `node QA/luxmancer-volley-sound-test.mjs` checks the registry, the private WAV header, duration and normalized peak, one clip for a four-target volley with all four comets still spawned, and the unchanged reports for the other spells.
+Mix: volume 0.75, 300 m range, 0.25 s gap, 5% pitch spread. The detonation uses volume 0.8, 300 m range, 0.06 s gap, 5% pitch spread.
+
+Verification: `node QA/luxmancer-volley-sound-test.mjs` checks the registry and mix of both clips, the private WAV headers, durations and normalized peaks, one clip for a four-target volley with all four comets still spawned, the unchanged reports for the other spells, and that a landed comet plays one detonation at its impact point while Sunlance does not.
 
 ## Luxmancer Solar Cannon charge
 
