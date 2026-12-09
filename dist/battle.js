@@ -290,7 +290,7 @@ document.addEventListener('pointerlockchange',()=>{
 // Mission 1 report: kills, damage dealt and taken, and a score for speed and low damage taken.
 const missionStats=armyMission?new MissionStats():null;
 // Mission 1 / 2 hero health: 120 HP pool, big health bar, green orbs from defeated robots, Hero down screen (mission-hero-health.js).
-const missionHealth=armyMission?new MissionHeroHealth({viewer:viewport,scene,groundHeight:(x,z)=>terrainHeight(x,z),onDown:()=>{paused=true;keys.clear();document.exitPointerLock?.();bankDeathPoints();}}):null;const actionBar=new ActionBar(viewport);if(missionHealth)actionBar.adopt(missionHealth.bar.el);function actionBarHero(){return !inputMode.desktop?null:ninja?.active?'ninja':runner?.active?'volt':lux?.active?'lux':null;}
+const missionHealth=armyMission?new MissionHeroHealth({viewer:viewport,scene,groundHeight:(x,z)=>terrainHeight(x,z),onDown:()=>heroDeathSequence()}):null;const actionBar=new ActionBar(viewport);if(missionHealth)actionBar.adopt(missionHealth.bar.el);function actionBarHero(){return !inputMode.desktop?null:ninja?.active?'ninja':runner?.active?'volt':lux?.active?'lux':null;}
 function actionBarLoadout(id){return testingLoadout?.active&&testingLoadout.heroId===id?testingLoadout.loadout:null;}
 function actionBarCooldown(id){
  switch(id){
@@ -313,6 +313,15 @@ function trackHeroDamage(){
 const heroDowned=h=>!!h?.ragdoll&&(h.ragdoll.active||h.ragdoll.grace>0);
 // Dying still banks mission points, at a 75% penalty (a quarter of what the run would have scored).
 const DEATH_POINT_FRACTION=.25;
+// Death: the hero ragdolls as the music fades out; after DEATH_SCREEN_DELAY the game pauses and the mission-loss screen appears.
+const DEATH_SCREEN_DELAY=4;
+function heroDeathSequence(){
+ bankDeathPoints();keys.clear();
+ for(const m of [missionRaiders?.music,missionRaiders?.bastionMusic,missionRaiders?.volcanoMusic])try{m?.stop(DEATH_SCREEN_DELAY-.5);}catch{}
+ const h=controlledHero();
+ if(h?.knockdown){const yaw=h.root?.rotation?.y||0;try{h.knockdown(new THREE.Vector3(-Math.sin(yaw)*4,3.5,-Math.cos(yaw)*4));}catch(error){console.warn('Death ragdoll failed',error);}}
+ setTimeout(()=>{paused=true;keys.clear();document.exitPointerLock?.();missionHealth?.showScreen();},DEATH_SCREEN_DELAY*1000);
+}
 function bankDeathPoints(){
  let kept=0;
  try{const report=missionStats?.finish(simTime);if(report){kept=Math.round(report.total*DEATH_POINT_FRACTION);if(kept>0)new LoadoutStore().awardPoints(kept);}}catch(error){console.warn('Mission points could not be banked',error);}

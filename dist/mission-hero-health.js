@@ -30,9 +30,11 @@ export class MissionHeroHealth{
   if(!this.active||this.down||debugInvincible()||this.time<this.safeUntil||!(power>0))return false;
   this.safeUntil=this.time+MISSION_HERO_HEALTH.safeSeconds;
   this.hp=Math.max(0,this.hp-Math.min(MISSION_HERO_HEALTH.maxHit,power)*this.damageScale);
-  if(this.hp<=0){this.down=true;this.screen.hidden=false;this.onDown();}
+  if(this.hp<=0){this.down=true;this.onDown();}
   return true;
  }
+ // The Hero down screen appears once the death sequence (ragdoll, music fade) has played out.
+ showScreen(){this.screen.hidden=false;}
  // Shown on the Hero down screen: the points kept after the death penalty.
  setPoints(text){const el=this.screen.querySelector('.hero-down-points');el.hidden=!text;el.textContent=text||'';}
  heal(amount){const before=this.hp;this.hp=Math.min(this.maxHP,this.hp+Math.max(0,amount));return this.hp-before;}
