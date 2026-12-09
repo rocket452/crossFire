@@ -1,8 +1,8 @@
 import {VOLT_CRITICAL_MASS_ENABLED,VOLT_OVERLOAD_ENABLED,VOLT_RESCUE_DASH_ENABLED,LUX_SOLAR_DISC_ENABLED} from './hero-ability-config.js?v=434';
 import {SOLAR_CONFIG} from './lux-solar.js?v=452';
-import {HEROES} from './hero-roster.js?v=r200x';
-import {DIFFICULTIES,getDifficulty,setDifficulty} from './mission-difficulty.js?v=r200x';
-import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=r200x';
+import {HEROES} from './hero-roster.js?v=r201x';
+import {DIFFICULTIES,getDifficulty,setDifficulty} from './mission-difficulty.js?v=r201x';
+import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=r201x';
 import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=433';
 
 const training={
@@ -49,6 +49,21 @@ const training={
    ['Deploy an aimed attack portal · 3 charges','R','Attack Portal']
   ],
   bonus:'Attack Portal regains one charge every five seconds. Aim the Redirect exit where you want shots to go, then place the entrance in the path of incoming fire.'
+ },
+ vampire:{
+  tip:'Fly over the battlefield, then drop on enemies. Right click for an invincible bite lunge that latches on and drains blood.',
+  controls:[
+   ['Move and aim','WASD · Mouse','Left stick · Drag the scene'],
+   ['Boost / slow (in flight)','W / S','Boost / Slow'],
+   ['Dive bomb / claw combo','Left click','Fire'],
+   ['Bite lunge: latch and drain','Right click','Bite'],
+   ['Tag shot (frightens enemies)','T','Tag'],
+   ['Predator vision','V','Vision'],
+   ['Blood bomb','Hold R','Hold Bomb'],
+   ['Mist step','Shift','Mist'],
+   ['Take off / land','Space / E','Fly / Land']
+  ],
+  bonus:'Drain bites heal you. A bite on a boss drains for 2 seconds, then backflips you back into flight. Tagged enemies flee for 15 seconds.'
  },
  ninja:{
   tip:KAGE_BOMB_ABILITIES_ENABLED?'Throw smoke at civilians crossing open streets or waiting at the pad. Allies inside the dome are protected from damage.':'Use kunai marks and wall jumps to attack from rooftops.',
@@ -221,7 +236,7 @@ export class EvacuationBriefing {
    const hero=HEROES.find(entry=>entry.id===id);
    return `<button type="button" class="evac-briefing-hero" data-hero="${id}" style="--hero-accent:${hero.color}">
     <span class="evac-hero-icon" aria-hidden="true">${hero.icon}</span><strong>${hero.name}</strong>
-    <span>${this.practice?(['mochi','prism','ember'].includes(id)?'Debug only: CPU-controlled, watch only (not playable).':'Train against bruisers, drones and floating orb targets.'):id==='lux'?'Snipe from cover and mark enemies for seeking light.':id==='rift'?'Blink, return, and redirect incoming fire.':id==='violet'?'Fly, block incoming fire, and unleash a force beam.':id==='volt'?(!this.combatOnly&&VOLT_RESCUE_DASH_ENABLED?'Carry civilians out of danger with a lightning dash.':'Build charge at high speed and strike with lightning.'):!this.combatOnly&&KAGE_BOMB_ABILITIES_ENABLED?'Shield civilians from damage with protective smoke.':'Throw a laser star and teleport behind enemies marked with kunai.'}</span>
+    <span>${this.practice?(['mochi','prism','ember'].includes(id)?'Debug only: CPU-controlled, watch only (not playable).':'Train against bruisers, drones and floating orb targets.'):id==='lux'?'Snipe from cover and mark enemies for seeking light.':id==='vampire'?'Fly, dive-bomb, and latch on with an invincible bite lunge.':id==='rift'?'Blink, return, and redirect incoming fire.':id==='violet'?'Fly, block incoming fire, and unleash a force beam.':id==='volt'?(!this.combatOnly&&VOLT_RESCUE_DASH_ENABLED?'Carry civilians out of danger with a lightning dash.':'Build charge at high speed and strike with lightning.'):!this.combatOnly&&KAGE_BOMB_ABILITIES_ENABLED?'Shield civilians from damage with protective smoke.':'Throw a laser star and teleport behind enemies marked with kunai.'}</span>
    </button>`;
   }).join('')}</div>
   ${this.debugHtml()}${this.practice?'':`

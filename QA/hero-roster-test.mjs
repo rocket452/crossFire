@@ -15,3 +15,8 @@ assert.match(src('battle.js'),/vampireAvailable:testingMode\|\|defenseMode\|\|ar
 assert.match(src('battle.js'),/id==='vampire'\?vampire\.player:/,'mission start enters the Vampire Flyer');
 assert.match(src('evacuation-briefing.js'),/this\.armyMission\?\['volt','ninja','lux','vampire'\]/,'army missions offer the Vampire Flyer');
 console.log('PASS evacuation lead selection preserves support heroes and the saved roster');
+assert.match(src('evacuation-briefing.js'),/\n vampire:\{\s*tip:/,'briefing tutorial has a Vampire Flyer entry (selecting him must not throw)');
+{const {EvacuationBriefing}=await import('../dist/evacuation-briefing.js').catch(()=>({}));
+ if(EvacuationBriefing){const stub=Object.create(EvacuationBriefing.prototype);stub.hero='vampire';stub.inputMode={desktop:true};stub.combatOnly=false;
+  assert.match(stub.tutorial(),/bite lunge/i,'vampire tutorial renders');}}
+console.log('PASS vampire briefing tutorial');

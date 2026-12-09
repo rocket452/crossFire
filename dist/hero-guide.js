@@ -1,4 +1,4 @@
-import {HEROES} from './hero-roster.js?v=r200x';
+import {HEROES} from './hero-roster.js?v=r201x';
 // F1 hero guide: a pause-and-read card about the character the player is controlling (controls, what the hero is good at),
 // plus a small always-on reminder of the hotkey. Any key (or a click/tap) closes it and the game resumes.
 // The text is written from the real bindings (ninja-hero.js, speedster.js, luxmancer.js); heroes without a manual-control
