@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {bloomOption} from './quality-presets.js?v=r197x';
+import {bloomOption} from './quality-presets.js?v=r198x';
 
 // A small bloom pyramid. The city, including its stencil-based actor silhouettes,
 // is rendered once. Only bright pixels reach the low-resolution passes.

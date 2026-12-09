@@ -3,7 +3,7 @@
 import * as T from './vendor/three.module.js';
 import {ManualHeroControls} from './manual-hero-controls.js?v=zoom1';
 import {startFear,canFear,fearDirection} from './enemy-fear.js?v=r198x';
-import {VampireCloak} from './vampire-cloak.js?v=r197x';
+import {VampireCloak} from './vampire-cloak.js?v=r198x';
 import {HumanoidCharacter,cloneSkinned} from './humanoid-character.js?v=overall-performance-238';
 
 const F_BOOST=30;
