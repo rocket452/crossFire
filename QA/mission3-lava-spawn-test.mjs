@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 const root=new URL('../dist/',import.meta.url).href;
 const T=await import(root+'vendor/three.module.js');
-const {LavaSpawn,LAVA_MONSTER}=await import(root+'mission3-volcano.js?v=r188x');
+const {LavaSpawn,LAVA_MONSTER}=await import(root+'mission3-volcano.js?v=r189x');
 const unit={alive:true},damage={add:()=>unit},scene=new T.Scene();
 const spawn=new LavaSpawn(scene,damage,{id:'s',position:{x:0,y:0,z:0},getTargets:()=>[],hurtHeroes:()=>{}});
 // Without the model file (public checkouts, node) the glowing-orb placeholder is used.
