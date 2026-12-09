@@ -1,10 +1,10 @@
 import * as THREE from './vendor/three.module.js';
 import {MissionEnemyWaves} from './mission-enemy-waves.js?v=r13as';
 import {HeroEvolutionCombat} from './liberation-evolutions.js?v=439';
-import {LiberationBuild} from './liberation-build.js?v=r176x';
-import {LoadoutBuild,LoadoutSession,LoadoutCombat} from './loadout-run.js?v=r176x';
-import {HealthPickups} from './health-pickups.js?v=r176x';
-import {debugInvincible} from './loadout-store.js?v=r176x';
+import {LiberationBuild} from './liberation-build.js?v=r177x';
+import {LoadoutBuild,LoadoutSession,LoadoutCombat} from './loadout-run.js?v=r177x';
+import {HealthPickups} from './health-pickups.js?v=r177x';
+import {debugInvincible} from './loadout-store.js?v=r177x';
 import {installLoadout} from './loadout-heroes.js?v=r9x';
 import {AstraRonin} from './astra-ronin.js?v=r13bi';
 import {Pyroclast} from './pyroclast.js?v=lux-volley-1';
