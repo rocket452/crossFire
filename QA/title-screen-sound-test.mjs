@@ -51,3 +51,5 @@ console.log('PASS title cinematic plays through mission and hero select in fulls
 {const b=fs.readFileSync('dist/evacuation-briefing.js','utf8');
 assert.match(b,/\['volt','ninja','lux',\.\.\.\(debugAvailable\(\)\?\['violet','rift','mochi','prism','ember'\]:\[\]\)\]/,'practice offers only the three playable heroes outside debug mode');
 console.log('PASS practice hero list is limited to the playable heroes unless debug');}
+assert.match(battle,/defenseMode\|\|practiceMode\?new PauseMenu/,'Esc opens the pause menu in the Practice Arena too');
+console.log('PASS practice arena has the pause menu');
