@@ -75,7 +75,7 @@ for i,fr in enumerate(range(F0,F1+1)):
         # bone local axes: use world-ish via matrix: bone along X => local Z ~ world -Y/Y; find axis by test below
         AX=AXIS
         w.rotation_euler[AX]=a*SGN
-        tip.rotation_euler[AX]=a*.45*SGN
+        tip.rotation_euler[AX]=a*.2*SGN
         w.keyframe_insert('rotation_euler',frame=fr-F0+1)
         tip.keyframe_insert('rotation_euler',frame=fr-F0+1)
 bpy.ops.object.mode_set(mode='OBJECT')
