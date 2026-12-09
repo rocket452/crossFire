@@ -35,7 +35,7 @@ const out=await p.evaluate(async()=>{
  kinds.length=0;hits.length=0;run(.3);
  v.fuel=10;const fz=[];const z0=v.root.position.z;for(let i=0;i<3;i++){v.player.press('Fire');run(.05);if(i===0)r.slashFx=v.shards.filter(x=>x.slash).length;run(.4);fz.push(v.fuel);}r.stepped=Math.abs(v.root.position.z-z0)+Math.abs(v.root.position.x)>1;r.finFuel=fz[2]-fz[1];r.blood=v.shards.length>10||v.stats.finisher===1;
  r.claw=[kinds.filter(k=>k==='vampire-claw').length,hits.slice(0,3).map(Math.round)];
- run(1);v.fuel=20;kinds.length=0;v.root.position.set(0,0,20);v.player.press('Shield');run(.05);r.groundLunge=[v.form,!!v.lunge,v.invuln];run(1.2);r.bite=[kinds.filter(k=>k==='vampire-bite').length,v.fuel>20,v.biting&&!!v.latched];
+ run(1);v.fuel=20;kinds.length=0;v.root.position.set(0,0,20);v.player.press('Shield');run(.05);r.groundLunge=[v.form,!!v.gdash,v.invuln];run(1.2);r.bite=[kinds.filter(k=>k==='vampire-bite').length,v.fuel>20,v.biting&&!!v.latched];
  // human-form lunge dash was invincible, latched, and a hit does not interrupt the drain
  v.receiveEyeHit({},5);r.biteInterrupt=!v.biting;v.player.keys.delete('Shield');v.player.press('KeyE');run(.5);v.biting=false;v.latched=null;v.form='ground';v.stagger=0;v.root.position.set(0,0,38);v.lunge=null;run(1);
  // tag shot at zero fuel, in the air
@@ -85,7 +85,7 @@ assert.ok(out.boostDrain>out.cruiseDrain/2*1.5,'boost drains faster');
 assert.ok(out.diveHits>=1,'dive bomb damages robot');assert.equal(out.miss[0],'ground');
 assert.deepEqual(out.roof,['ground',20]);assert.equal(out.zeroTakeoff,'ground');assert.ok(out.sprintRatio>1.5,'shift runs faster: '+out.sprintRatio);assert.deepEqual(out.jump,['falling',true],'space jumps');assert.ok(out.jumpUp);assert.equal(out.jumpTakeoff,'air','C takes off mid-jump');assert.ok(out.debug);assert.ok(out.stuns>3,'draining stuns the victim');assert.ok(out.bursts>=2,'transformation bursts');
 assert.equal(out.claw[0],3,'claw hits three times');assert.equal(out.slashFx,5,'each swing draws a slash arc');assert.ok(out.finFuel>=10,'finisher grants blood: '+out.finFuel);assert.ok(out.blood,'finisher sprays blood');assert.ok(out.claw[1][2]>out.claw[1][0]*1.5,'finisher is heavier');
-assert.deepEqual(out.groundLunge,['air',true,true],'human-form bite starts an invincible lunge dash');assert.deepEqual(out.bossLatch.slice(0,3),[[true,0],true,'air'],'boss: latches without stun, backflips off to flight');assert.ok(out.bossLatch[3]||out.bossAfter[1]===null,'backflip plays out');assert.deepEqual(out.bossAfter.slice(0,2),['air',null]);assert.ok(out.bite[0]>=3&&out.bite[1]&&out.bite[2],'lunge latches and drains/refuels');
+assert.deepEqual(out.groundLunge,['ground',true,true],'human-form bite starts an invincible ground dash');assert.deepEqual(out.bossLatch.slice(0,3),[[true,0],true,'air'],'boss: latches without stun, backflips off to flight');assert.ok(out.bossLatch[3]||out.bossAfter[1]===null,'backflip plays out');assert.deepEqual(out.bossAfter.slice(0,2),['air',null]);assert.ok(out.bite[0]>=3&&out.bite[1]&&out.bite[2],'lunge latches and drains/refuels');
 assert.deepEqual(out.tag,[1,true],'tag shot works at zero fuel');assert.ok(out.leak,'tagged robots leak pickups');assert.ok(out.pickupFuel>0,'pickup restores fuel');
 assert.deepEqual(out.mistActive,[true,true,'air']);assert.equal(out.perfect[0],1);assert.ok(out.perfect[1]);assert.deepEqual(out.mistEnd,['air',false,true,true]);
 assert.deepEqual(out.bombCharge,[true,true,true,1,true]);assert.ok(out.bombHit,'bomb explodes');assert.ok(out.firstStrike,'perch arms first strike');

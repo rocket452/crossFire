@@ -32,6 +32,7 @@ export const VAMPIRE={
   step:[1.4,1.6,2.6],stepSpeed:14,stopDistance:1.8,finisherRange:4.8,finisherArc:-.25,finisherSwingTime:.5,finisherHitDelay:.2,finisherFuel:14,finisherBloodDrops:22,slashRoll:[-1.05,1.05,0]},
  // Drain bite: hold on the ground, rooted; drains the nearest robot in front into blood fuel.
  // Bite while flying: a fast lunge forward. Hitting a robot transforms him and latches on to drain it; hitting the ground only transforms him.
+ groundDash:{speed:80,duration:.3,cooldown:1.5,stepLen:1.5},
  lunge:{cost:8,speed:142.5,bossDrain:2,bossBackflip:.6,turnRate:.45,duration:.8,cooldown:1.5,contact:2.2,latchMin:.8,landOnBuildings:true},
  bite:{groundDrain:false,stun:.6,range:4.2,dps:34,fuelPerSec:22,maxTime:3.5,tick:.25,interruptOnHit:false},
  // Tag shot (air or ground, costs no fuel so it works while gliding): tagged robots leak blood pickups.
@@ -319,7 +320,7 @@ export class VampireFlyer {
 export class VampirePlayer extends ManualHeroControls {
  constructor(hero,options){
   super(hero,{...options,cameraDistance:7.5,cameraHeight:3.4},{
-   hint:'AIR: W/S pitch · mouse roll (bank to turn) · A/D rudder · Shift boost · LMB dive bomb · RMB bite lunge (invincible dash; latches on and drains until you act, bosses: 2 s drain then backflip) · T tag shot · hold R blood bomb · E land · C take off  |  GROUND: WASD · LMB claw combo · RMB invincible bite lunge: latch on and drain · Space jump · Shift run · C take off · stand still on a roof to perch  |  Q mist step · V vision · K refuel (debug)',
+   hint:'AIR: W/S pitch · mouse roll (bank to turn) · A/D rudder · Shift boost · LMB dive bomb · RMB bite lunge (invincible dash; latches on and drains until you act, bosses: 2 s drain then backflip) · T tag shot · hold R blood bomb · E land · C take off  |  GROUND: WASD · LMB claw combo · RMB invincible dash: latches onto the first enemy and drains · Space jump · Shift run · C take off · stand still on a roof to perch  |  Q mist step · V vision · K refuel (debug)',
    actions:[['Strike','Fire'],['Bite','Shield'],['Bomb','KeyR'],['Mist','KeyQ'],['Boost','KeyW'],['Land','KeyE'],['Jump','Space'],['Fly','KeyC'],['Vision','KeyV'],['Tag','KeyT']],
    codes:['KeyW','KeyS','KeyA','KeyD','Space','KeyE','KeyK','KeyV','KeyR','KeyT','KeyQ','KeyC','ShiftLeft','ShiftRight']
   });
@@ -421,7 +422,7 @@ export class VampirePlayer extends ManualHeroControls {
   h.tagCooldown=Math.max(0,h.tagCooldown-dt);h.fearCooldown=Math.max(0,(h.fearCooldown||0)-dt);h.mistCooldown=Math.max(0,h.mistCooldown-dt);h.swingLock=Math.max(0,h.swingLock-dt);h.swinging=Math.max(0,h.swinging-dt);
   h.comboTimer=Math.max(0,h.comboTimer-dt);if(h.comboTimer<=0&&h.pendingHit<0)h.comboIdx=0;
   if(this.diveTap){this.diveTap=false;if(h.form==='air')this.startDive();else if(h.form==='ground')this.claw();}
-  h.lungeCooldown=Math.max(0,(h.lungeCooldown||0)-dt);if(!h.mist)h.invuln=!!h.lunge;// the lunge dash is invincible
+  h.lungeCooldown=Math.max(0,(h.lungeCooldown||0)-dt);if(!h.mist)h.invuln=!!h.lunge||!!h.gdash;// the lunge dash is invincible
   if(this.lungeTap){this.lungeTap=false;this.startLunge();}
   if(this.tagTap){this.tagTap=false;this.tagShot();}
   if(this.mistTap){this.mistTap=false;this.startMist();}
@@ -435,7 +436,7 @@ export class VampirePlayer extends ManualHeroControls {
   if(h.mist){this.mistStep(dt);p.x=T.MathUtils.clamp(p.x,this.bounds.minX,this.bounds.maxX);p.z=T.MathUtils.clamp(p.z,this.bounds.minZ,this.bounds.maxZ);this.refreshHud();return;}
   this.biteStep(dt);
   if(h.form!=='ground')h.perched=false,h.stillTime=0;
-  if(h.form!=='air'){this.lastYaw=undefined;h.roll=0;}
+  if(h.form!=='air'){this.lastYaw=undefined;h.roll=0;}if(h.form!=='ground')h.gdash=null;
   if(h.form==='air')this.fly(dt);else if(h.form==='falling')this.fall(dt);else this.walk(dt);
   if(h.perched&&!h.wasPerched)h.firstStrikeReady=true;if(!h.perched)h.firstStrikeReady=false;h.wasPerched=h.perched;
   p.x=T.MathUtils.clamp(p.x,this.bounds.minX,this.bounds.maxX);p.z=T.MathUtils.clamp(p.z,this.bounds.minZ,this.bounds.maxZ);
@@ -507,9 +508,11 @@ export class VampirePlayer extends ManualHeroControls {
   const h=this.hero,L=VAMPIRE.lunge;
   const fromGround=h.form==='ground';
   if((h.form!=='air'&&!fromGround)||h.diving||h.lunge||h.mist||h.latched||(h.lungeCooldown||0)>0||(!fromGround&&h.fuel<L.cost))return;
-  if(fromGround){// human form: burst into a level bat dash along the aim
-   if(h.swingLock>0||h.stagger>0)return;
-   const d=this.aimDirection();d.y=T.MathUtils.clamp(d.y,-.08,.4);h.heading.copy(d.normalize());h.root.position.y+=1.1;h.form='air';h.speed=L.speed;h.biting=false;
+  if(fromGround){// human form: an invincible ground dash (like Kage's) along the aim that latches onto the first enemy it touches
+   if(h.swingLock>0||h.stagger>0||h.gdash)return;
+   const d=this.aimDirection();d.y=0;if(d.lengthSq()<1e-6)d.set(Math.sin(this.yaw),0,Math.cos(this.yaw));d.normalize();
+   h.gdash={t:VAMPIRE.groundDash.duration,dir:d};h.heading.copy(d);h.biting=false;h.lungeCooldown=VAMPIRE.groundDash.cooldown;h.lastEvent='ground dash';h.visual.rotation.set(0,Math.atan2(d.x,d.z),0);
+   return;
   }else h.spendFuel(L.cost);
   h.lunge={t:L.duration};h.lungeCooldown=L.cooldown;h.lastEvent='bite lunge';
  }
@@ -519,7 +522,7 @@ export class VampirePlayer extends ManualHeroControls {
  }
  // The lunge connected: he transforms in place, clings to the robot and drains it.
  latch(unit){
-  const h=this.hero;h.lunge=null;h.form='ground';h.speed=0;h.velocity.set(0,0,0);h.latched=unit;h.latchKeys=null;h.biting=true;h.biteTime=0;h.biteTick=0;h.latchAge=0;h.lastEvent='latched on: draining';h.shake?.(1);
+  const h=this.hero;h.lunge=null;h.gdash=null;h.form='ground';h.speed=0;h.velocity.set(0,0,0);h.latched=unit;h.latchKeys=null;h.biting=true;h.biteTime=0;h.biteTick=0;h.latchAge=0;h.lastEvent='latched on: draining';h.shake?.(1);
  }
  // Boss drain is over: backflip off the boss and resume flight, climbing away from it.
  backflipOff(near){
@@ -544,9 +547,27 @@ export class VampirePlayer extends ManualHeroControls {
   if(p.y<=floor){p.y=floor;h.velocity.set(0,0,0);h.form='ground';h.lastEvent='landed';}
   h.visual.rotation.set(0,this.yaw,0);
  }
+ // Ground dash: sweeps along the floor in short steps, stops at walls, and latches onto the first enemy it touches.
+ dashStep(dt){
+  const h=this.hero,G=VAMPIRE.groundDash,p=h.root.position,g=h.gdash;
+  const seg=g.dir.clone().multiplyScalar(G.speed*dt),steps=Math.max(1,Math.ceil(seg.length()/G.stepLen)),q=new T.Vector3();
+  h.walking=true;h.visual.rotation.set(0,Math.atan2(g.dir.x,g.dir.z),0);
+  for(let i=1;i<=steps;i++){
+   q.copy(p).addScaledVector(seg,i/steps);
+   const top=this.surface(q.x,q.z,p.y);
+   if(top>p.y+.6||top<p.y-.6){h.gdash=null;h.lastEvent='dash blocked';return;}
+   q.y=top;
+   const hit=this.lungeContact(new T.Vector3(q.x,q.y+1.2,q.z));
+   if(hit){p.copy(q);return this.latch(hit);}
+  }
+  p.addScaledVector(seg,1);p.y=this.surface(p.x,p.z,p.y);
+  h.trail?.();
+  g.t-=dt;if(g.t<=0){h.gdash=null;h.lastEvent='dash ended';}
+ }
  walk(dt){
   const h=this.hero,F=VAMPIRE,p=h.root.position,k=this.keys;
   if(h.latched){h.walking=false;return;}
+  if(h.gdash)return this.dashStep(dt);
   if(F.fuel.groundRegen)h.fuel=Math.min(F.fuel.max,h.fuel+F.fuel.groundRegen*dt);
   const rooted=h.stagger>0||h.biting,f=rooted?0:Number(k.has('KeyW'))-Number(k.has('KeyS'))+this.stick.value.y,r=rooted?0:Number(k.has('KeyD'))-Number(k.has('KeyA'))+this.stick.value.x;
   const move=new T.Vector3(Math.sin(this.yaw)*f-Math.cos(this.yaw)*r,0,Math.cos(this.yaw)*f+Math.sin(this.yaw)*r).clampLength(0,1).multiplyScalar(F.ground.walkSpeed*(k.has('ShiftLeft')||k.has('ShiftRight')?F.ground.sprintScale:1)*dt);
@@ -588,7 +609,7 @@ export class VampirePlayer extends ManualHeroControls {
  // --- ground claw combo (LMB on the ground): three swings, the last a heavy finisher.
  claw(){
   const h=this.hero,C=VAMPIRE.claw;
-  if(h.swingLock>0||h.stagger>0||h.biting)return;
+  if(h.swingLock>0||h.stagger>0||h.biting||h.gdash)return;
   const idx=h.comboTimer>0?h.comboIdx:0;
   const fin=idx===2;
   h.pendingIdx=idx;h.pendingHit=fin?C.finisherHitDelay:C.hitDelay;h.swinging=fin?C.finisherSwingTime:C.swingTime;h.swingLock=fin?C.finisherRecovery:C.swingTime;h.clawDash=C.step[idx];
