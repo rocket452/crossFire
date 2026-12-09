@@ -48,3 +48,6 @@ assert.match(t,/this\.fullscreen\?\.\(\);\s*if\(this\.musicThroughMenus\)\{this\
 assert.match(t,/finish\(\)\{[\s\S]*this\.active=false;[\s\S]*this\.rebuild\(\);this\.leaveMenus/);
 assert.match(battle,/openingTitle\?\.finish\(\)/,'mission start ends the background title');}
 console.log('PASS title cinematic plays through mission and hero select in fullscreen');
+{const b=fs.readFileSync('dist/evacuation-briefing.js','utf8');
+assert.match(b,/\['volt','ninja','lux',\.\.\.\(debugAvailable\(\)\?\['violet','rift','mochi','prism','ember'\]:\[\]\)\]/,'practice offers only the three playable heroes outside debug mode');
+console.log('PASS practice hero list is limited to the playable heroes unless debug');}

@@ -1,8 +1,8 @@
 import {VOLT_CRITICAL_MASS_ENABLED,VOLT_OVERLOAD_ENABLED,VOLT_RESCUE_DASH_ENABLED,LUX_SOLAR_DISC_ENABLED} from './hero-ability-config.js?v=434';
 import {SOLAR_CONFIG} from './lux-solar.js?v=452';
 import {HEROES} from './hero-roster.js?v=441';
-import {DIFFICULTIES,getDifficulty,setDifficulty} from './mission-difficulty.js?v=r175x';
-import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=r175x';
+import {DIFFICULTIES,getDifficulty,setDifficulty} from './mission-difficulty.js?v=r176x';
+import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=r176x';
 import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=433';
 
 const training={
@@ -217,11 +217,11 @@ export class EvacuationBriefing {
    <footer><a href="?scene=battle">Exit to City Battle</a><button type="button" data-next>Choose hero</button></footer>`;
  }
  choices(){
-  return `<div class="evac-briefing-heroes">${(this.practice?['volt','ninja','lux','violet','rift','mochi','prism','ember']:this.defenseMode?['volt','ninja','violet','rift','lux']:this.liberationMode||this.armyMission?['volt','ninja','lux']:['volt','ninja']).map(id=>{
+  return `<div class="evac-briefing-heroes">${(this.practice?['volt','ninja','lux',...(debugAvailable()?['violet','rift','mochi','prism','ember']:[])]:this.defenseMode?['volt','ninja','violet','rift','lux']:this.liberationMode||this.armyMission?['volt','ninja','lux']:['volt','ninja']).map(id=>{
    const hero=HEROES.find(entry=>entry.id===id);
    return `<button type="button" class="evac-briefing-hero" data-hero="${id}" style="--hero-accent:${hero.color}">
     <span class="evac-hero-icon" aria-hidden="true">${hero.icon}</span><strong>${hero.name}</strong>
-    <span>${this.practice?'Train against bruisers, drones and floating orb targets.':id==='lux'?'Snipe from cover and mark enemies for seeking light.':id==='rift'?'Blink, return, and redirect incoming fire.':id==='violet'?'Fly, block incoming fire, and unleash a force beam.':id==='volt'?(!this.combatOnly&&VOLT_RESCUE_DASH_ENABLED?'Carry civilians out of danger with a lightning dash.':'Build charge at high speed and strike with lightning.'):!this.combatOnly&&KAGE_BOMB_ABILITIES_ENABLED?'Shield civilians from damage with protective smoke.':'Throw a laser star and teleport behind enemies marked with kunai.'}</span>
+    <span>${this.practice?(['volt','ninja','lux'].includes(id)?'Train against bruisers, drones and floating orb targets.':'Debug only: CPU-controlled, watch only (not playable).'):id==='lux'?'Snipe from cover and mark enemies for seeking light.':id==='rift'?'Blink, return, and redirect incoming fire.':id==='violet'?'Fly, block incoming fire, and unleash a force beam.':id==='volt'?(!this.combatOnly&&VOLT_RESCUE_DASH_ENABLED?'Carry civilians out of danger with a lightning dash.':'Build charge at high speed and strike with lightning.'):!this.combatOnly&&KAGE_BOMB_ABILITIES_ENABLED?'Shield civilians from damage with protective smoke.':'Throw a laser star and teleport behind enemies marked with kunai.'}</span>
    </button>`;
   }).join('')}</div>
   ${this.debugHtml()}${this.practice?'':`
