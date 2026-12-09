@@ -81,8 +81,10 @@ Verification: `node QA/volt-dash-sound-test.mjs` checks the registry and mix, th
 
 The digital shuriken charges for 0.8 s (`ninja-shuriken-config.json` → `laserStar.chargeSeconds`). Starting the charge now layers two sounds: the existing `shurikenCharge` glitch loop and a one-shot `sfx.play('shurikenWind',{at:this.mesh.position,volume:1,priority:true})`. On release, as the state changes from `charging` to `flying`, it calls `sfx.play('shurikenThrow',{at:p,volume:1,priority:true})`. When `recall()` begins the return trip it calls `sfx.play('shurikenReturn',{at:this.mesh.position,volume:1})`.
 
+While the star sits still and spins in its grind — embedded in a target or lying where it stopped — the same two charge sounds keep running: `sound()` now leaves the `shurikenCharge` loop on for the `grinding` state, and `stop()` restarts the `shurikenWind` riser at the impact point. Both are cut when `recall()` starts the return.
+
 Web Audio cannot play a buffer backwards, so the return clip is a separate, pre-reversed runtime file rather than a negative playback rate. Because the source throws its glitch transient at the start and decays afterwards, the reversed copy opens quietly and ends on the transient — the hit lands just as the blade reaches Kage.
 
 Mix: wind-up volume 0.6, 260 m; throw 0.8, 320 m; return 0.75, 320 m; both directions keep a 0.2 s gap so repeated throws do not stack. All three respect `shurikenConfig.feedback.sound`.
 
-Verification: `node QA/digital-shuriken-sound-test.mjs` checks the registry and mix, each private WAV's header, duration and normalized peak, that the return file is the throw sampled backwards, that the reversal opens on the quiet tail and ends on the transient, the three `laser-shuriken.js` call sites, and one shared `sfx.js` cache tag.
+Verification: `node QA/digital-shuriken-sound-test.mjs` checks the registry and mix, each private WAV's header, duration and normalized peak, that the return file is the throw sampled backwards, that the reversal opens on the quiet tail and ends on the transient, the four `laser-shuriken.js` call sites (wind-up, throw, return and grind re-arm), and one shared `sfx.js` cache tag. `node QA/laser-shuriken-test.mjs` drives a real charge, throw and grind to confirm the loop keeps running in the grind, the riser restarts exactly once, and recall cuts the loop.

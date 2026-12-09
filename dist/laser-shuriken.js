@@ -39,8 +39,8 @@ export class LaserShuriken {
  }
  sound(){
   // Charge glitch loop: faint at the start of the charge, full at max power (the loop fades itself out shortly after charging stops).
-  // The glitch loop lives only while the star is being charged and visible; it is cut the moment it launches or vanishes.
-  if(this.state!=='charging'||!this.mesh.visible)sfx.stopLoop('shuriken-charge');
+  // The glitch loop lives while the star is charged or sitting in its grind; it is cut the moment it launches, returns or vanishes.
+  if((this.state!=='charging'&&this.state!=='grinding')||!this.mesh.visible)sfx.stopLoop('shuriken-charge');
   else if(this.hero.shurikenConfig?.feedback?.sound!==false)sfx.loop('shuriken-charge','shurikenCharge',{at:this.mesh.position,volume:.12+.88*this.power*this.power});
  }
  get power(){return Math.min(1,this.charge/this.c.chargeSeconds);}
@@ -74,6 +74,7 @@ export class LaserShuriken {
  }
  stop(impact){
   this.state='grinding';this.age=0;this.tick=0;
+  if(this.hero.shurikenConfig?.feedback?.sound!==false)sfx.play('shurikenWind',{at:this.mesh.position,volume:1,priority:true});
   if(impact?.kind==='ground'){
    const p=this.mesh.position;
    p.y=terrainHeight(p.x,p.z)+RING_TUBE_RADIUS*this.radius+.02;

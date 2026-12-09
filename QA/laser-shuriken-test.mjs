@@ -98,6 +98,7 @@ console.log('PASS street and raised terrain impacts preserve blade tilt and show
  const tag=fs.readFileSync('dist/laser-shuriken.js','utf8').match(/sfx\.js\?v=[\w.-]+/)[0];
  const {sfx}=await import('../dist/'+tag);
  const calls=[],orig=sfx.loop;sfx.loop=(key,name,o)=>{calls.push({key,name,v:o.volume});};
+ const plays=[],origPlay=sfx.play;sfx.play=(name,o)=>{plays.push({name,at:o?.at});return true;};
  try{
   const s=new LaserShuriken(hero,config.laserStar);
   s.update(1/120,false);assert.equal(calls.length,0,'no charge sound while idle');
@@ -105,6 +106,18 @@ console.log('PASS street and raised terrain impacts preserve blade tilt and show
   assert(calls.length>20&&calls.every(c=>c.key==='shuriken-charge'&&c.name==='shurikenCharge'));
   assert(calls[0].v<.25,'starts quiet');assert(Math.abs(calls.at(-1).v-1)<1e-9,'full volume at max charge');
   assert(calls.every((c,i)=>i===0||c.v>=calls[i-1].v-1e-9),'volume never drops while charging');
- }finally{sfx.loop=orig;}
- console.log('PASS digital shuriken charge sound grows with the charge');
+  assert(plays.some(p=>p.name==='shurikenWind'),'the charge starts the wind-up riser');
+  // The same two sounds keep running while the star sits in its grind.
+  plays.length=0;
+  s.update(1/120,false);assert.equal(s.state,'flying');
+  s.stop();assert.equal(s.state,'grinding');
+  assert.equal(plays.filter(p=>p.name==='shurikenWind').length,1,'grinding restarts the riser once');
+  calls.length=0;plays.length=0;
+  for(let i=0;i<30;i++)s.update(1/120,false);
+  assert(calls.length>0&&calls.every(c=>c.key==='shuriken-charge'&&c.name==='shurikenCharge'),'grinding loops the charge glitch');
+  assert.equal(plays.length,0,'the riser does not repeat every grinding frame');
+  s.recall();calls.length=0;s.update(1/120,false);
+  assert.equal(calls.length,0,'recall cuts the grind loop');
+ }finally{sfx.loop=orig;sfx.play=origPlay;}
+ console.log('PASS digital shuriken charge and grind share the glitch loop and wind-up riser');
 }

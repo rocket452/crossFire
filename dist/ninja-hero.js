@@ -1,6 +1,6 @@
 import {pitchHeroBoom,heroViewDirection,LookFilter} from './hero-camera.js?v=524';
 import {KunaiMarks,KUNAI_MARKS_REQUIRED} from './kunai-marks.js?v=r13au';
-import {LaserShuriken} from './laser-shuriken.js?v=shuriken-sound-1';
+import {LaserShuriken} from './laser-shuriken.js?v=shuriken-grind-1';
 import {HERO_CAMERA} from './hero-camera-config.js?v=shoulder-camera-480';
 import {KageSmoke,guardHeroInSmoke} from './kage-smoke.js?v=390';
 import {KageBombs} from './kage-bombs.js?v=smoke-projectile-219';
