@@ -90,3 +90,6 @@
 .evac-mission-columns .evac-difficulty-options { grid-template-columns: 1fr; }
 .evac-briefing-heroes { grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); }
 .evac-briefing .evac-briefing-missions { grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); }
+
+/* The page-wide `dialog{max-width:460px}` rule was capping the briefing; lift it so missions and threat level fit side by side. */
+dialog.evac-briefing { max-width: none; }
