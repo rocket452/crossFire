@@ -8,9 +8,9 @@ await p.route('**/*',r=>{const u=new URL(r.request().url());const f=u.pathname==
 await p.goto('http://x.test/');
 const out=await p.evaluate(async()=>{
  const T=await import('/vendor/three.module.js'),{VampireFlyer,VampirePlayer,VAMPIRE,predatorColor}=await import('/vampire-flyer.js');
- const scene=new T.Scene(),camera=new T.PerspectiveCamera();const hits=[];
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera();const hits=[],kinds=[];
  const robot={alive:true,kind:'robot',shapes:[{center:new T.Vector3(0,1,40),half:{x:1.5,y:1.5,z:1.5},part:'body'}]};
- const v=new VampireFlyer(scene,{getUnits:()=>[robot],onHit:(h,pt,power)=>hits.push(power)});
+ const v=new VampireFlyer(scene,{getUnits:()=>[robot],onHit:(h,pt,power,kind)=>{hits.push(power);kinds.push(kind);}});
  v.player=new VampirePlayer(v,{camera,canvas:document.getElementById('c'),viewport:document.getElementById('v'),controls:{},inputMode:{desktop:false},spawn:{x:0,y:0,z:0},bounds:{minX:-116,maxX:116,minZ:-116,maxZ:116},terrain:()=>0,getPlatforms:()=>[],blocked:()=>null,paused:()=>false,getBoxes:()=>[{minX:50,maxX:60,minZ:-10,maxZ:20,top:20}]});
  v.setEnabled(true);v.player.enter({yaw:0,pitch:0});const r={};const run=(s)=>{for(let i=0;i<s*60;i++)v.update(1/60);};
  r.startForm=v.form;v.player.press('Space');r.afterTakeoff=[v.form,v.fuel];
@@ -28,15 +28,47 @@ const out=await p.evaluate(async()=>{
  // Perch: stand still on the roof -> predator vision + trickle regen.
  v.fuel=50;run(1);r.perch=[v.perched,v.predatorVision,v.fuel>50];v.player.keys.add('KeyW');run(.2);r.unperch=v.perched;v.player.keys.delete('KeyW');
  r.colors=[predatorColor(1).getHexString(),predatorColor(.5).getHexString(),predatorColor(.1,0).r>.9];
+
+ // ---- attacks: claw combo, drain bite, tag shot at zero fuel, mist step, blood bomb
+ robot.shapes[0].center.set(0,1,40);v.form='ground';v.fuel=40;v.root.position.set(0,0,38);v.player.yaw=0;v.player.pitch=0;v.heading.set(0,0,1);v.mist=null;v.invuln=false;v.stagger=0;
+ kinds.length=0;hits.length=0;run(.3);
+ for(let i=0;i<3;i++){v.player.press('Fire');run(.45);}
+ r.claw=[kinds.filter(k=>k==='vampire-claw').length,hits.slice(0,3).map(Math.round)];
+ run(1);v.fuel=20;kinds.length=0;v.player.keys.add('Shield');run(1.2);r.bite=[kinds.filter(k=>k==='vampire-bite').length,v.fuel>20,v.biting];
+ // a hit interrupts the bite (flag)
+ v.receiveEyeHit({},5);r.biteInterrupt=!v.biting;v.player.keys.delete('Shield');run(1);
+ // tag shot at zero fuel, in the air
+ v.form='air';v.fuel=0;v.root.position.set(0,1.6,0);v.heading.set(0,0,1);v.speed=15;v.player.yaw=0;v.player.pitch=0;v.player.camera.position.set(0,2.2,0);
+ v.tagCooldown=0;v.player.press('Shield');run(.2);r.tag=[v.tags.size,kinds.includes('vampire-tag')];
+ run(4);r.leak=v.pickups.length>0;
+ v.root.position.set(0,1,0);v.form='air';v.speed=15;v.fuel=0;
+ for(const pk of v.pickups)pk.mesh.position.set(0,1.5,0);
+ run(.2);r.pickupFuel=v.fuel;
+ // mist step: ends in flight, dodge refund
+ v.form='ground';v.root.position.set(-60,0,-60);v.fuel=50;v.mistCooldown=0;v.stagger=0;v.player.keys.clear();v.player.press('ShiftLeft');run(.05);
+ r.mistActive=[v.invuln,!!v.mist,v.form];v.receiveEyeHit({},10);r.perfect=[v.stats.perfect,v.mistCooldown<2.5];
+ run(.6);r.mistEnd=[v.form,v.invuln,!v.mist,v.mistCooldown>0];
+ // blood bomb: hold R in flight (cost scales with charge), release drops it
+ v.form='air';v.fuel=100;v.root.position.set(0,30,-14);v.heading.set(0,0,1);v.speed=22;v.mistCooldown=0;kinds.length=0;
+ v.player.keys.add('KeyR');run(1.1);const ch=v.bombCharge,reticle=v.fx.reticle.visible,glow=v.fx.charge.visible;v.player.keys.delete('KeyR');run(.05);
+ const fuelBefore=100;r.bombCharge=[ch>.3&&ch<.7,reticle,glow,v.bombs.length,v.fuel<fuelBefore&&v.fuel>fuelBefore-71];
+ run(3);r.bombHit=kinds.includes('vampire-bomb');
+ // first strike from a perch
+ v.form='ground';v.root.position.set(55,20,0);v.fuel=50;v.perched=false;v.wasPerched=false;run(1);r.firstStrike=v.firstStrikeReady;
  // Zero fuel: cannot take off.
  v.fuel=0;v.player.press('Space');r.zeroTakeoff=v.form;
- r.debug=document.querySelector('.vampire-debug').textContent.includes('fuel');
+ r.bursts=v.stats.bursts;r.debug=document.querySelector('.vampire-debug').textContent.includes('fuel');
  return r;});
 console.log(out);
 assert.equal(out.startForm,'ground');assert.equal(out.afterTakeoff[0],'air');assert.equal(out.afterTakeoff[1],100-15);
 assert.ok(out.turned<1.2,'limited turn rate');assert.ok(out.speed>=14,'no hover');
 assert.ok(out.boostDrain>out.cruiseDrain/2*1.5,'boost drains faster');
 assert.ok(out.diveHits>=1,'dive bomb damages robot');assert.equal(out.miss[0],'ground');
-assert.deepEqual(out.roof,['ground',20]);assert.equal(out.zeroTakeoff,'ground');assert.ok(out.debug);
+assert.deepEqual(out.roof,['ground',20]);assert.equal(out.zeroTakeoff,'ground');assert.ok(out.debug);assert.ok(out.bursts>=2,'transformation bursts');
+assert.equal(out.claw[0],3,'claw hits three times');assert.ok(out.claw[1][2]>out.claw[1][0]*1.5,'finisher is heavier');
+assert.ok(out.bite[0]>=3&&out.bite[1],'drain bite damages and refuels');assert.ok(out.biteInterrupt,'hit interrupts bite');
+assert.deepEqual(out.tag,[1,true],'tag shot works at zero fuel');assert.ok(out.leak,'tagged robots leak pickups');assert.ok(out.pickupFuel>0,'pickup restores fuel');
+assert.deepEqual(out.mistActive,[true,true,'air']);assert.equal(out.perfect[0],1);assert.ok(out.perfect[1]);assert.deepEqual(out.mistEnd,['air',false,true,true]);
+assert.deepEqual(out.bombCharge,[true,true,true,1,true]);assert.ok(out.bombHit,'bomb explodes');assert.ok(out.firstStrike,'perch arms first strike');
 assert.deepEqual(out.perch,[true,true,true]);assert.equal(out.unperch,false);assert.equal(out.colors[0],'3dff6e');assert.equal(out.colors[1],'ffd21a');assert.ok(out.colors[2]);
 assert.deepEqual(errs,[]);console.log('PASS vampire flyer stages 1-5');await b.close();})();

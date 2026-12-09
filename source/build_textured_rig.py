@@ -49,13 +49,13 @@ CONFIGS = {
         'scarf': False,
         'triangles': 16000,
     },
-    # Digital Vampire Flyer (user-supplied GLB, Z-up node rotation): hooded and caped, a long cape down to the shins,
-    # short arms held out at ~1.25 m reaching 0.75 m, boots below the cape.
+    # Digital Vampire Flyer (user-supplied armoured model, Z-up node rotation): a slim humanoid with large spiked shoulders,
+    # arms held out at ~1.3 m reaching 0.8 m, legs apart from ~1.0 m down.
     'vampire': {
         'name': 'Vampire Flyer (textured)',
-        'y': [(0, 0), (.88, .62), (1.43, 1.30), (1.55, 1.42), (1.86, 1.86)],
-        'arm': [(0, 0), (.232, .22), (.486, .42), (.74, .62), (1.006, .75)],
-        'leg': 1.5,
+        'y': [(0, 0), (.88, .95), (1.43, 1.32), (1.55, 1.45), (1.86, 1.86)],
+        'arm': [(0, 0), (.232, .20), (.486, .46), (.74, .64), (1.006, .80)],
+        'leg': 1.0,
         'scarf': False,
         'triangles': 16000,
     },

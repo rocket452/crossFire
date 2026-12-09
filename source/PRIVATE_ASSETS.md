@@ -229,3 +229,8 @@ Digital Vampire Flyer. It is skinned onto the licensed humanoid rig with the `va
 `python source/build_textured_rig.py --rig humanoid.glb --model vampire.glb --out vampire-model.glb --config vampire`.
 The output (16k triangles, 17 clips, ~2.7 MB) stays in the ignored `dist/city-assets/licensed-characters/` directory.
 `dist/battle.js` loads it for the practice-arena Vampire Flyer and falls back to the primitive placeholder when missing.
+
+The Vampire Flyer's body model was replaced by a second user-supplied armoured model (same `vampire` config, re-tuned landmarks).
+Its bat form is a separate static mesh, shrunk for the web with `python source/optimize_static_model.py bat.glb vampire-bat.glb`
+(32k vertices, textures downscaled to JPEG, ~1.5 MB) and loaded from `dist/city-assets/licensed-characters/vampire-bat.glb`.
+`VAMPIRE.transform.batYaw` turns it if it flies backwards. Both files stay private and git-ignored.
