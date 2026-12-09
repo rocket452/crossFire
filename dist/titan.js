@@ -28,6 +28,8 @@ const PART_OF={head:'head',chest:'chest',pelvis:'pelvis',upper_armL:'arm',upper_
 const flat=v=>new THREE.Vector3(v.x,0,v.z);
 
 export class TitanBoss {
+ // Elites and bosses ignore tag fear (see enemy-fear.js).
+ get resistsFear(){return true;}
  constructor(scene,damage,model,options={},config=TITAN){
   Object.assign(this,{scene,damage,options,config,id:'evac-raider-titan-06',type:'titan',evac:true});
   this.random=options.random||Math.random;

@@ -27,6 +27,8 @@ export class SentinelFX {
 // damage, and chest armour that opens (exposing the core from every side) while it fires and after slams.
 // Reuses EvacRaider targeting, alerts, projectiles, hero hits, debris and wrecks.
 export class AssaultSentinel extends EvacRaider {
+ // Elites and bosses ignore tag fear (see enemy-fear.js).
+ get resistsFear(){return true;}
  constructor(scene,damage,options={}){
   const c=options.config||ASSAULT_SENTINEL;
   super(scene,damage,{heroRange:c.heroRange,weaponRange:c.weaponRange,maxHealth:c.health,moveSpeed:c.moveSpeed,projectileSpeed:c.burst.speed,projectileLifetime:2.6,...options,enhancedModel:false,shotModes:c.burst.modes});

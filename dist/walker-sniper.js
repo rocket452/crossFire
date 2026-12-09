@@ -11,6 +11,8 @@ export const WALKER_SNIPER = Object.freeze({
 const UP = new THREE.Vector3(0, 1, 0);
 
 export class WalkerSniper {
+ // Elites and bosses ignore tag fear (see enemy-fear.js).
+ get resistsFear(){return true;}
  constructor(scene, {getMuzzle, getTargets, canFire, traceCover, traceShot, redirect, onImpact, onLaunch, onEvent}){
   Object.assign(this, {getMuzzle, getTargets, canFire, traceCover, traceShot, redirect, onImpact, onLaunch, onEvent});
   const material = color => new THREE.MeshBasicMaterial({color, toneMapped:false});

@@ -96,6 +96,8 @@ class SniperServo{
  }
 }
 export class SiegeWalker {
+ // Elites and bosses ignore tag fear (see enemy-fear.js).
+ get resistsFear(){return true;}
  constructor(scene,gltf,spec,{onFire,onDebris,onEffect,onFootfall=()=>{},onBeam=()=>{},onDeath=null,onWeaponDestroyed=()=>{},onWreck=()=>{},onRemoveDebris=()=>{},weaponHealthMultiplier=1}){
   Object.assign(this,{scene,spec,onFire,onDebris,onEffect,onFootfall,onBeam,onWreck,onRemoveDebris,onWeaponDestroyed});this.onDeath=onDeath||((p)=>this.onEffect(p,false));
   this.root=new THREE.Group();this.root.name=spec.appearance?.name || 'Siege Walker';scene.add(this.root);

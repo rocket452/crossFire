@@ -1,4 +1,5 @@
 import {ENEMY_ALERT,inFrontOfEnemy} from './enemy-alert.js?v=421';
+import {fearDirection,tickFear} from './enemy-fear.js?v=r198x';
 import {legacySound} from './audio-options.js?v=r197x';
 import * as THREE from './vendor/three.module.js';
 import {sfx} from './sfx.js?v=r197x';
@@ -15,6 +16,8 @@ const exhaust=new THREE.Color('#46e6ff');
 const damaged=new THREE.Color('#ff552c');
 
 export class CombatDrone {
+ fear=null;
+ get resistsFear(){return false;}
  constructor(scene,damage,options,config=COMBAT_DRONE){
   Object.assign(this,{scene,damage,options,config,physics:options.physics,id:options.id,evac:true});
   this.model=buildCombatDrone(config);
@@ -86,7 +89,7 @@ export class CombatDrone {
    this.flight.apply(this.goal,this.heading,this.powerCut?'wreck':this.mode,-world.gravity.y,world.dt);
   };
   this.physics.world.addEventListener('preStep',this.stepPhysics);
-  this.spawned=true;this.mode='flying';this.root.visible=true;
+  this.spawned=true;this.fear=null;this.mode='flying';this.root.visible=true;
   this.damage.add(this.id,'robot',this,c.hullHealth);
   this.sync();
  }
@@ -261,6 +264,8 @@ export class CombatDrone {
   this.goal.x=clamp(this.goal.x,bounds.minX+5,bounds.maxX-5);
   this.goal.z=clamp(this.goal.z,bounds.minZ+5,bounds.maxZ-5);
   this.goal.y=this.anchor.y;
+  const flee=fearDirection(this);// tag fear: run directly away from the hero
+  if(flee){this.goal.copy(this.root.position).addScaledVector(flee,30);this.goal.x=clamp(this.goal.x,bounds.minX+5,bounds.maxX-5);this.goal.z=clamp(this.goal.z,bounds.minZ+5,bounds.maxZ-5);this.goal.y=this.anchor.y;}
   if(target?.kind==='hero'){
    const horizontal=Math.hypot(near.x-this.root.position.x,near.z-this.root.position.z);
    if(horizontal<=this.gun.config.range){
@@ -283,7 +288,7 @@ export class CombatDrone {
  }
  update(dt,targets){
   if(!this.spawned)return;
-  this.clock+=dt;this.stunRemaining=Math.max(0,this.stunRemaining-dt);
+  this.clock+=dt;tickFear(this,dt);this.stunRemaining=Math.max(0,this.stunRemaining-dt);
   const preferred=this.clock<(this.retaliation?.until??0)?this.retaliation.hero:null;
   targets=targets.filter(u=>u.kind!=='hero'||(u.shapes[0]&&this.canAcquireHero(u,this.root.position.distanceTo(u.shapes[0].center))
    &&this.options.visible(this.root.position,u.shapes[0].center)));

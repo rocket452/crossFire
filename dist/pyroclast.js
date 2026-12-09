@@ -21,6 +21,8 @@ const ease=t=>t*t*(3-2*t);
 // shapes, cycles three attacks and hurts heroes through their existing receiveEyeHit reaction.
 const ARENA_BOUNDS=Object.freeze({minX:-105,maxX:105,minZ:-105,maxZ:105});
 export class Pyroclast {
+ // Elites and bosses ignore tag fear (see enemy-fear.js).
+ get resistsFear(){return true;}
  constructor(scene,damage,options={},config=PYROCLAST){
   Object.assign(this,{scene,damage,options,config,id:'evac-raider-pyroclast',type:'pyroclast',evac:true});
   this.model=buildPyroclast(config.height);
