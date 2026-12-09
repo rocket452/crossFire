@@ -2,6 +2,7 @@
 // no hover, dive bomb) and a ground form (walk, take off). Blood fuel powers flight. Every number lives in VAMPIRE.
 import * as T from './vendor/three.module.js';
 import {ManualHeroControls} from './manual-hero-controls.js?v=zoom1';
+import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-238';
 
 export const VAMPIRE={
  fuel:{max:100,start:100,cruiseDrain:2,boostDrain:9,takeoffCost:15,groundRegen:0,debugRefill:true},
@@ -40,8 +41,11 @@ export class VampireFlyer {
  constructor(scene,options={}){
   Object.assign(this,options);
   this.scene=scene;this.root=new T.Group();this.root.name='VampireFlyer';
-  const art=placeholder();this.visual=art.group;this.wings=art.wings;this.root.add(art.group);scene.add(this.root);
-  this.character={root:art.group,clips:new Map()};
+  // options.model: the user-supplied vampire mesh skinned onto the humanoid rig (private build); else a primitive placeholder.
+  if(options.model){
+   this.visual=new T.Group();this.character=new HumanoidCharacter(options.model,{height:2.3});this.visual.add(this.character.root);this.wings=[];
+  }else{const art=placeholder();this.visual=art.group;this.wings=art.wings;this.character={root:art.group,clips:new Map()};}
+  this.root.add(this.visual);scene.add(this.root);
   this.velocity=new T.Vector3();this.heading=new T.Vector3(0,0,-1);
   this.reset();this.setEnabled(false);
  }
@@ -72,6 +76,7 @@ export class VampireFlyer {
   if(this.active){this.player.step(dt);this.player.hurt.step(dt);}
   // Wing flap: spread and still in flight, folded on the ground.
   const t=performance.now()/1000,spread=this.form==='air'?(this.diving?.25:1):.35;
+  if(this.character.update){const clip=this.form==='air'?(this.diving?'Roll':'Fall'):this.form==='falling'?'Fall':this.stagger>0?'Stunned':this.walking?'Run':'Idle';this.character.update(clip,dt,{rate:clip==='Run'?.8:1});}
   this.wings.forEach((w,i)=>{w.rotation.y=(i?1:-1)*(1-spread)*1.2;w.rotation.z=(i?1:-1)*(this.form==='air'&&!this.diving&&!this.gliding?Math.sin(t*9)*.25:0);});
  }
 }
@@ -219,7 +224,8 @@ export class VampirePlayer extends ManualHeroControls {
   if(top>p.y+.6)next.copy(p);// wall
   else if(top<p.y-.6){p.copy(next);h.form='falling';h.velocity.set(0,0,0);return;}
   else next.y=top;
-  if(move.lengthSq()>1e-8)h.visual.rotation.set(0,Math.atan2(move.x,move.z),0);
+  h.walking=move.lengthSq()>1e-8;
+  if(h.walking)h.visual.rotation.set(0,Math.atan2(move.x,move.z),0);
   p.copy(next);
   const P=F.perch,high=p.y-this.terrain(p.x,p.z)>=P.minHeight,onRoof=!P.requireRoof||(this.getBoxes?.()||[]).some(b=>p.x>=b.minX&&p.x<=b.maxX&&p.z>=b.minZ&&p.z<=b.maxZ&&Math.abs(b.top-p.y)<.6);
   h.stillTime=move.lengthSq()>1e-8||h.stagger>0?0:h.stillTime+dt;

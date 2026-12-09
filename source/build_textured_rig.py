@@ -49,6 +49,16 @@ CONFIGS = {
         'scarf': False,
         'triangles': 16000,
     },
+    # Digital Vampire Flyer (user-supplied GLB, Z-up node rotation): hooded and caped, a long cape down to the shins,
+    # short arms held out at ~1.25 m reaching 0.75 m, boots below the cape.
+    'vampire': {
+        'name': 'Vampire Flyer (textured)',
+        'y': [(0, 0), (.88, .62), (1.43, 1.30), (1.55, 1.42), (1.86, 1.86)],
+        'arm': [(0, 0), (.232, .22), (.486, .42), (.74, .62), (1.006, .75)],
+        'leg': 1.5,
+        'scarf': False,
+        'triangles': 16000,
+    },
 }
 NOMINAL_HEIGHT = 1.86
 

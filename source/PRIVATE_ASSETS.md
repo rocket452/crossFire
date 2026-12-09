@@ -221,3 +221,11 @@ the licensed humanoid rig like Kage's textured model, using the `mochi` landmark
 (bpy 4.2 or 5.x; the 5.1 module also works). The output (16k triangles, 17 clips, ~2.9 MB) embeds the licensed
 animation data, so it stays in the ignored `dist/city-assets/licensed-characters/` directory and ships only with the
 private Site build. `dist/battle.js` loads it for Mochi and falls back to the colored humanoid body when it is missing.
+
+## Vampire Flyer textured model
+
+The user supplied a static, textured, hooded and caped GLB (33k vertices, three textures, Z-up node rotation) for the
+Digital Vampire Flyer. It is skinned onto the licensed humanoid rig with the `vampire` landmark config:
+`python source/build_textured_rig.py --rig humanoid.glb --model vampire.glb --out vampire-model.glb --config vampire`.
+The output (16k triangles, 17 clips, ~2.7 MB) stays in the ignored `dist/city-assets/licensed-characters/` directory.
+`dist/battle.js` loads it for the practice-arena Vampire Flyer and falls back to the primitive placeholder when missing.
