@@ -149,3 +149,15 @@ butte(-34,-438,22,20,102,{layers:6,lobe:false});butte(104,-440,20,18,80,{layers:
 
 export const BADLANDS=Object.freeze(out.map(Object.freeze));
 export const BADLANDS_RAMPS=Object.freeze(RAMPS);
+
+// A few simple, large formations (the full badlands above are not used for now): flat-topped blocks, a stepped mesa and a plain arch,
+// every one under the fleet's cruise height so the Dreadnoughts fly straight over them.
+const simple=[];
+function slab(cx,cz,sx,sz,y0,h,tone){const cap=.5;simple.push({kind:'stone',tone,type:'wall',x:cx,y:y0+(h-cap)/2,z:cz,sx,sy:h-cap,sz},{kind:'stone',tone,type:'slab',cap:true,x:cx,y:y0+h-cap/2,z:cz,sx,sy:cap,sz});}
+slab(-74,-150,34,26,0,22,0);slab(-74,-150,24,18,22,14,1);
+slab(78,-168,38,28,0,24,0);slab(78,-168,26,20,24,12,1);slab(78,-168,14,12,36,8,2);
+slab(-60,-250,30,24,0,30,1);slab(-60,-250,20,16,30,12,2);
+slab(64,-262,28,22,0,26,0);slab(64,-262,18,14,26,12,2);
+// Plain arch beside the road: two piers and a lintel, a 14 m opening.
+slab(-58,-205,10,14,0,24,1);slab(-32,-205,10,14,0,24,1);slab(-45,-205,40,14,24,8,2);
+export const BADLANDS_SIMPLE=Object.freeze(simple.map(Object.freeze));

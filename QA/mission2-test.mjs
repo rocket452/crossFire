@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 globalThis.document={getElementById:()=>null};
+globalThis.__MISSION2_FULL_BADLANDS=true; // the test keeps covering the full badlands design
 const THREE=await import('../dist/vendor/three.module.js');
 const {MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2Solids,MISSION2_VALLEY,addMission2Sections,RAMP_DEGREES}=await import('../dist/mission2-map.js');
 const {BADLANDS_RAMPS}=await import('../dist/mission2-badlands.js');
@@ -108,3 +109,8 @@ const BOOST=process.env.BOOST!=='0';{const {DestructionWorld}=await import('../d
   for(let i=0;i<60*6;i++){m.step({forward:1,boost:true,player:true},1/60,world.chunks);maxY=Math.max(maxY,m.position.y);if(last==='wall'&&m.mode!=='wall'&&!regrabs)regrabs=m.position.y;last=m.mode;}
   assert.ok(maxY>95&&regrabs>95,'sticky wall run crosses the layer seams without dropping off (first release at '+regrabs.toFixed(0)+' m, top '+maxY.toFixed(0)+' m)');console.log('valley seams PASS');}
 
+// The simple set currently in use: a few large flat-topped formations, off the road and clear of the start.
+{delete globalThis.__MISSION2_FULL_BADLANDS;const {BADLANDS_SIMPLE}=await import('../dist/mission2-badlands.js');
+ assert.ok(BADLANDS_SIMPLE.length>0&&BADLANDS_SIMPLE.length<=40,'a few simple structures');
+ for(const s of BADLANDS_SIMPLE){assert.ok(Math.abs(s.x)-s.sx/2>11,'off the road');assert.ok(s.y+s.sy/2<=56,'under the fleet cruise height');}
+ console.log('simple structures PASS');}
