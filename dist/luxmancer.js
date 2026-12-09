@@ -6,7 +6,7 @@ import {LuxEffects} from './luxmancer-effects.js?v=455';
 import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=452';
 import {RiftPlayer} from './rift-player.js?v=r190x';
 import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=1';
-import {sfx} from './sfx.js?v=r192x';
+import {sfx} from './sfx.js?v=r193x';
 import {HoldSound} from './hold-sound.js?v=lux-recharge-1';
 
 const spells={

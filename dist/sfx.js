@@ -57,6 +57,8 @@ export const SFX_FILES={
  pyroclastMeteorFinale:['pyroclast_meteor_finale.mp3'],
  // Luxmancer's Light Volley release: a user-supplied 2.5 s fan-of-comets clip.
  luxVolley:['luxmancer_volley_01.mp3'],
+ // Luxmancer Solar Cannon charge: a user-supplied 8 s swell, trimmed to its 7.65 s of audible rise and fall.
+ luxCannonCharge:['luxmancer_solar_cannon_charge.wav'],
  gunShot:['gunfire_single_01.wav','gunfire_single_02.wav','gunfire_single_03_recorded.ogg'],
  shotgun:['gunfire_shotgun_01.wav'],
  electricZap:['electric_shock_01.ogg','electric_shock_02.ogg','electric_shock_03.ogg']
@@ -83,6 +85,7 @@ Object.assign(DEFAULTS,{
  // Only the finale is this loud: it is the close of the shower and must survive the voice cap.
  pyroclastMeteorFinale:{volume:.7,range:520,gap:1,spread:.03},
  luxVolley:{volume:.75,range:300,gap:.25,spread:.05},
+ luxCannonCharge:{volume:.7,range:320,gap:0,spread:0},
  voltOrb:{volume:.7,range:280,gap:.5,spread:.04}
 });
 export const SFX_DEFAULTS=DEFAULTS;

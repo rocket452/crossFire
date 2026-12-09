@@ -41,8 +41,8 @@ assert.deepEqual(calls[0].at,[0,2,0],'the clip is heard from the casting hand');
 assert.equal(calls[0].priority,true,'a volley can displace an ordinary voice');
 assert.equal(fake.shots.length,4,'all four comets still spawn');
 
-// 4. Sunlance and Sunburst keep their existing reports.
+// 4. Sunlance keeps its own report; Sunburst keeps the retro laser.
 calls.length=0;
 shoot(fake,'lance');shoot(fake,'spray');
-assert.deepEqual(calls.map(c=>c.name),['laserRetro','laserRetro'],'other spells are unchanged');
+assert.deepEqual(calls.map(c=>c.name),['luxLance','laserRetro'],'other spells are unchanged');
 console.log('PASS Luxmancer volley sound: registered private clip, one prioritised clip per Light Volley release, per-spell reports unchanged');

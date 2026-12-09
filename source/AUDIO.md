@@ -21,6 +21,7 @@
 | Volt Rush ball lightning | [Lightning orb](https://drive.google.com/file/d/11i6AYeVlSKXuZQm1onzhJDFa4n-ACId6/view?usp=drive_link) | `dist/audio/sfx/volt_orb_01.wav` | The supplied 8.04 s MP3 opens with 2.9 s of silence; the runtime copy starts 20 ms before the first sound and keeps the 5.14 s tail, downmixed to 32 kHz mono (329 KB). |
 | Volt Rush dash | User-supplied `Electric_speedster_h_#2-1796788671768.wav` | `dist/audio/sfx/volt_dash_01.wav` | The supplied file is 8 s of stereo 48 kHz audio that swells in and then holds a steady electric hum. The runtime copy takes 1.5 s from the full-volume middle, normalizes the very quiet source (peak 0.03) and fades both ends, as 48 kHz mono 16-bit WAV (141 KB). |
 | Digital Shuriken wind-up | User-supplied `i_want_to_make_a_sou_#2-1796788945789.wav` | `dist/audio/sfx/shuriken_wind_01.wav` | The supplied 6 s stereo 48 kHz riser; the runtime copy takes the 0.8 s build-up that ends at its climax, normalizes the quiet source (peak 0.17) and fades both ends, as 48 kHz mono 16-bit WAV (75 KB). |
+| Luxmancer Solar Cannon charge | User-supplied `charging_a_massive_d_#1-1796789208704.wav` | `dist/audio/sfx/luxmancer_solar_cannon_charge.wav` | The supplied 8 s stereo 48 kHz swell; the runtime copy drops the near-silent ends (0.15 s at the start, 0.2 s at the tail), normalizes the quiet source (peak 0.11) and downmixes to 32 kHz mono 16-bit WAV (478 KB). It loops under the 4.5 s charge. |
 | Digital Shuriken throw and return | User-supplied `throwing_a_glitching_#2-1796789072203.wav` | `dist/audio/sfx/shuriken_throw_01.wav` and `shuriken_return_01.wav` | The supplied 3 s stereo 48 kHz clip is one glitch transient followed by a decay. The runtime copies keep the first 1.6 s; the return is the same audio reversed, so its transient lands last. Both are 48 kHz mono 16-bit WAV (150 KB each). |
 
 None of these clips are committed to public GitHub. Copy them into `dist/audio/sfx/` in a private build before publishing to Sites.
@@ -56,6 +57,16 @@ Sunlance and Sunburst keep the previous `laserRetro` report; the old `laserLarge
 Mix: volume 0.75, 300 m range, 0.25 s gap, 5% pitch spread.
 
 Verification: `node QA/luxmancer-volley-sound-test.mjs` checks the registry, the private MP3 header, one clip for a four-target volley with all four comets still spawned, and the unchanged reports for the other spells.
+
+## Luxmancer Solar Cannon charge
+
+The loadout ultimate charges for 4.5 s (`SOLAR_CANNON.charge` in `loadout-lux.js`). While the phase is `charging`, the cannon refreshes `sfx.loop('lux-cannon-charge','luxCannonCharge',{at:this.muzzle(),volume:.3+.7*p})` every frame, where `p` is the charge fraction. The loop therefore swells with the charge, is placed 3.3 m up at the muzzle, respects the shared mute switch, and fades out automatically when a release, move or energy failure stops refreshing it.
+
+The supplied 8 s clip opens near silence, swells to a steady roar and decays. The runtime copy trims the inaudible ends to 7.65 s, normalizes the very quiet source (peak 0.11) and downmixes to 32 kHz mono. It is longer than the 4.5 s charge, so a full charge reaches the loud part without ever running out; holding past full keeps the loop running.
+
+Mix: volume 0.7, 320 m range, no gap (it is a loop).
+
+Verification: `node QA/luxmancer-cannon-charge-sound-test.mjs` checks the registry and mix, the private WAV header, duration and normalized peak, and the charging loop wiring. `node QA/solar-cannon-test.mjs` drives a real charge and checks the loop swells with the charge, uses only the cannon clip, sits at the muzzle, and stops being refreshed on release.
 
 ## Volt Rush ball lightning
 

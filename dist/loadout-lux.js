@@ -2,6 +2,7 @@ import {Vector3,Mesh,SphereGeometry,MeshBasicMaterial,AdditiveBlending} from './
 import {SOLAR_CONFIG} from './lux-solar.js?v=452';
 import {SunfallFx} from './sunfall-fx.js?v=2';
 import {SolarCannonFx} from './solar-cannon-fx.js?v=7';
+import {sfx} from './sfx.js?v=r193x';
 // Luxmancer in City Liberation Loadout: the Sunfall ultimate, the selected ability variants and passive perks on the
 // run's LoadoutCombat. Energy costs, charge/lock/recharge times and lock rules are retuned through the hero's hooks.
 const vec=p=>new Vector3().copy(p);
@@ -126,7 +127,7 @@ export function installLux(combat,hero){
    if(moving||hero.energy+1e-8<C.cost){this.cancel();hero.lowEnergyTime=.65;return null;}
    if(!held){if(this.t>=C.minHold&&aim)this.fire(aim,this.factor());else this.cancel();return null;}
    this.t+=dt;const p=Math.min(1,this.t/C.charge);
-   cfx.charge(this.muzzle(),p,dt);
+   sfx.loop('lux-cannon-charge','luxCannonCharge',{at:this.muzzle(),volume:.3+.7*p});cfx.charge(this.muzzle(),p,dt);
    hero.shake?.(.12+.55*p*p+(p>=1?.2:0));
    return{label:p<1?'Charging '+Math.round(p*100)+'% · release to fire early':'FULL · release V to fire'};
   },
