@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {desertStoneTexture,desertStoneMaterial} from './desert-stone.js?v=1';
-import {BADLANDS,RAMP_DEGREES,BADLANDS_CRUISE} from './mission2-badlands.js?v=r187x';
+import {BADLANDS,RAMP_DEGREES,BADLANDS_CRUISE} from './mission2-badlands.js?v=r188x';
 // Mission 2 — the city's northern edge. The last row of the city stands at the south end (z > -60); everything north of
 // it is open, flat ground broken only by tall rock spires and large flat-topped rocks. The Dreadnought fleet comes in
 // from the north (-z) towards the city.
@@ -68,7 +68,7 @@ export class Mission2Terrain{
   const earth=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial({color:'#6a5640',roughness:1}));
   const reachX=MISSION2_MAP.maxX+720,far=MISSION2_MAP.minZ-720;earth.rotation.x=-Math.PI/2;earth.scale.set(reachX*2,MISSION2_CITY_EDGE-far,1);
   earth.position.set(0,.012,(MISSION2_CITY_EDGE+far)/2);earth.receiveShadow=true;earth.name='Mission 2 desert floor';this.group.add(earth);
-  const solids=mission2Solids(),box=new THREE.BoxGeometry(1,1,1),dummy=new THREE.Object3D(),tint=new THREE.Color();
+  const solids=mission2Solids().filter(s=>s.border),box=new THREE.BoxGeometry(1,1,1),dummy=new THREE.Object3D(),tint=new THREE.Color();
   const stone=desertStoneTexture();
   const materials=TONES.map(c=>desertStoneMaterial(c,stone,{metersPerTile:11}));
   const rock=mulberry(31);
