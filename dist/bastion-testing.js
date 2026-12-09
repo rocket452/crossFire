@@ -1,6 +1,6 @@
-import {legacySound} from './audio-options.js?v=r202x';
+import {legacySound} from './audio-options.js?v=r203x';
 import * as THREE from './vendor/three.module.js';
-import {Bastion} from './bastion.js?v=r202x';
+import {Bastion} from './bastion.js?v=r203x';
 
 // Adapter for the existing combat arena: no scene, renderer or player controller of its own.
 export class BastionTesting {
