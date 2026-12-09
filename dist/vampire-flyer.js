@@ -2,6 +2,7 @@
 // no hover, dive bomb) and a ground form (walk, take off). Blood fuel powers flight. Every number lives in VAMPIRE.
 import * as T from './vendor/three.module.js';
 import {ManualHeroControls} from './manual-hero-controls.js?v=zoom1';
+import {VampireCloak} from './vampire-cloak.js?v=r194x';
 import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-238';
 
 export const VAMPIRE={
@@ -11,6 +12,9 @@ export const VAMPIRE={
  dive:{cost:10,speed:46,turnRate:.6,minDownPitch:-.35,damage:140,radius:7,pullUpTime:.6,pullUpSpeed:20,
   missFuelPenalty:10,missStagger:.9,diveGivesFuel:false,diveFuelGain:12,cooldown:.8},
  transform:{batYaw:0,particles:70,life:.7,speed:9,spread:1.6,ringRadius:4,batScale:3.2,batHeight:1.1,bankScale:2.2,maxBank:.8},
+ // Cloak: a tiny Verlet cloth (cols x rows particles, one draw call), simulated only while the humanoid form is visible.
+ cloak:{enabled:true,cols:7,rows:8,length:1.55,flare:1.6,hemSharpness:7,drape:.22,shoulderScale:1.15,backOffset:.16,color:0x16060b,hemColor:0xc01030,
+  rate:60,maxSteps:3,iterations:3,shear:.35,gravity:14,damping:.985,flutter:6,bodyRadius:.36,bodyBottom:.35,bodyTop:1.85},
  ground:{walkSpeed:7,gravity:24,takeoffLift:14,takeoffSpeed:18,landRange:60,quickEscapeLaunch:false},
  hitStagger:.35,
  // Perch: standing still on a roof at least minHeight above the terrain (requireRoof false: any high ground counts).
@@ -61,6 +65,7 @@ export class VampireFlyer {
   // options.model: the user-supplied vampire mesh skinned onto the humanoid rig (private build); else a primitive placeholder.
   if(options.model){
    this.visual=new T.Group();this.character=new HumanoidCharacter(options.model,{height:2.3});this.visual.add(this.character.root);this.wings=[];
+   this.visual.updateMatrixWorld(true);
   }else{const art=placeholder();this.visual=art.group;this.wings=art.wings;this.character={root:art.group,clips:new Map()};}
   this.root.add(this.visual);scene.add(this.root);
   // Bat form: the user-supplied static bat mesh (flat, wings along X, head along +Y) laid flat so +Z is forward.
@@ -71,6 +76,7 @@ export class VampireFlyer {
   }
   this.velocity=new T.Vector3();this.heading=new T.Vector3(0,0,-1);
   this.makeEffects(scene);
+  this.cloak=VAMPIRE.cloak.enabled&&options.model&&this.character.nodes?.B_L_UpperArm?new VampireCloak(scene,this.character,VAMPIRE.cloak):null;
   this.reset();this.setEnabled(false);
  }
  makeEffects(scene){
@@ -219,6 +225,7 @@ export class VampireFlyer {
   const t=performance.now()/1000,spread=this.form==='air'?(this.diving?.25:1):.35;
   if(this.character.update){const clip=this.stagger>0?'Stunned':this.mist?'Roll':this.biting||this.swinging>0?(this.comboIdx%2?'Attack':'AttackLeft'):this.form==='air'?(this.diving?'Roll':'Fall'):this.form==='falling'?'Fall':this.walking?'Run':'Idle';this.character.update(clip,dt,{rate:clip==='Run'?.8:1});}
   this.wings.forEach((w,i)=>{w.rotation.y=(i?1:-1)*(1-spread)*1.2;w.rotation.z=(i?1:-1)*(this.form==='air'&&!this.diving&&!this.gliding?Math.sin(t*9)*.25:0);});
+  if(this.cloak){const batNow2=this.form==='air'||!!this.mist,show=this.enabled&&!(this.bat&&batNow2);this.cloak.setVisible(show);if(show){this.root.updateMatrixWorld(true);const p=this.root.position;this.cloak.update(dt,this.player?.surface?this.player.surface(p.x,p.z,p.y):p.y);}}
  }
 }
 
