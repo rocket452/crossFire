@@ -1,6 +1,6 @@
 // Player volume settings: music and sound effects, 0..1, remembered in localStorage. Everything that makes sound reads these:
 // MissionMusic and HoldSound scale their element volume, Sfx and the synthesized cues route through sfxOut(), a per-context gain.
-import {PRESETS,getQuality,setQuality,bloomOption} from './quality-presets.js?v=r190x';
+import {PRESETS,getQuality,setQuality,bloomOption} from './quality-presets.js?v=r191x';
 const KEY='crossfire.audio';
 const clamp=v=>Math.min(1,Math.max(0,Number.isFinite(+v)?+v:1));
 const listeners=new Set();
@@ -10,11 +10,14 @@ export const audioOptions={
  set(kind,value){if(kind!=='music'&&kind!=='sfx')return;this[kind]=clamp(value);try{localStorage.setItem(KEY,JSON.stringify({music:this.music,sfx:this.sfx}));}catch{}for(const f of listeners)f(kind,this[kind]);},
  onChange(f){listeners.add(f);return()=>listeners.delete(f);}
 };
+// The old synthesized (oscillator) cues are silenced in the training arena, where only the recorded effects should play.
+export const legacySound={enabled:true,set(on){this.enabled=!!on;for(const f of legacyListeners)f();}};
+const legacyListeners=new Set();
 // One gain node per AudioContext, between the synthesized cues and the speakers, following the sound-effects slider.
 const outs=new WeakMap();
 export function sfxOut(ctx){
  let g=outs.get(ctx);
- if(!g){g=ctx.createGain();g.gain.value=audioOptions.sfx;g.connect(ctx.destination);outs.set(ctx,g);audioOptions.onChange((k,v)=>{if(k==='sfx')g.gain.value=v;});}
+ if(!g){g=ctx.createGain();const level=()=>legacySound.enabled?audioOptions.sfx:0;g.gain.value=level();g.connect(ctx.destination);outs.set(ctx,g);audioOptions.onChange(k=>{if(k==='sfx')g.gain.value=level();});legacyListeners.add(()=>{g.gain.value=level();});}
  return g;
 }
 // Slider block shared by the title Options dialog and the pause menu.

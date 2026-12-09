@@ -1,8 +1,8 @@
 import * as THREE from './vendor/three.module.js';
-import {Pyroclast} from './pyroclast.js?v=lux-volley-1';
+import {Pyroclast} from './pyroclast.js?v=r191x';
 import {PYROCLAST} from './pyroclast-config.js?v=462';
-import {Mission1Battle} from './mission1-battle.js?v=r13au';
-import {MissionMusic} from './mission-music.js?v=r120x';
+import {Mission1Battle} from './mission1-battle.js?v=r191x';
+import {MissionMusic} from './mission-music.js?v=r191x';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
 import {CityFire,RubbleField,Volcano,LavaSpawn} from './mission3-volcano.js?v=5';
 

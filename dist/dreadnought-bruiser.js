@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {SpiderBruiser} from './spider-bruiser.js?v=r13bk';
+import {SpiderBruiser} from './spider-bruiser.js?v=r191x';
 // A Bruiser carried in a Dreadnought's hangar. It is shaped like the combat drones the hangar used to deploy (spawn(from), body,
 // combatUnit, ingress ...), so the ship's launch sequence is unchanged: the bay opens and a Bruiser is dropped out of it. It falls under
 // gravity (carrying the ship's velocity), lands, recovers for a moment, then walks at the nearest target and opens fire like any Bruiser.

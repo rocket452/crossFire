@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const tag=readFileSync(new URL('../dist/pause-menu.js',import.meta.url),'utf8').match(/action-bar\.js\?v=([^']+)/)[1];
+const tag=readFileSync(new URL('../dist/battle.js',import.meta.url),'utf8').match(/action-bar\.js\?v=([^']+)/)[1];
 const {barFor}=await import('../dist/action-bar.js?v='+tag);
 const lux=barFor('lux',{basics:['sunlance','comet'],ultimate:'solar-cannon',variants:{},passives:[]});
 assert.deepEqual(lux.slots.map(s=>s.key),['Shift','Space','RMB','X','LMB','E','V']);

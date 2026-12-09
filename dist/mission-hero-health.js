@@ -1,10 +1,11 @@
 // Hero health for Mission 1 and Mission 2: a 120-point pool (same as City Liberation), the big health bar, green health orbs dropped
 // by defeated robots, and a "Hero down" screen. Damage arrives through each hero's onLiberationHit hook (installed in battle.js), the same
 // path City Liberation uses. The debug option "Invincible" (loadout-store.js) makes every hit a no-op.
-import {HeroHealthBar} from './hero-health-bar.js?v=r190x';
-import {HealthPickups} from './health-pickups.js?v=r190x';
-import {debugInvincible} from './loadout-store.js?v=r190x';
-import {getDifficulty} from './mission-difficulty.js?v=r190x';
+import {HeroHealthBar} from './hero-health-bar.js?v=r191x';
+import {HealthPickups} from './health-pickups.js?v=r191x';
+import {debugInvincible} from './loadout-store.js?v=r191x';
+import {sfx} from './sfx.js?v=r191x';
+import {getDifficulty} from './mission-difficulty.js?v=r191x';
 export const MISSION_HERO_HEALTH=Object.freeze({max:120,maxHit:45,safeSeconds:.35});
 const BOSSES=new Set(['SiegeWalker','Bastion','Dreadnought']),MINIBOSSES=new Set(['AstraRonin','Pyroclast','TitanBoss','AssaultSentinel']);
 export function pickupTier(unit){
@@ -42,7 +43,7 @@ export class MissionHeroHealth{
  dropFor(unit){if(!this.active||this.down||unit?.kind!=='robot'||!unit.entity?.root)return;this.pickups.drop(pickupTier(unit),unit.entity.root.position);}
  update(dt,heroPosition){
   if(!this.active)return;this.time+=dt;
-  if(heroPosition&&!this.down)this.pickups.update(dt,heroPosition,amount=>this.heal(amount));
+  if(heroPosition&&!this.down)this.pickups.update(dt,heroPosition,amount=>{sfx.play('healthPickup',{volume:1,priority:true});return this.heal(amount);});
   this.bar.update(this,{invincible:debugInvincible()});
  }
 }

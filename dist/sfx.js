@@ -1,4 +1,4 @@
-import {audioOptions} from './audio-options.js?v=r190x';
+import {audioOptions} from './audio-options.js?v=r191x';
 // Sound effects (Kenney Sci-Fi Sounds, CC0). One shared WebAudio player: clips are fetched and decoded on first use, played from
 // buffers with random variant/pitch, attenuated by distance from the listener (the camera) and panned left/right, with a cap
 // on simultaneous voices and a minimum gap per sound so a burst of explosions cannot turn into noise. Everything is optional:
@@ -35,6 +35,7 @@ export const SFX_FILES={
  dreadnoughtEngine:['dreadnought_engine.mp3'], // Dreadnought's growling engine: a quiet 1-minute loop while it is active
  luxLance:['lux_lance_ping.mp3'], // Luxmancer Sunlance (long-range piercing shot) release
  luxBlink:['lux_blink_portal_jump.mp3'], // Luxmancer Solar Blink teleport (out and back)
+ healthPickup:['health_pickup_recharge.wav'], // health powerup collected (mission-hero-health.js)
  voltShock:['volt_rush_shock_electricity.mp3'], // Volt Rush Shock (Overload stun) cast
  voltArc:['volt_rush_arcing.mp3'], // Volt Rush crackle while charge is above 50%, louder toward 100%
  voltBeam:['volt_rush_electric_shock.mp3'], // Volt Rush primary fire (Lightning Beam): looped while the beam fires (speedster.js)
@@ -62,7 +63,7 @@ Object.assign(DEFAULTS,{
  infantryGun:{volume:.3,range:200,gap:.3,spread:.08},
  shurikenCharge:{volume:.8,range:400,gap:0,spread:0},
  kunaiThrow:{volume:.6,range:220,gap:.06,spread:.06},
- dreadnoughtEngine:{volume:.12,range:700,gap:0,spread:0},luxLance:{volume:.8,range:520,gap:.1,spread:.03},luxBlink:{volume:.8,range:360,gap:.15,spread:0},voltShock:{volume:.8,range:360,gap:.2,spread:.03},
+ dreadnoughtEngine:{volume:.12,range:700,gap:0,spread:0},luxLance:{volume:.8,range:520,gap:.1,spread:.03},luxBlink:{volume:.8,range:360,gap:.15,spread:0},voltShock:{volume:.8,range:360,gap:.2,spread:.03},healthPickup:{volume:.8,range:200,gap:.1,spread:0},
  voltArc:{volume:.5,range:200,gap:0,spread:0},
  voltBeam:{volume:.55,range:300,gap:0,spread:0},
  sniperCannon:{volume:.9,range:560,gap:.3,spread:.03},

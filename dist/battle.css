@@ -304,3 +304,9 @@ html,body{overflow:hidden;height:100%}
 .app{min-height:0!important;padding:0!important;margin:0!important;max-width:none!important}
 .viewer{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important}
 .audio-row input[type=checkbox]{justify-self:start;width:20px;height:20px;accent-color:#7dffc4}
+
+/* Training arena: the hotkey strip is redundant (the action bar shows the keys); a small hint advertises the spawn key instead. */
+.viewer.is-practice .mission-bindings{display:none!important}
+.practice-hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:30;display:none;padding:7px 12px;border:1px solid #2bff8688;border-radius:8px;background:#04140bcc;color:#c9ffe3;font:600 12px/1.2 'DM Sans',system-ui,sans-serif;letter-spacing:.04em;pointer-events:none;white-space:nowrap}
+.practice-hint kbd{display:inline-block;margin-right:6px;padding:2px 7px;border:1px solid #7dffc4;border-radius:4px;background:#0a2a18;color:#fff;font:700 12px monospace}
+.viewer.is-running .practice-hint{display:block}

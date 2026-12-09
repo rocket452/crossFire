@@ -1,19 +1,19 @@
-import {CombatDrone} from './combat-drone.js?v=477';
+import {CombatDrone} from './combat-drone.js?v=r191x';
 import {COMBAT_DRONE} from './combat-drone-config.js?v=397';
-import {AstraRonin} from './astra-ronin.js?v=r13bi';
+import {AstraRonin} from './astra-ronin.js?v=r191x';
 import {modelOptions} from './model-options.js?v=1';
-import {Mireguard} from './mireguard.js?v=r13ay';
+import {Mireguard} from './mireguard.js?v=r191x';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=mireguard-pairs-260';
-import {BastionTesting} from './bastion-testing.js?v=gatling-windup-1';
-import {ExperimentalRobot} from './experimental-robots.js?v=r13bj';
+import {BastionTesting} from './bastion-testing.js?v=r191x';
+import {ExperimentalRobot} from './experimental-robots.js?v=r191x';
 import * as THREE from './vendor/three.module.js';
-import {SpiderBruiser} from './spider-bruiser.js?v=r13bk';
+import {SpiderBruiser} from './spider-bruiser.js?v=r191x';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=hazard-red-355';
-import {Pyroclast} from './pyroclast.js?v=lux-volley-1';
-import {AssaultSentinel,SentinelFX} from './assault-sentinel.js?v=r13ao';
-import {Skitter} from './skitter.js?v=r13bh';
-import {TitanBoss} from './titan.js?v=513';
-import {Dreadnought} from './dreadnought.js?v=r13an';
+import {Pyroclast} from './pyroclast.js?v=r191x';
+import {AssaultSentinel,SentinelFX} from './assault-sentinel.js?v=r191x';
+import {Skitter} from './skitter.js?v=r191x';
+import {TitanBoss} from './titan.js?v=r191x';
+import {Dreadnought} from './dreadnought.js?v=r191x';
 // Reuses the live drone, projectile, damage and wreck systems; no mission spawning.
 export class CombatTesting {
  constructor(scene,damage,{getHeroes,readConfig,bastionConfig,...options}){
@@ -44,6 +44,14 @@ export class CombatTesting {
    positions.forEach(([x,z],i)=>this.flightDrones[i]?.spawn({x,y:COMBAT_DRONE.flight.altitude,z}));
   }this.energyEffects.reset();if(['bastion','drone','drone-pair','pyroclast','titan-06','dreadnought'].includes(this.preset))this.activeMembers=[];else if(this.preset==='ronin')this.activeMembers=[this.ronin];else if(this.preset.startsWith('mireguard'))this.activeMembers=this.mireguards.slice(0,this.preset==='mireguard-3'?this.mireguards.length:Number(this.preset.split('-')[1])||1);else if(this.preset==='mixed')this.activeMembers=this.experimental.filter(r=>!r.id.endsWith('-2'));else if(this.preset==='basic')this.activeMembers=this.basic.slice(0,this.count);else if(this.preset.startsWith('sentinel'))this.activeMembers=this.sentinels.slice(0,Number(this.preset.split('-')[1])||1);else if(this.preset.startsWith('skitter'))this.activeMembers=this.skitters.slice(0,Number(this.preset.split('-')[1])||1);else{const[type,n]=this.preset.split('-');this.activeMembers=this.experimental.filter(r=>r.type===type).slice(0,Number(n)||1);}this.count=this.activeMembers.length;for(const [i,r]of this.activeMembers.entries()){const columns=Math.min(3,this.activeMembers.length),rows=Math.ceil(this.activeMembers.length/3),p={x:(i%3-(columns-1)/2)*(this.preset.startsWith('mireguard')?16:8),y:.1,z:(Math.floor(i/3)-(rows-1)/2)*8};if(this.preset==='mireguard-3'){const size=COMBAT_ARENA.mireguardSquadSize,local=i%size,squad=COMBAT_ARENA.mireguardSquads[Math.floor(i/size)],spacing=COMBAT_ARENA.mireguardSquadSpacing;p.x=squad.x+(local%2-(Math.min(2,size)-1)/2)*spacing;p.z=squad.z+(Math.floor(local/2)-(Math.ceil(size/2)-1)/2)*spacing;r.squad=Math.floor(i/size);}else r.squad=null;r.spawnPosition=p;r.root.position.set(p.x,p.y,p.z);r.spawn();r.sync();}}
  update(dt,time){this.bastion.update(dt);this.pyroclast.update(dt,time);this.titan?.update(dt,time);this.dreadnought?.update(dt,time);this.sentinelFX.update(dt);for(const r of this.members)r.update(dt,time);this.energyEffects.update(dt,this.bolts);if(this.flightDrones.some(d=>d.spawned)){const targets=this.heroUnits();for(const drone of this.flightDrones)drone.update(dt,targets);}}
+ // Training arena (U key): drops one random Bruiser or flying drone at the centre of the map. Returns what spawned ('bruiser'/'drone') or null.
+ spawnRandom(){
+  const drones=this.flightDrones.filter(d=>!this.carrierDrones.includes(d)&&(!d.spawned||!d.combatUnit?.alive)),bruisers=this.basic.filter(b=>!b.spawned||b.dead);
+  const kinds=[...(bruisers.length?['bruiser']:[]),...(drones.length?['drone']:[])];if(!kinds.length)return null;
+  const kind=kinds[Math.floor(Math.random()*kinds.length)];
+  if(kind==='drone'){drones[0].spawn({x:0,y:COMBAT_DRONE.flight.altitude,z:0});return kind;}
+  const b=bruisers[0];if(b.spawned)b.reset();b.spawnPosition={x:0,y:.1,z:0};b.root.position.set(0,.1,0);b.spawn();b.sync();if(!this.activeMembers.includes(b))this.activeMembers.push(b);return kind;
+ }
  syncWrecks(){for(const r of this.members)r.syncWrecks();for(const drone of this.flightDrones)drone.syncWrecks();}
  disable(unit){if(unit===this.bastion.boss.combatUnit){this.bastion.boss.defeat();return true;}if(unit===this.pyroclast.combatUnit){this.pyroclast.destroy();return true;}if(this.titan&&unit===this.titan.combatUnit){this.titan.destroy();return true;}if(this.dreadnought&&unit===this.dreadnought.combatUnit){this.dreadnought.destroy();return true;}const r=[...this.members,...this.flightDrones].find(r=>r.combatUnit===unit);if(!r)return false;r.destroy();return true;}
  getTarget(){if(this.bastion.enabled&&this.bastion.boss.combatUnit.alive)return this.bastion.boss;if(this.pyroclast.combatUnit?.alive)return this.pyroclast;if(this.titan?.combatUnit?.alive)return this.titan;if(this.dreadnought?.combatUnit?.alive)return this.dreadnought;return this.flightDrones.find(r=>r.combatUnit?.alive)||this.members.find(r=>r.combatUnit?.alive)||null;}
