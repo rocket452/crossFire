@@ -30,7 +30,7 @@ export const VAMPIRE={
  // Drain bite: hold on the ground, rooted; drains the nearest robot in front into blood fuel.
  // Bite while flying: a fast lunge forward. Hitting a robot transforms him and latches on to drain it; hitting the ground only transforms him.
  lunge:{cost:8,speed:95,turnRate:.45,duration:.8,cooldown:1.5,contact:2.2,latchMin:.8,landOnBuildings:true},
- bite:{stun:.6,range:4.2,dps:34,fuelPerSec:22,maxTime:3.5,tick:.25,interruptOnHit:false},
+ bite:{groundDrain:false,stun:.6,range:4.2,dps:34,fuelPerSec:22,maxTime:3.5,tick:.25,interruptOnHit:false},
  // Tag shot (air or ground, costs no fuel so it works while gliding): tagged robots leak blood pickups.
  tag:{range:160,aimTolerance:2.5,damage:4,duration:8,leakInterval:1.4,pickupFuel:7,pickupLife:12,pickupRadius:3,cooldown:.9},
  // Mist step: invulnerable dash that always ends in flight form. A hit absorbed in the first perfectWindow refunds cooldown+fuel.
@@ -281,7 +281,7 @@ export class VampireFlyer {
 export class VampirePlayer extends ManualHeroControls {
  constructor(hero,options){
   super(hero,{...options,cameraDistance:7.5,cameraHeight:3.4},{
-   hint:'AIR: mouse steer · W boost · S slow · LMB dive bomb · RMB bite lunge (drain channels until you act) · T tag shot · hold R blood bomb · E land  |  GROUND: WASD · LMB claw combo · hold RMB drain bite · Space take off · stand still on a roof to perch  |  Shift mist step · V vision · K refuel (debug)',
+   hint:'AIR: mouse steer · W boost · S slow · LMB dive bomb · RMB bite lunge (invincible dash, latches on and drains until you act) · T tag shot · hold R blood bomb · E land  |  GROUND: WASD · LMB claw combo · RMB invincible bite lunge: latch on and drain · Space take off · stand still on a roof to perch  |  Shift mist step · V vision · K refuel (debug)',
    actions:[['Strike','Fire'],['Bite','Shield'],['Bomb','KeyR'],['Mist','ShiftLeft'],['Boost','KeyW'],['Land','KeyE'],['Fly','Space'],['Vision','KeyV'],['Tag','KeyT']],
    codes:['KeyW','KeyS','KeyA','KeyD','Space','KeyE','KeyK','KeyV','KeyR','KeyT','ShiftLeft','ShiftRight']
   });
@@ -300,7 +300,7 @@ export class VampirePlayer extends ManualHeroControls {
   const h=this.hero;
   if(key==='Fire')this.diveTap=true;
   if(key==='KeyT')this.tagTap=true;
-  if(key==='Shield'&&h.form==='air')this.lungeTap=true;
+  if(key==='Shield'&&(h.form==='air'||h.form==='ground'))this.lungeTap=true;
   if(key==='ShiftLeft'||key==='ShiftRight')this.mistTap=true;
   if(key==='KeyE'&&h.form==='air'&&!h.diving)this.land();
   if(key==='Space'&&h.form==='ground')this.takeoff();
@@ -372,7 +372,7 @@ export class VampirePlayer extends ManualHeroControls {
   h.tagCooldown=Math.max(0,h.tagCooldown-dt);h.mistCooldown=Math.max(0,h.mistCooldown-dt);h.swingLock=Math.max(0,h.swingLock-dt);h.swinging=Math.max(0,h.swinging-dt);
   h.comboTimer=Math.max(0,h.comboTimer-dt);if(h.comboTimer<=0&&h.pendingHit<0)h.comboIdx=0;
   if(this.diveTap){this.diveTap=false;if(h.form==='air')this.startDive();else if(h.form==='ground')this.claw();}
-  h.lungeCooldown=Math.max(0,(h.lungeCooldown||0)-dt);
+  h.lungeCooldown=Math.max(0,(h.lungeCooldown||0)-dt);if(!h.mist)h.invuln=!!h.lunge;// the lunge dash is invincible
   if(this.lungeTap){this.lungeTap=false;this.startLunge();}
   if(this.tagTap){this.tagTap=false;this.tagShot();}
   if(this.mistTap){this.mistTap=false;this.startMist();}
@@ -439,8 +439,13 @@ export class VampirePlayer extends ManualHeroControls {
  }
  startLunge(){
   const h=this.hero,L=VAMPIRE.lunge;
-  if(h.form!=='air'||h.diving||h.lunge||h.mist||(h.lungeCooldown||0)>0||h.fuel<L.cost)return;
-  h.spendFuel(L.cost);h.lunge={t:L.duration};h.lungeCooldown=L.cooldown;h.lastEvent='bite lunge';
+  const fromGround=h.form==='ground';
+  if((h.form!=='air'&&!fromGround)||h.diving||h.lunge||h.mist||h.latched||(h.lungeCooldown||0)>0||(!fromGround&&h.fuel<L.cost))return;
+  if(fromGround){// human form: burst into a level bat dash along the aim
+   if(h.swingLock>0||h.stagger>0)return;
+   const d=this.aimDirection();d.y=T.MathUtils.clamp(d.y,-.08,.4);h.heading.copy(d.normalize());h.root.position.y+=1.1;h.form='air';h.speed=L.speed;h.biting=false;
+  }else h.spendFuel(L.cost);
+  h.lunge={t:L.duration};h.lungeCooldown=L.cooldown;h.lastEvent='bite lunge';
  }
  lungeContact(point){
   for(const unit of this.hero.robots()){const n=this.hero.nearestShape(unit,point);if(n&&n.dist<=VAMPIRE.lunge.contact)return unit;}
@@ -540,7 +545,7 @@ export class VampirePlayer extends ManualHeroControls {
    if(h.biteTick>=B.tick){h.biteTick-=B.tick;h.strike(u,B.dps*B.tick,'vampire-bite',n.point);h.stats.bite++;}
    return;
   }
-  const want=h.form==='ground'&&this.keys.has('Shield')&&h.stagger<=0&&h.swingLock<=0&&h.fuel<VAMPIRE.fuel.max+1;
+  const want=VAMPIRE.bite.groundDrain&&h.form==='ground'&&this.keys.has('Shield')&&h.stagger<=0&&h.swingLock<=0&&h.fuel<VAMPIRE.fuel.max+1;
   if(!want){if(h.biting){h.biting=false;h.biteTime=0;}if(!this.keys.has('Shield'))h.biteLocked=false;return;}
   if(h.biteLocked)return;
   const face=new T.Vector3(Math.sin(this.yaw),0,Math.cos(this.yaw)),origin=this.chest();
