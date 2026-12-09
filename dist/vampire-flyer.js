@@ -27,7 +27,9 @@ export const VAMPIRE={
  firstStrike:{mult:2},
  exposure:{mult:1.25,time:8,fromPerchOnly:true},
  // Ground claw combo: three quick swings, the last a heavy finisher.
- claw:{damage:26,range:3.8,arc:.2,swingTime:.32,hitDelay:.1,window:.8,finisherMult:1.9,finisherRecovery:.6,fuelOnHit:2},
+ claw:{damage:26,range:3.8,arc:.2,swingTime:.32,hitDelay:.1,window:.8,finisherMult:2.2,finisherRecovery:.6,fuelOnHit:2,
+  // Three-hit combo: each swing steps toward the target; the third is a wider, longer-reaching heavy strike that drains a burst of blood.
+  step:[1.4,1.6,2.6],stepSpeed:14,stopDistance:1.8,finisherRange:4.8,finisherArc:-.25,finisherSwingTime:.5,finisherHitDelay:.2,finisherFuel:14,finisherBloodDrops:22,slashRoll:[-1.05,1.05,0]},
  // Drain bite: hold on the ground, rooted; drains the nearest robot in front into blood fuel.
  // Bite while flying: a fast lunge forward. Hitting a robot transforms him and latches on to drain it; hitting the ground only transforms him.
  lunge:{cost:8,speed:142.5,bossDrain:2,bossBackflip:.6,turnRate:.45,duration:.8,cooldown:1.5,contact:2.2,latchMin:.8,landOnBuildings:true},
@@ -104,7 +106,7 @@ export class VampireFlyer {
  reset(){
   this.form='ground';this.fuel=VAMPIRE.fuel.start;this.speed=0;this.diving=false;this.pullUp=0;this.stagger=0;this.diveCooldown=0;
   this.velocity.set(0,0,0);this.lastEvent='';this.perched=false;this.stillTime=0;this.visionToggle=false;
-  Object.assign(this,{biting:false,biteTime:0,biteTarget:null,biteTick:0,swingLock:0,pendingHit:-1,pendingIdx:0,comboIdx:0,comboTimer:0,
+  Object.assign(this,{biting:false,biteTime:0,biteTarget:null,biteTick:0,swingLock:0,clawDash:0,pendingHit:-1,pendingIdx:0,comboIdx:0,comboTimer:0,
    tagCooldown:0,fearCooldown:0,fearUnit:null,backflip:null,mistCooldown:0,lunge:null,latched:null,lungeCooldown:0,mist:null,invuln:false,bombCharge:0,bombLocked:false,firstStrikeReady:false,swinging:0,stats:{bursts:0,claw:0,bite:0,tag:0,mist:0,perfect:0,bomb:0}});
   this.clearEffects?.();
  }
@@ -184,6 +186,24 @@ export class VampireFlyer {
   this.shards.push({mesh:ring,ring:true,age:0,life:.5,v:new T.Vector3(),spin:new T.Vector3()});
   this.lastBurst=performance.now();this.stats.bursts++;
  }
+ // Crescent claw slash: a glowing arc swept in front of the chest; swings 1-2 cut diagonally either way, the finisher is a big overhead chop.
+ slashFx(idx,yaw,at){
+  const fin=idx===2,F=VAMPIRE.claw,len=fin?2.5:1.9,geo=new T.RingGeometry(.78,1,28,1,Math.PI-len/2,len);
+  for(const [r,col,w] of [[fin?4.6:3.4,fin?0xff1a2e:0xff4a5c,1],[fin?4.0:3,0xffe6e6,.55]]){
+   const mat=new T.MeshBasicMaterial({color:col,transparent:true,opacity:.95,side:T.DoubleSide,toneMapped:false,depthWrite:false}),mesh=new T.Mesh(geo,mat);
+   const face=new T.Vector3(Math.sin(yaw),0,Math.cos(yaw)),q0=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),yaw+Math.PI/2).premultiply(new T.Quaternion().setFromAxisAngle(face,F.slashRoll[idx]));
+   mesh.position.copy(at).addScaledVector(face,-.6);mesh.position.y+=.1;mesh.quaternion.copy(q0);mesh.scale.setScalar(r*.7);mesh.renderOrder=15;this.scene.add(mesh);
+   this.shards.push({mesh,slash:true,q0,base:r,dir:idx===1?-1:1,width:w,age:0,life:fin?.38:.26,v:new T.Vector3(),spin:new T.Vector3(),sharedGeo:true});
+  }
+ }
+ bloodSpray(at,n){
+  if(!at)return;const mats=this.fx.digital;
+  for(let i=0;i<n;i++){
+   const mesh=new T.Mesh(this.fx.cube,mats[i%2?0:2]),sz=.06+Math.random()*.14;mesh.scale.set(sz,sz*(1+Math.random()*3),sz);mesh.position.copy(at);mesh.position.y+=.2;
+   const v=new T.Vector3((Math.random()-.5)*2,Math.random()*1.4+.3,(Math.random()-.5)*2).normalize().multiplyScalar(4+Math.random()*7);
+   this.scene.add(mesh);this.shards.push({mesh,v,age:0,life:.5+Math.random()*.5,spin:new T.Vector3(Math.random()*8,Math.random()*8,Math.random()*8),grav:14});
+  }
+ }
  // Wing cycle: flap harder to climb or boost, flap slowly when descending, spread and hold in a glide, swept back in a dive/lunge.
  flapBat(dt,on){
   const h=this;if(!on||!h.batMixer||!h.batAction)return;
@@ -257,13 +277,14 @@ export class VampireFlyer {
   for(let i=this.shards.length-1;i>=0;i--){
    const s=this.shards[i];s.age+=dt;const k=Math.min(1,s.age/s.life);
    if(s.ring){s.mesh.scale.setScalar(.5+VAMPIRE.transform.ringRadius*k);s.mesh.material.opacity=1-k;}
+   else if(s.slash){const e=1-(1-k)*(1-k);s.mesh.scale.setScalar(s.base*(.7+.45*e));s.mesh.material.opacity=.95*(1-k*k);s.mesh.quaternion.copy(s.q0).multiply(new T.Quaternion().setFromAxisAngle(this.fwdAxis,s.dir*(e-.5)*.9*s.width));}
    else if(s.bat){
     s.v.applyAxisAngle(this.upAxis,s.swirl*dt);s.v.y+=3*dt;s.v.multiplyScalar(Math.exp(-1.6*dt));s.mesh.position.addScaledVector(s.v,dt);
     const fl=Math.sin((s.age*22)+s.phase);s.mesh.scale.set(s.base*(.55+.45*Math.abs(fl)),s.base,s.base*(1-.35*k)).multiplyScalar(k>.7?1-(k-.7)/.3:1);
     if(s.v.lengthSq()>.01)s.mesh.quaternion.setFromUnitVectors(this.fwdAxis,s.v.clone().normalize());s.mesh.rotateZ(fl*.5);s.mesh.visible=Math.random()>.1*k;
    }
-   else{s.mesh.position.addScaledVector(s.v,dt);s.v.multiplyScalar(Math.exp(-3*dt));s.mesh.rotation.x+=s.spin.x*dt;s.mesh.rotation.y+=s.spin.y*dt;s.mesh.scale.multiplyScalar(1-.9*dt);s.mesh.visible=Math.random()>.12*k;}
-   if(k>=1){this.scene.remove(s.mesh);if(s.ring)s.mesh.material.dispose();this.shards.splice(i,1);}
+   else{if(s.grav)s.v.y-=s.grav*dt;s.mesh.position.addScaledVector(s.v,dt);s.v.multiplyScalar(Math.exp(-(s.grav?1:3)*dt));s.mesh.rotation.x+=s.spin.x*dt;s.mesh.rotation.y+=s.spin.y*dt;s.mesh.scale.multiplyScalar(1-.9*dt);s.mesh.visible=Math.random()>.12*k;}
+   if(k>=1){this.scene.remove(s.mesh);if(s.ring||s.slash)s.mesh.material.dispose();this.shards.splice(i,1);}
   }
   if(this.fx.tracer.visible){this.tracerLife-=dt;if(this.tracerLife<=0)this.fx.tracer.visible=false;}
  }
@@ -384,6 +405,11 @@ export class VampirePlayer extends ManualHeroControls {
   if(this.tagTap){this.tagTap=false;this.tagShot();}
   if(this.mistTap){this.mistTap=false;this.startMist();}
   if(h.pendingHit>=0){h.pendingHit-=dt;if(h.pendingHit<0)this.clawHit();}
+  if(h.clawDash>0){// each claw swing steps forward, stopping short of enemies and walls
+   const C=F.claw,d=Math.min(h.clawDash,C.stepSpeed*dt),nx=p.x+Math.sin(this.yaw)*d,nz=p.z+Math.cos(this.yaw)*d,top=h.form==='ground'?this.surface(nx,nz,p.y):NaN;
+   const close=h.robots().some(u=>{const n=h.nearestShape(u,this.chest());return n&&n.dist<C.stopDistance;});
+   if(h.form!=='ground'||close||!(Math.abs(top-p.y)<.6))h.clawDash=0;else{p.x=nx;p.z=nz;p.y=top;h.clawDash-=d;}
+  }
   this.bombStep(dt);
   if(h.mist){this.mistStep(dt);p.x=T.MathUtils.clamp(p.x,this.bounds.minX,this.bounds.maxX);p.z=T.MathUtils.clamp(p.z,this.bounds.minZ,this.bounds.maxZ);this.refreshHud();return;}
   this.biteStep(dt);
@@ -530,19 +556,26 @@ export class VampirePlayer extends ManualHeroControls {
   const h=this.hero,C=VAMPIRE.claw;
   if(h.swingLock>0||h.stagger>0||h.biting)return;
   const idx=h.comboTimer>0?h.comboIdx:0;
-  h.pendingIdx=idx;h.pendingHit=C.hitDelay;h.swinging=C.swingTime;h.swingLock=idx===2?C.finisherRecovery:C.swingTime;
+  const fin=idx===2;
+  h.pendingIdx=idx;h.pendingHit=fin?C.finisherHitDelay:C.hitDelay;h.swinging=fin?C.finisherSwingTime:C.swingTime;h.swingLock=fin?C.finisherRecovery:C.swingTime;h.clawDash=C.step[idx];
+  h.slashFx(idx,this.yaw,this.chest());
   h.comboIdx=(idx+1)%3;h.comboTimer=idx===2?0:C.window+C.swingTime;h.lastEvent='claw '+(idx+1);
   h.visual.rotation.set(0,this.yaw,0);
  }
  clawHit(){
   const h=this.hero,C=VAMPIRE.claw,face=new T.Vector3(Math.sin(this.yaw),0,Math.cos(this.yaw)),origin=this.chest();
   let hits=0;
+  const fin=h.pendingIdx===2,range=fin?C.finisherRange:C.range,arc=fin?C.finisherArc:C.arc;let last=null;
   for(const unit of h.robots()){
-   const n=h.nearestShape(unit,origin);if(!n||n.dist>C.range)continue;
-   const to=n.point.clone().sub(origin).setY(0).normalize();if(face.dot(to)<C.arc)continue;
-   h.strike(unit,C.damage*(h.pendingIdx===2?C.finisherMult:1),'vampire-claw',n.point);hits++;
+   const n=h.nearestShape(unit,origin);if(!n||n.dist>range)continue;
+   const to=n.point.clone().sub(origin).setY(0).normalize();if(face.dot(to)<arc)continue;
+   h.strike(unit,C.damage*(fin?C.finisherMult:1),'vampire-claw',n.point);hits++;last=n.point;
   }
-  if(hits){h.fuel=Math.min(VAMPIRE.fuel.max,h.fuel+C.fuelOnHit*hits);h.stats.claw+=hits;h.shake?.(h.pendingIdx===2?1:.4);}
+  if(hits){
+   h.fuel=Math.min(VAMPIRE.fuel.max,h.fuel+C.fuelOnHit*hits+(fin?C.finisherFuel:0));h.stats.claw+=hits;h.shake?.(fin?2.2:.5);
+   h.bloodSpray(last,fin?C.finisherBloodDrops:6);
+   if(fin){h.stats.finisher=(h.stats.finisher||0)+1;h.boom(last,2.2);}
+  }
   h.lastEvent=`claw ${h.pendingIdx+1}: ${hits} hit`;h.pendingHit=-1;
  }
  // --- drain bite (hold RMB on the ground): rooted channel on the nearest robot in front.
