@@ -56,7 +56,7 @@ const z0=battle.ships[0].ship.root.position.z;step(3);assert.ok(battle.ships[0].
 const early=battle.intro.pose(1),late=battle.intro.pose(MISSION2.intro.seconds-.1);
 assert.ok(early.look.z>-80,'opens on the soldiers at the city edge');assert.ok(late.look.z<-240&&late.look.y>20&&late.eye.z<early.eye.z-40,'turns to the fleet in the sky');
 step(MISSION2.intro.seconds);assert.ok(!battle.intro.active);assert.ok(lines.includes(MISSION2.revealLine));
-step(.2);assert.ok(battle.ships.every(s=>s.engaged&&s.ship.mode==='active'&&!s.arrived&&s.ship.hold),'damageable once the cinematic ends, still flying the scripted approach');assert.ok(MISSION2.cruiseSpeed<=6,'slow approach');
+step(.2);assert.ok(battle.ships.every(s=>s.engaged&&s.ship.mode==='active'&&!s.arrived&&!s.ship.hold&&s.ship.scriptedFlight),'damageable once the cinematic ends, on the scripted approach but targeting and firing normally');assert.ok(MISSION2.cruiseSpeed<=6,'slow approach');
 step(60);assert.ok(battle.ships.every(s=>s.engaged&&s.ship.mode==='active'),'every ship engages at its line');assert.equal(battle.fleetHud().remaining,4);
 {const r=lines.findIndex(l=>/in range/.test(l)),t=lines.indexOf(MISSION2.tipLine);assert.ok(r>=0&&t>r&&lines.filter(l=>l===MISSION2.tipLine).length===1,'the weapons tip follows the in-range line once');assert.equal(MISSION2.tipDelay,8);}
 for(const s of battle.ships.slice(0,3))battle.disable(s.ship.combatUnit);step(1);assert.equal(completed,0);assert.equal(battle.fleetHud().remaining,1);
@@ -110,7 +110,7 @@ const BOOST=process.env.BOOST!=='0';{const {DestructionWorld}=await import('../d
   assert.ok(maxY>95&&regrabs>95,'sticky wall run crosses the layer seams without dropping off (first release at '+regrabs.toFixed(0)+' m, top '+maxY.toFixed(0)+' m)');console.log('valley seams PASS');}
 
 // The simple set currently in use: a few large flat-topped formations, off the road and clear of the start.
-{delete globalThis.__MISSION2_FULL_BADLANDS;const {BADLANDS_SIMPLE}=await import('../dist/mission2-badlands.js');
+{delete globalThis.__MISSION2_FULL_BADLANDS;const {MISSION2}=await import('../dist/mission2-battle.js');const {BADLANDS_SIMPLE}=await import('../dist/mission2-badlands.js');
  assert.ok(BADLANDS_SIMPLE.length>0&&BADLANDS_SIMPLE.length<=80,'a few simple structures');
- for(const s of BADLANDS_SIMPLE){assert.ok(Math.abs(s.x)-s.sx/2>11,'off the road');assert.ok(s.y+s.sy/2<=56,'under the fleet cruise height');}
+ for(const s of BADLANDS_SIMPLE){assert.ok(Math.abs(s.x)-s.sx/2>11,'off the road');assert.ok(s.y+s.sy/2<=72,'a bounded height');if(s.y+s.sy/2>56)assert.ok(!MISSION2.ships.some(([x,z0,z1])=>Math.abs(s.x-x)<s.sx/2+14&&s.z+s.sz/2>z0&&s.z-s.sz/2<z1),'a tall tower stands clear of every ship lane');}
  console.log('simple structures PASS');}

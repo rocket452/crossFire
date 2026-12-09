@@ -138,9 +138,9 @@ export class Mission2Battle{
     if(s.ship.mode==='active'||!s.engaged){
      const arrived=this.placeApproach(s,this.elapsed*MISSION2.cruiseSpeed);s.ship.ship.setThrust?.(1,.15);
      // Once the cinematic ends every ship is damageable, still on its scripted approach (hold) until its engagement line.
-     if(!s.engaged&&!this.intro.active){s.engaged=true;const p=s.ship.root.position;s.ship.spawn({x:p.x,z:p.z},0,{intro:'none',health:MISSION2.health});s.ship.hold=true;this.placeApproach(s,this.elapsed*MISSION2.cruiseSpeed);}
+     if(!s.engaged&&!this.intro.active){s.engaged=true;const p=s.ship.root.position;s.ship.spawn({x:p.x,z:p.z},0,{intro:'none',health:MISSION2.health});s.ship.hold=false;s.ship.scriptedFlight=true;this.placeApproach(s,this.elapsed*MISSION2.cruiseSpeed);}
      if(arrived&&s.engaged&&s.ship.mode==='active'){
-      s.arrived=true;s.ship.hold=false;s.ship.setState?.('opening',s.ship.config?.openingDelay??2.5);
+      s.arrived=true;s.ship.hold=false;s.ship.scriptedFlight=false;
       if(this.ships.filter(o=>o.arrived).length===1){this.showDialogue('They’re in range — open fire!');this.tipIn=MISSION2.tipDelay;}
      }
     }

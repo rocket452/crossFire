@@ -152,18 +152,18 @@ export const BADLANDS_RAMPS=Object.freeze(RAMPS);
 
 // A handful of simple but very large formations, varied in size and shape, built to be fought across: stepped terraces that can be bounded up,
 // sheer towers to wall-run, stepping pillars, a bridge and an arch, with summits at the Dreadnoughts' hover height (cruise 46) so a hero
-// standing on top can reach a hull. Every top stays under cruise + 10, so the ships fly over them rather than steering round.
+// standing on top can reach a hull. The skyscraper-like towers (the Great Butte, the twin towers and the pillars) are 30% taller and wider than first built; the Dreadnoughts steer around the ones above cruise + 10 (56 m), so they stand clear of the ships' engage lines.
 const simple=[];
 function slab(cx,cz,sx,sz,y0,h,tone){const cap=.5;simple.push({kind:'stone',tone,type:'wall',x:cx,y:y0+(h-cap)/2,z:cz,sx,sy:h-cap,sz},{kind:'stone',tone,type:'slab',cap:true,x:cx,y:y0+h-cap/2,z:cz,sx,sy:cap,sz});}
 // West Stair Mesa: eight 5 m terraces stepping up toward the north, so it can be bounded up tier by tier to a 40 m crown.
 for(let i=0;i<8;i++)slab(-95,-170-i*2.6,64-i*5,46-i*3.5,i*5,5,i<3?0:i<6?1:2);
-// East Great Butte: a sheer 46 m tower to wall-run, with a 20 m pedestal beside it and three stepping pillars leading up to the pedestal.
-slab(112,-215,40,34,0,46,0);slab(84,-215,22,20,0,20,1);
-slab(60,-198,8,8,0,8,1);slab(66,-186,8,8,0,13,1);slab(76,-196,8,8,0,18,1);
+// East Great Butte: a sheer 60 m tower to wall-run, with a 20 m pedestal beside it and three stepping pillars leading up to the pedestal.
+slab(122,-185,52,44,0,60,0);slab(88,-185,22,20,0,20,1);
+slab(60,-168,8,8,0,8,1);slab(66,-156,8,8,0,13,1);slab(76,-166,8,8,0,18,1);
 // Twin towers joined by a high bridge with open ground beneath it.
-slab(-150,-250,24,24,0,40,1);slab(-95,-250,24,24,0,46,2);slab(-122.5,-250,31,12,34,4,1);
+slab(-162,-250,26,26,0,52,1);slab(-122,-250,26,26,0,60,2);slab(-142,-250,18,16,44,5,1);
 // Flanking pillars at the road, tall and slim.
-slab(-27,-236,12,12,0,48,0);slab(28,-244,10,10,0,40,1);slab(-26,-120,10,10,0,52,2);
+slab(-30,-236,16,16,0,62,0);slab(32,-244,13,13,0,52,1);slab(-30,-120,13,13,0,68,2);
 // East arch: two 30 m piers with a broad lintel over a 22 m opening.
 slab(128,-150,10,14,0,30,1);slab(172,-150,10,14,0,30,1);slab(150,-150,54,14,30,8,2);
 // East L-ridge: a long 30 m wall with an elbow and a 14 m raised step on the corner.

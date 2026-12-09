@@ -68,7 +68,7 @@ export class Dreadnought {
  // intro 'descend': from intro.height above station down onto it (eased), lift thrusters blazing, a target ring
  // on the street below; 'none': it is simply on station.
  spawn(position={x:0,z:0},yaw=0,{intro='descend',health=this.config.health}={}){
-  this.reset();this.hold=false;
+  this.reset();this.hold=false;this.scriptedFlight=false;
   const x=position.x,z=position.z;this.root.position.set(x,this.stationHeight(x,z),z);this.root.rotation.y=yaw;
   this.combatUnit=this.damage.add(this.id,'robot',this,health);
   this.spawned=true;this.mode='active';this.root.visible=true;this.fx.setEnabled(true);
@@ -263,8 +263,8 @@ export class Dreadnought {
    const stunned=this.stunRemaining>0;this.stunRemaining=Math.max(0,this.stunRemaining-dt);
    this.retarget-=dt;if(this.retarget<=0||!this.target?.alive||!this.target.shapes?.length||this.aware.lost(this.target)){this.target=this.pickTarget();this.retarget=3;}
    this.droneCooldown-=dt;
-   // `hold`: a scripted fly-in (Mission 2) already owns the hull's position; it is damageable but neither flies nor fires.
-   if(!this.hold){this.updateBrain(dt,stunned);this.updateFlight(dt,stunned);}
+   // `hold`: neither flies nor fires. `scriptedFlight`: a scripted fly-in (Mission 2) owns the hull's position, but it targets and fires normally.
+   if(!this.hold){this.updateBrain(dt,stunned);if(!this.scriptedFlight)this.updateFlight(dt,stunned);}
    this.root.updateMatrixWorld(true);
    if(!this.hold){this.updateTurrets(dt,stunned);this.updateGatlings(dt,stunned);}
   }
