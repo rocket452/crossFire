@@ -55,6 +55,14 @@ for(const target of [true,false]){
  assert.equal(m.resets,0);
 }
 console.log('PASS falling cut contacts once, rebounds two metres, misses end after eight metres and fall to ground.');
+{
+ // Fan Volley stores kunai twice as fast as the plain volley.
+ const {a}=setup(),store=a.config.kunai.storeSeconds,tick=(seconds)=>a.update(seconds,{held:true,wallJump:false,enabled:true});
+ a.hero.liberation={v:()=>0,loadout:{param:(ability,key,fallback)=>ability==='kunai'&&key==='chargeRate'?2:fallback,variant:()=>'fan-volley',allows:()=>true,is:()=>true}};
+ tick(1/120);tick(store*.5);assert.equal(a.stored,2,'fan volley: second kunai after half the normal store time');
+ tick(store*.5);assert.equal(a.stored,3,'fan volley: third kunai after one normal store time');
+ console.log('PASS Fan Volley stores kunai twice as fast.');
+}
 
 {
  const {a}=setup(),dt=1/120,store=a.config.kunai.storeSeconds;

@@ -151,7 +151,7 @@ export class KageAttacks {
   if(held&&this.loading){
    this.loadTime+=dt*(1+(this.hero.liberation?.v('Overclock Chip')||0)/100);
    if(wallJump)this.loadTime+=c.storeSeconds;
-   this.stored=Math.min(this.hero.liberation?.loadout?.param('kunai','max',c.maxStored)??c.maxStored,1+Math.floor((this.loadTime+1e-8)/c.storeSeconds));
+   this.stored=Math.min(this.hero.liberation?.loadout?.param('kunai','max',c.maxStored)??c.maxStored,1+Math.floor((this.loadTime+1e-8)*(this.hero.liberation?.loadout?.param('kunai','chargeRate',1)??1)/c.storeSeconds));
   }
   if(!held&&this.held&&this.loading)this.release(this.hero.aim());
   this.held=held;
