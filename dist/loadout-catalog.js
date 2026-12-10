@@ -60,6 +60,13 @@ export const ABILITIES=Object.freeze([
    v('siphon','Siphon Shock','Drain the target to fuel the beam.','Shock no longer spends charge. Instead it drains energy from what it touches and refunds about 6 charge per second of contact. Shock damage is 70%.',{damage:.7,gain:6,refund:25}),
    v('conductive-weld','Conductive Shock','Charge one target, discharge it from another.','Shock hits Charge the target for 5 s (Shock damage 90%). Shocking a different enemy while one is Charged discharges the first: 240 dmg within 7 m of it. Rewards moving between targets.',{seconds:5,discharge:240,radius:7,damage:.9})
   ]},
+ {id:'charged-orb',hero:'volt',slot:'basic',name:'Charged Orb',keys:'Hold left click',touch:'Hold Fire',
+  cost:'10 to start, then drains 30 charge per second (up to 60)',cooldown:'0.5 s',kinds:['charged-orb'],
+  description:'Hold to move charge from your tank into an orb in your hand; release to fire it as a very fast lightning orb. It takes the left-click slot, so it only works while Lightning Beam is not equipped.',
+  mechanics:['16 damage per charge spent, up to 25% more at a full 60','Blast grows from 3 m to 7 m with the charge','Fires at 140 m/s and detonates on the first thing it hits'],
+  variants:[
+   v('storm-orb','Charged Orb','The orb as it is.','Spend 10 to 60 charge, then release: a 140 m/s orb that explodes on impact for damage, stagger and a blast radius that grow with the charge.')
+  ]},
  {id:'ball-lightning',hero:'volt',slot:'ultimate',name:'Ball Lightning',keys:'V',touch:'Ball Lightning',
   cost:'66.7 charge',cooldown:'30 s',kinds:['ball-lightning'],
   description:'Casts a lightning orb (1 s) that zaps up to 3 enemies within 32 m. Attack with a basic ability to recharge.',
