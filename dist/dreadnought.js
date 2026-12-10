@@ -736,7 +736,7 @@ export class Dreadnought {
   }
  }
  // On impact the hull breaks its back: two rigid halves (dreadnought-split.js) carry on from the ship's momentum.
- breakApart(){this.split.start(this.ship.hull,this.config.death.splitAt,this.vel,{fwd:this.forward()});}
+ breakApart(){this.split.start(this.ship.hull,this.config.death.splitAt,this.vel,{fwd:this.forward(),keel:this.config.death.keel});}
  // The impact shears off every gun still standing (turrets, deck guns and the keel cannon) so the wreck settles on its hull, not on a barrel.
  crashBreakup(){
   for(const t of this.turrets)if(!t.dead)this.killTurret(t);

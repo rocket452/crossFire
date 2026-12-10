@@ -33,12 +33,17 @@ export class HullSplit{
    const piece=new THREE.BufferGeometry();for(const k in g.attributes)piece.setAttribute(k,g.attributes[k]);piece.setIndex(out);piece.boundingSphere=g.boundingSphere;o.geometry=piece;
   });
  }
- // `hull` is the model's scaled hull group, `split` the break position along it (hull units), `v` the ship's velocity.
- start(hull,split,v,{fwd,heavy=1}={}){
+ // `hull` is the model's scaled hull group, `split` the break position along it (hull units), `v` the ship's velocity,
+ // `keel` the hull's lowest body surface (hull units; the lowest hanging gun is ignored when resting on the ground).
+ start(hull,split,v,{fwd,heavy=1,keel=null}={}){
   if(this.active)return;hull.updateWorldMatrix(true,true);
   const S=hull.scale.x,wp=hull.getWorldPosition(new THREE.Vector3()),wq=hull.getWorldQuaternion(new THREE.Quaternion());
   const probe=hull.clone(true);probe.position.set(0,0,0);probe.quaternion.identity();probe.scale.setScalar(1);const holder=new THREE.Group();holder.add(probe);holder.updateMatrixWorld(true);
-  const box=new THREE.Box3().setFromObject(probe),size=box.getSize(new THREE.Vector3());
+  const box=new THREE.Box3().setFromObject(probe);
+  // The contact floor is the hull's own keel, not the lowest hanging gun: the four ventral turret mounts (and the cannon) reach ~2 hull units
+  // below it, and resting the wreck on them held it ~7 m above the street. The mounts simply sink into the ground.
+  if(keel!==null)box.min.y=Math.max(box.min.y,keel);
+  const size=box.getSize(new THREE.Vector3());
   const right=new THREE.Vector3(1,0,0).applyQuaternion(wq),f=(fwd||new THREE.Vector3(0,0,1).applyQuaternion(wq)).clone().setY(0).normalize();
   const pitchAxis=new THREE.Vector3().crossVectors(UP,f).normalize();
   const parts=[
