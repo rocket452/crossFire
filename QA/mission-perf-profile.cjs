@@ -27,7 +27,7 @@ const HOOK=`
  wrapFn(()=>updateCamera,v=>updateCamera=v,'camera');wrapFn(()=>updateHeroMinimap,v=>updateHeroMinimap=v,'minimap');wrapFn(()=>updateActorSilhouettes,v=>updateActorSilhouettes=v,'silhouettes');
  wrapFn(()=>updateStats,v=>updateStats=v,'stats');wrapFn(()=>syncChunk,v=>syncChunk=v,'syncChunk');
  wrapM(sfx,'update','sfx');
- window.__g={renderer,scene,camera,get physics(){return physics;},get cityLighting(){return cityLighting;},get effectLights(){return effectLights;},get shadowFocus(){return shadowFocus;},get unitDamage(){return unitDamage;},
+ window.__g={renderer,scene,camera,get physics(){return physics;},get cityLighting(){return cityLighting;},get effectLights(){return effectLights;},get shadowFocus(){return shadowFocus;},get unitDamage(){return unitDamage;},controlledHero:()=>controlledHero(),
   wrapLate(){wrapM(physics,'step','physics');wrapM(cityLighting,'render','render');if(!cityLighting)wrapM(renderer,'render','render');wrapM(shadowFocus,'update','shadowFocus');wrapM(effectLights,'sync','effectLights');
    wrapM(robot,'update','walkerAI');wrapM(missionRaiders,'update','missionRaiders');wrapM(activeRaiders?.(),'update','raiders');
    for(const [o,l] of [[runner,'hero:volt'],[ninja,'hero:ninja'],[lux,'hero:lux'],[vampire,'hero:vampire']])wrapM(o,'update',l);}};

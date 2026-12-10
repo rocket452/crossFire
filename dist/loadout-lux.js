@@ -207,7 +207,9 @@ export function installLux(combat,hero){
    if(L.has('last-light'))out.push(state.lastLight>0?'Last Light '+Math.ceil(state.lastLight)+'s':'Last Light ready');
    if(state.mines.length)out.push('Mines '+state.mines.length);
    return out.join(' · ');},
-  dispose(){run.build.reduction=null;cannon.dispose();cfx.dispose();sunfx.dispose();combat.cannon=null;}
+  dispose(){run.build.reduction=null;cannon.dispose();cfx.dispose();sunfx.dispose();combat.cannon=null;combat.cooldownOf=null;}
  };
+ // Read by the action bar for the ultimate's cooldown sweep (Sunfall and Solar Cannon keep their own timers).
+ combat.cooldownOf=id=>id==='sunfall'?state.cooldown:id==='solar-cannon'?state.cannonCooldown:0;
  combat.handlers.push(handler);return handler;
 }

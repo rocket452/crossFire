@@ -11,7 +11,7 @@ export const RONIN={height:15,health:3600,headHealth:999999,segmentHealth:999999
  guardInitialDelay:3.5,guardRaise:.45,guardHold:2.2,guardLower:.35,guardCooldown:7,guardFlashDuration:.18,
  // Wave slash: alternates with the dash combo at range. Two horizontal sweeps each release a row of vertical
  // plasma waves; the second row (one fewer) fills the first row's gaps, so a hero must sidestep twice.
- waveMinRange:14,waveHold:18,waveRange:66,waveWindup:.9,waveLock:.62,waveSwing:.3,waveVolleyInterval:.62,waveStagger:.05,waveRecovery:1,waveCooldown:2.8,
+ waveMinRange:14,waveHold:18,waveRange:66,waveWindup:.9,waveLock:.62,waveAimSlew:1.4,waveSwing:.3,waveVolleyInterval:.62,waveStagger:.05,waveRecovery:1,waveCooldown:2.8,
  // Sword knockdown: a sweep, overhead or dash slash flings the hero away as a ragdoll (launch speed and lift, m/s).
  // Air slash: when the hero is `above` m or more over his feet (jumping, flying, on a roof), the slash tilts up
  // toward them, up to maxPitch rad. Its reach is then also measured from his sword shoulder (swordRange x reach).
@@ -126,7 +126,7 @@ export class AstraRonin extends Mireguard{
  laneLength(origin,dir){const c=this.config,end=origin.clone().addScaledVector(dir,c.waveTravel);if(this.isPathClear(origin,end))return{length:c.waveTravel,blocked:false};
   let low=0,high=c.waveTravel;for(let i=0;i<7;i++){const mid=(low+high)/2;if(this.isPathClear(origin,origin.clone().addScaledVector(dir,mid)))low=mid;else high=mid;}return{length:Math.max(2,low),blocked:true};}
  updateWave(dt){const c=this.config,W=c.waveWindup,I=c.waveVolleyInterval,t=this.waveClock+=dt;this.swordAge=t;
-  if(!this.waveLocked){if(this.lastSeen)this.waveYaw=this.yawTo(this.lastSeen);if(t>=c.waveLock)this.waveLocked=true;}
+  if(!this.waveLocked){if(this.lastSeen){const want=this.yawTo(this.lastSeen),d=Math.atan2(Math.sin(want-this.waveYaw),Math.cos(want-this.waveYaw));/* the telegraphed lanes swing toward the target at a limited rate (no snapping with every hero twitch) */this.waveYaw+=THREE.MathUtils.clamp(d,-c.waveAimSlew*dt,c.waveAimSlew*dt);}if(t>=c.waveLock)this.waveLocked=true;}
   // Plant the stance on the locked heading; before the lock the plan follows the hero.
   const turn=Math.atan2(Math.sin(this.waveYaw-this.root.rotation.y),Math.cos(this.waveYaw-this.root.rotation.y));this.root.rotation.y+=THREE.MathUtils.clamp(turn,-6*dt,6*dt);
   if(!this.waveLocked||!this.wavePlans[0])this.wavePlans[0]=this.planWaves(0);
