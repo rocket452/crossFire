@@ -13,9 +13,11 @@ assert(fx.bolts.every(b=>b.age===Infinity)&&fx.flashes.every(f=>!f.mesh.visible)
 const src=fs.readFileSync(new URL('../dist/speedster.js',import.meta.url),'utf8');
 const BOLT=/export const BOLT=\{interval:([\d.]+),damageSeconds:([\d.]+)/.exec(src);assert(BOLT);
 const interval=+BOLT[1],seconds=+BOLT[2];assert(interval<=.12&&interval>=.06,'rapid fire: '+interval);assert(seconds/interval<=1,'no more damage per second than the old beam');
-assert(!/const fireFromDash=/.test(src),'a bolt never cuts a dash short');
-assert(/const beamCoast=this\.thunder\.striking;/.test(src),'bolts never plant Volt in mid-air');
-assert(/\(this\.active\?this\.energy\.beamReady&&\(weldHeld&&this\.motion\.mode!=='air'\):/.test(src),'primary fire is not in the movement lock');
+assert(/const fireFromDash=plant&&/.test(src)&&/const plant=this\.active&&this\.shootMoving===false/.test(src),'a bolt only cuts a dash short when the debug option is off');
+assert(/const beamCoast=this\.thunder\.striking\|\|plant;/.test(src),'bolts only plant Volt in mid-air when the debug option is off');
+assert(/\(plant\|\|weldHeld&&this\.motion\.mode!=='air'\)/.test(src),'primary fire is only in the movement lock when the debug option is off');
+const store=fs.readFileSync(new URL('../dist/loadout-store.js',import.meta.url),'utf8');assert(/shootWhileMoving:true/.test(store),'debug option defaults to shooting while moving');
+for(const f of ['loadout-ui.js','evacuation-briefing.js'])assert(/data-debug="shootWhileMoving"/.test(fs.readFileSync(new URL('../dist/'+f,import.meta.url),'utf8')),f+' has the checkbox');
 assert(/const charge=this\.active\?\{phase:'idle',damageSeconds:0\}:/.test(src),'the player no longer runs the continuous beam');
 assert(/this\.fireBolt\(from,result\)/.test(src)&&/sfx\.play\('voltBolt'/.test(src));
 console.log('lightning-bolt ok');

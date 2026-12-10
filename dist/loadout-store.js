@@ -20,7 +20,9 @@ export const DEBUG_UNLOCK_ALL=true;
 // Owner's standing instruction: the game is always in debug mode until further notice, so ?release / crossfire.release are ignored.
 // Set DEBUG_ALWAYS (or DEBUG_UNLOCK_ALL) to false when public testing starts.
 export const DEBUG_ALWAYS=true;
-export const DEBUG_DEFAULTS=Object.freeze({unlockAll:true,invincible:false});
+//  - "Volt Rush: shoot while moving" (default ON): his lightning bolts never plant him, dash-cut or slow him. OFF restores the
+//    old rule where holding fire stops him (as the beam did).
+export const DEBUG_DEFAULTS=Object.freeze({unlockAll:true,invincible:false,shootWhileMoving:true});
 const DEBUG_KEY='crossfire.debug';
 export function debugAvailable(){
  if(!DEBUG_UNLOCK_ALL||typeof location==='undefined')return false;
@@ -29,10 +31,11 @@ export function debugAvailable(){
 }
 export function debugSettings(){
  let saved={};try{saved=JSON.parse(globalThis.localStorage?.getItem(DEBUG_KEY)||'{}')||{};}catch{}
- return{unlockAll:typeof saved.unlockAll==='boolean'?saved.unlockAll:DEBUG_DEFAULTS.unlockAll,invincible:typeof saved.invincible==='boolean'?saved.invincible:DEBUG_DEFAULTS.invincible};
+ return{unlockAll:typeof saved.unlockAll==='boolean'?saved.unlockAll:DEBUG_DEFAULTS.unlockAll,invincible:typeof saved.invincible==='boolean'?saved.invincible:DEBUG_DEFAULTS.invincible,shootWhileMoving:typeof saved.shootWhileMoving==='boolean'?saved.shootWhileMoving:DEBUG_DEFAULTS.shootWhileMoving};
 }
 export function setDebug(key,value){if(!(key in DEBUG_DEFAULTS))return debugSettings();const next={...debugSettings(),[key]:!!value};try{globalThis.localStorage?.setItem(DEBUG_KEY,JSON.stringify(next));}catch{}return next;}
 export const debugUnlocked=()=>debugAvailable()&&debugSettings().unlockAll;
+export const debugShootWhileMoving=()=>!debugAvailable()||debugSettings().shootWhileMoving;
 export const debugInvincible=()=>debugAvailable()&&debugSettings().invincible;
 export const POINT_PRICES=Object.freeze({variant:UNLOCK_PRICE,passive:UNLOCK_PRICE});
 

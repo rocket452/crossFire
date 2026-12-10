@@ -118,7 +118,7 @@ export class LoadoutScreen{
  }
  debugHtml(){
   if(!debugAvailable())return '';const d=debugSettings();
-  return `<fieldset class="loadout-debug"><legend>Debug options</legend><label><input type="checkbox" data-debug="unlockAll" ${d.unlockAll?'checked':''}> Unlock everything</label><label><input type="checkbox" data-debug="invincible" ${d.invincible?'checked':''}> Invincible (no damage taken)</label></fieldset>`;}
+  return `<fieldset class="loadout-debug"><legend>Debug options</legend><label><input type="checkbox" data-debug="unlockAll" ${d.unlockAll?'checked':''}> Unlock everything</label><label><input type="checkbox" data-debug="invincible" ${d.invincible?'checked':''}> Invincible (no damage taken)</label><label><input type="checkbox" data-debug="shootWhileMoving" ${d.shootWhileMoving?'checked':''}> Volt Rush: shoot while moving</label></fieldset>`;}
  heroCard(id){const h=HEROES[id],r=ROSTER.find(x=>x.id===id);
   return `<button type="button" class="loadout-hero-card" data-hero="${id}" style="--card:${h.color}"><span class="hero-case" data-case="${id}" aria-hidden="true"><canvas></canvas></span><span class="glyph" aria-hidden="true">${esc(r?.icon||'◆')}</span><b>${esc(h.name)}</b><span class="loadout-role" style="color:${h.color}">${esc(h.role)}</span><small>${esc(h.description||String(h.identity).split(/(?<=\.)\s/)[0])}</small></button>`;}
  bind(){

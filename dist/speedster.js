@@ -5,6 +5,7 @@ import {VoltOvercharge} from './volt-overcharge.js?v=520';
 const SKY_STRIKE_SELF_STUN=1.5;
 import {VoltBomb,VOLT_BOMB} from './volt-bomb.js?v=r218x';
 import {ChargedOrb,CHARGED_ORB} from './charged-orb.js?v=r218x';
+import {debugShootWhileMoving} from './loadout-store.js?v=r219x';
 import {LightningBoltFX} from './lightning-bolt-fx.js?v=r219x';
 // Volt's basic attack is a stream of single lightning bolts (about 9 a second), not a held beam. Each bolt is one instant hit worth
 // `damageSeconds` of the old beam (about 90% of its damage per second) and costs the same charge, so it never roots Volt.
@@ -203,10 +204,15 @@ export class Speedster {
   if(started){this.welder.cancel();if(this.active)this.feedback.ready(this.preferences.sound);this.charge.cancel();this.playerBeam.cancel();this.damageClock=0;this.pulse=0;if(!this.active)this.ai.rooftops.cancel(3);}
   const primaryHeld=this.active?(this.heldFire||this.mouseFire||this.pulse>0)&&this.allows('lightning-beam'):!!cpu?.fire;
   const weldHeld=this.active&&!this.critical.charging&&(k.has('r')||this.weldPointer!=null||this.weldButtonHeld)&&this.allows('welding-beam');
-  // Bolts never interrupt a dash, a wall-run or any other movement: only the CPU's beam (and the Shock cone on the ground) still plants Volt.
-  this.attackMovementLocked=this.thunder.striking||!this.dash.active&&!dialog&&this.stunFlash<=0&&(this.active?this.energy.beamReady&&(weldHeld&&this.motion.mode!=='air'):primaryHeld&&(this.energy.ready||this.charging||this.firing));
+  // Bolts never interrupt a dash, a wall-run or any other movement unless the debug option "Volt Rush: shoot while moving" is off, which
+  // restores the old rule (holding fire plants Volt and cuts a dash short). The setting is re-read twice a second.
+  if(time-(this.swmAt??-9)>.5||time<this.swmAt){this.swmAt=time;this.shootMoving=debugShootWhileMoving();}
+  const plant=this.active&&this.shootMoving===false&&primaryHeld&&!weldHeld;
+  const fireFromDash=plant&&!started&&this.dash.active&&!dialog&&this.stunFlash<=0&&this.energy.beamReady;
+  if(fireFromDash)this.dash.finish(this.motion,{coast:true});
+  this.attackMovementLocked=this.thunder.striking||!this.dash.active&&!dialog&&this.stunFlash<=0&&(this.active?this.energy.beamReady&&(plant||weldHeld&&this.motion.mode!=='air'):primaryHeld&&(this.energy.ready||this.charging||this.firing));
   // Shock does not stop Volt in mid-air; the lightning bolts never stop him at all.
-  const beamCoast=this.thunder.striking;
+  const beamCoast=this.thunder.striking||plant;
   if(this.dash.active&&!this.active)this.yaw=Math.atan2(this.dash.active.direction.x,this.dash.active.direction.z);const oldMode=this.motion.mode,oldPosition={...this.motion.position},wasReady=this.active?this.energy.beamReady:this.energy.ready;this.motion.yaw=this.active?this.heading.movementYaw(this.yaw,input,this.motion.mode):this.yaw;const momentumOn=this.active&&!dialog&&!this.dash.active&&!this.attackMovementLocked&&this.stunFlash<=0&&this.eyeHitSeconds<=0&&!this.critical.stunned&&!this.thunder.active;this.momentum.update(dt,{forward:input.forward||0,strafe:input.strafe||0,grounded:this.motion.mode==='ground',allowed:momentumOn,yaw:this.motion.yaw,speed:Math.hypot(this.motion.velocity.x,this.motion.velocity.z),base:this.baseRunSpeed});this.motion.runSpeed=this.baseRunSpeed*this.momentum.speedScale;this.updateSpeedFX();const dashing=this.dash.update(dt,this.motion);if(dashing){if(!this.active){this.yaw=Math.atan2(this.dash.active?.direction.x??Math.sin(this.yaw),this.dash.active?.direction.z??Math.cos(this.yaw));this.ai.mode='rescue-dash';}}else stepAttackMovement(this.motion,{...input,player:this.active},dt,this.getSections(),this.attackMovementLocked,beamCoast);this.jumpPending=false;const traveled=Math.hypot(this.motion.position.x-oldPosition.x,this.motion.position.y-oldPosition.y,this.motion.position.z-oldPosition.z);this.energy.earn(traveled,dt,{surface:oldMode!=='air'&&this.motion.mode!=='air',moving:!this.attackMovementLocked&&Math.hypot(input.forward||0,input.strafe||0)>.08,dashing,boost:!!input.boost,momentum:this.active&&!input.boost?this.momentum.earnScale:1,dashMultiplier:this.active?this.dashChargeMultiplier():0});if(!wasReady&&(this.active?this.energy.beamReady:this.energy.ready)&&!(this.active&&(this.heldFire||this.mouseFire||this.pulse>0))){this.energyReadySeconds=.65;if(this.active)this.feedback.ready(this.preferences.sound);}
   if(oldMode!=='wall'&&this.motion.mode==='wall')this.wallYaw=0;if(oldMode==='wall'&&this.motion.mode==='ground'){if(!this.active)this.yaw=this.motion.yaw;this.wallYaw=0;}
   const weldRequested=this.active&&!this.thunder.striking&&!dashing&&!dialog&&this.stunFlash<=0&&!this.critical.charging&&(k.has('r')||this.weldPointer!=null||this.weldButtonHeld)&&this.allows('welding-beam');const wasWelding=this.welder.active;this.welder.step(dt,weldRequested,this.energy);
