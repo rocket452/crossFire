@@ -206,7 +206,7 @@ export class Speedster {
   if(oldMode!=='wall'&&this.motion.mode==='wall')this.wallYaw=0;if(oldMode==='wall'&&this.motion.mode==='ground'){if(!this.active)this.yaw=this.motion.yaw;this.wallYaw=0;}
   const weldRequested=this.active&&!this.thunder.striking&&!dashing&&!dialog&&this.stunFlash<=0&&!this.critical.charging&&(k.has('r')||this.weldPointer!=null||this.weldButtonHeld)&&this.allows('welding-beam');const wasWelding=this.welder.active;this.welder.step(dt,weldRequested,this.energy);
   if(this.welder.active)sfx.loop('volt-weld','voltShock',{at:this.root.position,volume:1});else if(wasWelding)sfx.stopLoop('volt-weld');   // welding beam (R): the shock sound loops while it burns
-  if(this.welder.active&&!wasWelding)this.liberation?.cast('welding',120);if(this.welder.active){this.charge.cancel();this.playerBeam.cancel();this.pulse=0;if(time>=this.weldSoundAt){this.feedback.electricalCue(this.preferences.sound,850,200,.012);this.weldSoundAt=time+.1;}}
+  if(this.welder.active&&!wasWelding)this.liberation?.cast('welding',120);if(this.welder.active){this.charge.cancel();this.playerBeam.cancel();this.pulse=0;}
   if(VOLT_OVERLOAD_ENABLED&&!this.welder.active&&!dashing&&!dialog&&(this.active?this.stunPending:this.robotPreparing()))this.tryStun();this.stunPending=false;
   // Primary clicks fire immediately and suppress voluntary movement while held.
   const requested=!this.thunder.striking&&!this.welder.active&&this.stunFlash<=0&&(this.active?!dialog&&(this.heldFire||this.mouseFire||this.pulse>0)&&this.allows('lightning-beam'):!!cpu?.fire);
