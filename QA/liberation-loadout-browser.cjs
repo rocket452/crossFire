@@ -55,11 +55,11 @@ window.loadoutHit=(power,kind)=>{const unit=missionRaiders.actors.map(a=>a.comba
   assert(await screen.locator('[data-deploy]').isDisabled(),'deploy disabled with one basic');
   await screen.locator('[data-basic="ball-lightning"]').click();
   assert(await screen.locator('[data-deploy]').isEnabled());
-  assert.match(await screen.locator('.loadout-summary').textContent(),/Lightning Beam.*Ball Lightning/);
+  assert.match(await screen.locator('.loadout-summary').textContent(),/Lightning Bolts.*Ball Lightning/);
   // Variant rows: one per selected ability; mastery II/III locked with their requirement and progress.
   assert.equal(await screen.locator('.loadout-variants').count(),3);
   const locked=screen.locator('[data-ability="lightning-beam"].is-locked');assert.equal(await locked.count(),2);
-  assert.match(await locked.first().locator('.loadout-requirement').textContent(),/Unlocks at 350 Lightning Beam mastery · 0 \/ 350/);
+  assert.match(await locked.first().locator('.loadout-requirement').textContent(),/Unlocks at 350 Lightning Bolts mastery · 0 \/ 350/);
   // Passive slot: 8 for Volt, the two starters open, the rest locked until a random mission-point unlock.
   assert.equal(await screen.locator('[data-passive]').count(),8);assert.match(await screen.locator('[data-count="passives"]').textContent(),/1 \/ 1/);
   const lockedPassive=screen.locator('[data-passive="afterimage"]');assert(await lockedPassive.isDisabled());
@@ -80,7 +80,7 @@ window.loadoutHit=(power,kind)=>{const unit=missionRaiders.actors.map(a=>a.comba
    weldButton:document.getElementById('runner-welder')?.hidden,legend:document.querySelector('.volt-hotkeys').innerText,orbButton:document.getElementById('runner-orb')?.hidden};});
   assert.equal(volt.hero,'volt');assert.equal(volt.type,'LoadoutBuild');assert.equal(volt.combat,'LoadoutCombat');assert.deepEqual(volt.basics,['lightning-beam','ball-lightning']);
   assert.equal(volt.rewards,0);assert.equal(volt.credits,0);assert.equal(volt.xp,0);assert.doesNotMatch(volt.hud,/credit|XP|Level/i,'no run currency in the HUD');
-  assert.notEqual(volt.access,false,'no shop / inventory access');assert.match(volt.strip,/Lightning Beam · Focused Conduction/);
+  assert.notEqual(volt.access,false,'no shop / inventory access');assert.match(volt.strip,/Lightning Bolts · Focused Conduction/);
   assert.doesNotMatch(volt.legend,/HOLD WELD|CIRCUIT BREAKER|THUNDER PUNCH/,'legend lists only equipped abilities');assert.match(volt.legend,/SKY STRIKE · V BALL LIGHTNING/);
   assert.equal(volt.weld,false);assert.equal(volt.orb,true);if(volt.weldButton!==undefined)assert.equal(volt.weldButton,true,'unselected ability button hidden');
   // The inventory key opens nothing and never pauses the mission.
@@ -95,7 +95,7 @@ window.loadoutHit=(power,kind)=>{const unit=missionRaiders.actors.map(a=>a.comba
   // Lose the mission: the end panel shows mastery; it is saved.
   await page.evaluate(()=>{const r=liberationTest();for(let i=0;i<8;i++){r.build.safeUntil=0;r.hitHero(45);}});
   const end=page.locator('dialog.loadout-result[open]');await end.waitFor();await shot('result');
-  assert.match(await end.textContent(),/Hero down/);assert.match(await end.textContent(),/Lightning Beam · \+\d+ mastery/);
+  assert.match(await end.textContent(),/Hero down/);assert.match(await end.textContent(),/Lightning Bolts · \+\d+ mastery/);
   assert.doesNotMatch(await end.textContent(),/credit|evolution/i);
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('crossfire.cityLiberationLoadout')));
   assert(saved.heroes.volt.mastery['lightning-beam']>0,'mastery persisted');assert.deepEqual(saved.heroes.volt.loadout.basics,['lightning-beam','ball-lightning'],'build persisted');

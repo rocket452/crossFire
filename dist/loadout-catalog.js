@@ -42,14 +42,14 @@ const v=(id,name,summary,change,params={})=>({id,name,summary,change,params});
 // kinds: the damage kinds an ability reports, used for mastery and for passives that react to "an attack".
 export const ABILITIES=Object.freeze([
  // ------------------------------------------------------------------ Volt
- {id:'lightning-beam',hero:'volt',slot:'basic',name:'Lightning Beam',keys:'Hold left click',touch:'Hold Fire',
-  cost:'Drains 17.5 charge per second',cooldown:'None',kinds:['electric'],
-  description:'A sustained electrical beam to 71.5 m. It drains charge as it fires, so its damage wanes as your energy runs down.',
-  mechanics:['Hold to keep the beam on target','Drains charge while firing; stops at 0','Charges Ball Lightning orbs it touches'],
+ {id:'lightning-beam',hero:'volt',slot:'basic',name:'Lightning Bolts',keys:'Hold left click',touch:'Hold Fire',
+  cost:'About 1.9 charge per bolt (17.5 per second of fire)',cooldown:'None',kinds:['electric'],
+  description:'Fires single lightning bolts at your crosshair, about 9 a second, out to 71.5 m. Each bolt is instant. Fire while running, jumping, dashing or wall-running: it never slows you. Bolts drain charge, so their damage wanes as your energy runs down.',
+  mechanics:['Click for one bolt, hold for a steady stream','Never roots or slows Volt, in any movement state','Charges Ball Lightning orbs it hits'],
   variants:[
-   v('focused-conduction','Focused Conduction','The classic concentrated beam.','Reliable damage on whatever you can keep the beam on. Rewards tracking.'),
-   v('chain-conduction','Chain Conduction','The beam forks to nearby enemies.','Each beam tick also arcs to up to 2 other enemies within 10 m of the target, for 40% and then 20% of the tick. Never loops back. Best into packed enemies.',{jumps:2,radius:10,falloff:[.4,.2]}),
-   v('crescendo','Crescendo','Short range, damage that builds the longer you hold.','Range is halved to 35.75 m. Beam damage starts at 100% and builds to 300% over 3 s of unbroken fire. Letting go for 0.4 s resets it.',{range:.5,rampSeconds:3,maxBonus:2,grace:.4})
+   v('focused-conduction','Focused Conduction','The classic fast bolts.','Reliable damage on whatever you can keep your crosshair on. Rewards tracking.'),
+   v('chain-conduction','Chain Conduction','Each bolt forks to nearby enemies.','Each bolt also arcs to up to 2 other enemies within 10 m of the target, for 40% and then 20% of its damage. Never loops back. Best into packed enemies.',{jumps:2,radius:10,falloff:[.4,.2]}),
+   v('crescendo','Crescendo','Short range, damage that builds the longer you hold.','Range is halved to 35.75 m. Bolt damage starts at 100% and builds to 300% over 3 s of unbroken fire. Letting go for 0.4 s resets it.',{range:.5,rampSeconds:3,maxBonus:2,grace:.4})
   ]},
  {id:'welding-beam',hero:'volt',slot:'basic',name:'Shock',keys:'Hold R',touch:'Hold Shock',
   cost:'Drains 17.5 charge per second',cooldown:'None',kinds:['welding'],
@@ -62,7 +62,7 @@ export const ABILITIES=Object.freeze([
   ]},
  {id:'charged-orb',hero:'volt',slot:'basic',name:'Charged Orb',keys:'Hold left click',touch:'Hold Fire',
   cost:'10 to start, then drains 30 charge per second (up to 60)',cooldown:'0.5 s',kinds:['charged-orb'],
-  description:'Hold to move charge from your tank into an orb in your hand; release to fire it as a very fast lightning orb. It takes the left-click slot, so it only works while Lightning Beam is not equipped.',
+  description:'Hold to move charge from your tank into an orb in your hand; release to fire it as a very fast lightning orb. It takes the left-click slot, so it only works while Lightning Bolts is not equipped.',
   mechanics:['16 damage per charge spent, up to 25% more at a full 60','Blast grows from 3 m to 7 m with the charge','Fires at 140 m/s and detonates on the first thing it hits'],
   variants:[
    v('storm-orb','Charged Orb','The orb as it is.','Spend 10 to 60 charge, then release: a 140 m/s orb that explodes on impact for damage, stagger and a blast radius that grow with the charge.')
@@ -70,7 +70,7 @@ export const ABILITIES=Object.freeze([
  {id:'ball-lightning',hero:'volt',slot:'ultimate',name:'Ball Lightning',keys:'V',touch:'Ball Lightning',
   cost:'66.7 charge',cooldown:'30 s',kinds:['ball-lightning'],
   description:'Casts a lightning orb (1 s) that zaps up to 3 enemies within 32 m. Attack with a basic ability to recharge.',
-  mechanics:['1 s cast, then the orb lives up to 20 s','Each zap: 65 damage, 6 orb energy','Lightning Beam refills it'],
+  mechanics:['1 s cast, then the orb lives up to 20 s','Each zap: 65 damage, 6 orb energy','Lightning Bolts refill it'],
   variants:[
    v('classic-orb','Ball Lightning','The orb as it is.','A lightning orb that zaps up to 3 enemies within 32 m for 1 s. Attack with a basic ability to recharge. No extra rules.'),
    v('catch-orb','Catch','Grab it back to throw again.','After 2 s in flight the orb can be caught by touching it: the full 66.7 charge is refunded and the cooldown resets. It still zaps normally until then.',{after:2}),

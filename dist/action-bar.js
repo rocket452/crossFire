@@ -13,7 +13,7 @@ export const ACTION_BARS=Object.freeze({
  volt:{label:'VOLT RUSH',resource:{name:'CHARGE',color:'#58d6ff'},slots:[
   {key:'Shift',symbol:'»',name:'Sprint Boost',tip:'Sprint boost · run up walls and over roofs'},
   {key:'Space',symbol:'↟',name:'Jump'},
-  {key:'LMB',symbol:'ϟ',name:'Lightning Beam',tip:'Hold to sustain electricity; heavier with more charge'},
+  {key:'LMB',symbol:'ϟ',name:'Lightning Bolts',tip:'Click or hold for rapid bolts; never slows you'},
   {key:'RMB',symbol:'✊',name:'Thunder Punch',tip:'Hold to charge, release to punch'},
   {key:'C',symbol:'●',name:'Electric Bomb',tip:'Lobs a bomb that marks its blast circle'},
   {key:'R',symbol:'∿',name:'Welding Beam',tip:'Hold to weld with the energy beam'}]},

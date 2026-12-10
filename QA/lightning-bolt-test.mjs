@@ -1,0 +1,21 @@
+// Volt's basic attack is a stream of single lightning bolts: instant, never rooting him, in every movement state.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as THREE from '../dist/vendor/three.module.js';
+import {LightningBoltFX,BOLT_FX} from '../dist/lightning-bolt-fx.js';
+const fx=new LightningBoltFX(new THREE.Scene());
+const from=new THREE.Vector3(0,2,0),end=new THREE.Vector3(0,3,-60);
+fx.fire(from,end,true);assert.equal(fx.bolts.filter(b=>b.age!==Infinity).length,1);
+const p=fx.bolts[0].points;assert(p[0].distanceTo(from)<1e-6&&p[p.length-1].distanceTo(end)<1e-6,'bolt runs hand to impact');
+assert(p.slice(1,-1).some((q,i)=>Math.abs(q.x)>.01||Math.abs(q.y-(2+(i+1)/BOLT_FX.segments))>.01),'jagged, not a straight beam');
+for(let i=0;i<20;i++)fx.fire(from,end,false);for(let i=0;i<10;i++)fx.update(1/60);
+assert(fx.bolts.every(b=>b.age===Infinity)&&fx.flashes.every(f=>!f.mesh.visible),'bolts and flashes are brief and clean up');
+const src=fs.readFileSync(new URL('../dist/speedster.js',import.meta.url),'utf8');
+const BOLT=/export const BOLT=\{interval:([\d.]+),damageSeconds:([\d.]+)/.exec(src);assert(BOLT);
+const interval=+BOLT[1],seconds=+BOLT[2];assert(interval<=.12&&interval>=.06,'rapid fire: '+interval);assert(seconds/interval<=1,'no more damage per second than the old beam');
+assert(!/const fireFromDash=/.test(src),'a bolt never cuts a dash short');
+assert(/const beamCoast=this\.thunder\.striking;/.test(src),'bolts never plant Volt in mid-air');
+assert(/\(this\.active\?this\.energy\.beamReady&&\(weldHeld&&this\.motion\.mode!=='air'\):/.test(src),'primary fire is not in the movement lock');
+assert(/const charge=this\.active\?\{phase:'idle',damageSeconds:0\}:/.test(src),'the player no longer runs the continuous beam');
+assert(/this\.fireBolt\(from,result\)/.test(src)&&/sfx\.play\('voltBolt'/.test(src));
+console.log('lightning-bolt ok');

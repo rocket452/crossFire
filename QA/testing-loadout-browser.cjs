@@ -26,7 +26,7 @@ window.testQA={run:()=>testingLoadout,hero:id=>testingLoadoutHero(id),
   assert.equal(await screen.locator('[data-hero]').count(),1,'only the arena hero');assert.equal(await screen.locator('[data-hero]').getAttribute('data-hero'),'volt');
   assert.equal(await screen.locator('.is-locked').count(),0,'nothing locked');assert.equal(await screen.locator('.loadout-mastery').count(),0,'no mastery bars');
   assert.match(await screen.locator('.loadout-eyebrow').textContent(),/everything unlocked/);
-  // Swap Welding Beam for Ball Lightning; equip Lightning Beam's mastery III variant and two late passives.
+  // Swap Welding Beam for Ball Lightning; equip Lightning Bolts's mastery III variant and two late passives.
   await screen.locator('[data-basic="welding-beam"]').click();await screen.locator('[data-basic="ball-lightning"]').click();
   await screen.locator('[data-ability="lightning-beam"][data-variant="voltage-break"]').click();
   for(const id of ['momentum-engine','kinetic-recovery'])await screen.locator(`[data-passive="${id}"]`).click();
@@ -36,7 +36,7 @@ window.testQA={run:()=>testingLoadout,hero:id=>testingLoadoutHero(id),
   const applied=await page.evaluate(()=>{const r=testQA.run(),h=testQA.hero('volt');return{variant:h.liberation?.loadout?.variant('lightning-beam'),weld:h.allows('welding-beam'),orb:h.allows('ball-lightning'),
    passives:r.session.loadout.passives,panel:document.getElementById('test-loadout-state').textContent,clear:!document.getElementById('test-loadout-clear').hidden};});
   assert.equal(applied.variant,'voltage-break');assert.equal(applied.weld,false);assert.equal(applied.orb,true);assert.deepEqual(applied.passives,['afterimage','em-disruption']);
-  assert.match(applied.panel,/Lightning Beam · Voltage Break.*Afterimage \+ Electromagnetic Disruption/);assert(applied.clear,'Full kit button shown');
+  assert.match(applied.panel,/Lightning Bolts · Voltage Break.*Afterimage \+ Electromagnetic Disruption/);assert(applied.clear,'Full kit button shown');
   await page.locator('#test-play').click();await page.waitForTimeout(400);
   assert.equal(await page.evaluate(()=>document.getElementById('runner-welder')?.hidden??true),true,'unequipped Welding Beam button hidden');
   // Real player hits go through the loadout layer (mastery is tracked in the test session only).

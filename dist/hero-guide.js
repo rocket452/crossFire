@@ -11,7 +11,7 @@ export const GUIDES=Object.freeze({
   tips:['No energy bar: every ability runs on its own cooldown, and kills and clean hits feed his tempo.','The most vertical hero: double jumps and wall jumps give long air time, but he is weak on open ground.']},
  volt:{name:'Volt Rush',role:'Speedster · electric burst',
   goal:'Run to build charge, pick your moment, spend it as lightning, reposition and repeat. Standing still starves him.',
-  controls:[['W A S D','Move'],['Shift','Sprint boost: run straight at a building and you keep going up its wall, then over the roof (wall-running)'],['Space','Jump'],['Left-click','Hold to sustain electricity while running: the beam is heavier the more charge you hold'],
+  controls:[['W A S D','Move'],['Shift','Sprint boost: run straight at a building and you keep going up its wall, then over the roof (wall-running)'],['Space','Jump'],['Left-click','Click or hold to fire rapid lightning bolts at your crosshair; they never slow you, so shoot while running, jumping, dashing and wall-running'],
    ['Right-click','Thunder Punch: hold to charge, release to punch; a blast sphere around the fist hits every robot in it, bigger the more charge'],['C','Electric Bomb: costs 40 energy; lobbed up and slightly forward, marks its blast circle on the ground, then explodes where it lands. Stay out of the circle: if Volt is caught in his own blast he is stunned'],['Tab','Hero settings']],
   tips:['Charge builds while you run on a surface, and every attack spends or drains it. It does not regenerate on its own.','The fastest hero on the ground (boost, wall running, long jumps), and fragile when caught still.']},
  lux:{name:'Luxmancer',role:'Solar artillery',
