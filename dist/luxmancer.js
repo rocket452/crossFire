@@ -80,6 +80,8 @@ export class Luxmancer {
   scene.add(this.pendingMark);
   // User-supplied holy-spell clip: held Solar Communion audio.
   this.rechargeSound=new HoldSound('./audio/sfx/luxmancer-recharge.mp3?v=3',{volume:.65,fadeSeconds:.2,loop:true});
+  // Light Volley lock-on: the supplied magic build-up, extended so it holds at its peak (a crossfaded loop of the peak) for as long as the lock key is held.
+  this.lockSound=new HoldSound('./audio/sfx/luxmancer-lock.mp3?v=1',{volume:.6,fadeSeconds:.25});
   this.reset();this.setEnabled(false);
  }
  get lockCap(){return Math.min(maxLockMarks,this.liberation?.lockCap?.()??maxLocks);}
@@ -124,7 +126,7 @@ export class Luxmancer {
  reset(refill=true){
   this.ragdoll.cancel();
   if(refill)this.energy=SOLAR_CONFIG.capacity;
-  this.rechargeSound?.hold(false);this.solarMode=null;this.windup=0;this.lowEnergyTime=0;this.solarEffects.reset();
+  this.rechargeSound?.hold(false);this.lockSound?.hold(false);this.solarMode=null;this.windup=0;this.lowEnergyTime=0;this.solarEffects.reset();
   if(this.player){this.player.anchor=null;this.player.blinkCooldown=0;if(this.player.roofMarker)this.player.roofMarker.visible=false;}
   for(const shot of this.shots)this.recycle(shot);
   this.shots.length=0;
@@ -136,7 +138,7 @@ export class Luxmancer {
  // A powerful hit knocks her down: casts and the Solar Disc stop, input is ignored and the ragdoll owns the body.
  knockdown(velocity){if(!this.enabled||!this.active)return false;if(this.ragdoll.immune)return 'immune';
   this.liberation?.cannon?.interrupt?.();
-  this.rechargeSound?.hold(false);this.solarMode=null;this.windup=0;this.clearLocks();this.clearLance();this.castRemaining=0;this.castKind=null;this.poseKind=null;this.poseWeight=0;
+  this.rechargeSound?.hold(false);this.lockSound?.hold(false);this.solarMode=null;this.windup=0;this.clearLocks();this.clearLance();this.castRemaining=0;this.castKind=null;this.poseKind=null;this.poseWeight=0;
   Object.assign(this.player,{vertical:0,platform:null,grounded:false,anchor:null});return this.ragdoll.start(velocity);}
  ragdollStep(dt){const s=this.ragdoll.update(dt);if(s?.done)Object.assign(this.player,{vertical:0,platform:null,grounded:true});}
  receiveEyeHit(point,power){if(this.liberation&&this.liberation.run.hitHero?.(power)===false)return;if(this.onLiberationHit?.(power)===false)return;if(this.active){this.liberation?.cannon?.interrupt?.();this.player.hurt.hit();}}
@@ -227,7 +229,7 @@ export class Luxmancer {
   if(this.pendingTime>=this.lockAcquireTime-1e-8){
    const part=aimWeapon(best,origin,aim,new Set(this.lockParts?.get(best)||[]))?.part||aimWeapon(best,origin,aim)?.part||null;
    (this.lockParts??=new Map()).set(best,[...(this.lockParts.get(best)||[]),part]);
-   this.locks.push(best);this.pendingTarget=null;this.pendingTime=0;this.effects.lockPing?.(targetShape(best,part).center);
+   this.locks.push(best);this.pendingTarget=null;this.pendingTime=0;this.effects.lockPing?.(targetShape(best,part).center);sfx.play('luxLockPing',{at:targetShape(best,part).center,volume:1});
   }
  }
  drawLocks(camera){
@@ -317,7 +319,7 @@ export class LuxPlayer extends RiftPlayer {
   this.hero.energy=energy;
  }
  clear(){
-  this.hero.rechargeSound?.hold(false);super.clear();this.hero.clearLocks();this.hero.clearLance();
+  this.hero.rechargeSound?.hold(false);this.hero.lockSound?.hold(false);super.clear();this.hero.clearLocks();this.hero.clearLance();
   if(this.hero.solarMode==='communion'){
    this.hero.solarMode=null;this.hero.solarEffects.pillar.visible=false;
   }
@@ -534,6 +536,7 @@ export class LuxPlayer extends RiftPlayer {
    }
    h.cool.spray=nextShot;
   }
+  h.lockSound?.hold(!!wantsVolley);
   if(wantsVolley){
    h.charging=true;
    const hadLock=h.locks.some(targetable);

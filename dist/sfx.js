@@ -58,6 +58,8 @@ export const SFX_FILES={
  voltStrikeBuild:['volt_sky_strike_build.wav'],
  // Volt Rush electric bomb throw: the supplied thrown ball of lightning, normalized (the source peaks at 0.23), 1.5 s.
  voltBombThrow:['volt_bomb_throw.wav'],
+ // Luxmancer Light Volley: a magic ping every time a target lock lands (first 1.1 s of the supplied clip).
+ luxLockPing:['lux_lock_ping.wav'],
  // Luxmancer Sunburst spray: the supplied weak-laser blip, first 0.4 s, normalized (the source peaks at 0.08).
  luxSunburst:['lux_sunburst_01.wav'],
  // Volt Rush electric bomb detonation: the supplied lightning-bomb blast, 4 s from the hit.
@@ -103,7 +105,7 @@ Object.assign(DEFAULTS,{
  luxCannonCharge:{volume:.7,range:320,gap:0,spread:0},
  luxCannonImpact:{volume:.9,range:400,gap:.2,spread:.04},
  luxVolleyImpact:{volume:.8,range:300,gap:.06,spread:.05},
- luxSunburst:{volume:.7,range:260,gap:.06,spread:.04},voltBombThrow:{volume:.85,range:300,gap:.3,spread:.03},voltBombBlast:{volume:.95,range:420,gap:.3,spread:.03},voltStrikeBolt:{volume:.95,range:420,gap:.5,spread:.03},voltStrikeBuild:{volume:.85,range:320,gap:.5,spread:.03},voltOrb:{volume:.7,range:280,gap:.5,spread:.04}
+ luxLockPing:{volume:.7,range:300,gap:.12,spread:.03},luxSunburst:{volume:.7,range:260,gap:.06,spread:.04},voltBombThrow:{volume:.85,range:300,gap:.3,spread:.03},voltBombBlast:{volume:.95,range:420,gap:.3,spread:.03},voltStrikeBolt:{volume:.95,range:420,gap:.5,spread:.03},voltStrikeBuild:{volume:.85,range:320,gap:.5,spread:.03},voltOrb:{volume:.7,range:280,gap:.5,spread:.04}
 });
 export const SFX_DEFAULTS=DEFAULTS;
 const known=name=>name in SFX_BANK||name in SFX_FILES;
