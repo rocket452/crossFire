@@ -119,12 +119,12 @@ const weldOn=(ctx,target,seconds)=>{for(let t=0;t<seconds;t+=1/60){ctx.route(hit
  assert(w.hero.storm.launch(V(0,2,50),V(0,0,-1),w.hero.energy));const wo=w.hero.storm.orb;assert(Math.abs(wo.radius-VOLT_STORM.orbRadius*1.3)<1e-9&&wo.noZap,'30% larger, no zaps');
  const [near]=enemies(w.ctx,[[0,0,-66]]);near.maxHealth=near.health=99999;for(let i=0;i<60*8;i++)w.hero.storm.update(1/60);assert(lost(near)>=500,'orb crushes what it touches ('+lost(near)+')');}
 
-{// Sky Strike: Focused Strike is a 6 m column with half the cooldown; Wide Strike is a 16 m column at 65% damage.
+{// Sky Strike: Focused Strike is a 6 m column with 135% damage; Wide Strike is a 16 m column at 65% damage.
  const run=id=>{const v=voltRun(voltBuild(['lightning-beam','welding-beam'],'sky-strike',{'sky-strike':id}));const units=enemies(v.ctx,[[0,0,-20],[11,0,-20],[16,0,-20]]);for(const u of units)u.maxHealth=u.health=99999;v.hero.energy.amount=100;
   assert(v.hero.storm.callStrike(V(0,.08,76),v.hero.energy));const cd=v.hero.storm.strikeCooldown;for(let i=0;i<60*3.2;i++){v.hero.storm.update(1/60);v.ctx.run.build.tick(1/60);v.ctx.run.combat.step(1/60);}tick(v.ctx,1);return{cd,dmg:units.map(lost)};};
  const base=run('focused-strike'),wide=run('wide-strike');
- assert.equal(base.cd,4,'Focused Strike cooldown 4 s');assert(base.dmg[0]>0&&base.dmg[1]===0,'Focused Strike is a 6 m column');
- assert.equal(wide.cd,8);assert(wide.dmg[1]>0&&wide.dmg[2]>0&&wide.dmg[0]<base.dmg[0]*.7,'Wide Strike reaches farther for reduced damage');}
+ assert.equal(base.cd,30,'Focused Strike keeps the 30 s ultimate cooldown');assert(base.dmg[0]>0&&base.dmg[1]===0,'Focused Strike is a 6 m column');
+ assert.equal(wide.cd,30);assert(wide.dmg[1]>0&&wide.dmg[2]>0&&wide.dmg[0]<base.dmg[0]*.7,'Wide Strike reaches farther for reduced damage');}
 {// Thunder Punch: Capacitor Fist spends 50 and hits as 100 at speed.
  const {ctx,hero}=voltRun(voltBuild(['lightning-beam','welding-beam'],'thunder-punch',{'thunder-punch':'capacitor-fist'}));
  hero.motion.speed=0;let o=ctx.run.combat.punchOptions();assert.equal(o.max,50);assert.equal(o.as(50),50);

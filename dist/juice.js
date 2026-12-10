@@ -85,9 +85,15 @@ export class Juice{
   v.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:7;opacity:0;transition:opacity .12s;background:radial-gradient(ellipse at center,transparent 58%,rgba(255,196,64,.34) 100%)';
   const r=document.createElement('div');r.setAttribute('aria-hidden','true');
   r.style.cssText='position:fixed;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border:2px solid #ffe29a;border-radius:50%;pointer-events:none;z-index:7;opacity:0;box-shadow:0 0 18px #ffc85a';
-  document.body.append(v,r);return this.overlay={v,r};
+  const f=document.createElement('div');f.setAttribute('aria-hidden','true');f.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:7;opacity:0';
+  document.body.append(v,r,f);return this.overlay={v,r,f};
  }
  showVignette(f){const o=this.ensureOverlay();if(o)o.v.style.opacity=String(Math.min(f*.55,.55));}
+ // A white-blue screen flash for lightning that lands near the camera (alpha 0..1, fades over ~0.3 s).
+ flash(alpha,color='220,240,255'){
+  const o=this.ensureOverlay();if(!o||!(alpha>.01))return;
+  o.f.style.background='rgba('+color+',1)';o.f.animate([{opacity:Math.min(.75,alpha)},{opacity:0}],{duration:320,easing:'ease-out'});
+ }
  ring(scale=1,at=null){
   const o=this.ensureOverlay();if(!o)return;const r=o.r;
   if(at){r.style.left=at.x+'px';r.style.top=at.y+'px';}else{r.style.left='50%';r.style.top='50%';}

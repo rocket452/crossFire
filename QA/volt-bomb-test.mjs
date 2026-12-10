@@ -14,5 +14,5 @@ assert.equal(bomb.throw(origin,dir),null,'cannot throw while one is in flight');
 for(let i=0;i<400&&!blasts.length;i++)bomb.update(1/60);
 assert.equal(blasts.length,1,'explodes once on landing');assert.ok(blasts[0][0].distanceTo(target)<1e-6);assert.ok(!bomb.mark.visible);
 for(let i=0;i<120;i++)bomb.update(1/60);assert.ok(!bomb.busy,'effect finishes');
-assert.equal(bomb.throw(origin,dir),null,'cooldown');for(let i=0;i<400;i++)bomb.update(1/60);assert.ok(bomb.throw(origin,dir),'ready again');
+assert.equal(bomb.throw(origin,dir),null,'cooldown');for(let i=0;i<2000;i++)bomb.update(1/60);assert.ok(bomb.throw(origin,dir),'ready again');
 console.log('volt-bomb ok');

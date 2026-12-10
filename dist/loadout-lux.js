@@ -10,7 +10,7 @@ const solar='#ffcf55',UP=new Vector3(0,1,0);
 const LUX_KINDS=['lance','spray','comet','sunfall','solar-cannon'];
 // Solar Cannon: hold V standing still to build a huge charge, release to lob it on a tank-cannon arc.
 export const SOLAR_CANNON=Object.freeze({cost:75,charge:4.5,cooldown:30,radius:16,damage:1800,edge:.35,gravity:22,minFlight:1.2,maxFlight:3.4,minHold:.6,speed:45,range:150,muzzleHeight:3.3,buildingPower:90,buildingReach:.9});
-export const SUNFALL=Object.freeze({cost:35,cooldown:22,delay:1,radius:9,damage:850,edge:.5});
+export const SUNFALL=Object.freeze({cost:35,cooldown:30,delay:1,radius:9,damage:850,edge:.5});
 
 export function installLux(combat,hero){
  const L=combat.loadout,run=combat.run,P=(a,k,d)=>L.param(a,k,d),state={
@@ -212,6 +212,7 @@ export function installLux(combat,hero){
   dispose(){run.build.reduction=null;cannon.dispose();cfx.dispose();sunfx.dispose();combat.cannon=null;combat.cooldownOf=null;}
  };
  // Read by the action bar for the ultimate's cooldown sweep (Sunfall and Solar Cannon keep their own timers).
+ combat.holdUltimates=sec=>{state.cooldown=Math.max(state.cooldown,sec);state.cannonCooldown=Math.max(state.cannonCooldown,sec);};
  combat.cooldownOf=id=>id==='sunfall'?state.cooldown:id==='solar-cannon'?state.cannonCooldown:0;
  combat.handlers.push(handler);return handler;
 }

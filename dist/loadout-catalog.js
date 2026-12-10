@@ -61,25 +61,32 @@ export const ABILITIES=Object.freeze([
    v('conductive-weld','Conductive Shock','Charge one target, discharge it from another.','Shock hits Charge the target for 5 s (Shock damage 90%). Shocking a different enemy while one is Charged discharges the first: 240 dmg within 7 m of it. Rewards moving between targets.',{seconds:5,discharge:240,radius:7,damage:.9})
   ]},
  {id:'ball-lightning',hero:'volt',slot:'ultimate',name:'Ball Lightning',keys:'V',touch:'Ball Lightning',
-  cost:'66.7 charge',cooldown:'16 s',kinds:['ball-lightning'],
-  description:'Casts a lightning orb (1 s) that zaps up to 3 enemies within 32 m. Beam it to recharge it.',
+  cost:'66.7 charge',cooldown:'30 s',kinds:['ball-lightning'],
+  description:'Casts a lightning orb (1 s) that zaps up to 3 enemies within 32 m. Attack with a basic ability to recharge.',
   mechanics:['1 s cast, then the orb lives up to 20 s','Each zap: 65 damage, 6 orb energy','Lightning Beam refills it'],
   variants:[
-   v('classic-orb','Ball Lightning','The orb as it is.','A lightning orb that zaps up to 3 enemies within 32 m for 1 s. Beam it to recharge it. No extra rules.'),
+   v('classic-orb','Ball Lightning','The orb as it is.','A lightning orb that zaps up to 3 enemies within 32 m for 1 s. Attack with a basic ability to recharge. No extra rules.'),
    v('catch-orb','Catch','Grab it back to throw again.','After 2 s in flight the orb can be caught by touching it: the full 66.7 charge is refunded and the cooldown resets. It still zaps normally until then.',{after:2}),
    v('wrecking-orb','Wrecking Orb','No zaps, just a huge wrecking ball.','The orb is 30% larger and no longer strikes targets. Anything it touches takes 500 damage (once every 0.4 s per enemy, 3 orb energy each) and buildings take 8x contact damage.',{scale:1.3,damage:500,interval:.4,cost:3,building:8})
   ]},
+ {id:'volt-bomb',hero:'volt',slot:'ultimate',name:'Electric Bomb',keys:'C',touch:'Electric Bomb',
+  cost:'40 charge',cooldown:'30 s',kinds:['volt-bomb'],
+  description:'Lobs an electrified bomb that arcs up and detonates where it lands: 620 damage and a 2.4 s stagger within 12 m. The backlash stuns Volt for 2 s.',
+  mechanics:['Thrown up and slightly forward; the blast circle is marked before it goes off','620 damage at the centre, less toward the 12 m edge','Detonation stuns Volt for 2 s, so throw it away from you'],
+  variants:[
+   v('classic-bomb','Electric Bomb','The bomb as it is.','A 12 m blast for 620 damage on a 30 s cooldown. Volt is stunned for 2 s by the backlash.')
+  ]},
  {id:'sky-strike',hero:'volt',slot:'ultimate',name:'Sky Strike',keys:'Z',touch:'Sky Strike',
-  cost:'75 charge',cooldown:'8 s',kinds:['sky-strike'],
+  cost:'75 charge',cooldown:'30 s',kinds:['sky-strike'],
   description:'Marks the ground under you; 3 s later a lightning column hits it for 960 dmg within 10 m. It stuns Volt too if he is still inside.',
   mechanics:['Centred on you, delayed: get out of the column (or pull enemies into it)','Huge single hit','Hits buildings too'],
   variants:[
-   v('classic-strike','Sky Strike','The column as it is.','A 10 m wide column for 960 dmg on an 8 s cooldown.'),
-   v('focused-strike','Focused Strike','Smaller blast, faster again.','The column is 6 m wide (instead of 10 m) and the cooldown drops from 8 s to 4 s. Damage is unchanged, so you have to place it more carefully.',{radius:6,cooldown:4}),
+   v('classic-strike','Sky Strike','The column as it is.','A 10 m wide column for 960 dmg on a 30 s cooldown.'),
+   v('focused-strike','Focused Strike','Smaller blast, harder hit.','The column is 6 m wide (instead of 10 m) but deals 135% damage, so you have to place it more carefully.',{radius:6,damage:1.35}),
    v('wide-strike','Wide Strike','A bigger blast for less.','The column is 16 m wide (instead of 10 m) but deals 65% damage.',{radius:16,damage:.65})
   ]},
  {id:'thunder-punch',hero:'volt',slot:'ultimate',name:'Thunder Punch',keys:'C',touch:'Hold Punch',
-  cost:'25 to start, then drains while held',cooldown:'None',kinds:['thunder-punch'],
+  cost:'25 to start, then drains while held',cooldown:'30 s',kinds:['thunder-punch'],
   description:'Hold to pull your fist back and drain charge into it (up to 100); release to punch. 12 damage per charge, more reach and stun the more you spend.',
   mechanics:['Hold to charge, release to punch','Needs at least 25 charge','1,500 damage at a full 100','Close range'],
   variants:[
@@ -99,12 +106,12 @@ export const ABILITIES=Object.freeze([
    v('shadow-arrival','Shadow Arrival','Mark, vanish, backstab.','Every Kage hit (not only kunai) places a mark. With three marks on one enemy press Q to teleport behind it, no aiming, and strike for 180 dmg (×2.5 from behind).')
   ]},
  {id:'laser-star',hero:'ninja',slot:'ultimate',name:'Digital Shuriken',keys:'Hold right click or G, release, then press twice',touch:'Hold Shuriken, release, tap twice',
-  cost:'None',cooldown:'1.5 s',kinds:['laser-shuriken','laser-grind'],
+  cost:'None',cooldown:'30 s',kinds:['laser-shuriken','laser-grind'],
   description:'Kage\'s shuriken: charge (0.8 s), throw, stop it to grind (50–110 dmg per second for 2 s), recall it for 100 dmg.',
   mechanics:['Charge sets its size','Stop it in a lane to grind','Recall cuts on the way back'],
   variants:[
    v('classic-shuriken','Digital Shuriken','The star as it is.','Charge, throw, stop it to grind, or recall it. No extra rules.'),
-   v('wide-shuriken','Wide Shuriken','A bigger blade, a longer wait.','The shuriken is 60% wider, so its hits and its grind reach a much larger area, but it needs 4 s to come back before it can be thrown again.',{scale:1.6,cooldown:4}),
+   v('wide-shuriken','Wide Shuriken','A bigger blade.','The shuriken is 60% wider, so its hits and its grind reach a much larger area.',{scale:1.6}),
    v('ricochet-star','Ricochet Shuriken','Bounce it through a pack.','On contact the thrown shuriken bounces to the next enemy within 15 m, up to 3 times, losing 25% each bounce. It can\'t be stopped to grind.',{bounces:3,radius:15,falloff:.75})
   ]},
  {id:'shadow-strike',hero:'ninja',slot:'basic',name:'Shadow Strike',keys:'Shift',touch:'Dash',
@@ -156,7 +163,7 @@ export const ABILITIES=Object.freeze([
    v('stacked-lock','Stacked Lock','Lock the same target again.','Any enemy can be locked repeatedly (up to 4 locks in all), one comet per lock. Pile every comet onto one target or spread them as you like.')
   ]},
  {id:'sunfall',hero:'lux',slot:'ultimate',name:'Sunfall',keys:'V',touch:'Sunfall',
-  cost:'35 energy',cooldown:'22 s',kinds:['sunfall'],
+  cost:'35 energy',cooldown:'30 s',kinds:['sunfall'],
   description:'Luxmancer\'s loadout ultimate: after 1 s a pillar of sunlight strikes the aimed ground for 850 dmg within 9 m (50% at the edge).',
   mechanics:['Aim at ground or an enemy','1 s delay','Big burst, big cost'],
   variants:[

@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 // Volt's electrified bomb: lobbed high and landing just in front of him, marks its blast circle on the ground, then detonates on landing.
-export const VOLT_BOMB={key:'c',cost:40,cooldown:6,speed:2.5,lift:19,gravity:22,radius:12,damage:620,stagger:2.4,selfStun:2,fuse:6,maxSteps:400,step:1/60,trailLength:26};
+export const VOLT_BOMB={key:'c',cost:40,cooldown:30,speed:2.5,lift:19,gravity:22,radius:12,damage:620,stagger:2.4,selfStun:2,fuse:6,maxSteps:400,step:1/60,trailLength:26};
 // Deterministic arc: same integration for the landing prediction (marker) and the flight itself.
 export function bombArc(origin,direction,{ground=()=>0,collide=null,config=VOLT_BOMB}={}){
  const flat=new THREE.Vector3(direction.x,0,direction.z);if(flat.lengthSq()<1e-6)flat.set(0,0,1);flat.normalize();

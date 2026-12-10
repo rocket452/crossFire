@@ -55,10 +55,13 @@ export class SkyStrikeFX {
   this.shockRing=new THREE.Mesh(circle,flat(ringFragment,{opacity:{value:0}}));this.shockRing.rotation.x=-Math.PI/2;this.shockRing.renderOrder=4;
   this.channel.material=new THREE.ShaderMaterial({uniforms:{opacity:{value:0}},vertexShader:beamVertex,fragmentShader:beamFragment,transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,blending:THREE.AdditiveBlending});
   this.guide=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,16,1,true),new THREE.ShaderMaterial({uniforms:{opacity:{value:0}},vertexShader:beamVertex,fragmentShader:beamFragment,transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,blending:THREE.AdditiveBlending}));this.guide.renderOrder=3;
-  this.root.add(this.vortex,this.timer,this.scorch,this.shockRing,this.guide);this.flicker=0;this.light=null;this.lightActive=false;
+  // Impact dome: a half-sphere of plasma that punches outward and thins to nothing, with a second slower, wider shell behind it.
+  const domeMaterial=()=>new THREE.ShaderMaterial({uniforms:{opacity:{value:0}},vertexShader:beamVertex,fragmentShader:beamFragment,transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,blending:THREE.AdditiveBlending});
+  this.dome=new THREE.Mesh(new THREE.SphereGeometry(1,40,20,0,Math.PI*2,0,Math.PI/2),domeMaterial());this.dome2=new THREE.Mesh(this.dome.geometry,domeMaterial());this.dome.renderOrder=this.dome2.renderOrder=5;
+  this.root.add(this.vortex,this.timer,this.scorch,this.shockRing,this.guide,this.dome,this.dome2);this.flicker=0;this.light=null;this.lightActive=false;
   this.clear();}
  clear(){this.seen=new WeakSet();this.bursts=[];this.hide();this.kit?.clear();if(this.light)this.light.intensity=0;}
- hide(){this.core.count=this.glow.count=this.sparks.count=0;for(const m of[...this.rings,...this.crown,this.channel,this.charge,this.flash,this.disc,this.vortex,this.timer,this.scorch,this.shockRing,this.guide].filter(Boolean))m.visible=false;}
+ hide(){this.core.count=this.glow.count=this.sparks.count=0;for(const m of[...this.rings,...this.crown,this.channel,this.charge,this.flash,this.disc,this.vortex,this.timer,this.scorch,this.shockRing,this.guide,this.dome,this.dome2].filter(Boolean))m.visible=false;}
  sound(audio){if(!audio||audio.state!=='running')return;try{const t=audio.currentTime,buffer=audio.createBuffer(1,Math.ceil(audio.sampleRate*.65),audio.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*(1-i/data.length)**2;const noise=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();noise.buffer=buffer;filter.type='lowpass';filter.frequency.setValueAtTime(2400,t);filter.frequency.exponentialRampToValueAtTime(90,t+.6);gain.gain.setValueAtTime(.13,t);gain.gain.exponentialRampToValueAtTime(.001,t+.65);noise.connect(filter);filter.connect(gain);gain.connect(audio.destination);noise.onended=()=>{noise.disconnect();filter.disconnect();gain.disconnect();};noise.start();}catch{}}
  fire(b){
   // The big strike: thick main bolt and branches, ground arcs, flashes and sparks.
@@ -154,6 +157,9 @@ export class SkyStrikeFX {
    if(!b.restruck&&age>=.19){b.restruck=true;this.kit.bigArc(p.clone().addScaledVector(UP,SKY_STRIKE_ART.boltHeight),p,{life:.12,width:4.5,jag:.05,maxJag:9,flicker:.03,coreWidth:1.4});this.kit.glow(p.clone().addScaledVector(UP,1.5),{size:12,life:.2,color:WHITE,peak:.8});}
    this.scorch.visible=age<1.4;this.scorch.position.copy(p).y-=.1;this.scorch.scale.setScalar(b.radius*.95);
    this.scorch.material.uniforms.fade.value=Math.max(0,1-age/1.4);this.scorch.material.uniforms.seed.value=b.seed%6.28;
+   {const d1=Math.min(1,age/.38),d2=Math.min(1,age/.7),out1=1-Math.pow(1-d1,3),out2=1-Math.pow(1-d2,2.4);
+    this.dome.visible=d1<1;this.dome.position.copy(p).y-=.1;this.dome.scale.setScalar(.6+b.radius*.78*out1);this.dome.material.uniforms.opacity.value=.9*Math.pow(1-d1,1.6);
+    this.dome2.visible=d2<1;this.dome2.position.copy(p).y-=.1;this.dome2.scale.setScalar(.8+b.radius*1.25*out2);this.dome2.material.uniforms.opacity.value=.35*Math.pow(1-d2,2);}
    const sr=Math.min(1,age/.5);this.shockRing.visible=sr<1;this.shockRing.position.copy(p).y-=.05;this.shockRing.scale.setScalar(.5+b.radius*1.45*(1-Math.pow(1-sr,3)));this.shockRing.material.uniforms.opacity.value=1-sr;
    if(this.light){this.lightActive=true;this.light.position.copy(p).y+=9;this.light.intensity=3400*Math.exp(-age*7)+2000*Math.max(0,1-Math.abs(age-.19)/.07);}
    this.flash.visible=true;this.flash.position.copy(p);const radius=b.radius*(1-Math.exp(-age*12));this.flash.scale.set(Math.max(.2,radius),Math.max(.15,radius*.45),Math.max(.2,radius));this.flash.material.opacity=.42*Math.exp(-age*7);this.disc.visible=true;this.disc.position.copy(p);this.disc.scale.setScalar(b.radius*.9);this.disc.material.opacity=.18*fade*fade;

@@ -122,7 +122,7 @@ export class LaserShuriken {
   if(this.state==='charging'){
    p.copy(this.chargePosition());this.charge=Math.min(c.chargeSeconds,this.charge+dt*(1+(h.liberation?.v('Overclock Chip')||0)/100));
    if(released){
-    this.direction.copy(h.aim()).sub(p).normalize();this.state='flying';this.travel=0;this.bounces=0;this.bounceFactor=1;h.liberation?.cast('laser-grind',this.c.grindDamage||65,p);
+    this.direction.copy(h.aim()).sub(p).normalize();this.state='flying';this.cd=30;this.travel=0;this.bounces=0;this.bounceFactor=1;h.liberation?.cast('laser-grind',this.c.grindDamage||65,p);
     this.grace=0;this.seen.clear();this.host=this.recent=null;h.throwPose=.18;if(this.hero.shurikenConfig?.feedback?.sound!==false)sfx.play('shurikenThrow',{at:p,volume:1,priority:true});if(h.active)juice.recoil(.4);
    }
   }
@@ -151,7 +151,7 @@ export class LaserShuriken {
     }
    }
    this.travel+=p.distanceTo(end);p.copy(end);
-   if(returning&&p.distanceToSquared(hand)<.0001){this.reset();this.held=held;this.cd=this.variant()==='wide-shuriken'?this.param('cooldown',0):0;return;}
+   if(returning&&p.distanceToSquared(hand)<.0001){this.reset();this.held=held;return;}
    if(!returning&&(wall||this.travel>=c.range-.001)){if(this.variant()==='ricochet-star')this.recall();else this.stop(wall);}
   }
   if(this.state==='grinding'){

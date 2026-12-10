@@ -43,7 +43,7 @@ export const ACTION_BARS=Object.freeze({
 // ability (basics, then the ultimate) with its real key, cost, cooldown and chosen variant from the catalog.
 const UTILITY={ninja:['Space'],volt:['Shift','Space'],lux:['Shift','Space','RMB','X']};
 const ABILITY_SLOT={
- 'lightning-beam':{key:'LMB',symbol:'ϟ'},'welding-beam':{key:'R',symbol:'∿'},'ball-lightning':{key:'V',symbol:'◉'},'sky-strike':{key:'Z',symbol:'⇟'},'thunder-punch':{key:'C',symbol:'✊'},
+ 'lightning-beam':{key:'LMB',symbol:'ϟ'},'welding-beam':{key:'R',symbol:'∿'},'ball-lightning':{key:'V',symbol:'◉'},'sky-strike':{key:'Z',symbol:'⇟'},'thunder-punch':{key:'C',symbol:'✊'},'volt-bomb':{key:'C',symbol:'●'},
  'kunai':{key:'LMB',symbol:'➶'},'laser-star':{key:'RMB',symbol:'✦'},'shadow-strike':{key:'Shift',symbol:'⇢'},'slash':{key:'R',symbol:'☾'},
  'sunlance':{key:'LMB',symbol:'☀'},'sunburst':{key:'Q',symbol:'✺'},'comet':{key:'E',symbol:'✧'},'sunfall':{key:'V',symbol:'☄'},'solar-cannon':{key:'V',symbol:'⌖'}
 };

@@ -5,7 +5,7 @@ import {VOLT_STORM} from './runner-storm.js?v=r210x';
 // removed in dispose(), so nothing leaks into another mode or hero.
 const vec=p=>new Vector3().copy(p);
 const electric='#77e4ff',hot='#ffbb77';
-const VOLT_KINDS=['electric','welding','ball-lightning','sky-strike','thunder-punch'];
+const VOLT_KINDS=['electric','welding','ball-lightning','sky-strike','thunder-punch','volt-bomb'];
 const kindOf=k=>String(k||'').startsWith('ball-lightning')?'ball-lightning':k;
 
 export function installVolt(combat,hero){
@@ -32,7 +32,7 @@ export function installVolt(combat,hero){
    if(kind==='electric'&&L.is('lightning-beam','crescendo'))f*=1+P('lightning-beam','maxBonus',2)*Math.min(1,state.ramp/P('lightning-beam','rampSeconds',3));
    if(kind==='welding'&&L.is('welding-beam','siphon'))f*=P('welding-beam','damage',1);
    if(kind==='welding'&&L.is('welding-beam','conductive-weld'))f*=P('welding-beam','damage',1);
-   if(kind==='sky-strike'&&L.is('sky-strike','wide-strike'))f*=P('sky-strike','damage',1);
+   if(kind==='sky-strike'&&(L.is('sky-strike','wide-strike')||L.is('sky-strike','focused-strike')))f*=P('sky-strike','damage',1);
   }
   if(VOLT_KINDS.includes(kind)||e.generated){
    if(L.has('rapid-response'))f*=1+.06*state.response.stacks;
