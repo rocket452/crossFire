@@ -50,7 +50,7 @@ export class MissionReport{
    </tbody></table>
    ${lost?`<p class="mission-report-bank"><b>+${r.defeat.kept.toLocaleString()}</b> mission points banked (${Math.round(r.defeat.penalty*100)}% death penalty).</p>`:''}
    ${!lost&&r.wallet!=null?`<p class="mission-report-bank"><b>+${r.banked.toLocaleString()}</b> mission points banked · ${r.wallet.toLocaleString()} total. Spend them to unlock variants and perks on the <a href="?scene=city-liberation-loadout">City Liberation Loadout</a> screen.</p>`:''}
-   <footer>${lost?'<button type="button" data-restart>Restart mission</button><button type="button" data-quit>Quit to mission select</button>':`<a href="${this.exitHref}">Exit to City Battle</a><button type="button" data-continue>Back to missions</button>`}</footer></div>`;
+   <footer>${lost?'<button type="button" data-restart>Restart mission</button><button type="button" data-quit>Quit to mission select</button>':`<button type="button" data-continue>Back to missions</button>`}</footer></div>`;
   d.addEventListener('cancel',e=>e.preventDefault());
   const on=(sel,fn)=>{const b=d.querySelector(sel);if(b)b.onclick=fn;};on('[data-continue]',()=>this.onContinue?.());on('[data-restart]',()=>(onRestart||this.onContinue)?.());on('[data-quit]',()=>onQuit?.());
   this.host.append(d);this.dialog=d;d.showModal();d.querySelector('h2').focus();
