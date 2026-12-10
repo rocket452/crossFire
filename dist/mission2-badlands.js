@@ -162,8 +162,8 @@ slab(122,-185,52,44,0,60,0);slab(88,-185,22,20,0,20,1);
 slab(60,-168,8,8,0,8,1);slab(66,-156,8,8,0,13,1);slab(76,-166,8,8,0,18,1);
 // Twin towers joined by a high bridge with open ground beneath it.
 slab(-162,-250,26,26,0,52,1);slab(-122,-250,26,26,0,60,2);slab(-142,-250,18,16,44,5,1);
-// Flanking pillars at the road, tall and slim.
-slab(-30,-236,16,16,0,62,0);slab(32,-244,13,13,0,52,1);slab(-30,-120,13,13,0,68,2);
+// Flanking pillars at the road, tall (twice as wide as first built: 32 / 26 / 26 m square; the road between them stays clear).
+slab(-30,-236,32,32,0,62,0);slab(32,-244,26,26,0,52,1);slab(-30,-120,26,26,0,68,2);
 // East arch: two 30 m piers with a broad lintel over a 22 m opening.
 slab(128,-150,10,14,0,30,1);slab(172,-150,10,14,0,30,1);slab(150,-150,54,14,30,8,2);
 // East L-ridge: a long 30 m wall with an elbow and a 14 m raised step on the corner.
