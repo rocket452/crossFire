@@ -9,8 +9,8 @@ export function installKage(combat,hero){
  const L=combat.loadout,run=combat.run,P=(a,k,d)=>L.param(a,k,d),motion=hero.motion,state={
   mark:null,execution:new WeakSet(),deathMark:null,
   rhythm:{stacks:0,last:null,lastHit:-9,flow:0,pending:[]},momentum:{stacks:0,last:-9,still:0},cleanAt:-9,
-  evasiveAt:-9,smokeCooldown:0,vertical:{charges:0,until:0,history:[]},chain:{count:0,last:null,at:-9},airRestored:false,counters:{double:motion.doubleJumps,wall:motion.wallJumps},
-  stats:{marks:0,ambush:0,executions:0,decoys:0,airRestores:0,flows:0,focusHits:0,cleans:0,evades:0,verticalHits:0,chainLinks:0,momentumStacks:0,arrivals:0}};
+  evasiveAt:-9,smokeCooldown:0,chain:{count:0,last:null,at:-9},airRestored:false,counters:{double:motion.doubleJumps,wall:motion.wallJumps},
+  stats:{marks:0,ambush:0,executions:0,decoys:0,airRestores:0,flows:0,focusHits:0,cleans:0,evades:0,chainLinks:0,momentumStacks:0,arrivals:0}};
  const direct=e=>!e.generated,weak=hit=>!!hit.part&&!/^(chest|body|torso|hull)$/.test(hit.part)&&combat.partHP(hit)>=0;
  const isolated=unit=>{const c=unit.shapes[0]?.center;return !!c&&combat.targets(vec(c),10,unit.entity).length===0;};
  const below=(unit,f)=>unit.maxHealth>0&&unit.health/unit.maxHealth<f;
@@ -27,7 +27,6 @@ export function installKage(combat,hero){
   }
   if(L.has('hunters-focus')&&isolated(unit)){const t=combat.tier(unit);f*=t==='elite'||t==='miniboss'||t==='boss'?1.12:1.25;state.stats.focusHits++;}
   if(L.has('ninja-momentum'))f*=1+.06*state.momentum.stacks;
-  if(L.has('vertical-advantage')&&direct(e)&&state.vertical.charges>0&&state.vertical.until>combat.now){f*=1.15;state.vertical.charges--;combat.stagger(unit,.4);state.stats.verticalHits++;}
   return f;
  });
  // Execution only resets the dash on a real execution.
@@ -88,17 +87,14 @@ export function installKage(combat,hero){
     if(r.pending.length&&now-r.pending[0]>1.2){if(r.pending[0]>r.lastHit)r.stacks=0;r.pending=[];}
    }
    if(L.has('ninja-momentum')){const m=state.momentum,still=motion.mode==='ground'&&(motion.body?.speed??Math.hypot(motion.velocity.x,motion.velocity.z))<1;m.still=still?m.still+dt:0;if(m.still>=1)m.stacks=0;if(m.stacks)combat.reduce(dt*.06*m.stacks,false);}
-   if(L.has('vertical-advantage')){const v=state.vertical,y=hero.root.position.y;v.history.push([now,y]);while(v.history.length&&now-v.history[0][0]>3)v.history.shift();
-    const lo=Math.min(...v.history.map(h=>h[1])),hi=Math.max(...v.history.map(h=>h[1]));if(hi-lo>=6&&(v.charges===0||v.until<now)){v.charges=3;v.until=now+4;v.history=[[now,y]];}}
    if(state.chain.count&&now-state.chain.at>3)state.chain.count=0;
   },
-  diagnostics(){return{hero:'ninja',rhythm:state.rhythm.stacks,flow:+state.rhythm.flow.toFixed(2),momentum:state.momentum.stacks,chain:state.chain.count,vertical:state.vertical.charges,mark:!!state.mark,stats:{...state.stats}};},
+  diagnostics(){return{hero:'ninja',rhythm:state.rhythm.stacks,flow:+state.rhythm.flow.toFixed(2),momentum:state.momentum.stacks,chain:state.chain.count,mark:!!state.mark,stats:{...state.stats}};},
   hud(){const out=[],marked=hero.kunaiMarks?.marked?.();
    if(arrivalOn())out.push(marked&&hero.kunaiMarks.count(marked)>=3?'ARRIVAL READY · Q':'Marks '+(marked?hero.kunaiMarks.count(marked):0)+' / 3');
    if(L.has('shadow-rhythm'))out.push(state.rhythm.flow>0?'FLOW':'Rhythm '+state.rhythm.stacks+' / 4');
    if(L.has('ninja-momentum'))out.push('Momentum ×'+state.momentum.stacks);
    if(L.has('chain-assassin')&&state.chain.count)out.push('Chain '+state.chain.count);
-   if(L.has('vertical-advantage')&&state.vertical.charges&&state.vertical.until>combat.now)out.push('Vantage ×'+state.vertical.charges);
    if(L.has('smoke-mirrors'))out.push(state.smokeCooldown>0?'Smoke '+Math.ceil(state.smokeCooldown)+'s':'Smoke ready');
    return out.join(' · ');},
   dispose(){run.build.evade=null;}
