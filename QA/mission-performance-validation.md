@@ -79,3 +79,17 @@ ones that are on, e.g. `42 FPS · T1,4,8b`. All of them apply live except 8a, wh
 | 8b · Shorter view distance | Camera far plane 350 m instead of 700 m; exponential fog thickened to 0.0062 to hide the edge. |
 
 `QA/perf-tradeoffs-test.mjs` covers the switch logic. `node QA/mission-perf-profile.cjs --perf all` (or `--perf shadows,bloom`) profiles a mission with switches on.
+
+## Free wins, second pass (Retag r208x)
+
+Done (no gameplay or graphics change):
+- **Dreadnought part merge.** Turret pitch blocks, gatling clusters and mounts that share one material are merged into one mesh, with each part's transform baked into the geometry. Glow parts, shader materials and anything with children stay separate. Result: 103 → 74 visible meshes per ship, about 116 fewer draw calls with all four ships on screen.
+- **Shader precompile.** `renderer.compileAsync(scene,camera)` runs as soon as the mission finishes loading, so the first frames don't stall compiling shaders (non-blocking where the browser has parallel shader compile).
+
+Looked at and skipped:
+- **Static city bodies out of the physics step.** `CityBroadphase` already indexes static bodies in a spatial grid and only tests moving bodies against them, so there is nothing left to gain.
+- **Instanced Dreadnought smoke.** Not exact. The 220 smoke sprites are depth-sorted one by one against the other transparent effects; an instanced mesh sorts as one object, which changes how the layers blend. Hidden sprites already cost nothing.
+- **One shared FX kit for all four Dreadnoughts.** Not exact: one shared pool would fill up and recycle effects sooner during simultaneous explosions.
+- **Merging Bruiser and allied-unit parts.** Bruisers are a skinned licensed mesh (can't merge). Tanks and helicopters have only 3–4 meshes each, with moving turrets and rotors, so there is almost nothing to merge.
+
+Checks: mission2-test, mission1-flow-test, dreadnought-test, shader-churn-test, perf-tradeoffs-test and mission2-ally-half-test all pass; the load check has 0 errors.
