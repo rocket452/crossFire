@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {glowBillboard} from './lightning-kit.js?v=r207x';
+import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
 // DREADNOUGHT battleship: Quaternius' "Imperial" capital ship (CC0) in the game's cyberpunk palette, with
 // working hardware added on: four ventral twin turrets, two dorsal VLS missile blocks with hatches, a keel ion
 // cannon that pitches onto its target, ventral hangar doors, main and lift thrusters and running lights.
@@ -116,6 +117,23 @@ function geoX(Type,...args){const key=Type.name+':'+args.join(',')+':rx';let g=G
 function solid(color,{metal=.45,rough=.5,emissive=null,intensity=0}={}){
  return new THREE.MeshStandardMaterial({color,metalness:metal,roughness:rough,flatShading:true,...(emissive?{emissive,emissiveIntensity:intensity}:{})});
 }
+// Merges sibling meshes that share one material object (and render flags) into a single mesh: fewer draws, same pixels.
+// Materials are shared, not cloned, so anything that later recolours them (heat, damage) still reaches every part.
+// `keep` lists meshes other code refers to individually; those stay separate.
+function mergeSiblings(group,keep=[]){
+ const held=new Set(keep),byKey=new Map();
+ for(const mesh of [...group.children]){
+  if(!mesh.isMesh||held.has(mesh)||mesh.children.length||!mesh.visible||Array.isArray(mesh.material)||mesh.material.isShaderMaterial)continue;
+  const g=mesh.geometry,key=[mesh.material.uuid,mesh.castShadow,mesh.receiveShadow,mesh.renderOrder,mesh.frustumCulled,!!g.index,Object.keys(g.attributes).sort().join()].join('|');
+  if(!byKey.has(key))byKey.set(key,[]);byKey.get(key).push(mesh);
+ }
+ for(const parts of byKey.values()){
+  if(parts.length<2)continue;const first=parts[0];
+  const merged=new THREE.Mesh(mergeGeometries(parts.map(m=>{m.updateMatrix();return m.geometry.clone().applyMatrix4(m.matrix);})),first.material);
+  Object.assign(merged,{castShadow:first.castShadow,receiveShadow:first.receiveShadow,renderOrder:first.renderOrder,frustumCulled:first.frustumCulled,name:'merged parts'});
+  for(const m of parts)group.remove(m);group.add(merged);
+ }
+}
 function octagon(radius,height,segments=8){const key='oct:'+[radius,height,segments].join(',');let g=GEO.get(key);if(!g){g=new THREE.CylinderGeometry(radius,radius*1.08,height,segments);g.rotateY(Math.PI/segments);GEO.set(key,g);}return g;}
 
 export class DreadnoughtModel {
@@ -157,7 +175,7 @@ export class DreadnoughtModel {
    const tip=new THREE.Mesh(geo(THREE.BoxGeometry,.06,.06,.02),this.mat.hot);tip.position.set(x,0,1.11);pitch.add(tip);
    const m=new THREE.Object3D();m.position.set(x,0,1.15);pitch.add(m);muzzles.push(m);
   }
-  const block=new THREE.Mesh(geo(THREE.BoxGeometry,.42,.22,.3),this.mat.dark);pitch.add(block);
+  const block=new THREE.Mesh(geo(THREE.BoxGeometry,.42,.22,.3),this.mat.dark);pitch.add(block);mergeSiblings(pitch);
   return {id,mount,yaw,pitch,muzzles,lens,collar,at:new THREE.Vector3(...at),yawAngle:0,pitchAngle:.5};
  }
  // Dorsal gatling deck gun: an upright mount, a yawing housing and a pitching six-barrel cluster that spins.
@@ -181,7 +199,7 @@ export class DreadnoughtModel {
   const spindle=new THREE.Mesh(geoX(THREE.CylinderGeometry,.05,.05,.9,6),this.mat.dark);spindle.position.z=.45;cluster.add(spindle);
   const shroud=new THREE.Mesh(geo(THREE.TorusGeometry,.12,.025,5,10),this.mat.dark);shroud.position.z=.78;cluster.add(shroud);
   const glow=new THREE.Mesh(geo(THREE.TorusGeometry,.12,.012,4,10),this.mat.hot);glow.position.z=.9;cluster.add(glow);
-  const muzzle=new THREE.Object3D();muzzle.position.z=.95;pitch.add(muzzle);
+  const muzzle=new THREE.Object3D();muzzle.position.z=.95;pitch.add(muzzle);mergeSiblings(cluster,[glow]);mergeSiblings(mount);
   return {id,mount,yaw,pitch,cluster,muzzle,lens,glow,rise,yawAngle:0,pitchAngle:0};
  }
  // Turns a gatling toward a world point (yaw all round, pitch from just below the deck to near vertical).
