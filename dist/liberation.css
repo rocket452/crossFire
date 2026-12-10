@@ -97,6 +97,9 @@
 .ab-cd { position: absolute; inset: 0; border-radius: 7px; pointer-events: none; }
 .ab-cd[hidden], .ab-cd-num[hidden] { display: none; }
 .ab-cd-num { position: absolute; inset: 0; display: grid; place-items: center; font: 800 .95rem 'DM Sans', sans-serif; color: #fff; text-shadow: 0 0 4px #000, 0 0 8px #000; pointer-events: none; }
+.ab-slot.is-locked { background: linear-gradient(180deg, #3b4247, #1b1f22); border-color: #ffffff24; box-shadow: none; }
+.ab-slot.is-locked .ab-sym { opacity: .45; filter: grayscale(1); text-shadow: none; }
+.ab-slot.is-locked .ab-key { opacity: .55; }
 .ab-slot.is-cooling { background: linear-gradient(180deg, #3b4247, #1b1f22); border-color: #ffffff24; box-shadow: none; }
 .ab-slot.is-cooling .ab-sym { opacity: .5; filter: grayscale(1); text-shadow: none; }
 .ab-slot.is-cooling .ab-key { opacity: .6; }

@@ -8,7 +8,12 @@ assert.ok(!lux.slots.some(s=>s.name==='Sunburst'),'unequipped ability hidden');
 assert.match(lux.slots.at(-1).name,/Solar Cannon/);
 const nin=barFor('ninja',{basics:['kunai','slash','shadow-strike'],ultimate:'laser-star',variants:{}});
 assert.deepEqual(nin.slots.map(s=>s.key),['Space','LMB','R','Shift','RMB']);
+assert.ok(!ACTION_BARS_NINJA_HAS_ARRIVAL(barFor('ninja',null)),'Shadow Arrival is not on the default Kage bar');
+assert.ok(!barFor('ninja',{basics:['kunai'],variants:{kunai:'throwing-fan'}}).slots.some(s=>s.id==='shadow-arrival'),'not equipped, not shown');
+const arrival=barFor('ninja',{basics:['kunai','slash','shadow-strike'],ultimate:'laser-star',variants:{kunai:'shadow-arrival'}}).slots.find(s=>s.id==='shadow-arrival');
+assert.ok(arrival&&arrival.key==='Q','Shadow Arrival appears (on Q) only when the variant is equipped');
 assert.equal(barFor('volt',null).slots.length,6,'no loadout keeps the full kit');
+function ACTION_BARS_NINJA_HAS_ARRIVAL(bar){return bar.slots.some(s=>/Shadow Arrival/.test(s.name));}
 console.log('action bar follows loadout: ok');
 import {readFileSync as rf} from 'node:fs';
 assert.match(rf(new URL('../dist/battle.js',import.meta.url),'utf8'),/surging:!!runner\.momentum\?\.surging/);

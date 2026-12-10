@@ -15,6 +15,8 @@ export class KunaiMarks {
  }
  valid(unit){return unit?.kind==='robot'&&unit.alive&&!unit.hidden&&!unit.dashPhased&&unit.shapes.length>0;}
  count(unit){return this.valid(unit)?this.marks.get(unit)?.count??0:0;}
+ // True while any enemy carries the full set of marks (Shadow Arrival can fire).
+ ready(){for(const [unit,mark] of this.marks)if(mark.count===KUNAI_MARKS_REQUIRED&&this.valid(unit))return true;return false;}
  anchor(unit){
   const mark=this.marks.get(unit);
   return mark?.count===KUNAI_MARKS_REQUIRED&&this.valid(unit)?unit.entity.root.getWorldPosition(new Vector3()):null;

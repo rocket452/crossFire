@@ -9,8 +9,7 @@ export const ACTION_BARS=Object.freeze({
   {key:'Space',symbol:'↟',name:'Jump',tip:'High jump · double jump · wall jump'},
   {key:'LMB',symbol:'➶',name:'Kunai',tip:'Throw a kunai (hold to store more)'},
   {key:'RMB',symbol:'✦',name:'Laser Star',tip:'Hold to charge, release to throw, tap to stop or recall'},
-  {key:'R',symbol:'☾',name:'Slash',tip:'Slash everything in a forward half circle'},
-  {key:'E',symbol:'◈',name:'Shadow Arrival',tip:'Teleport to a marked target'}]},
+  {key:'R',symbol:'☾',name:'Slash',tip:'Slash everything in a forward half circle'},]},
  volt:{label:'VOLT RUSH',resource:{name:'CHARGE',color:'#58d6ff'},slots:[
   {key:'Shift',symbol:'»',name:'Sprint Boost',tip:'Sprint boost · run up walls and over roofs'},
   {key:'Space',symbol:'↟',name:'Jump'},
@@ -58,6 +57,8 @@ export function barFor(heroId,loadout){
   return{id:a.id,key:m.key,symbol:m.symbol,name:a.name+(variant?' · '+variant.name:''),tip:variant?.change||a.description,cost:a.cost,cooldown:a.cooldown,ultimate:a.slot==='ultimate'};
  });
  const passive=(loadout.passives||[]).map(passiveById).filter(Boolean);
+ // Shadow Arrival is a Kunai variant: its Q slot exists only while that variant is equipped (greyed until a target carries three marks).
+ if(heroId==='ninja'&&loadout.variants?.kunai==='shadow-arrival')picked.push({id:'shadow-arrival',key:'Q',symbol:'◈',name:'Shadow Arrival',tip:'With three marks on one enemy, teleport behind it and backstab'});
  return{...base,slots:[...util,...picked],passives:passive.map(x=>x.name),loadout:true};
 }
 const STATS={
@@ -120,11 +121,13 @@ export class ActionBar{
  }
  // resource: {value,max} or null.
  // cooldowns: remaining seconds per slot (same order as the slots; null/undefined = no cooldown on that ability).
- update(heroId,resource=null,cooldowns=null,loadout=null){
+ update(heroId,resource=null,cooldowns=null,loadout=null,locked=null){
   this.setHero(heroId,loadout);
   if(!this.bar)return;
   if(typeof cooldowns==='function')cooldowns=this.bar.slots.map(x=>cooldowns(x.id||x.key));
   if(cooldowns)this.updateCooldowns(cooldowns);
+  // locked(id) greys a slot out without a timer (for example Shadow Arrival until a target carries three marks).
+  if(typeof locked==='function')this.bar.slots.forEach((x,i)=>this.nodes[i]?.classList.toggle('is-locked',!!locked(x.id||x.key)));
   if(!resource)return;
   this.resource.classList.toggle('is-surging',!!resource.surging);
   const max=Math.max(1,resource.max),v=Math.max(0,Math.min(max,resource.value)),key=Math.round(v)+'/'+max+(resource.surging?'s':'');
