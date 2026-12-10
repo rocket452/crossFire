@@ -146,7 +146,7 @@
     "surfaceSpeed": 24,
     "surfaceWidth": 1.25,
     "linger": 0.8,
-    "damage": 50,
+    "damage": 35,
     "hitInterval": 0.28,
     "surfaceSegmentsPerFace": 8,
     "maxSurfaceSegments": 1200,
