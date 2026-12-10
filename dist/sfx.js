@@ -26,7 +26,7 @@ export const SFX_FILES={
  gatlingShot:['gatling_gun_loop_grain_01.wav','gatling_gun_loop_grain_02.wav','gatling_gun_loop_grain_03.wav'],
  gatlingBurst:['gatling_gun_burst_02.wav','gatling_gun_burst_01.wav'],
  beamCannon:['beam_cannon_01.ogg','beam_cannon_02.ogg','beam_cannon_03.wav','beam_cannon_04.ogg'],
- walkerBeam:['walker_beam_01.mp3'], // Siege Walker's seven-second beam cannon: one 7.6 s clip, started when the beam fires
+ walkerBeam:['walker_beam_02.wav'], // Siege Walker's beam cannon: one 7 s clip, started 3 s before the beam fires
  helicopterRotor:['helicopter_rotor_dragon.mp3'],
  helicopterGun:['helicopter_gun_burst_01.wav'],
  infantryGun:['infantry_gun_shot_echo.mp3'], // rifle fire from the infantry crowd (battle.js makeTroops onShot)
