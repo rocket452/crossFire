@@ -181,7 +181,7 @@ export class Luxmancer {
   // whole fan (options.sound===false on the later projectiles), while Sunlance and Sunburst keep their existing reports.
   if(kind==='comet'){if(options.sound!==false)sfx.play('luxVolley',{at:origin,volume:1,priority:true});}
   else if(kind==='lance')sfx.play('luxLance',{at:origin,volume:1,priority:true});
-  else sfx.play('laserRetro',{volume:.8,rate:1.3});
+  else sfx.play('luxSunburst',{at:origin,volume:1});
   if(kind!=='comet')this.effects.burst(kind,origin,direction,false);else this.effects.solar?.('comet',origin,direction,false);
   return true;
  }
