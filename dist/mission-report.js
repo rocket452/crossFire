@@ -5,6 +5,8 @@ export const MISSION_SCORE=Object.freeze({
  speedMax:3000,fastSeconds:240,slowSeconds:900,
  // Low-damage bonus: halves for every `damageHalf` damage taken.
  careMax:3000,damageHalf:2400,
+ // Completion time medals: finish at or under each time (seconds), checked gold first.
+ medals:[['gold',240],['silver',480],['bronze',720]],
  grades:[['S',7000],['A',5500],['B',4000],['C',2500],['D',0]]
 });
 export class MissionStats{
@@ -19,13 +21,14 @@ export class MissionStats{
  get seconds(){return Math.max(0,(this.done?this.endTime:this.endTime||this.startTime)-this.startTime);}
  report(){return scoreMission({seconds:this.seconds,kills:this.kills,damageDealt:this.damageDealt,damageTaken:this.damageTaken});}
 }
+export const medalFor=(seconds,C=MISSION_SCORE)=>(C.medals.find(([,limit])=>seconds<=limit)||[null])[0];
 export function scoreMission({seconds,kills,damageDealt,damageTaken},C=MISSION_SCORE){
  const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
  const speed=Math.round(C.speedMax*clamp(1-(seconds-C.fastSeconds)/(C.slowSeconds-C.fastSeconds),0,1));
  const care=Math.round(C.careMax*Math.pow(.5,Math.max(0,damageTaken)/C.damageHalf));
  const killPoints=kills*C.perKill,total=C.clear+killPoints+speed+care;
  const grade=C.grades.find(([,min])=>total>=min)[0];
- return {seconds,kills,damageDealt:Math.round(damageDealt),damageTaken:Math.round(damageTaken),points:{clear:C.clear,kills:killPoints,speed,care},total,grade};
+ return {seconds,kills,damageDealt:Math.round(damageDealt),damageTaken:Math.round(damageTaken),points:{clear:C.clear,kills:killPoints,speed,care},total,grade,medal:medalFor(seconds,C)};
 }
 export const formatTime=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 export class MissionReport{
@@ -43,11 +46,12 @@ export class MissionReport{
    <table class="mission-report-table"><tbody>
     ${row('Mission cleared','',r.points.clear)}
     ${row('Enemies defeated',r.kills,r.points.kills)}
-    ${row('Completion time',formatTime(r.seconds)+'',r.points.speed)}
+    ${row('Completion time',`<span class="mission-medal${r.medal?' is-'+r.medal:''}"${r.medal?` title="${r.medal[0].toUpperCase()+r.medal.slice(1)} medal time"`:''}>${formatTime(r.seconds)}</span>`,r.points.speed)}
     ${row('Damage taken',r.damageTaken.toLocaleString()+'',r.points.care)}
     ${row('Damage dealt',r.damageDealt.toLocaleString())}
     ${lost?`<tr class="mission-report-penalty"><th scope="row">Death penalty</th><td>${Math.round(r.defeat.penalty*100)}% of the total</td><td>\u2212${r.defeat.lost.toLocaleString()}</td></tr><tr class="mission-report-kept"><th scope="row">Points kept</th><td></td><td>+${r.defeat.kept.toLocaleString()}</td></tr>`:''}
    </tbody></table>
+   <p class="mission-report-medals" aria-label="Completion time medals">Completion time: ${MISSION_SCORE.medals.map(([name,limit])=>`<span class="mission-medal is-${name}">${name[0].toUpperCase()+name.slice(1)} ≤ ${formatTime(limit)}</span>`).join(' · ')}</p>
    ${lost?`<p class="mission-report-bank"><b>+${r.defeat.kept.toLocaleString()}</b> mission points banked (${Math.round(r.defeat.penalty*100)}% death penalty).</p>`:''}
    ${!lost&&r.wallet!=null?`<p class="mission-report-bank"><b>+${r.banked.toLocaleString()}</b> mission points banked · ${r.wallet.toLocaleString()} total. Spend them to unlock variants and perks on the Hero Loadout screen.</p>`:''}
    <footer>${lost?'<button type="button" data-restart>Restart mission</button><button type="button" data-quit>Quit to mission select</button>':`<button type="button" data-continue>Back to missions</button>`}</footer></div>`;

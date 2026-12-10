@@ -14,3 +14,5 @@ const r=s.finish(190);assert.equal(r.kills,2,'each enemy counts once');assert.eq
 s.kill({});s.dealt(999);assert.equal(s.kills,2,'stats freeze at completion');assert.equal(s.finish(500),null,'finishes once');
 assert.equal(formatTime(75),'1:15');
 console.log('PASS mission report: scoring rewards speed and low damage taken, stats count once and freeze at completion');
+{const m=await import('../dist/mission-report.js');const at=s=>m.scoreMission({seconds:s,kills:0,damageDealt:0,damageTaken:0}).medal;
+ assert.deepEqual([at(200),at(240),at(241),at(480),at(481),at(720),at(721)],['gold','gold','silver','silver','bronze','bronze',null],'medal thresholds 4:00 / 8:00 / 12:00');}

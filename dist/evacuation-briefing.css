@@ -93,3 +93,8 @@
 
 /* The page-wide `dialog{max-width:460px}` rule was capping the briefing; lift it so missions and threat level fit side by side. */
 dialog.evac-briefing { max-width: none; }
+
+.mission-medal.is-gold { color: #ffd23f; font-weight: 700; text-shadow: 0 0 .6em rgba(255,210,63,.45); }
+.mission-medal.is-silver { color: #d6dde6; font-weight: 700; text-shadow: 0 0 .6em rgba(214,221,230,.35); }
+.mission-medal.is-bronze { color: #d98a4e; font-weight: 700; text-shadow: 0 0 .6em rgba(217,138,78,.4); }
+.mission-report-medals { margin: -.5rem 0 1rem; font-size: .85rem; opacity: .9; }
