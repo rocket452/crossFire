@@ -7,7 +7,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.
 await p.goto('http://localhost:'+srv.address().port+'/__t');
 const tag=fs.readFileSync(path.join(root,'battle.js'),'utf8').match(/pause-menu\.js\?v=([^']+)/)[1];
 assert(!/KeyP/.test(fs.readFileSync(path.join(root,'battle.js'),'utf8')),'no P key handler');
-await p.evaluate(async t=>{const {PauseMenu}=await import('/pause-menu.js?v=r221x'+t);const {ActionBar}=await import('/action-bar.js?v=r221x'+t);
+await p.evaluate(async t=>{const {PauseMenu}=await import('/pause-menu.js?v=r221x'+t);const {ActionBar}=await import('/action-bar.js?v=r224x'+t);
  const bar=new ActionBar(document.querySelector('.viewer'));bar.update('lux',{value:50,max:100});window.bar=bar;window.m=new PauseMenu({actionBar:()=>bar});window.m.open();},tag);
 assert.equal(await p.evaluate(()=>bar.el.parentNode===m.dialog),true,'bar docked in the dialog');
 assert.equal(await p.evaluate(()=>document.querySelectorAll('.pa-slot,.pause-abilities').length),0,'no separate ability panel');

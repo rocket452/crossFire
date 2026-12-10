@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const tag=readFileSync(new URL('../dist/battle.js',import.meta.url),'utf8').match(/action-bar\.js\?v=([^']+)/)[1];
-const {barFor}=await import('../dist/action-bar.js?v=r221x'+tag);
+const {barFor}=await import('../dist/action-bar.js?v=r224x'+tag);
 const lux=barFor('lux',{basics:['sunlance','comet'],ultimate:'solar-cannon',variants:{},passives:[]});
 assert.deepEqual(lux.slots.map(s=>s.key),['Shift','Space','X','LMB','RMB','E']);
 assert.ok(!lux.slots.some(s=>s.name==='Sunburst'),'unequipped ability hidden');
