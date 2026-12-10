@@ -297,6 +297,7 @@ export class CombatDrone {
    else this.gun.stop();
   }
   if(this.mode==='flying')this.plan(targets,preferred);
+  if(this.spawned&&this.mode==='flying'&&this.stunRemaining<=0&&!this.powerCut)sfx.loop('drone-engine-'+this.id,'droneEngine',{at:this.root.position,volume:1});
   this.gun.update(dt,targets,this.mode==='flying'&&this.stunRemaining<=0,preferred);
   for(const [index,e]of this.engines.entries()){
    const fraction=e.health/this.config.engineHealth,thrust=this.flight.forces[index];

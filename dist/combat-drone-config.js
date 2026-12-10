@@ -31,7 +31,7 @@ export const COMBAT_DRONE = {
   // lockSeconds (still correcting at lockDegrees/s), then a short burst of high-velocity rounds that keeps correcting at firingDegrees/s.
   coneDegrees:4, targetPadding:.9, sweepDegrees:40, lockDegrees:30, lockSeconds:.55, sweepTimeout:6,
   fire: 4, cooldown: 1.5, firingDegrees:35, roundsPerSecond:12,
-  speed:150, spreadDegrees:1.5, range:60, yawLimit:105, minDown:8, maxDown:78,
-  damage:8, bulletRadius:.09, bulletVisualScale:2, bulletLifetime:.7, tracerEvery:3, projectileLimit:32
+  speed:195, spreadDegrees:1.5, range:60, yawLimit:105, minDown:8, maxDown:78,
+  damage:8, bulletRadius:.117, bulletVisualScale:2.6, bulletLifetime:.7, tracerEvery:3, projectileLimit:32
  }
 };

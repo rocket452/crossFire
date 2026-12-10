@@ -37,7 +37,7 @@ export class DroneGun {
   this.model.rotor.rotation.z=0;
  }
  stop(){
-  this.phase='idle';this.elapsed=0;this.target=null;this.spin=0;
+  this.phase='idle';this.elapsed=0;this.target=null;this.lockedPoint=null;this.spin=0;
   this.roundAccumulator=0;
   this.model.flash.visible=false;
   this.cone.visible=false;this.coneState=null;
@@ -116,7 +116,8 @@ export class DroneGun {
    if(this.target){this.phase='sweep';this.elapsed=0;}
   }
   const center=this.target?.alive?this.target.shapes[0]?.center:null,target=center?aimTarget.copy(center):null;
-  if(target)this.aim(target,dt);
+  // Once the lock flash ends the drone commits: the burst is fired at the point where the target was locked, not at wherever it moves next.
+  if(this.phase==='fire'&&this.lockedPoint)this.aim(this.lockedPoint,dt);else if(target)this.aim(target,dt);
   if(this.phase!=='idle'){
    this.elapsed+=dt;
    if(this.phase==='sweep'){
@@ -126,7 +127,7 @@ export class DroneGun {
     // The cone keeps correcting during the flash; a target that breaks well clear of it sends the cone back to hunting.
     if(!target){this.phase='cooldown';this.elapsed=0;}
     else if(!this.inCone(target,3)){this.phase='sweep';this.elapsed=0;}
-    else if(this.elapsed>=c.lockSeconds){this.phase='fire';this.elapsed=0;this.roundAccumulator=0;}
+    else if(this.elapsed>=c.lockSeconds){this.phase='fire';this.elapsed=0;this.roundAccumulator=0;this.lockedPoint=(this.lockedPoint||new THREE.Vector3()).copy(target);}
    }else if(this.phase==='fire'){
     this.roundAccumulator+=Math.min(dt,Math.max(0,c.fire-this.elapsed+dt))*c.roundsPerSecond;
     while(this.roundAccumulator>=1-1e-8){this.roundAccumulator-=1;this.fire();}

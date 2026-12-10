@@ -177,6 +177,7 @@ export class Speedster {
   if(this.thunder.active)input.boost=false;
   // Sprint boost (Shift) start: the Volt Rush dash sound (the E rescue dash that used it is switched off).
   if(this.active&&input.boost&&!this.boostWas&&Math.hypot(input.forward||0,input.strafe||0)>.15)sfx.play('voltDash',{at:this.root.position,volume:1});this.boostWas=!!input.boost;
+  if(this.active&&input.boost&&Math.hypot(input.forward||0,input.strafe||0)>.15)sfx.loop('volt-dash-hum','voltDashLoop',{at:this.root.position,volume:1});   // continuous while the sprint boost / dash is held
   let cpu=null;
   if(!this.active){
    const robot=this.getRobot(),target=robot?.aimPoint(new THREE.Vector3(this.motion.position.x,this.motion.position.y+1.6,this.motion.position.z));

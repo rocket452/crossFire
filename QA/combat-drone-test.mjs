@@ -130,7 +130,7 @@ for(const [motors,y,wall,velocity] of [
  assert(Math.hypot(f.drone.model.turret.rotation.y-y,f.drone.model.pitch.rotation.x-x)<=T.MathUtils.degToRad(g.firingDegrees)/60+1e-8,'aim correction is rate limited');
  f.step(.28,[f.hero]);assert(!f.events.includes('unit'),'sideways evasion leaves the stream of fire');
  while(gun.phase==='fire')f.step(1/60,[f.hero]);
- assert.equal(g.fire,4);assert.equal(g.speed,150);assert.equal(gun.shots,48);assert.equal(gun.phase,'cooldown');assert(!cone.visible);
+ assert.equal(g.fire,4);assert.equal(g.speed,195);assert.equal(gun.shots,48);assert.equal(gun.phase,'cooldown');assert(!cone.visible);
  const count=gun.shots;f.step(g.cooldown-.08,[]);assert.equal(gun.shots,count);
  f.step(.16,[]);assert.equal(gun.phase,'idle');
  const angle=gun.select([{...f.hero,shapes:[{center:new T.Vector3(0,30,4)}]}]);
@@ -149,10 +149,10 @@ for(const [motors,y,wall,velocity] of [
  gun.options.redirect=()=>({position:new T.Vector3(9,2,1),direction:new T.Vector3(1,0,0)});
  gun.advance(1/60);
  assert.deepEqual(gun.rounds[0].position.toArray(),[9,2,1]);assert.equal(gun.redirects,1);
- assert.equal(gun.config.bulletRadius,.09);
+ assert.equal(gun.config.bulletRadius,.117);
  const matrix=new T.Matrix4();gun.tracers.getMatrixAt(0,matrix);
  const scale=new T.Vector3().setFromMatrixScale(matrix);
- assert(Math.abs(scale.x-2)<1e-6&&Math.abs(scale.y-2)<1e-6&&Math.abs(scale.z-2.7)<1e-6);
+ assert(Math.abs(scale.x-2.6)<1e-6&&Math.abs(scale.y-2.6)<1e-6&&Math.abs(scale.z-3.51)<1e-6);
 
  gun.options.redirect=()=>null;
  const wall=f.physics.addChunk({type:'wall',building:'shot-wall',floor:0,x:10,y:2,z:1,size:[.3,3,3]});

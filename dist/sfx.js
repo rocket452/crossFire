@@ -46,6 +46,8 @@ export const SFX_FILES={
  voltBeam:['volt_rush_electric_shock.mp3'], // Volt Rush primary fire (Lightning Beam): looped while the beam fires (speedster.js)
  // Volt Rush's rescue dash: a user-supplied electric-speedster clip, trimmed to a 1.5 s full-volume slice.
  voltDash:['volt_dash_01.wav'],
+ // Volt Rush dash hum for the time spent dashing: a 2.6 s crossfaded loop of the steady middle of the supplied clip.
+ voltDashLoop:['volt_dash_loop.wav'],
  sniperCannon:['sniper_laser_beamer.mp3'], // Siege Walker sniper round (supplied laser beamer; the earlier cannon-shot file sniper_cannon_shot.mp3 is kept as a spare)
  kageDash:['kage_dash_cut.mp3'], // Kage's Shift dash (a sword cut)
  kageSlash:['kage_slash_swipe.mp3'], // Kage's sword slash (R)
@@ -58,6 +60,8 @@ export const SFX_FILES={
  voltStrikeBuild:['volt_sky_strike_build.wav'],
  // Volt Rush electric bomb throw: the supplied thrown ball of lightning, normalized (the source peaks at 0.23), 1.5 s.
  voltBombThrow:['volt_bomb_throw.wav'],
+ // Combat drone hover: the supplied hovering rocket-pod recording, 14 s with its ends crossfaded so it loops seamlessly (speedster-quiet source, normalized).
+ droneEngine:['drone_engine_loop.wav'],
  // Luxmancer Light Volley: a magic ping every time a target lock lands (first 1.1 s of the supplied clip).
  luxLockPing:['lux_lock_ping.wav'],
  // Luxmancer Sunburst spray: the supplied weak-laser blip, first 0.4 s, normalized (the source peaks at 0.08).
@@ -94,7 +98,7 @@ Object.assign(DEFAULTS,{
  dreadnoughtEngine:{volume:.12,range:700,gap:0,spread:0},luxLance:{volume:.8,range:520,gap:.1,spread:.03},luxBlink:{volume:.8,range:360,gap:.15,spread:0},voltShock:{volume:.8,range:360,gap:.2,spread:.03},healthPickup:{volume:.8,range:200,gap:.1,spread:0},
  voltArc:{volume:.3,range:200,gap:0,spread:0},
  voltBeam:{volume:.55,range:300,gap:0,spread:0},
- voltDash:{volume:.7,range:300,gap:.35,spread:.04},
+ voltDashLoop:{volume:.5,range:300,gap:0,spread:0},voltDash:{volume:.7,range:300,gap:.35,spread:.04},
  sniperCannon:{volume:.9,range:560,gap:.3,spread:.03},
  kageDash:{volume:.7,range:260,gap:.25,spread:.05},kageSlash:{volume:.7,range:260,gap:.2,spread:.05},roninSlash:{volume:.7,range:260,gap:.2,spread:.06},
  gunShot:{volume:.35,range:220,gap:.05,spread:.1},shotgun:{volume:.5,range:240,gap:.2,spread:.06},electricZap:{volume:.4,range:200,gap:.08,spread:.1},
@@ -105,7 +109,7 @@ Object.assign(DEFAULTS,{
  luxCannonCharge:{volume:.7,range:320,gap:0,spread:0},
  luxCannonImpact:{volume:.9,range:400,gap:.2,spread:.04},
  luxVolleyImpact:{volume:.8,range:300,gap:.06,spread:.05},
- luxLockPing:{volume:.7,range:300,gap:.12,spread:.03},luxSunburst:{volume:.7,range:260,gap:.06,spread:.04},voltBombThrow:{volume:.85,range:300,gap:.3,spread:.03},voltBombBlast:{volume:.95,range:420,gap:.3,spread:.03},voltStrikeBolt:{volume:.95,range:420,gap:.5,spread:.03},voltStrikeBuild:{volume:.85,range:320,gap:.5,spread:.03},voltOrb:{volume:.7,range:280,gap:.5,spread:.04}
+ droneEngine:{volume:.22,range:140,gap:0,spread:0},luxLockPing:{volume:.7,range:300,gap:.12,spread:.03},luxSunburst:{volume:.7,range:260,gap:.06,spread:.04},voltBombThrow:{volume:.85,range:300,gap:.3,spread:.03},voltBombBlast:{volume:.95,range:420,gap:.3,spread:.03},voltStrikeBolt:{volume:.95,range:420,gap:.5,spread:.03},voltStrikeBuild:{volume:.85,range:320,gap:.5,spread:.03},voltOrb:{volume:.7,range:280,gap:.5,spread:.04}
 });
 export const SFX_DEFAULTS=DEFAULTS;
 const known=name=>name in SFX_BANK||name in SFX_FILES;
@@ -128,6 +132,8 @@ export class Sfx {
   const c=this.listener;if(!c?.position)return;this.camPos=c.position;
   if(c.matrixWorld?.elements){const e=c.matrixWorld.elements;this.camRight={x:e[0],y:e[1],z:e[2]};}
   for(const [key,l] of this.loops)this.stepLoop(key,l);
+  const t=this.ctx?.currentTime??0;
+  for(const v of this.voices){const k=v.track;if(!k)continue;const sp=this.spatial(k.at,k.range);v.g.gain.setTargetAtTime(k.base*sp.gain,t,.1);if(v.pan)v.pan.pan.setTargetAtTime(sp.pan,t,.1);}
  }
  file(name,variant){const f=SFX_FILES[name];if(f)return './audio/sfx/'+f[variant%f.length];return this.base+name+'_'+String(variant).padStart(3,'0')+'.mp3';}
  load(url){
@@ -154,7 +160,9 @@ export class Sfx {
   this.last.set(name,now);
   const n=SFX_FILES[name]?.length??SFX_BANK[name],v=opts.variant??Math.floor(Math.random()*n),url=this.file(name,v);
   const gain=(opts.volume??1)*(D.volume??.3)*sp.gain,rate=(opts.rate??1)*(1+((Math.random()-.5)*2)*(D.spread||0));
-  this.load(url).then(buf=>{if(!buf||!this.enabled)return;this.start(buf,gain,rate,sp.pan,false);});
+  this.load(url).then(buf=>{if(!buf||!this.enabled)return;const voice=this.start(buf,gain,rate,sp.pan,false);
+   // Long clips (a 7 s beam cannon, a rumble) keep following the distance to their source while they play, not just the distance at the start.
+   if(opts.at&&buf.duration>1)voice.track={at:opts.at,range:opts.range??D.range,base:(opts.volume??1)*(D.volume??.3)};});
   return true;
  }
  start(buf,gain,rate,pan,loop){
