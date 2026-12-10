@@ -26,7 +26,7 @@ const rms=(bytes,seconds)=>{
 assert.deepEqual(SFX_FILES.shurikenWind,['shuriken_wind_01.wav'],'wind-up clip registered');
 assert.deepEqual(SFX_FILES.shurikenThrow,['shuriken_throw_01.wav'],'throw clip registered');
 assert.deepEqual(SFX_FILES.shurikenReturn,['shuriken_return_01.wav'],'return clip registered');
-assert.equal(SFX_DEFAULTS.shurikenWind.volume,.6);
+assert.equal(SFX_DEFAULTS.shurikenWind.volume,1);
 assert.equal(SFX_DEFAULTS.shurikenThrow.volume,.8);
 assert.equal(SFX_DEFAULTS.shurikenReturn.volume,.75);
 assert.equal(new Sfx().file('shurikenThrow',0),'./audio/sfx/shuriken_throw_01.wav');
