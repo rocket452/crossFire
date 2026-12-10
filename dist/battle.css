@@ -312,7 +312,7 @@ html,body{overflow:hidden;height:100%}
 .viewer.is-practice .mission-bindings{display:none!important}
 .practice-hint{position:absolute;left:12px;top:12px;z-index:30;display:none;padding:7px 12px;border:1px solid #2bff8688;border-radius:8px;background:#04140bcc;color:#c9ffe3;font:600 12px/1.2 'DM Sans',system-ui,sans-serif;letter-spacing:.04em;pointer-events:none;white-space:nowrap}
 .practice-hint kbd{display:inline-block;margin-right:6px;padding:2px 7px;border:1px solid #7dffc4;border-radius:4px;background:#0a2a18;color:#fff;font:700 12px monospace}
-.viewer.is-running .practice-hint{display:block}
+.viewer.is-running .practice-hint,.viewer.is-practice .practice-hint{display:block}
 
 .practice-spawn{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 92px);z-index:40;display:none;padding:10px 14px;border:1px solid #7dffc4;border-radius:10px;background:#04140bdd;color:#e6fff1;font:700 13px/1 'DM Sans',system-ui,sans-serif;letter-spacing:.04em;touch-action:manipulation}
 .viewer.is-running .practice-spawn{display:block}html[data-input-mode=desktop] .practice-spawn{display:none!important}
