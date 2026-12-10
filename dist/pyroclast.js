@@ -10,7 +10,7 @@ import {applyTexturedPyroclast} from './pyroclast-textured.js?v=2';
 import {createFieryAura} from './pyroclast-aura.js?v=2';
 import {FireTrail} from './pyroclast-trail.js?v=2';
 import {modelOptions} from './model-options.js?v=1';
-import {sfx} from './sfx.js?v=r207x';
+import {sfx} from './sfx.js?v=r209x';
 
 const UP=new THREE.Vector3(0,1,0);
 // Horizontal clearance kept from building footprints while flying (he is ~4.5 m wide with the cape spread).
