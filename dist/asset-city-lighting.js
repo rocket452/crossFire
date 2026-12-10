@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three.module.js';
-import {bloomOption} from './quality-presets.js?v=r206x';
+import {bloomOption,getQuality} from './quality-presets.js?v=r206x';
+import {perfTradeoffs} from './perf-tradeoffs.js?v=r206x';
 
 // A small bloom pyramid. The city, including its stencil-based actor silhouettes,
 // is rendered once. Only bright pixels reach the low-resolution passes.
@@ -83,7 +84,8 @@ class NeonBloom {
   let source = this.world;
   this.screen.material = this.blur;
   this.levels.forEach((target,i) => {
-   const divisor = 4 << i;
+   // Performance switch 2 (lighter bloom) blurs every glow level at half resolution.
+   const divisor = (perfTradeoffs.bloom ? 8 : 4) << i;
    target.setSize(Math.max(1,Math.ceil(this.size.x/divisor)),Math.max(1,Math.ceil(this.size.y/divisor)));
    this.blur.uniforms.image.value = source.texture;
    this.blur.uniforms.extractLights.value = (i===0);
@@ -151,7 +153,10 @@ export class AssetCityLighting {
  }
  render(scene,camera,time,signs) {
   this.sky.position.copy(camera.position);
-  if(time>=this.nextSelection && signs){
+  // Performance switch 3 turns the sign lights off (hidden, so lit shaders stop looping over them).
+  const signLights=!perfTradeoffs.signLights;
+  for(const light of this.lights)if(light.visible!==signLights){light.visible=signLights;if(!signLights)light.intensity=0;this.nextSelection=0;}
+  if(signLights && time>=this.nextSelection && signs){
    this.nextSelection=time+.22;
    const nearby=signs.filter(s=>!s.section.hasDetached).sort((a,b)=>
     camera.position.distanceToSquared(a.point)-camera.position.distanceToSquared(b.point));
@@ -163,7 +168,8 @@ export class AssetCityLighting {
     light.intensity=210;
    }
   }
-  if(this.bloom&&bloomOption.enabled) this.bloom.render(scene,camera);
+  // Switch 2 also drops bloom entirely on Low quality.
+  if(this.bloom&&bloomOption.enabled&&!(perfTradeoffs.bloom&&getQuality()==='low')) this.bloom.render(scene,camera);
   else this.renderer.render(scene,camera);
  }
 }

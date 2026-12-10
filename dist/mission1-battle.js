@@ -9,6 +9,7 @@ import {SKITTER} from './skitter-config.js?v=520';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
 import {EVACUATION_LANDING as center} from './evacuation-config.js?v=compact-evac-237';
 import {MissionMusic} from './mission-music.js?v=r206x';
+import {perfTradeoffs,lodStep} from './perf-tradeoffs.js?v=r206x';
 
 // Mission 1 — an EDF-style city battle. The Siege Walker stands in the middle of the district with Bruisers and
 // Combat Drones, already fighting an allied force of tanks, soldiers and helicopters. The player joins from far away.
@@ -60,9 +61,11 @@ const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 
 export class Mission1Battle extends MissionEnemyWaves {
  constructor(scene,damage,options){
-  super(scene,damage,{...options,formationSize:MISSION1.bruisers.length,droneCount:MISSION1.drones.length,droneBounds:mission1MovementBounds(4)});
+  // Performance switch 8a (fewer units): about half of each enemy group, read when the mission loads.
+  const fewer=perfTradeoffs.fewerUnits,half=n=>fewer?Math.ceil(n/2):n;
+  super(scene,damage,{...options,formationSize:half(MISSION1.bruisers.length),droneCount:half(MISSION1.drones.length),droneBounds:mission1MovementBounds(4)});
   this.options=options;this.damage=damage;this.scene=scene;this.flow=new Mission1Flow();this.music=new MissionMusic('./audio/mecha-assault-run.mp3?v=1',{volume:.5});this.bastionMusic=new MissionMusic('./audio/iron-seraph-clash.mp3?v=1',{volume:.55});this.taken=[];
-  const R=MISSION1.reinforcements;
+  const R={...MISSION1.reinforcements,bruisers:half(MISSION1.reinforcements.bruisers),drones:half(MISSION1.reinforcements.drones)};
   this.reinforcements=new EvacRaiderSquad(scene,damage,{
    ...options.bruiser,idPrefix:'mission-reinforcement',landing:center,count:R.bruisers,lanes:[-4,4],stopZ:center.z,
    label:'the district edge',getHelicopter:()=>null,getTargets:options.getTargets
@@ -184,9 +187,10 @@ export class Mission1Battle extends MissionEnemyWaves {
   if(!this.started)return;
   this.bruisers.update(dt,time);this.reinforcements.update(dt,time);
   const targets=this.getTargets();
-  for(const drone of [...this.flightDrones,...this.reinforcementDrones])if(drone.spawned)drone.update(dt,targets);
+  // Performance switch 4 (distant unit LOD) can skip far units for a frame; lodStep hands them the skipped time later.
+  for(const drone of [...this.flightDrones,...this.reinforcementDrones])if(drone.spawned){const step=lodStep(drone,dt);if(step)drone.update(step,targets);}
   if(this.ronin.spawned)this.ronin.update(dt,time);
-  for(const skitter of this.skitters)if(skitter.spawned)skitter.update(dt,time);
+  for(const skitter of this.skitters)if(skitter.spawned){const step=lodStep(skitter,dt);if(step)skitter.update(step,time);}
   const event=this.flow.step(dt,{firstAlive:this.firstAlive(),secondSpawned:this.secondSpawned,secondAlive:this.secondSpawned&&this.secondAlive()});
   if(event==='reinforce')this.spawnReinforcements();
   else if(event==='complete')this.secondForceDefeated();

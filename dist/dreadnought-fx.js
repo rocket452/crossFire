@@ -3,6 +3,7 @@ import {TitanFX} from './titan-fx.js?v=489';
 import {glowBillboard} from './lightning-kit.js?v=451';
 import {buildCyberMissileModel} from './cyber-missile-model.js?v=338';
 import {sfx} from './sfx.js?v=r206x';
+import {perfTradeoffs} from './perf-tradeoffs.js?v=r206x';
 // DREADNOUGHT effects. TitanFX supplies the explosion/smoke/spark kit, ground decals and the beam pieces (sheath,
 // core, charge bloom, sight line) for the keel ion cannon; this adds magenta turret bolts, VLS micro-missiles
 // with exhaust glows, photon torpedoes (glowing orbs that shed a sparkling trail) and gatling tracers.
@@ -11,6 +12,8 @@ export const DREADNOUGHT_FX=Object.freeze({bolt:'#ffc2e6',boltGlow:'#ff2a9a',exh
 export class DreadnoughtFX {
  constructor(scene){
   this.base=new TitanFX(scene);this.kit=this.base.kit;this.group=this.base.group;this.time=0;
+  // Performance switch 6 (smaller Dreadnought FX): half the sparks here, and half the smoke pool below.
+  this.kit.kit.sparkScale=()=>perfTradeoffs.dreadnoughtFx?.5:1;
   // Wreck smoke: soft dark puffs (normal blending, so they read as smoke, not as glare) that drift up and thin out.
   const c=typeof document!=='undefined'?document.createElement('canvas'):null;let tex=null;
   if(c){c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,2,32,32,32);r.addColorStop(0,'rgba(255,255,255,.95)');r.addColorStop(.55,'rgba(255,255,255,.45)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);tex=new THREE.CanvasTexture(c);}
@@ -71,6 +74,6 @@ export class DreadnoughtFX {
   this.kit.flash(p,1);
  }
  // A dark smoke puff at `position`: `size` m wide when fresh, growing as it rises over `life` seconds.
- smoke(position,size=1.4,life=2.4,rise=2.6){const p=this.smokes[this.smokeCursor];this.smokeCursor=(this.smokeCursor+1)%this.smokes.length;p.mesh.visible=true;p.mesh.position.copy(position);p.age=0;p.life=life;p.size=size;p.rise=rise*.6;p.lift=rise*.5;p.drift.set((Math.random()-.5)*.25,0,(Math.random()-.5)*.25);} // smoke starts slowly and is carried upward ever faster (a rising column, not a spreading haze)
+ smoke(position,size=1.4,life=2.4,rise=2.6){const pool=perfTradeoffs.dreadnoughtFx?this.smokes.length>>1:this.smokes.length;if(this.smokeCursor>=pool)this.smokeCursor=0;const p=this.smokes[this.smokeCursor];this.smokeCursor=(this.smokeCursor+1)%pool;p.mesh.visible=true;p.mesh.position.copy(position);p.age=0;p.life=life;p.size=size;p.rise=rise*.6;p.lift=rise*.5;p.drift.set((Math.random()-.5)*.25,0,(Math.random()-.5)*.25);} // smoke starts slowly and is carried upward ever faster (a rising column, not a spreading haze)
  update(dt){this.time+=dt;this.base.update(dt);for(const p of this.smokes){if(!p.mesh.visible)continue;p.age+=dt;const k=p.age/p.life;if(k>=1){p.mesh.visible=false;continue;}p.rise+=p.lift*dt;p.mesh.position.y+=p.rise*dt;p.mesh.position.addScaledVector(p.drift,dt);p.mesh.scale.setScalar(p.size*(1+k*2.2));p.mesh.material.opacity=Math.min(1,k*8)*(1-k)*.7;}}
 }

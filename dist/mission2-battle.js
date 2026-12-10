@@ -5,6 +5,7 @@ import {Dreadnought} from './dreadnought.js?v=r206x';
 import {MissionMusic} from './mission-music.js?v=r206x';
 import {Mission1Battle} from './mission1-battle.js?v=r206x';
 import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=r206x';
+import {lodStep,perfTradeoffs} from './perf-tradeoffs.js?v=r206x';
 // Mission 2 — Dreadnought fleet. Four DREADNOUGHT battleships cruise in from the open ground north of the city in
 // formation. Each one joins the fight (its full boss AI) when it crosses its engagement line; the mission is won when
 // all four are down.
@@ -79,12 +80,13 @@ export class Mission2Battle{
   Object.assign(this,{scene,damage,options,onEvent:options.onEvent||(()=>{})});
   const bounds=MISSION2_MAP;
   // The hangars carry Bruisers (dropped out of the bay) in place of the combat drones the ships used to deploy.
+  // Performance switch 8a (fewer units) halves the Bruisers each hangar carries; read when the mission loads.
   this.carrierDrones=[];this.energyEffects=options.bruiser?.spiderModel?new RaiderEnergyEffects(scene):null;
   // Each ship needs its own copy of the hull scene (DreadnoughtModel adopts and restyles the scene it is given);
   // copies are taken up front, before the first ship converts the shared materials.
   const model=options.dreadnoughtModel,models=model?MISSION2.ships.map((_,i)=>i===0?model:{...model,scene:model.scene.clone(true)}):[];
   this.ships=model?MISSION2.ships.map((spot,i)=>{
-   const drones=this.energyEffects?Array.from({length:MISSION2.bruisers},(_,k)=>new DreadnoughtBruiser(scene,damage,options,{id:'mission2-carrier-bruiser-'+i+'-'+k,energyEffects:this.energyEffects})):[];
+   const drones=this.energyEffects?Array.from({length:perfTradeoffs.fewerUnits?Math.ceil(MISSION2.bruisers/2):MISSION2.bruisers},(_,k)=>new DreadnoughtBruiser(scene,damage,options,{id:'mission2-carrier-bruiser-'+i+'-'+k,energyEffects:this.energyEffects})):[];
    this.carrierDrones.push(...drones);
    const ship=new Dreadnought(scene,damage,models[i],{getTargets:options.getTargets,trace:options.bruiser?.trace,redirect:options.drone?.redirect,visible:options.visible,
     groundHeight:options.groundHeight,rainLanding:options.pyroclastGround,getBuildingBoxes:options.mission2BuildingBoxes||options.titanBuildingBoxes,bounds,drones,
@@ -148,7 +150,7 @@ export class Mission2Battle{
    }else s.ship.update(dt,time);
   }
   separateShips(this.ships.filter(s=>s.arrived&&s.ship.mode==='active').map(s=>s.ship),dt);
-  for(const d of this.carrierDrones)if(d.spawned)d.update(dt,time);
+  for(const d of this.carrierDrones)if(d.spawned){const step=lodStep(d,dt);if(step)d.update(step,time);}
   this.energyEffects?.update(dt,this.bolts);
   if(this.phase==='approach'&&this.ships.every(s=>s.arrived||s.ship.mode!=='active'&&s.engaged))this.phase='battle';
   if(!this.result&&this.ships.length&&this.ships.every(s=>s.engaged&&s.ship.mode!=='active')){

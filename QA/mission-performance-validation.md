@@ -59,3 +59,23 @@ Ordered by likely gain on a phone GPU, largest first.
 8. **Use fewer simultaneous enemies or allies** (Mission 1: 4 drones, 5 Bruisers, 6 tanks, 3 helicopters, 9 infantry). *Cost:* a thinner battle.
 9. **Shorten the view distance.** Switch to linear fog and cut camera far from 700 to about 350, so distant buildings are culled. *Cost:* a hazier horizon.
 10. **Draw additive double-sided effects in one pass.** About 15–20 always-visible transparent effect meshes draw twice, once per face. *Cost:* tiny blending-order differences.
+
+## Test switches (2026-12-10)
+
+Each trade-off above has an owner test switch under **Options → Performance trade-off tests** (title screen and pause
+menu). They are off by default and remembered in localStorage (`crossfire.perfTradeoffs`). The FPS readout lists the
+ones that are on, e.g. `42 FPS · T1,4,8b`. All of them apply live except 8a, which is read when a mission loads.
+
+| Switch | What it does |
+| --- | --- |
+| 1 · Trim shadows | Meshes under 0.5 m stop casting; unit meshes more than 40 m from the hero stop casting; shadow distance at most 80 m. |
+| 2 · Lighter bloom | Every glow level is blurred at half resolution (1/8, 1/16, 1/32 instead of 1/4, 1/8, 1/16); no bloom on Low quality. |
+| 3 · No sign lights | The three point lights that follow the nearest neon signs are hidden. |
+| 4 · Distant unit LOD | Enemy drones, Bruisers and Skitters update every 2nd frame beyond 60 m and every 4th beyond 120 m. Skipped time is carried over (at most 0.25 s). |
+| 5 · Less debris | At most 40 debris bodies and 60 falling sections; rubble freezes after 3 s instead of 9; at most 4 solver iterations. |
+| 6 · Smaller Dreadnought FX | Each Dreadnought uses half its smoke pool and half its sparks. |
+| 7 · Pixel-ratio cap 1.0 | Render resolution is capped at 1.0×; the adaptive drop starts after 1 second under 30 FPS (instead of 3 seconds under 25). |
+| 8a · Fewer units | About half the Bruisers, drones, tanks, helicopters and soldiers (Mission 2: one Bruiser per hangar). |
+| 8b · Shorter view distance | Camera far plane 350 m instead of 700 m; exponential fog thickened to 0.0062 to hide the edge. |
+
+`QA/perf-tradeoffs-test.mjs` covers the switch logic. `node QA/mission-perf-profile.cjs --perf all` (or `--perf shadows,bloom`) profiles a mission with switches on.

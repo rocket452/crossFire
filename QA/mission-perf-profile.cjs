@@ -6,7 +6,7 @@
 // lights, programs, geometries, textures, scene object counts). Without the private city kit the stand-in city is used.
 //
 // Run: node QA/mission-perf-profile.cjs [--scenes mission-1,mission-2] [--hero volt] [--warm 20] [--secs 30] [--out file.json]
-// More: --viewport 640x360, --dist <dir> (profile another build, e.g. an export of HEAD), --raw <dir> (save .cpuprofile),
+// More: --perf all|<ids> (performance trade-off switches), --viewport 640x360, --dist <dir> (profile another build, e.g. an export of HEAD), --raw <dir> (save .cpuprofile),
 // --shots <dir> (screenshots), --eval <file> / --evalstart <file> (page-side probe run after measuring / right after deploy).
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),os=require('os'),cp=require('child_process');
 const arg=(k,d)=>{const i=process.argv.indexOf('--'+k);return i<0?d:process.argv[i+1];};
@@ -38,6 +38,9 @@ async function profile(browser,sceneName){res0=null;
  const vp=arg('viewport','640x360').split('x').map(Number);const page=await browser.newPage({viewport:{width:vp[0],height:vp[1]}});const errors=[];
  page.on('pageerror',e=>{errors.push(e.message.slice(0,200));process.stderr.write('PAGEERROR '+e.message.slice(0,300)+'\n');});page.on('console',m=>{if(m.type()==='error')process.stderr.write('CONSOLE '+m.text().slice(0,200)+'\n');});page.setDefaultTimeout(180000);
  await page.addInitScript(()=>{try{localStorage.setItem('crossfire.debug',JSON.stringify({unlockAll:true,invincible:true}));}catch{}});
+ // --perf all | --perf shadows,bloom,... turns on performance trade-off switches (dist/perf-tradeoffs.js) before the page loads.
+ const perf=arg('perf',''),perfIds=['shadows','bloom','signLights','unitLod','debris','dreadnoughtFx','pixelRatio','fewerUnits','viewDistance'];
+ await page.addInitScript(on=>{try{localStorage.setItem('crossfire.perfTradeoffs',JSON.stringify(on));}catch{}},Object.fromEntries(perfIds.map(id=>[id,perf==='all'||perf.split(',').includes(id)])));
  await page.route('**/*',r=>{
   const u=new URL(r.request().url());let f=path.join(dist,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));
   if(standin&&u.pathname.includes('licensed-city/city-test'))f=path.join(standin,path.basename(u.pathname));

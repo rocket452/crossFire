@@ -142,8 +142,11 @@ export class LightningKit {
   return g;
  }
  spark(position,count,speed,up=1.5,{life=.3,lifeSpread=.35,size=.09,sizeSpread=.12,gravity=14,spread=null}={}){
+  // An owner may scale its sparks down (DreadnoughtFX, performance switch 6): fewer per burst, from a smaller part of the pool.
+  const scale=this.sparkScale?.()??1,pool=scale<1?Math.max(1,Math.floor(this.sparkCount*scale)):this.sparkCount;
+  if(scale<1){count=Math.ceil(count*scale);if(this.sparkCursor>=pool)this.sparkCursor=0;}
   for(let n=0;n<count;n++){
-   const i=this.sparkCursor;this.sparkCursor=(this.sparkCursor+1)%this.sparkCount;
+   const i=this.sparkCursor;this.sparkCursor=(this.sparkCursor+1)%pool;
    const v=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(speed*(.35+Math.random()*.65));
    v.y+=up*Math.random();
    let x=position.x,y=position.y,z=position.z;

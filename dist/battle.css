@@ -306,6 +306,7 @@ html,body{overflow:hidden;height:100%}
 .app{min-height:0!important;padding:0!important;margin:0!important;max-width:none!important}
 .viewer{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important}
 .audio-row input[type=checkbox]{justify-self:start;width:20px;height:20px;accent-color:#7dffc4}
+.perf-tradeoffs{border-top:1px solid #2c4b55;padding-top:8px}.perf-tradeoffs summary{cursor:pointer;font:700 12px 'DM Sans',system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#8cecff;margin-bottom:6px}.perf-tradeoffs .perf-row{grid-template-columns:1fr 24px;margin:7px 0}.perf-tradeoffs .perf-row span{font-weight:600}
 
 /* Training arena: the hotkey strip is redundant (the action bar shows the keys); a small hint advertises the spawn key instead. */
 .viewer.is-practice .mission-bindings{display:none!important}

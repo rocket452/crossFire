@@ -3,6 +3,7 @@ import * as THREE from './vendor/three.module.js';
 import {RAIDER_COMBAT} from './evac-raider.js?v=r206x';
 import {SpiderBruiser} from './spider-bruiser.js?v=r206x';
 import {ESCORT_APPROACH} from './evac-approach.js?v=compact-evac-237';
+import {lodStep} from './perf-tradeoffs.js?v=r206x';
 export class EvacRaiderSquad {
  constructor(scene,damage,{spiderModel,isRooftopHero,landing,idPrefix='evac-raider',route=null,count=ESCORT_APPROACH.squadSize,lanes=ESCORT_APPROACH.lanes,stopZ=ESCORT_APPROACH.stopZ,label='outer boulevard',getHelicopter,getTargets,visible,trace,isPathClear,redirect,onHeroHit=()=>{},onStructureHit=()=>{},onDebris=()=>null,onRemoveDebris=()=>{},onDeath=()=>{},onWreck=()=>{},onEvent=()=>{}}){
   this.landing=landing;this.label=label;this.onEvent=onEvent;this.energyEffects=new RaiderEnergyEffects(scene);
@@ -18,7 +19,7 @@ export class EvacRaiderSquad {
  }
  spawn(){if(this.spawned)return false;this.spawned=true;for(const r of this.members)r.spawn();this.onEvent('Bruiser squad inbound · '+this.members.length+' advancing from '+this.label+'.');return true;}
  reset(){this.spawned=false;for(const r of this.members){r.routeIndex=0;r.reset();}this.energyEffects.reset();}
- update(dt,time){for(const r of this.members)r.update(dt,time);this.energyEffects.update(dt,this.bolts);}
+ update(dt,time){for(const r of this.members){const step=lodStep(r,dt);if(step)r.update(step,time);}this.energyEffects.update(dt,this.bolts);}
  syncWrecks(){for(const r of this.members)r.syncWrecks();}
  disable(unit){const r=this.members.find(r=>r.combatUnit===unit);if(!r)return false;r.destroy();return true;}
  getTarget(){return this.members.filter(r=>r.combatUnit?.alive).sort((a,b)=>a.root.position.distanceToSquared(new THREE.Vector3(this.landing.x,.1,this.landing.z))-b.root.position.distanceToSquared(new THREE.Vector3(this.landing.x,.1,this.landing.z)))[0]||null;}

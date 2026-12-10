@@ -3,6 +3,7 @@ import * as CANNON from './vendor/cannon-es.js';
 import {CityBroadphase} from './physics-grid.js?v=r206x';
 import {getPreset,getQuality,onApply} from './quality-presets.js?v=r206x';
 import {segmentBoxFraction} from './combat-collision.js?v=robot-experiments-108';
+import {perfTradeoffs} from './perf-tradeoffs.js?v=r206x';
 export const BUILDING_DURABILITY_MULTIPLIER=1.3;
 export const BUILDING_COLLISION_RELEASE_FRACTION=.75;
 export const NON_ROBOT_BUILDING_DAMAGE_MULTIPLIER=.1;
@@ -12,9 +13,17 @@ const sectionHealth=type=>({column:10,slab:6,wall:4}[type]??4)*BUILDING_DURABILI
 // Physics-only module: real rigid bodies, support bookkeeping, and bounded activation.
 export class DestructionWorld {
  constructor({onDamage=()=>{},onDetach=()=>{},onCollapse=()=>{},onFreeze=()=>{},onMove=()=>{},maxDynamic=160,playerReserve=0}={}){
-  this.world=new CANNON.World({gravity:new CANNON.Vec3(0,-9.81,0),allowSleep:true});this.world.broadphase=new CityBroadphase();this.world.collisionMatrix=new CANNON.ObjectCollisionMatrix();this.world.collisionMatrixPrevious=new CANNON.ObjectCollisionMatrix();this.world.solver.iterations=getPreset(getQuality()).physicsIterations;onApply(p=>{this.world.solver.iterations=p.physicsIterations;});this.world.defaultContactMaterial.friction=.62;this.world.defaultContactMaterial.restitution=.07;
-  this.chunks=[];this.queryGrid=new SectionQueryGrid();this.chunks.querySegment=(a,b,r)=>this.queryGrid.query(a,b,r);this.buildings=new Map();this.dynamic=[];this.falling=new Set();this.wrecks=[];this.robotWrecks=new Map();this.queue=[];this.pending=new Set();this.groundContacts=new Set();this.terrainBodies=new Set();this.terrainSlopes=[];this.collisionlessFragments=0;this.clock=0;this.impacts=0;this.detached=0;this.collapses=0;this.maxDynamic=maxDynamic;this.maxActiveDebris=getPreset(getQuality()).maxActiveDebris;onApply(p=>{this.maxActiveDebris=p.maxActiveDebris;});this.playerReserve=Math.max(0,Math.min(maxDynamic-1,playerReserve));this.onDamage=onDamage;this.onDetach=onDetach;this.onCollapse=onCollapse;this.onFreeze=onFreeze;this.onMove=onMove;
+  this.world=new CANNON.World({gravity:new CANNON.Vec3(0,-9.81,0),allowSleep:true});this.world.broadphase=new CityBroadphase();this.world.collisionMatrix=new CANNON.ObjectCollisionMatrix();this.world.collisionMatrixPrevious=new CANNON.ObjectCollisionMatrix();this.presetIterations=getPreset(getQuality()).physicsIterations;onApply(p=>{this.presetIterations=p.physicsIterations;this.applyPerfDebris();});this.world.defaultContactMaterial.friction=.62;this.world.defaultContactMaterial.restitution=.07;
+  this.chunks=[];this.queryGrid=new SectionQueryGrid();this.chunks.querySegment=(a,b,r)=>this.queryGrid.query(a,b,r);this.buildings=new Map();this.dynamic=[];this.falling=new Set();this.wrecks=[];this.robotWrecks=new Map();this.queue=[];this.pending=new Set();this.groundContacts=new Set();this.terrainBodies=new Set();this.terrainSlopes=[];this.collisionlessFragments=0;this.clock=0;this.impacts=0;this.detached=0;this.collapses=0;this.baseMaxDynamic=maxDynamic;this.presetDebris=getPreset(getQuality()).maxActiveDebris;onApply(p=>{this.presetDebris=p.maxActiveDebris;this.applyPerfDebris();});this.playerReserve=Math.max(0,Math.min(maxDynamic-1,playerReserve));this.applyPerfDebris();perfTradeoffs.onChange(id=>{if(id==='debris')this.applyPerfDebris();});this.onDamage=onDamage;this.onDetach=onDetach;this.onCollapse=onCollapse;this.onFreeze=onFreeze;this.onMove=onMove;
   const ground=new CANNON.Body({mass:0,shape:new CANNON.Plane()});ground.quaternion.setFromEuler(-Math.PI/2,0,0);ground.position.y=.08;ground.aabbNeedsUpdate=true;this.world.addBody(ground);this.terrainBodies.add(ground);
+ }
+ // Performance switch 5 (less debris): fewer debris bodies and falling sections, earlier settling, fewer solver passes.
+ applyPerfDebris(){
+  const less=perfTradeoffs.debris;
+  this.world.solver.iterations=less?Math.min(4,this.presetIterations):this.presetIterations;
+  this.maxActiveDebris=less?Math.min(40,this.presetDebris):this.presetDebris;
+  this.maxDynamic=less?Math.min(60,this.baseMaxDynamic):this.baseMaxDynamic;
+  this.debrisSeconds=less?3:DEBRIS_SECONDS;
  }
  addChunk(info){
   const half=new CANNON.Vec3(...info.size.map(v=>v/2)),body=new CANNON.Body({mass:0,shape:new CANNON.Box(half)});body.position.set(info.x,info.y,info.z);body.quaternion.setFromEuler(0,info.yaw||0,0);body.aabbNeedsUpdate=true;this.world.addBody(body);this.world.broadphase.markStaticsDirty();
@@ -168,7 +177,7 @@ export class DestructionWorld {
   this.stepReleasedDebris(dt);
   this.expireRobotWrecks();
   for(const b of this.wrecks)if(b.type===CANNON.Body.DYNAMIC&&b.sleepState===CANNON.Body.SLEEPING){b.type=CANNON.Body.STATIC;b.mass=0;b.updateMassProperties();this.world.broadphase.markStaticsDirty();}
-  for(const c of [...this.dynamic])if(c.body.sleepState===CANNON.Body.SLEEPING||(this.clock-c.born>DEBRIS_SECONDS&&c.body.velocity.length()<.3))this.freeze(c);
+  for(const c of [...this.dynamic])if(c.body.sleepState===CANNON.Body.SLEEPING||(this.clock-c.born>this.debrisSeconds&&c.body.velocity.length()<.3))this.freeze(c);
  }
  reset(){this.queryGrid.reset();for(const b of [...this.wrecks])this.removeWreck(b);for(const c of this.chunks){c.state='intact';c.hasDetached=false;c.collisionDisabled=false;c.body.collisionFilterMask=-1;c.body.collisionResponse=true;c.hp=c.maxHp;c.scorch=0;c.body.type=CANNON.Body.STATIC;c.body.mass=0;c.body.position.set(c.x,c.y,c.z);c.body.quaternion.setFromEuler(0,c.yaw||0,0);c.body.velocity.setZero();c.body.angularVelocity.setZero();this.resizeCollider(c,.5);c.body.updateMassProperties();c.body.aabbNeedsUpdate=true;}this.dynamic=[];this.falling.clear();this.queue=[];this.pending.clear();this.groundContacts.clear();this.collisionlessFragments=0;this.clock=this.impacts=this.detached=this.collapses=0;for(const b of this.buildings.values()){b.failed.clear();b.destroyed.clear();b.collisionDisabled=false;}this.world.broadphase.markStaticsDirty();}
  stats(){return{fallingFragments:this.falling.size,collisionlessBuildings:[...this.buildings.values()].filter(b=>b.collisionDisabled).length,buildingCollisionReleaseFraction:BUILDING_COLLISION_RELEASE_FRACTION,collisionlessFragments:this.collisionlessFragments,nonRobotDamageMultiplier:NON_ROBOT_BUILDING_DAMAGE_MULTIPLIER,robotDamageMultiplier:1,impacts:this.impacts,detached:this.detached,collapses:this.collapses,activeBodies:this.dynamic.length+this.wrecks.filter(b=>b.type===CANNON.Body.DYNAMIC).length,queued:this.queue.length,seconds:this.clock,playerReserve:this.playerReserve,totalChunks:this.chunks.length};}

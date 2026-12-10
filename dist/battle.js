@@ -31,6 +31,7 @@ import {AxolotlHero,AXO} from './axolotl-hero.js?v=uploaded-309';
 import {MIREGUARD} from './mireguard-config.js?v=mireguard-direct-275';
 import {viewportPixelRatio,applyRenderScale} from './render-budget.js?v=r206x';
 import {PRESETS,onApply,initQuality} from './quality-presets.js?v=r206x';
+import {perfTradeoffs,lodFocus,lodTick,trimShadows} from './perf-tradeoffs.js?v=r206x';
 import {SpatialChunkBatch} from './spatial-chunk-batch.js?v=475';
 import {ShadowFocus} from './shadow-focus.js?v=475';
 import {EffectLightPool} from './effect-light-pool.js?v=475';
@@ -181,12 +182,27 @@ onApply(p=>{
  const shadowSizeChanged=sun.shadow.mapSize.x!==p.shadowMapSize;
  sun.shadow.mapSize.set(p.shadowMapSize,p.shadowMapSize);
  if(shadowSizeChanged&&sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
- if(shadowFocus)shadowFocus.distance=p.shadowDistance;
- camera.far=p.cameraFar;camera.updateProjectionMatrix();
- // The sky dome is centred on the camera and drawn without depth, so shrinking it inside the far plane looks identical but stops the far plane clipping it away.
- if(cityLighting?.sky)cityLighting.sky.scale.setScalar(Math.min(580,p.cameraFar*.9));
- if(scene.fog){scene.fog.far=p.fogFar;scene.fog.near=Math.min(qualityFogNear,p.fogFar*.5);}
+ applyPerfView();
 });
+// Performance trade-off switches (perf-tradeoffs.js) that reshape the view: 1 caps the shadow distance, 8b shortens the draw distance.
+const qualityFogDensity=scene.fog?.density;
+function applyPerfView(){
+ const p=qualityPreset;if(!p)return;
+ if(shadowFocus)shadowFocus.distance=perfTradeoffs.shadows?Math.min(80,p.shadowDistance):p.shadowDistance;
+ const far=perfTradeoffs.viewDistance?Math.min(350,p.cameraFar):p.cameraFar,fogFar=perfTradeoffs.viewDistance?Math.min(p.fogFar,330):p.fogFar;
+ camera.far=far;camera.updateProjectionMatrix();
+ // The sky dome is centred on the camera and drawn without depth, so shrinking it inside the far plane looks identical but stops the far plane clipping it away.
+ if(cityLighting?.sky)cityLighting.sky.scale.setScalar(Math.min(580,far*.9));
+ if(scene.fog){if(scene.fog.isFogExp2)scene.fog.density=perfTradeoffs.viewDistance?Math.max(qualityFogDensity,.0062):qualityFogDensity;else{scene.fog.far=fogFar;scene.fog.near=Math.min(qualityFogNear,fogFar*.5);}}
+}
+let perfShadowsWereOn=false,perfShadowClock=0;
+// Per frame: where distant-unit LOD measures from, and (a few times a second) the shadow trim of switch 1.
+function perfFrame(now){
+ lodTick();const p=controlledHero()?.root?.position||controls.target;lodFocus.copy(p);
+ if((perfTradeoffs.shadows||perfShadowsWereOn)&&now>=perfShadowClock){perfShadowClock=now+250;
+  trimShadows(scene,lodFocus,(unitDamage?.units||[]).map(u=>u.entity?.root).filter(r=>r?.isObject3D));perfShadowsWereOn=perfTradeoffs.shadows;}
+}
+perfTradeoffs.onChange(id=>{if(id==='shadows'||id==='viewDistance')applyPerfView();if(id==='pixelRatio'){adaptivePixelCap=Infinity;resize();}});
 let effectLights=null,arcology=null;
 const simple=(color,options={})=>new THREE.MeshStandardMaterial({color,roughness:1,...options});const asphalt=simple('#49565a'),groundMat=simple('#7c887e'),pavement=simple('#a3aaa0'),roadPaint=simple('#c0bba2'),dark=simple('#394947'),orange=simple('#d4854e'),teal=simple('#619fa0');
 if(cyberpunkCity){
@@ -487,13 +503,15 @@ function splitTankCannon(turret){
  const pivot=new THREE.Group(),cannon=new THREE.Mesh(make(barrel,TANK_BARREL.pivot.map(v=>-v)),turret.material);cannon.castShadow=cannon.receiveShadow=true;
  pivot.position.set(...TANK_BARREL.pivot);pivot.rotation.order='XYZ';pivot.add(cannon);turret.add(pivot);return pivot;
 }
-function makeTanks(){for(let team=0;team<(armyMission?1:2);team++)for(let i=0;i<(armyMission?(mission2Mode?3:6):4);i++){
+// Switch 8a (fewer units) halves the allied army in the missions; read when the mission loads.
+const fewerAllies=armyMission&&perfTradeoffs.fewerUnits,allyCount=n=>fewerAllies?Math.ceil(n/2):n;
+function makeTanks(){for(let team=0;team<(armyMission?1:2);team++)for(let i=0;i<allyCount(armyMission?(mission2Mode?3:6):4);i++){
  const root=new THREE.Group(),hull=asset('tank_hull',team),turret=asset('tank_turret',team);hull.castShadow=turret.castShadow=true;hull.receiveShadow=turret.receiveShadow=true;root.add(hull);turret.position.y=1.52;root.add(turret);const stripe=new THREE.Mesh(new THREE.BoxGeometry(.8,.07,.4),team===0?teal:orange);stripe.position.set(0,.49,.3);turret.add(stripe);scene.add(root);const side=team===0?-1:1;root.position.set(side*(42+i*2.5),.1,[-2.8,2.8,-26.8,26.8][i]);root.rotation.y=team===0?Math.PI/2:-Math.PI/2;tanks.push({team,i,root,turret,barrel:splitTankCannon(turret),start:root.position.clone(),cooldown:1.1+i*.65+team*.6,speed:.5+rand()*.2});
  }}
-function makeHelicopters(){for(let team=0;team<(armyMission?1:2);team++)for(let i=0;i<(armyMission?4:2);i++){
+function makeHelicopters(){for(let team=0;team<(armyMission?1:2);team++)for(let i=0;i<allyCount(armyMission?4:2);i++){
  const root=new THREE.Group(),body=asset('helicopter_body',team),rotor=asset('main_rotor',team),tail=asset('tail_rotor',team);root.add(body,rotor,tail);rotor.position.y=1.25;tail.position.set(.18,.85,-4.7);tail.rotation.z=Math.PI/2;body.castShadow=true;const stripe=new THREE.Mesh(new THREE.BoxGeometry(.06,.5,1.4),team===0?teal:orange);stripe.position.set(1,.0,0);root.add(stripe);scene.add(root);helicopters.push({team,i,root,rotor,tail,phase:team*Math.PI+i*.7,cooldown:2.0+team+i*1.5,previous:new THREE.Vector3()});
  }}
-function makeTroops(){soldierCrowd=new InfantryCrowd(scene,soldierParts,soldierMotion,{characterModel:humanoidModel,viewer:()=>camera,perTeam:armyMission?SOLDIERS_PER_TEAM:18,random:rand,uniformTeam:armyMission,requireTarget:armyMission,getTarget:s=>armyMission?allyTarget(new THREE.Vector3(s.x,1.5,s.z),s.i):robot?.combatUnit?.alive?robot.aimPoint(new THREE.Vector3(s.x,1.5,s.z),s.i):null,onShot:(from,to,team,soldier)=>{if(!armyMission&&!robot?.combatUnit?.alive)return;sfx.play('infantryGun',{at:from,volume:1});const collision=traceWorld(from,to,{allied:true});const end=collision?new THREE.Vector3(collision.point.x,collision.point.y,collision.point.z):to;tracers.push({from,to:end,life:.10});particles.push({kind:'flash',p:from.clone(),v:new THREE.Vector3(),life:.075,max:.075,size:.13,scale:1});if(collision?.section)physics.impact(end,.35,.25,collision.section,{source:soldier?.combatUnit?.id||'infantry'});if(collision?.unit===robot.combatUnit||armyMission&&collision?.unit?.kind==='robot'&&collision.unit.alive){damageRobotHit(collision,2.2,'infantry',false,team);emitParticle('spark',end,1,.7);}}});if(armyMission){const crowd=soldierCrowd,resetCrowd=crowd.reset.bind(crowd);crowd.reset=()=>{resetCrowd();layoutAllies();};}troops.push(...soldierCrowd.soldiers);}
+function makeTroops(){soldierCrowd=new InfantryCrowd(scene,soldierParts,soldierMotion,{characterModel:humanoidModel,viewer:()=>camera,perTeam:armyMission?SOLDIERS_PER_TEAM.map(allyCount):18,random:rand,uniformTeam:armyMission,requireTarget:armyMission,getTarget:s=>armyMission?allyTarget(new THREE.Vector3(s.x,1.5,s.z),s.i):robot?.combatUnit?.alive?robot.aimPoint(new THREE.Vector3(s.x,1.5,s.z),s.i):null,onShot:(from,to,team,soldier)=>{if(!armyMission&&!robot?.combatUnit?.alive)return;sfx.play('infantryGun',{at:from,volume:1});const collision=traceWorld(from,to,{allied:true});const end=collision?new THREE.Vector3(collision.point.x,collision.point.y,collision.point.z):to;tracers.push({from,to:end,life:.10});particles.push({kind:'flash',p:from.clone(),v:new THREE.Vector3(),life:.075,max:.075,size:.13,scale:1});if(collision?.section)physics.impact(end,.35,.25,collision.section,{source:soldier?.combatUnit?.id||'infantry'});if(collision?.unit===robot.combatUnit||armyMission&&collision?.unit?.kind==='robot'&&collision.unit.alive){damageRobotHit(collision,2.2,'infantry',false,team);emitParticle('spark',end,1,.7);}}});if(armyMission){const crowd=soldierCrowd,resetCrowd=crowd.reset.bind(crowd);crowd.reset=()=>{resetCrowd();layoutAllies();};}troops.push(...soldierCrowd.soldiers);}
 function addProps(){const cars=[];for(const b of layout.buildings){if(rand()>.55)cars.push({p:[b.x+6.3,.12,b.z+2],yaw:0,s:[.85,.85,.85]});}instanced(kit.parked_car.geometry,kit.parked_car.material,cars);
  const poles=[],arms=[],lamps=[];for(const x of [-24,0,24])for(const z of [-24,0,24])for(const s of [-1,1]){poles.push({p:[x+6.4*s,2.7,z+7],s:[.12,5.4,.12]});arms.push({p:[x+5.5*s,5.32,z+7],s:[1.9,.10,.10]});lamps.push({p:[x+4.7*s,5.2,z+7],s:[.6,.18,.36]});}instanced(unitBox,dark,poles);instanced(unitBox,dark,arms);instanced(unitBox,simple('#d8d2b1'),lamps);
  const blocks=[];for(const side of [-1,1])for(let i=0;i<5;i++)blocks.push({p:[side*8,.5,(i-2)*1.8],s:[.6,1,1.35],yaw:.1*side});if(!convoyMode)instanced(unitBox,simple('#7c8475'),blocks);
@@ -1384,7 +1402,7 @@ function minimapSnapshot(){
  return{healthOrbs,laserWalls,relay:defenseMode&&missionRaiders?.relay.alive?point(RELAY.id,RELAY):null,dropship:evacuationReinforcement?.root.visible?point('bastion-dropship',evacuationReinforcement.root.position,{time:evacuationReinforcement.clock}):null,spawnWarning:evacuation?{...evacuation.spawnWarning,time:evacuation.time,hz:evacuation.config.spawnWarningHz,entrance:evacuation.groups%evacuation.entrances.length,ended:evacuation.ended}:null,waves:districtMode?activeRaiders()?.waveAlerts()||[]:[],civilians:convoy?[]:civilians,civilianTotal:civilians.length,enemies:convoy?enemies.filter(e=>e.id==='argus'):enemies,allies,helicopter,plasma,exit:convoy?point('convoy-exit',routePoint(convoyConfig.map.route,routeLength(convoyConfig.map.route))):null,buses:(convoy?.activeBuses||[]).map(b=>point(b.id,b.root.position)),pickups:convoy?convoyConfig.map.pickups.map((p,i)=>point('pickup-'+i,routePoint(convoyConfig.map.route,p.distance),{label:'Pickup '+(i+1),number:i+1})):[]};
 }
 function updateHeroMinimap(dt){const player=loaded?controlledHero():null,alert=loaded&&(evacuationReinforcement?.root.visible||(districtMode&&activeRaiders()?.waveAlerts().length)||evacuation?.spawnWarning?.active);if(!player&&!alert){minimap.update(dt,null);return;}camera.getWorldDirection(v3);const yaw=Math.hypot(v3.x,v3.z)>.0001?Math.atan2(v3.x,v3.z):minimap.heading;minimap.update(dt,{position:player?.root.position||evacuation?.landing||robot.root.position,yaw});}
-function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;if(qualityPreset){const p=adaptivePixelCap<qualityPreset.maxPixelRatio?{...qualityPreset,maxPixelRatio:adaptivePixelCap,minPixelRatio:Math.min(qualityPreset.minPixelRatio,adaptivePixelCap)}:qualityPreset;applyRenderScale(renderer,p,w,h);}else{renderer.setPixelRatio(viewportPixelRatio(w,h,renderPixelRatio));renderer.setSize(w,h);}camera.aspect=w/h;camera.updateProjectionMatrix();}new ResizeObserver(resize).observe(viewport);resize();inputMode.subscribe(mode=>{$('camera-hint').innerHTML=mode==='touch'?'DRAG TO ORBIT <b>·</b> PINCH TO ZOOM <b>·</b> TWO FINGERS TO PAN':'WASD MOVE <b>·</b> Q/E HEIGHT <b>·</b> DRAG TO ORBIT <b>·</b> SCROLL TO ZOOM';});
+function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;const cap=Math.min(adaptivePixelCap,perfTradeoffs.pixelRatio?1:Infinity);if(qualityPreset){const p=cap<qualityPreset.maxPixelRatio?{...qualityPreset,maxPixelRatio:cap,minPixelRatio:Math.min(qualityPreset.minPixelRatio,cap)}:qualityPreset;applyRenderScale(renderer,p,w,h);}else{renderer.setPixelRatio(viewportPixelRatio(w,h,Math.min(renderPixelRatio,cap)));renderer.setSize(w,h);}camera.aspect=w/h;camera.updateProjectionMatrix();}new ResizeObserver(resize).observe(viewport);resize();inputMode.subscribe(mode=>{$('camera-hint').innerHTML=mode==='touch'?'DRAG TO ORBIT <b>·</b> PINCH TO ZOOM <b>·</b> TWO FINGERS TO PAN':'WASD MOVE <b>·</b> Q/E HEIGHT <b>·</b> DRAG TO ORBIT <b>·</b> SCROLL TO ZOOM';});
 // FORGE mecha animation preview (not in gameplay): ?mecha=titan-06[&clip=Run]. Combat Testing's "TITAN-06" preset
 // is the fighting boss (titan.js).
 let forgeMechaPreview=null,forgeMechaLoad=null;
@@ -1409,7 +1427,7 @@ let previous=performance.now(),fpsStart=previous,frames=0;function animate(now){
  enemyDamageFlash.paintDashTargets(unitDamage.units.filter(unit=>
   !ninja.motion.dash?.hitUnits.has(unit)&&kageDashCanFinish(unit,ninja.shuriken.crosscutTarget===unit?ninja.shurikenConfig.arrival.damage*ninja.shurikenConfig.arrival.backstabMultiplier:NINJA.dashDamage,ninja.shuriken.crosscutTarget===unit,ninja.root.position)
  ),now/1000);
-}const shake=droneImpactShake*Math.sin(now*.075)*.25;camera.position.x+=shake;droneImpactShake=Math.max(0,droneImpactShake-elapsed*3);if(loaded&&!effectLights)effectLights=new EffectLightPool(scene,{keep:cityLighting?.lights||[]});if(forgeMechaPreview?.root.visible)forgeMechaPreview.update();arcology?.update(now/1000);shadowFocus?.update(camera);effectLights?.sync(camera);if(cityLighting)cityLighting.render(scene,camera,now/1000,assetCity?.signLights);else renderer.render(scene,camera);camera.position.x-=shake;if(shake)camera.updateMatrixWorld();frames++;if(now-fpsStart>1000){const fps=Math.round(frames*1000/(now-fpsStart));$('fps').textContent=fps+' FPS';$('fullscreen-fps').textContent=fps+' FPS';slowSeconds=fps<25?slowSeconds+1:0;if(slowSeconds>=3&&renderer.getPixelRatio()>.65){const next=Math.max(.65,renderer.getPixelRatio()-.25);if(qualityPreset)adaptivePixelCap=next;else renderPixelRatio=next;resize();slowSeconds=0;}fpsStart=now;frames=0;effectLights?.adopt();updateStats();}}
+}const shake=droneImpactShake*Math.sin(now*.075)*.25;camera.position.x+=shake;droneImpactShake=Math.max(0,droneImpactShake-elapsed*3);if(loaded&&!effectLights)effectLights=new EffectLightPool(scene,{keep:cityLighting?.lights||[]});if(forgeMechaPreview?.root.visible)forgeMechaPreview.update();arcology?.update(now/1000);perfFrame(now);shadowFocus?.update(camera);effectLights?.sync(camera);if(cityLighting)cityLighting.render(scene,camera,now/1000,assetCity?.signLights);else renderer.render(scene,camera);camera.position.x-=shake;if(shake)camera.updateMatrixWorld();frames++;if(now-fpsStart>1000){const fps=Math.round(frames*1000/(now-fpsStart));const perfTag=perfTradeoffs.active();$('fps').textContent=fps+' FPS'+(perfTag?' · T'+perfTag:'');$('fullscreen-fps').textContent=fps+' FPS';slowSeconds=fps<(perfTradeoffs.pixelRatio?30:25)?slowSeconds+1:0;if(slowSeconds>=(perfTradeoffs.pixelRatio?1:3)&&renderer.getPixelRatio()>.65){const next=Math.max(.65,renderer.getPixelRatio()-.25);if(qualityPreset)adaptivePixelCap=next;else renderPixelRatio=next;resize();slowSeconds=0;}fpsStart=now;frames=0;effectLights?.adopt();updateStats();}}
 initialize();requestAnimationFrame(animate);
 // High must reproduce this scene's built-in defaults (they vary by mode and device); capture them before applying the saved preset.
 Object.assign(PRESETS.high,{cameraFar:camera.far,fogFar:scene.fog?.far??PRESETS.high.fogFar,shadowDistance:shadowFocus?.distance??PRESETS.high.shadowDistance,maxPixelRatio:PIXEL_RATIO_CAP});
