@@ -3,7 +3,7 @@ import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,heroAbilities,h
 import {validateLoadout,loadoutComplete,debugAvailable,debugSettings,setDebug,debugInvincible} from './loadout-store.js?v=r206x';
 import {HEROES as ROSTER} from './hero-roster.js?v=r206x';
 import {guideFor} from './hero-guide.js?v=r210x';
-import {sfx} from './sfx.js?v=r211x';
+import {sfx} from './sfx.js?v=r213x';
 // City Liberation Loadout screens: the pre-deployment loadout builder and the in-mission HUD (no XP, credits, shop
 // or upgrade drafts; the build, passive states and the mission's mastery instead).
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);

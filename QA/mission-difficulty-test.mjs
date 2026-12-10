@@ -7,7 +7,7 @@ globalThis.document={createElement:()=>el()};
 const THREE=await import('../dist/vendor/three.module.js');
 const tag=(await import('node:fs')).readFileSync(new URL('../dist/mission-hero-health.js',import.meta.url),'utf8').match(/mission-difficulty\.js\?v=([\w-]+)/)[1];
 const D=await import('../dist/mission-difficulty.js?v='+tag);
-const {MissionHeroHealth}=await import('../dist/mission-hero-health.js?v=r211x'+tag);
+const {MissionHeroHealth}=await import('../dist/mission-hero-health.js?v=r213x'+tag);
 assert.deepEqual(D.DIFFICULTIES.map(d=>d.id),['recon','frontline','overrun','zero-hour']);
 assert(!D.DIFFICULTIES.some(d=>/easy|medium|hard/i.test(d.name)),'themed names, not easy/medium/hard');
 assert.equal(D.getDifficulty().id,'frontline','default');

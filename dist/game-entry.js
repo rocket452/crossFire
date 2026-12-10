@@ -7,4 +7,4 @@ if(url.searchParams.get('scene')==='practice'){url.searchParams.set('scene','tes
 const {menuMusic}=await import('./menu-music.js?v=r209x');
 const scene=url.searchParams.get('scene')||'mission-1',practice=url.searchParams.has('practice');
 if(scene==='mission-1'||scene==='evacuation'||scene==='wave-defense'||scene==='city-liberation'||scene==='city-liberation-loadout'||practice)menuMusic.start();
-await import('./battle.js?v=r212x');
+await import('./battle.js?v=r213x');
