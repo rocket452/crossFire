@@ -33,7 +33,8 @@ export class HeroShowcase{
   this.running=true;this.last=0;this.loop=this.loop.bind(this);this.frame=requestAnimationFrame(this.loop);
  }
  unmount(){this.token++;this.running=false;cancelAnimationFrame(this.frame);for(const c of this.cases.values())this.disposeCase(c);this.cases.clear();}
- dispose(){this.unmount();this.renderer?.dispose();this.renderer=null;}
+ // Release the GL context completely: the game's own renderer must be the only live context once the picker is gone.
+ dispose(){this.unmount();if(this.renderer){this.renderer.dispose();this.renderer.forceContextLoss?.();this.renderer=null;}this.glow?.dispose?.();this.glow=null;}
  buildCase(id,canvas,color){
   const tint=new THREE.Color(color),scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(30,W/H,.1,50);camera.position.set(0,1.3,4.9);camera.lookAt(0,.98,0);
   scene.fog=new THREE.Fog(0x050a12,7,14);

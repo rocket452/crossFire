@@ -28,7 +28,7 @@ export class LoadoutScreen{
   const entries=[...this.dialog.querySelectorAll('[data-case]')].map(el=>({id:el.dataset.case,canvas:el.querySelector('canvas'),color:HEROES[el.dataset.case]?.color||'#81e8f5'}));
   try{(this.showcase??=new HeroShowcase()).mount(entries);}catch(error){console.warn('Hero showcase unavailable',error);}
  }
- unmountShowcase(){this.showcase?.unmount();}
+ unmountShowcase(){this.showcase?.dispose();}
  close(){this.unmountShowcase();if(this.dialog.open)this.dialog.close();this.dialog.remove();}
  // Back steps out one level: build -> hero selection (inside this screen when it owns hero choice), otherwise to the screen before it.
  back(){if(this.stage==='build'&&this.heroPicker&&!this.testing){if(this.complete())this.store.setLoadout(this.hero,this.draft());this.stage='heroes';this.notice='';this.pendingBuy=null;this.render();return;}this.close();this.onBack?.();}
