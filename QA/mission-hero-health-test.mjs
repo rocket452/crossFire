@@ -5,7 +5,7 @@ globalThis.location={search:''};
 const el=()=>{const e={hidden:false,style:{},dataset:{},children:[],className:'',textContent:'',offsetWidth:0,classList:{add(){},remove(){}},setAttribute(){},append(...c){e.children.push(...c);},querySelector:()=>el(),set innerHTML(v){e._h=v;}};return e;};
 globalThis.document={createElement:()=>el()};
 const THREE=await import('../dist/vendor/three.module.js');
-const {MissionHeroHealth,pickupTier,MISSION_HERO_HEALTH}=await import('../dist/mission-hero-health.js?v=r214x');
+const {MissionHeroHealth,pickupTier,MISSION_HERO_HEALTH}=await import('../dist/mission-hero-health.js?v=r216x');
 const {setDebug}=await import('../dist/loadout-store.js?v=r110x');
 let down=0;const h=new MissionHeroHealth({viewer:el(),scene:new THREE.Scene(),groundHeight:()=>0,onDown:()=>down++,random:()=>0});
 assert.equal(h.hit(30),false,'not active before the mission starts');
