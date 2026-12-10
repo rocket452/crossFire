@@ -8,6 +8,7 @@ import {ChargedOrb,CHARGED_ORB} from './charged-orb.js?v=r218x';
 import {debugShootWhileMoving} from './loadout-store.js?v=r220x';
 import {controls} from './controls.js?v=r221x';
 import {LightningBoltFX} from './lightning-bolt-fx.js?v=r219x';
+import {boltRangeFactor} from './volt-bolt-range.js?v=r214x';
 // Volt's basic attack is a stream of single lightning bolts (about 9 a second), not a held beam. Each bolt is one instant hit worth
 // `damageSeconds` of the old beam (about 90% of its damage per second) and costs the same charge, so it never roots Volt.
 export const BOLT={interval:.11,damageSeconds:.1,pose:.16};
@@ -237,14 +238,14 @@ export class Speedster {
   this.pose(dt);this.root.visible=this.enabled!==false&&!this.dash.active;if(this.active)this.yaw=this.heading.follow(this.yaw,dt,{input,mode:this.motion.mode,velocity:this.motion.velocity,heading:Math.atan2(this.bodyForward.x,this.bodyForward.z),aiming:requested||this.charging||this.firing||this.mouseLocked,blocked:dialog||dashing});if(dashing){this.nodes.chest.rotation.x+=.2;this.nodes.upperarm_l.rotation.x=.5;this.nodes.upperarm_r.rotation.x=.5;}let beam=null;
   if(this.firing){
    let target;
-   if(this.active){this.updateCamera(dt);const direction=this.camera.getWorldDirection(new THREE.Vector3()),far=this.camera.position.clone().addScaledVector(direction,RUNNER_BEAM.range+this.camera.position.distanceTo(this.root.position)),aim=this.traceAim(this.camera.position,far);target=aim?new THREE.Vector3(aim.point.x,aim.point.y,aim.point.z):far;const directEnemy=aim?.voltOrb||aim?.weakPoint||aim?.missile||aim?.unit?.kind==='robot',assisted=directEnemy?null:selectRunnerAim(this.camera.position,direction,this.getAimTargets(),{enabled:this.preferences.aimAssist,trace:(a,b)=>this.traceAim(a,b),previous:this.aimTargetId});this.assistedAim=assisted;this.aimTargetId=assisted?.id||null;if(assisted)target.copy(assisted.point);}
+   if(this.active){this.updateCamera(dt);const direction=this.camera.getWorldDirection(new THREE.Vector3()),far=this.camera.position.clone().addScaledVector(direction,RUNNER_BEAM.range+this.camera.position.distanceTo(this.root.position)),aim=this.traceAim(this.camera.position,far);this.boltAimed=!!aim;target=aim?new THREE.Vector3(aim.point.x,aim.point.y,aim.point.z):far;const directEnemy=aim?.voltOrb||aim?.weakPoint||aim?.missile||aim?.unit?.kind==='robot',assisted=directEnemy?null:selectRunnerAim(this.camera.position,direction,this.getAimTargets(),{enabled:this.preferences.aimAssist,trace:(a,b)=>this.traceAim(a,b),previous:this.aimTargetId});this.assistedAim=assisted;this.aimTargetId=assisted?.id||null;if(assisted)target.copy(assisted.point);}
    else target=new THREE.Vector3(cpu.target.x,cpu.target.y,cpu.target.z);
    this.root.updateMatrixWorld(true);const local=this.nodes.chest.worldToLocal(target.clone()).sub(this.nodes.upperarm_r.position).normalize();this.nodes.upperarm_r.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),local);this.nodes.forearm_r.rotation.set(0,0,0);
    this.root.updateMatrixWorld(true);this.character?.syncArms(this.nodes);const from=this.character?this.character.hand('R'):this.nodes.forearm_r.localToWorld(new THREE.Vector3(0,-.47,.05));
    let damageTime=this.active?(bolt?bolt.seconds:0):charge.damageSeconds;if(this.active){if(bolt)this.ticks++;}else{this.damageClock+=damageTime;damageTime=0;while(this.damageClock>=.08-1e-9){this.damageClock-=.08;damageTime+=.08;this.ticks++;}}
    damageTime*=beamLook(this.energy.amount/100).damage*VOLT_BEAM_DAMAGE_BONUS;
    if(this.active){
-    if(bolt){const result=this.onElectric(from,target,damageTime,{cpu:false});this.damage+=result.damage||0;this.lastHit=result.kind||null;this.fireBolt(from,result);}
+    if(bolt){const range=this.boltAimed?boltRangeFactor(from.distanceTo(target)):{cost:1,damage:1};if(range.cost>1)this.energy.drainBeam(BOLT.interval*RUNNER_BEAM.drainPerSecond*(range.cost-1));this.boltRange=range;const result=this.onElectric(from,target,damageTime*range.damage,{cpu:false});this.damage+=result.damage||0;this.lastHit=result.kind||null;this.fireBolt(from,result);}
    }else{
    const result=this.onElectric(from,target,damageTime,{cpu:!this.active});this.damage+=result.damage||0;if(cpu?.rooftopFire&&result.kind==='robot')this.ai.rooftops.recordDamage(result.damage);this.lastHit=result.kind||null;beam={from,end:new THREE.Vector3(result.end.x,result.end.y,result.end.z),enemyHits:result.enemyHits,chain:result.chain};}
   }else this.damageClock=0;

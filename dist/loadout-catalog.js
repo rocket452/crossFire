@@ -44,7 +44,7 @@ export const ABILITIES=Object.freeze([
  // ------------------------------------------------------------------ Volt
  {id:'lightning-beam',hero:'volt',slot:'basic',name:'Lightning Bolts',keys:'Hold left click',touch:'Hold Fire',
   cost:'About 1.9 charge per bolt (17.5 per second of fire)',cooldown:'None',kinds:['electric'],
-  description:'Fires single lightning bolts at your crosshair, about 9 a second, out to 71.5 m. Each bolt is instant. Fire while running, jumping, dashing or wall-running: it never slows you. Bolts drain charge, so their damage wanes as your energy runs down.',
+  description:'Fires single lightning bolts at your crosshair, about 9 a second, out to 71.5 m. Each bolt is instant. Long shots are inefficient: past 20 m each bolt costs more charge and hits softer, reaching 2.5× the charge for 60% damage at maximum range. Fire while running, jumping, dashing or wall-running: it never slows you. Bolts drain charge, so their damage wanes as your energy runs down.',
   mechanics:['Click for one bolt, hold for a steady stream','Never roots or slows Volt, in any movement state','Charges Ball Lightning orbs it hits'],
   variants:[
    v('focused-conduction','Focused Conduction','The classic fast bolts.','Reliable damage on whatever you can keep your crosshair on. Rewards tracking.'),

@@ -21,3 +21,16 @@ for(const f of ['loadout-ui.js','evacuation-briefing.js'])assert(/data-debug="sh
 assert(/const charge=this\.active\?\{phase:'idle',damageSeconds:0\}:/.test(src),'the player no longer runs the continuous beam');
 assert(/this\.fireBolt\(from,result\)/.test(src)&&/sfx\.play\('voltBolt'/.test(src));
 console.log('lightning-bolt ok');
+{
+ const {boltRangeFactor,BOLT_RANGE}=await import('../dist/volt-bolt-range.js');
+ const near=boltRangeFactor(10),edge=boltRangeFactor(BOLT_RANGE.near),mid=boltRangeFactor(45),far=boltRangeFactor(71.5),beyond=boltRangeFactor(200);
+ assert.deepEqual([near.cost,near.damage],[1,1],'close shots pay the normal cost for full damage');
+ assert.deepEqual([edge.cost,edge.damage],[1,1],'the surcharge starts after the near range');
+ assert(mid.cost>1&&mid.cost<far.cost&&mid.damage<1&&mid.damage>far.damage,'cost rises and damage falls with distance');
+ assert(Math.abs(far.cost-2.5)<1e-9&&Math.abs(far.damage-.6)<1e-9,'maximum range: 2.5x charge for 60% damage');
+ assert.deepEqual(beyond,far,'clamped past the limit');
+ assert(far.damage/far.cost<.3,'a long shot is about four times less efficient per charge');
+ assert(/boltRangeFactor\(from\.distanceTo\(target\)\)/.test(src)&&/this\.boltAimed/.test(src),'the player bolt applies the distance surcharge only when aimed at something');
+ assert(/damageTime\*range\.damage/.test(src)&&/drainBeam\(BOLT\.interval\*RUNNER_BEAM\.drainPerSecond\*\(range\.cost-1\)\)/.test(src),'extra charge and reduced damage are applied');
+ console.log('bolt range surcharge ok');
+}
