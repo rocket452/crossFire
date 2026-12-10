@@ -59,8 +59,8 @@ assert(peakOf(back.bytes,back.bytes.length-Math.round(.3*48000)*2)/32767>.5,'the
 const source=fs.readFileSync('dist/laser-shuriken.js','utf8');
 assert(source.includes("if(this.state==='ready'&&this.cd<=0){this.state='charging';this.charge=0;this.mesh.visible=true;if(this.hero.shurikenConfig?.feedback?.sound!==false)sfx.play('shurikenWind',{at:this.mesh.position,volume:1,priority:true});}"),'the wind-up starts with the charge');
 assert(source.includes("h.throwPose=.18;if(this.hero.shurikenConfig?.feedback?.sound!==false)sfx.play('shurikenThrow',{at:p,volume:1,priority:true});"),'the throw sound starts with the release');
-assert.match(source,/if\(\(this\.state!=='charging'&&this\.state!=='grinding'\)\|\|!this\.mesh\.visible\)sfx\.stopLoop\('shuriken-charge'\)/,'the charge loop keeps running while the star grinds in place');
-assert.match(source,/this\.state='grinding';this\.age=0;this\.tick=0;\s*if\(this\.hero\.shurikenConfig\?\.feedback\?\.sound!==false\)sfx\.play\('shurikenWind'/,'the wind-up riser restarts when the star settles into its grind');
+assert.match(source,/if\(\(this\.state!=='charging'&&this\.state!=='flying'&&this\.state!=='grinding'\)\|\|!this\.mesh\.visible\)sfx\.stopLoop\('shuriken-charge'\)/,'the glitch loop keeps running through the flight and the grind');
+assert.doesNotMatch(source,/this\.state='grinding';this\.age=0;this\.tick=0;\s*if\(this\.hero\.shurikenConfig\?\.feedback\?\.sound!==false\)sfx\.play\('shurikenWind'/,'arriving does not replay the wind-up riser');
 assert(source.includes("recall(){this.state='returning';this.groundRange.visible=false;this.seen.clear();if(this.hero.shurikenConfig?.feedback?.sound!==false)sfx.play('shurikenReturn',{at:this.mesh.position,volume:1});}"),'the return sound starts with recall()');
 
 // 6. One shared sfx.js cache tag.

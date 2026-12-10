@@ -2,6 +2,7 @@ import * as THREE from './vendor/three.module.js';
 import {terrainHeight} from './runner-motion.js?v=r210x';
 import {CodeStar} from './laser-star-code.js?v=3';
 import {sfx} from './sfx.js?v=r213x';
+const SOUND_FALLOFF=90;   // metres from Kage at which the shuriken's loop reaches its quiet floor
 const _f=new THREE.Vector3(),_u=new THREE.Vector3(),_n=new THREE.Vector3(),_z=new THREE.Vector3(0,0,1),_y=new THREE.Vector3(0,1,0),_q=new THREE.Quaternion(),_s=new THREE.Quaternion();
 
 const RING_TUBE_RADIUS=.045;
@@ -39,9 +40,14 @@ export class LaserShuriken {
  }
  sound(){
   // Charge glitch loop: faint at the start of the charge, full at max power (the loop fades itself out shortly after charging stops).
-  // The glitch loop lives while the star is charged or sitting in its grind; it is cut the moment it launches, returns or vanishes.
-  if((this.state!=='charging'&&this.state!=='grinding')||!this.mesh.visible)sfx.stopLoop('shuriken-charge');
-  else if(this.hero.shurikenConfig?.feedback?.sound!==false)sfx.loop('shuriken-charge','shurikenCharge',{at:this.mesh.position,volume:.12+.88*this.power*this.power});
+  // The glitch loop runs from the first charge through the throw, the flight and the grind, without restarting on arrival; it is cut when
+  // the star returns or vanishes. While the star is away its volume follows how far it is from Kage (loud nearby, faint when far).
+  if((this.state!=='charging'&&this.state!=='flying'&&this.state!=='grinding')||!this.mesh.visible)sfx.stopLoop('shuriken-charge');
+  else if(this.hero.shurikenConfig?.feedback?.sound!==false){
+   const away=this.state!=='charging',distance=away?this.mesh.position.distanceTo(this.hero.root.position):0;
+   const volume=away?Math.max(.06,1-distance/SOUND_FALLOFF):.12+.88*this.power*this.power;
+   sfx.loop('shuriken-charge','shurikenCharge',{at:this.mesh.position,volume});
+  }
  }
  get power(){return Math.min(1,this.charge/this.c.chargeSeconds);}
  get radius(){return THREE.MathUtils.lerp(this.c.minRadius,this.c.maxRadius,this.power)*(this.variant()==='wide-shuriken'?this.param('scale',1.6):1);}
@@ -74,7 +80,6 @@ export class LaserShuriken {
  }
  stop(impact){
   this.state='grinding';this.age=0;this.tick=0;
-  if(this.hero.shurikenConfig?.feedback?.sound!==false)sfx.play('shurikenWind',{at:this.mesh.position,volume:1,priority:true});
   if(impact?.kind==='ground'){
    const p=this.mesh.position;
    p.y=terrainHeight(p.x,p.z)+RING_TUBE_RADIUS*this.radius+.02;
