@@ -5,7 +5,7 @@ import {VoltOvercharge} from './volt-overcharge.js?v=520';
 const SKY_STRIKE_SELF_STUN=1.5;
 import {VoltBomb,VOLT_BOMB} from './volt-bomb.js?v=r218x';
 import {ChargedOrb,CHARGED_ORB} from './charged-orb.js?v=r218x';
-import {debugShootWhileMoving} from './loadout-store.js?v=r219x';
+import {debugShootWhileMoving} from './loadout-store.js?v=r220x';
 import {LightningBoltFX} from './lightning-bolt-fx.js?v=r219x';
 // Volt's basic attack is a stream of single lightning bolts (about 9 a second), not a held beam. Each bolt is one instant hit worth
 // `damageSeconds` of the old beam (about 90% of its damage per second) and costs the same charge, so it never roots Volt.
