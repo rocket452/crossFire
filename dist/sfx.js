@@ -58,6 +58,8 @@ export const SFX_FILES={
  voltStrikeBuild:['volt_sky_strike_build.wav'],
  // Volt Rush electric bomb throw: the supplied thrown ball of lightning, normalized (the source peaks at 0.23), 1.5 s.
  voltBombThrow:['volt_bomb_throw.wav'],
+ // Volt Rush electric bomb detonation: the supplied lightning-bomb blast, 4 s from the hit.
+ voltBombBlast:['volt_bomb_blast.wav'],
  // Volt Rush Sky Strike bolt: the supplied lightning strike, first 3.6 s (peak at the hit, then the rolling decay).
  voltStrikeBolt:['volt_sky_strike_bolt.wav'],
  // The closing meteor of Pyroclast's meteor shower: a user-supplied 5.6 s impact-and-rumble clip.
@@ -99,7 +101,7 @@ Object.assign(DEFAULTS,{
  luxCannonCharge:{volume:.7,range:320,gap:0,spread:0},
  luxCannonImpact:{volume:.9,range:400,gap:.2,spread:.04},
  luxVolleyImpact:{volume:.8,range:300,gap:.06,spread:.05},
- voltStrikeBolt:{volume:.95,range:420,gap:.5,spread:.03},voltStrikeBuild:{volume:.85,range:320,gap:.5,spread:.03},voltOrb:{volume:.7,range:280,gap:.5,spread:.04}
+ voltBombThrow:{volume:.85,range:300,gap:.3,spread:.03},voltBombBlast:{volume:.95,range:420,gap:.3,spread:.03},voltStrikeBolt:{volume:.95,range:420,gap:.5,spread:.03},voltStrikeBuild:{volume:.85,range:320,gap:.5,spread:.03},voltOrb:{volume:.7,range:280,gap:.5,spread:.04}
 });
 export const SFX_DEFAULTS=DEFAULTS;
 const known=name=>name in SFX_BANK||name in SFX_FILES;

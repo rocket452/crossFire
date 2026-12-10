@@ -331,6 +331,7 @@ export class Speedster {
  }
  bombBlast(center,radius){
   const c=VOLT_BOMB,origin=center.clone();origin.y+=1.2;
+  sfx.play('voltBombBlast',{at:center,volume:1,priority:true});
   if(this.thunderBlastTargets)for(const hit of this.thunderBlastTargets(origin,radius,null))this.onThunderHit(hit,c.damage*(1-.4*Math.min(1,hit.point.distanceTo(origin)/radius)),c.stagger,null,null);
   if(!this.active)return;   // the electric bomb always backlashes: Volt is stunned for selfStun seconds when it detonates, wherever they stand
   this.overloadMass();this.critical.stun=Math.max(this.critical.stun,c.selfStun);this.feedback.message('BOMB BACKLASH · STUNNED');
