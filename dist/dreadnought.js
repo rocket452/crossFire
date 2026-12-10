@@ -28,6 +28,10 @@ function segDist(p,a,b){const dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz,t=l?Math.m
 function separated(P,Q){for(const poly of [P,Q])for(let i=0;i<4;i++){const a=poly[i],b=poly[(i+1)%4],nx=b[1]-a[1],nz=a[0]-b[0];let pmin=Infinity,pmax=-Infinity,qmin=Infinity,qmax=-Infinity;
  for(const v of P){const d=v[0]*nx+v[1]*nz;pmin=Math.min(pmin,d);pmax=Math.max(pmax,d);}for(const v of Q){const d=v[0]*nx+v[1]*nz;qmin=Math.min(qmin,d);qmax=Math.max(qmax,d);}if(pmax<qmin||qmax<pmin)return true;}return false;}
 // Gap between the hull footprint and a building footprint (0 when they overlap).
+// Distance between the hull's axis-aligned bounds and a building box: a cheap lower bound on footprintGap (the hull
+// lies inside its bounds), so a building whose bound is already past a threshold can be skipped without the exact test.
+function hullBounds(P){let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;for(const v of P){if(v[0]<minX)minX=v[0];if(v[0]>maxX)maxX=v[0];if(v[1]<minZ)minZ=v[1];if(v[1]>maxZ)maxZ=v[1];}return{minX,maxX,minZ,maxZ};}
+function boundsGap(a,b){const dx=Math.max(0,b.minX-a.maxX,a.minX-b.maxX),dz=Math.max(0,b.minZ-a.maxZ,a.minZ-b.maxZ);return Math.hypot(dx,dz);}
 function footprintGap(P,b){const Q=boxCorners(b);if(!separated(P,Q))return 0;let d=Infinity;for(let i=0;i<4;i++){for(const v of P)d=Math.min(d,segDist(v,Q[i],Q[(i+1)%4]));for(const v of Q)d=Math.min(d,segDist(v,P[i],P[(i+1)%4]));}return d;}
 
 export class Dreadnought {
@@ -111,9 +115,10 @@ export class Dreadnought {
  hull(x,z,yaw=this.root.rotation.y,margin=1){const S=this.config.scale;return hullCorners(x,z,yaw,9.3*S+margin,3.9*S+margin);}
  needs(b){return (b.top??36)+this.config.clearance+this.keel;}
  stationHeight(x,z,deploy=false,cap=Infinity,yaw=this.root.rotation.y){
-  const P=this.hull(x,z,yaw);let roof=this.groundAt(x,z);
+  const P=this.hull(x,z,yaw),PB=hullBounds(P);let roof=this.groundAt(x,z);
   for(const b of this.options.getBuildingBoxes?.()||[]){
-   if(this.needs(b)>cap||footprintGap(P,b)>0)continue;roof=Math.max(roof,b.top??36);
+   // footprintGap(P,b)>0 exactly when the footprints are separated; apart bounds are always separated.
+   if(this.needs(b)>cap||boundsGap(PB,b)>0||separated(P,boxCorners(b)))continue;roof=Math.max(roof,b.top??36);
   }
   return Math.max(this.groundAt(x,z)+(deploy?this.config.deploy:this.config.cruise),roof+this.config.clearance+this.keel);
  }
@@ -413,16 +418,16 @@ export class Dreadnought {
  //   early enough for the heavy hull to drift clear instead of stalling in front of it.
  avoidance(M,desired){
   const p=this.root.position,push=new THREE.Vector3(),dir=desired.lengthSq()>1e-4?desired.clone().normalize():null,boxes=this.options.getBuildingBoxes?.()||[];
-  const cap=this.groundAt(p.x,p.z)+this.config.cruise+M.climbOver,P=this.hull(p.x,p.z);this.blockAt=Infinity;
+  const cap=this.groundAt(p.x,p.z)+this.config.cruise+M.climbOver,P=this.hull(p.x,p.z),PB=hullBounds(P);this.blockAt=Infinity;
   const side=(b,k)=>{if(!dir)return;const ox=(b.minX+b.maxX)/2-p.x,oz=(b.minZ+b.maxZ)/2-p.z,s=Math.sign(dir.x*oz-dir.z*ox)||1;push.x+=dir.z*s*k;push.z+=-dir.x*s*k;};
   for(const b of boxes){
    const need=this.needs(b);if(need<p.y-1)continue;
-   const gap=footprintGap(P,b);
+   const gap=boundsGap(PB,b)>=M.avoidRange?Infinity:footprintGap(P,b);// the bound already rules the push out
    if(gap<M.avoidRange){const k=(1-gap/M.avoidRange)**2*M.speed*2,nx=THREE.MathUtils.clamp(p.x,b.minX,b.maxX),nz=THREE.MathUtils.clamp(p.z,b.minZ,b.maxZ);
     let dx=p.x-nx,dz=p.z-nz;if(Math.hypot(dx,dz)<.01){dx=p.x-(b.minX+b.maxX)/2;dz=p.z-(b.minZ+b.maxZ)/2;}const l=Math.hypot(dx,dz)||1;push.x+=dx/l*k;push.z+=dz/l*k;side(b,k);}
    if(need<=cap||!dir)continue;
    const speed=Math.max(2,Math.hypot(this.vel.x,this.vel.z));
-   for(let i=1;i<=7;i++){const t=M.lookAhead*i/7,x=p.x+dir.x*speed*t,z=p.z+dir.z*speed*t;if(footprintGap(this.hull(x,z),b)<2){side(b,M.speed*1.8*(1-t/(M.lookAhead*1.3)));this.blockAt=Math.min(this.blockAt,speed*t);break;}}
+   for(let i=1;i<=7;i++){const t=M.lookAhead*i/7,x=p.x+dir.x*speed*t,z=p.z+dir.z*speed*t;const H=this.hull(x,z);if(boundsGap(hullBounds(H),b)<2&&footprintGap(H,b)<2){side(b,M.speed*1.8*(1-t/(M.lookAhead*1.3)));this.blockAt=Math.min(this.blockAt,speed*t);break;}}
   }
   return push;
  }

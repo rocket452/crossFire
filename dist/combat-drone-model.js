@@ -1,16 +1,28 @@
 import * as THREE from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
 
-// A drone is built from ~85 boxes and cylinders. Static pieces that share a parent and a material are baked into one mesh, which
-// cuts the drone to a few dozen draws (and the through-cover silhouette overlay and shadow pass shrink with it).
-export function mergeStaticParts(group,keep){
- const byMaterial=new Map();
+// A drone is built from ~85 boxes and cylinders. Static pieces that share a parent are baked into one mesh, which cuts the
+// drone to a couple of dozen draws (and the through-cover silhouette overlay and shadow pass shrink with it). Plain
+// opaque MeshStandardMaterials that differ only in colour (same metalness/roughness, no emissive, no texture) share one
+// mesh: each part's colour goes into a vertex colour, which the standard shader multiplies in exactly as material.color
+// (both are linear), so the drone looks the same. Materials in `keepMaterials` (animated per engine) stay separate.
+const plainKey=m=>m.isMeshStandardMaterial&&!m.transparent&&!m.map&&!m.vertexColors&&m.emissive.r+m.emissive.g+m.emissive.b===0
+ ?['std',m.metalness,m.roughness,m.side,m.flatShading,m.opacity].join('|'):null;
+export function mergeStaticParts(group,keep,keepMaterials=new Set()){
+ const byKey=new Map();
  for(const mesh of [...group.children]){
   if(!mesh.isMesh||keep.has(mesh)||!mesh.visible||Array.isArray(mesh.material)||mesh.children.length)continue;
   mesh.updateMatrix();const g=mesh.geometry.clone().applyMatrix4(mesh.matrix);
-  if(!byMaterial.has(mesh.material))byMaterial.set(mesh.material,[]);byMaterial.get(mesh.material).push(g);group.remove(mesh);
+  const key=(!keepMaterials.has(mesh.material)&&plainKey(mesh.material))||mesh.material;
+  if(!byKey.has(key))byKey.set(key,[]);byKey.get(key).push({g,material:mesh.material});group.remove(mesh);
  }
- for(const [material,geometries] of byMaterial){
+ for(const parts of byKey.values()){
+  const materials=new Set(parts.map(p=>p.material));let material=parts[0].material;
+  if(materials.size>1){// several colours: bake each into vertex colours on a white copy of the shared shading
+   for(const {g,material:m} of parts){const n=g.attributes.position.count,c=new Float32Array(n*3);for(let i=0;i<n;i++){c[i*3]=m.color.r;c[i*3+1]=m.color.g;c[i*3+2]=m.color.b;}g.setAttribute('color',new THREE.BufferAttribute(c,3));}
+   material=material.clone();material.color.setRGB(1,1,1);material.vertexColors=true;
+  }
+  const geometries=parts.map(p=>p.g);
   const merged=new THREE.Mesh(geometries.length>1?mergeGeometries(geometries):geometries[0],material);merged.castShadow=merged.receiveShadow=true;merged.name='merged static parts';group.add(merged);
  }
 }
@@ -48,9 +60,10 @@ export function buildCombatDrone(config){
    block(frame,ceramic,[side*1.72,.26,z],[1.22,.19,.48]);
   }
  }
+ const casings=new Set();// each engine's casing flashes on its own when hit (combat-drone.js), so it is never merged
  const engines=config.engines.map((entry,i)=>{
   const node=new THREE.Group();node.name=entry.id+' engine';node.position.fromArray(entry.position);frame.add(node);
-  const casing=standard(i%2?'#596d80':'#4b6077');
+  const casing=standard(i%2?'#596d80':'#4b6077');casings.add(casing);
   part(node,cylinder,casing,[0,0,0],[.72,.75,.72]);
   part(node,cylinder,metal,[0,.42,0],[.68,.21,.68]);
   part(node,cylinder,ceramic,[0,-.31,0],[.75,.18,.75]);
@@ -90,8 +103,6 @@ export function buildCombatDrone(config){
  flash.castShadow=false;flash.visible=false;
  // Merge after everything that animation or damage touches has been created; those meshes are kept as they are.
  const keep=new Set([armor,flash,...engines.flatMap(e=>[e.exhaust,e.plume,e.stub])]);
- mergeStaticParts(frame,keep);
- for(const e of engines){mergeStaticParts(e.node,keep);mergeStaticParts(e.fan,keep);}
- mergeStaticParts(turret,keep);mergeStaticParts(pitch,keep);mergeStaticParts(rotor,keep);mergeStaticParts(muzzle,keep);
+ for(const g of [frame,...engines.flatMap(e=>[e.node,e.fan]),turret,pitch,rotor,muzzle])mergeStaticParts(g,keep,casings);
  return {root,armor,engines,turret,pitch,rotor,muzzle,flash,eye};
 }

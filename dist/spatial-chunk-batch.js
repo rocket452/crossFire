@@ -36,6 +36,10 @@ export class SpatialChunkBatch {
    this.caster=new THREE.InstancedMesh(this.geometry,this.material,this.count);this.caster.name='Destructible shadow casters';
    this.caster.castShadow=true;this.caster.receiveShadow=false;this.caster.frustumCulled=false;
    this.caster.instanceMatrix.setUsage(THREE.DynamicDrawUsage);this.casterMatrix=this.caster.instanceMatrix;this.casterCount=0;
+   // The colour pass still runs setProgram for this zero-instance draw with the shared material. Matching the visible
+   // batch's per-instance colour keeps both on one program; without it three.js rebuilt the program key for every
+   // section material twice a frame. The depth shader never reads colour, so a constant white buffer is enough.
+   this.caster.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(this.count*3).fill(1),3);
    this.caster.onBeforeShadow=()=>{this.caster.count=this.casterCount;};this.caster.onBeforeRender=()=>{this.caster.count=0;};
    const parent=this.shadow.parent;parent.add(this.caster);parent.remove(this.shadow);this.shadowKey=null;
   }

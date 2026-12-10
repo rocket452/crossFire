@@ -13,14 +13,17 @@ export class EffectLightPool {
   });
   this.point=new THREE.Vector3();this.ranked=[];
   this.adopt();
+  // Claim lights the moment they join the scene. Waiting for the once-a-second adopt() left a new light visible
+  // for up to a second, which changed the light count and recompiled every lit material in view.
+  scene.addEventListener('childadded',e=>e.child?.traverse(o=>this.claim(o)));
+ }
+ claim(o){
+  if(!o.isPointLight||this.keep.has(o)||this.proxies.includes(o)||this.sources.includes(o))return;
+  this.sources.push(o);o.visible=false;
  }
  // Registers point lights added to the scene since the last call. Cheap enough to run about once a second.
- adopt(){
-  this.scene.traverse(o=>{
-   if(!o.isPointLight||this.keep.has(o)||this.proxies.includes(o)||this.sources.includes(o))return;
-   this.sources.push(o);o.visible=false;
-  });
- }
+ // Still needed for lights added inside a group that is already in the scene.
+ adopt(){this.scene.traverse(o=>this.claim(o));}
  active(light){
   if(!(light.intensity>0))return false;
   let top=light;

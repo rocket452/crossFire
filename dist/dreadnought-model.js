@@ -136,7 +136,7 @@ export class DreadnoughtModel {
   this.turrets=H.turrets.map(t=>this.buildTurret(t));this.gatlings=H.gatlings.map(g=>this.buildGatling(g));
   this.vls=H.vls.map(v=>this.buildVLS(v));
   this.buildHangar();this.buildCannon();this.buildEngines();this.buildLights();
-  this.hatch=0;this.bay=0;
+  this.hatch=0;this.bay=0;for(const v of this.vls)v.cells.material.visible=false;this.hangar.bay.material.visible=false;
  }
  // A destroyed weapon is burnt black: every lit or coloured part of it turns matte charcoal (nothing glows), and revive restores it.
  char(root){root.traverse(o=>{if(!o.isMesh||o.material.isShaderMaterial)return;o.userData.live??=o.material;o.material=this.mat.char;});}
@@ -281,8 +281,9 @@ export class DreadnoughtModel {
  vlsCell(v,i,target=new THREE.Vector3()){return v.group.localToWorld(target.copy(v.cellsAt[i%v.cellsAt.length]));}
  hangarLaunch(target=new THREE.Vector3()){return this.hull.localToWorld(target.copy(this.hangar.launch));}
  // 0 closed .. 1 open.
- setHatches(k){this.hatch=k;for(const v of this.vls){v.hinge.rotation.z=v.side*k*1.95;v.cells.material.uniforms.level.value=k;}}
- setBay(k){this.bay=k;const e=k*k*(3-2*k);for(const d of this.hangar.doors)d.hinge.rotation.z=d.side*e*1.25;this.hangar.bay.material.uniforms.level.value=k;this.hangar.light.visible=k>.05;}
+// Closed hatches/bay: the additive glow multiplies colour and alpha by level, so at 0 the draw adds nothing; skip it.
+ setHatches(k){this.hatch=k;for(const v of this.vls){v.hinge.rotation.z=v.side*k*1.95;v.cells.material.uniforms.level.value=k;v.cells.material.visible=k>0;}}
+ setBay(k){this.bay=k;const e=k*k*(3-2*k);for(const d of this.hangar.doors)d.hinge.rotation.z=d.side*e*1.25;this.hangar.bay.material.uniforms.level.value=k;this.hangar.bay.material.visible=k>0;this.hangar.light.visible=k>.05;}
  setThrust(main,lift){
   this.thrust={main,lift};
   for(const e of this.engines){e.mouth.material.uniforms.level.value=.35+main*.9;e.plume.material.uniforms.level.value=main;e.plume.scale.z=e.length*(.25+main);e.plume.visible=main>.02;}

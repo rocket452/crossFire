@@ -108,17 +108,24 @@ export class PyroclastFX {
   this.time=0;
   this.kit=new LightningKit(this.group,{arcs:2,glows:48,sparks:900,sparkColor:new THREE.Color(1,.42,.08)});
   this.puffs=Array.from({length:40},()=>{const m=flame(1,1,{speed:4});m.visible=false;this.group.add(m);return {mesh:m,age:0,life:1};});this.puffCursor=0;
-  this.decals=[];
+  // Decals reuse a mesh per kind: a fresh ShaderMaterial per decal released its program whenever the last
+  // decal of a kind faded, so the next explosion recompiled the shader mid-fight.
+  this.decals=[];this.decalPool={};this.decalGeometry=new THREE.CircleGeometry(1,48);
   this.light=new THREE.PointLight('#ff7a2a',0,60,2);this.flashLevel=0;this.flashPos=new THREE.Vector3();
  }
  setEnabled(on){if(on&&!this.light.parent)this.scene.add(this.light);if(!on&&this.light.parent)this.scene.remove(this.light);this.group.visible=on;}
  decal(kind,position,radius,life,uniforms={}){
-  const fragment=kind==='warn'?warnFragment:kind==='scorch'?scorchFragment:shockFragment;
-  const material=new THREE.ShaderMaterial({uniforms:{progress:{value:0},time:{value:0},fade:{value:1},seed:{value:Math.random()*6},opacity:{value:1},...uniforms},vertexShader:flatVertex,fragmentShader:fragment,...additive});
-  const mesh=new THREE.Mesh(new THREE.CircleGeometry(1,48),material);mesh.rotation.x=-Math.PI/2;mesh.position.copy(position);mesh.position.y+=kind==='warn'?.09:.06;mesh.scale.setScalar(kind==='warn'?radius*1.5:radius);mesh.renderOrder=kind==='warn'?5:4;mesh.frustumCulled=false;
+  const values={progress:{value:0},time:{value:0},fade:{value:1},seed:{value:Math.random()*6},opacity:{value:1},...uniforms};
+  let mesh=this.decalPool[kind]?.pop();
+  if(mesh)Object.assign(mesh.material.uniforms,values);
+  else{
+   const fragment=kind==='warn'?warnFragment:kind==='scorch'?scorchFragment:shockFragment;
+   mesh=new THREE.Mesh(this.decalGeometry,new THREE.ShaderMaterial({uniforms:values,vertexShader:flatVertex,fragmentShader:fragment,...additive}));mesh.rotation.x=-Math.PI/2;mesh.renderOrder=kind==='warn'?5:4;mesh.frustumCulled=false;
+  }
+  mesh.position.copy(position);mesh.position.y+=kind==='warn'?.09:.06;mesh.scale.setScalar(kind==='warn'?radius*1.5:radius);
   this.group.add(mesh);const d={kind,mesh,age:0,life,radius};this.decals.push(d);return d;
  }
- removeDecal(d){this.group.remove(d.mesh);d.mesh.material.dispose();d.mesh.geometry.dispose();this.decals.splice(this.decals.indexOf(d),1);}
+ removeDecal(d){const i=this.decals.indexOf(d);if(i<0)return;this.decals.splice(i,1);this.group.remove(d.mesh);(this.decalPool[d.kind]||=[]).push(d.mesh);}
  puff(position,size,life,rise=4){
   const p=this.puffs[this.puffCursor];this.puffCursor=(this.puffCursor+1)%this.puffs.length;
   p.mesh.visible=true;p.mesh.position.copy(position);p.age=0;p.life=life;p.size=size;p.rise=rise;p.mesh.material.uniforms.seed.value=Math.random()*10;
