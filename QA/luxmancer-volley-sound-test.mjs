@@ -64,10 +64,10 @@ assert.deepEqual(calls[0].at,[0,2,0],'the clip is heard from the casting hand');
 assert.equal(calls[0].priority,true,'a volley can displace an ordinary voice');
 assert.equal(fake.shots.length,4,'all four comets still spawn');
 
-// 4. Sunlance keeps its own report; Sunburst keeps the retro laser.
+// 4. Sunlance keeps its own report; Sunburst uses the supplied weak-laser blip.
 calls.length=0;
 shoot(fake,'lance');shoot(fake,'spray');
-assert.deepEqual(calls.map(c=>c.name),['luxLance','laserRetro'],'other spells are unchanged');
+assert.deepEqual(calls.map(c=>c.name),['luxLance','luxSunburst'],'other spells are unchanged');
 
 // 5. Each comet that lands plays the supplied detonation at its impact point; other spells do not.
 const shot=(kind,pos)=>({mesh:{position:pos},kind,v:new T.Vector3(0,0,1),life:1,power:100,pierce:0,pierced:new Set(),trail:[],sampleTime:0,target:null,aimPart:null,cast:{}});
