@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {VOLT_STORM as C} from './runner-storm.js?v=r210x';
+import {VOLT_STORM as C} from './runner-storm.js?v=r218x';
 import {LightningKit,WHITE,CYAN} from './lightning-kit.js?v=r207x';
 export const SKY_STRIKE_ART=Object.freeze({life:1.5,segments:320,sparks:64,boltHeight:C.strikeHeight});
 const UP=new THREE.Vector3(0,1,0);

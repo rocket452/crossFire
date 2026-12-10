@@ -1,8 +1,8 @@
-import {SkyStrikeFX} from './sky-strike-fx.js?v=r210x';
+import {SkyStrikeFX} from './sky-strike-fx.js?v=r218x';
 import * as THREE from './vendor/three.module.js';
 import {LightningKit,glowBillboard,WHITE} from './lightning-kit.js?v=r207x';
 const poolFragment=`varying vec2 vP;uniform float opacity;uniform float time;void main(){float r=length(vP);float a=pow(max(0.,1.-r),2.2);float rip=.85+.15*sin(r*22.-time*6.);gl_FragColor=vec4(vec3(.12,.55,1.)*a*rip*opacity,1.);}`;
-import {VOLT_STORM as C} from './runner-storm.js?v=r210x';
+import {VOLT_STORM as C} from './runner-storm.js?v=r218x';
 // Ball Lightning's skin: a soft fresnel rim with thin travelling veins, replacing the old faceted wireframe cage.
 const RIM_VERTEX=`varying vec3 vN;varying vec3 vV;varying vec3 vL;void main(){vec4 w=modelMatrix*vec4(position,1.);vN=normalize(mat3(modelMatrix)*normal);vV=normalize(cameraPosition-w.xyz);vL=position;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const RIM_FRAGMENT=`varying vec3 vN;varying vec3 vV;varying vec3 vL;uniform float time;uniform float opacity;
