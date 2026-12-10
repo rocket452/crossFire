@@ -1,3 +1,4 @@
+import {controls as abilityControls} from './controls.js?v=r214x';
 import {legacySound} from './audio-options.js?v=r209x';
 import {alertEnemiesToAttacker,inFrontOfEnemy} from './enemy-alert.js?v=421';
 // Per-frame scratch objects: reused instead of allocating in the hot combat loop.
@@ -875,6 +876,8 @@ function droneEngineHealth(hit){
 }
 // The run whose loadout/evolution combat layer sees the player's hits: City Liberation, or a Combat Testing loadout.
 function loadoutRun(){return liberationMode?missionRaiders:testingLoadout?.active?testingLoadout:null;}
+// Attack controls: the first basic is the Primary attack, the second the Secondary attack, plus the ultimate key (controls.js, rebindable in Options).
+abilityControls.provider=()=>{try{for(const [id,h] of [['volt',runner],['ninja',ninja],['lux',lux]]){if(!h?.active)continue;const L=h.liberation?.loadout?.loadout;return L?{hero:id,basics:L.basics,ultimate:L.ultimate}:null;}}catch{}return null;};
 function damageRobotHit(hit,power,kind,player=false,team=null,{comet=false}={}){
  const bastion=bastionTest()?.boss;
  if(player&&loadoutRun())power=loadoutRun().attackPower(hit,power,kind);

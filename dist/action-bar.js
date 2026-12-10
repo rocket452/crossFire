@@ -3,6 +3,7 @@
 // Pure DOM; it only writes to the page when a value changes. Slots come from the real bindings (ninja-hero.js, speedster.js,
 // luxmancer.js); heroes the player cannot control directly show no bar.
 import {abilityById,passiveById} from './loadout-catalog.js?v=r219x';
+import {controls} from './controls.js?v=r214x';
 export const ACTION_BARS=Object.freeze({
  ninja:{label:'KAGE',resource:null,slots:[
   {key:'Shift',symbol:'⇢',name:'Dash',tip:'Dash toward the reticle (kills reset it)'},
@@ -50,12 +51,13 @@ const ABILITY_SLOT={
 export function barFor(heroId,loadout){
  const base=ACTION_BARS[heroId];if(!base||!loadout)return base;
  const ids=[...(loadout.basics||[]),loadout.ultimate].filter(Boolean),abilities=ids.map(abilityById).filter(a=>a&&a.hero===heroId);
- const taken=new Set(abilities.map(a=>ABILITY_SLOT[a.id]?.key));
- const util=base.slots.filter(x=>(UTILITY[heroId]||[]).includes(x.key)&&!taken.has(x.key));
+ // The first basic is the Primary attack, the second the Secondary attack and the ultimate its own key (all rebindable in Options).
  const picked=abilities.map(a=>{
-  const m=ABILITY_SLOT[a.id]||{key:a.keys.split(/\s|·/)[0],symbol:'✦'},variant=a.variants.find(v=>v.id===loadout.variants?.[a.id]);
-  return{id:a.id,key:m.key,symbol:m.symbol,name:a.name+(variant?' · '+variant.name:''),tip:variant?.change||a.description,cost:a.cost,cooldown:a.cooldown,ultimate:a.slot==='ultimate'};
+  const m=ABILITY_SLOT[a.id]||{key:a.keys.split(/\s|·/)[0],symbol:'✦'},variant=a.variants.find(v=>v.id===loadout.variants?.[a.id]),key=controls.labelOf(loadout,a.id)||m.key;
+  return{id:a.id,key,symbol:m.symbol,name:a.name+(variant?' · '+variant.name:''),tip:variant?.change||a.description,cost:a.cost,cooldown:a.cooldown,ultimate:a.slot==='ultimate'};
  });
+ const taken=new Set(picked.map(x=>x.key));
+ const util=base.slots.filter(x=>(UTILITY[heroId]||[]).includes(x.key)&&!taken.has(x.key));
  const passive=(loadout.passives||[]).map(passiveById).filter(Boolean);
  // Shadow Arrival is a Kunai variant: its Q slot exists only while that variant is equipped (greyed until a target carries three marks).
  if(heroId==='ninja'&&loadout.variants?.kunai==='shadow-arrival')picked.push({id:'shadow-arrival',key:'Q',symbol:'◈',name:'Shadow Arrival',tip:'With three marks on one enemy, teleport behind it and backstab'});
@@ -83,15 +85,15 @@ export class ActionBar{
   const keyName=e=>e.key===' '?'Space':e.key==='Shift'?'Shift':e.key.length===1?e.key.toUpperCase():e.key;
   const set=(t,on)=>{for(const i of slotsFor(t))this.nodes[i]?.classList.toggle('is-lit',on);if(on)this.down.add(t);else this.down.delete(t);};
   if(typeof window!=='undefined'){
-   window.addEventListener('keydown',e=>{if(!e.repeat)set(keyName(e),true);},true);window.addEventListener('keyup',e=>set(keyName(e),false),true);
-   window.addEventListener('mousedown',e=>set(e.button===0?'LMB':e.button===2?'RMB':'',true),true);window.addEventListener('mouseup',e=>set(e.button===0?'LMB':e.button===2?'RMB':'',false),true);
+   window.addEventListener('keydown',e=>{if(!e.repeat&&!e.__xf)set(keyName(e),true);},true);window.addEventListener('keyup',e=>{if(!e.__xf)set(keyName(e),false);},true);
+   const mb=b=>b===0?'LMB':b===1?'MMB':b===2?'RMB':'';window.addEventListener('mousedown',e=>{if(!e.__xf)set(mb(e.button),true);},true);window.addEventListener('mouseup',e=>{if(!e.__xf)set(mb(e.button),false);},true);
    window.addEventListener('blur',()=>{for(const t of [...this.down])set(t,false);});
   }
  }
  // Moves an existing health bar element into the bar so health, resource and abilities read as one block.
  adopt(el){if(el&&el.parentNode!==this.top){this.top.append(el);this.el.classList.add('has-health');}}
  setHero(id,loadout=null){
-  const sig=id+'|'+JSON.stringify(loadout||null);
+  const sig=id+'|'+JSON.stringify(loadout||null)+'|'+controls.signature();
   if(sig===this.sig)return;this.sig=sig;this.hero=id;this.last='';
   const bar=this.bar=barFor(id,loadout);this.el.hidden=!bar;document.body.classList.toggle('has-action-bar',!!bar);
   this.cd=[];this.nodes=[];

@@ -1,6 +1,7 @@
 // Player volume settings: music and sound effects, 0..1, remembered in localStorage. Everything that makes sound reads these:
 // MissionMusic and HoldSound scale their element volume, Sfx and the synthesized cues route through sfxOut(), a per-context gain.
 import {PRESETS,getQuality,setQuality,bloomOption} from './quality-presets.js?v=r206x';
+import {controlsHtml,bindControls} from './controls.js?v=r214x';
 import {perfTradeoffsHtml,bindPerfTradeoffs} from './perf-tradeoffs.js?v=r207x';
 import {graphicsUpgradesHtml,bindGraphicsUpgrades} from './graphics-upgrades.js?v=r209x';
 const KEY='crossfire.audio';
@@ -27,7 +28,7 @@ export function audioOptionsHtml(){
  const row=(kind,label)=>`<label class="audio-row"><span>${label}</span><input type="range" min="0" max="100" step="1" value="${Math.round(audioOptions[kind]*100)}" data-audio="${kind}" aria-label="${label} volume"><output>${Math.round(audioOptions[kind]*100)}%</output></label>`;
  const quality=`<label class="audio-row"><span>Quality</span><select data-quality aria-label="Graphics quality">${Object.keys(PRESETS).map(k=>`<option value="${k}"${k===getQuality()?' selected':''}>${PRESETS[k].label}</option>`).join('')}</select></label>`;
  const bloom=`<label class="audio-row"><span>Bloom (glow)</span><input type="checkbox" data-bloom aria-label="Bloom glow effect"${bloomOption.enabled?' checked':''}></label>`;
- return`<div class="audio-options">${row('music','Music')}${row('sfx','Sound effects')}${quality}${bloom}${graphicsUpgradesHtml()}${perfTradeoffsHtml()}</div>`;
+ return`<div class="audio-options">${row('music','Music')}${row('sfx','Sound effects')}${quality}${bloom}${graphicsUpgradesHtml()}${perfTradeoffsHtml()}${controlsHtml()}</div>`;
 }
 export function bindAudioOptions(root){
  for(const input of root.querySelectorAll('[data-audio]')){
@@ -36,7 +37,7 @@ export function bindAudioOptions(root){
  }
  for(const select of root.querySelectorAll('[data-quality]'))select.onchange=()=>setQuality(select.value);
  for(const box of root.querySelectorAll('[data-bloom]'))box.onchange=()=>bloomOption.set(box.checked);
- bindPerfTradeoffs(root);bindGraphicsUpgrades(root);
+ bindPerfTradeoffs(root);bindGraphicsUpgrades(root);bindControls(root);
 }
 // The title screen's Options dialog.
 export class OptionsDialog{

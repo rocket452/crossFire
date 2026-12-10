@@ -1,3 +1,4 @@
+import {controls} from './controls.js?v=r214x';
 import {LiberationUI,roundClock} from './liberation-ui.js?v=r220x';
 import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=r219x';
 import {validateLoadout,loadoutComplete,debugAvailable,debugSettings,setDebug,debugInvincible} from './loadout-store.js?v=r220x';
@@ -157,8 +158,8 @@ export class LoadoutScreen{
     :`<div class="loadout-progress"><span>Mastery</span><div class="loadout-meter" title="${tiers} of ${maxTiers} variants unlocked"><i style="width:${(tiers/maxTiers*100).toFixed(0)}%"></i></div><b>${tiers}/${maxTiers}</b></div><div class="loadout-progress"><span>Passives</span><div class="loadout-meter" title="${popen} of ${plist.length} passives unlocked"><i style="width:${(popen/plist.length*100).toFixed(0)}%"></i></div><b>${popen}/${plist.length}</b></div>`}
    <h4 class="loadout-subhead">Controls</h4>${this.guideHtml(g)}`;}
  // A collapsed row: name, key and state. Opened in place it shows the full text, the variant picker and the equip button.
- abilityRow(a,slot,chosen,open){const key=esc(a.keys.split(/ · |, /)[0]);
-  const body=open?`<div class="loadout-opt-body"><div class="loadout-chips"><span class="chip">${esc(a.cost)}</span><span class="chip">Cooldown: ${esc(a.cooldown)}</span><span class="chip chip-key">${esc(a.keys)}</span></div>
+ abilityRow(a,slot,chosen,open){const lab=controls.labelOf(this.draft(),a.id),key=esc(lab||(slot==='ultimate'?controls.label('ultimate'):'1st / 2nd basic')),bound=esc(lab?'Bound to '+lab:slot==='ultimate'?'Ultimate key '+controls.label('ultimate'):'Binds to Primary or Secondary when equipped');
+  const body=open?`<div class="loadout-opt-body"><div class="loadout-chips"><span class="chip">${esc(a.cost)}</span><span class="chip">Cooldown: ${esc(a.cooldown)}</span><span class="chip chip-key">${bound}</span></div>
    <p class="loadout-desc">${esc(a.description)}</p><ul class="loadout-mechanics">${a.mechanics.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>${this.masteryBar(a)}
    ${this.variantRow(a,this.draft().variants[a.id]??this.defaultVariant(a.id))}
    ${slot==='basic'?`<button type="button" class="loadout-pick${chosen?' is-remove':''}" data-basic="${a.id}">${chosen?'Remove from build':'Equip '+esc(a.name)}</button>`:`<button type="button" class="loadout-pick" data-ultimate="${a.id}" ${chosen?'disabled aria-disabled="true"':''}>${chosen?'Equipped':'Equip '+esc(a.name)}</button>`}</div>`:'';
@@ -170,6 +171,10 @@ export class LoadoutScreen{
   return `<article class="loadout-opt${chosen?' is-chosen':''}${open?' is-open':''}${unlocked?'':' is-locked'}${fresh?' is-new':''}"><button type="button" class="loadout-opt-head" data-open="passive:${x.id}" aria-expanded="${open}"><strong>${esc(x.name)}</strong>${fresh?'<em>New</em>':''}${chosen?'<i>Equipped</i>':''}${unlocked?'':'<i class="lock">Locked</i>'}</button>${body}</article>`;}
  // The hero's controls as keycaps with a short label (the full wording is in the tooltip).
  guideHtml(g){if(!g?.controls?.length)return `<div class="loadout-guide"><p class="loadout-empty">${esc(g?.tips?.[0]||'This hero acts on its own.')}</p></div>`;
+  // Ability keys follow the build: the first basic is the Primary attack, the second the Secondary attack, plus the ultimate key.
+  const DROP={ninja:['Shift','F','G','R'],volt:['Left-click','Right-click','C'],lux:['Hold left-click','Q','Hold right-click','Hold E','V']}[this.hero]||[],d=this.draft();
+  const bound=[['primary',d.basics?.[0]],['secondary',d.basics?.[1]],['ultimate',d.ultimate]].filter(([,id])=>id&&abilityById(id)).map(([r,id])=>[controls.label(r),abilityById(id).name+': '+abilityById(id).description]);
+  g={...g,controls:[...g.controls.filter(([k])=>!DROP.includes(k)),...bound]};
   const short=t=>{const s=String(t).split(/[:(]| · /)[0].trim();return s.length>46?s.slice(0,44).replace(/\s+\S*$/,'')+'…':s;};
   return `<div class="loadout-guide"><div class="loadout-controls">${g.controls.map(([k,t])=>`<div title="${esc(t)}"><span class="keys">${k.split(' ').map(x=>x==='/'?'<em>or</em>':`<kbd>${esc(x)}</kbd>`).join('')}</span><span>${esc(short(t))}</span></div>`).join('')}</div>${g.tips.length?`<ul class="loadout-tips">${g.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}</div>`;}
  masteryBar(ability){if(this.testing)return '';const points=this.store.mastery(this.hero,ability.id),t=masteryTiers(ability),tier=this.store.tier(this.hero,ability.id),next=t[tier+1];
