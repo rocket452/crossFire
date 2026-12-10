@@ -327,7 +327,7 @@ export class Speedster {
   if(!this.allows('volt-bomb')||this.bomb.busy)return;
   if(this.bomb.cooldown>0){this.feedback.message('BOMB RECHARGING');return;}
   if(this.energy.amount<VOLT_BOMB.cost-1e-8||!this.energy.spend(VOLT_BOMB.cost)){this.feedback.message('BOMB NEEDS '+VOLT_BOMB.cost+' CHARGE');return;}
-  const from=this.character?this.character.hand('R'):this.massOrigin();this.bomb.throw(from,this.aimDirection());this.feedback.message('ELECTRIC BOMB');
+  const from=this.character?this.character.hand('R'):this.massOrigin();this.bomb.throw(from,this.aimDirection());sfx.play('voltBombThrow',{at:from,volume:1});this.feedback.message('ELECTRIC BOMB');
  }
  bombBlast(center,radius){
   const c=VOLT_BOMB,origin=center.clone();origin.y+=1.2;

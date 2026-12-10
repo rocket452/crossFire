@@ -56,6 +56,8 @@ export const SFX_FILES={
  voltOrb:['volt_orb_01.wav'],
  // Volt Rush Sky Strike: the supplied gathering-electricity swell, its last 3 s (the strike delay) ending on the peak as the bolt lands.
  voltStrikeBuild:['volt_sky_strike_build.wav'],
+ // Volt Rush electric bomb throw: the supplied thrown ball of lightning, normalized (the source peaks at 0.23), 1.5 s.
+ voltBombThrow:['volt_bomb_throw.wav'],
  // Volt Rush Sky Strike bolt: the supplied lightning strike, first 3.6 s (peak at the hit, then the rolling decay).
  voltStrikeBolt:['volt_sky_strike_bolt.wav'],
  // The closing meteor of Pyroclast's meteor shower: a user-supplied 5.6 s impact-and-rumble clip.
