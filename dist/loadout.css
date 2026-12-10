@@ -192,3 +192,5 @@ dialog.loadout-screen[open] { display: block; }
 .loadout-hero-card:hover .hero-case, .loadout-hero-card:focus-visible .hero-case { box-shadow: inset 0 0 0 1px var(--card), inset 0 -30px 50px -16px color-mix(in srgb, var(--card) 50%, transparent), 0 0 28px color-mix(in srgb, var(--card) 22%, transparent); }
 .loadout-hero-card .glyph { display: none; }
 @media (prefers-reduced-motion: reduce) { .loadout-hero-card .hero-case { transition: none; } }
+.loadout-heroes.no-case .hero-case { display: none; }
+.loadout-heroes.no-case .loadout-hero-card .glyph { display: grid; }

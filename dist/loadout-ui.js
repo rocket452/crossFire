@@ -26,7 +26,9 @@ export class LoadoutScreen{
  }
  mountShowcase(){
   const entries=[...this.dialog.querySelectorAll('[data-case]')].map(el=>({id:el.dataset.case,canvas:el.querySelector('canvas'),color:HEROES[el.dataset.case]?.color||'#81e8f5'}));
-  try{(this.showcase??=new HeroShowcase()).mount(entries);}catch(error){console.warn('Hero showcase unavailable',error);}
+  const grid=this.dialog.querySelector('.loadout-heroes');let ok=false;
+  try{if(HeroShowcase.allowed()){(this.showcase??=new HeroShowcase()).mount(entries);ok=!!this.showcase.renderer;}}catch(error){console.warn('Hero showcase unavailable',error);}
+  grid?.classList.toggle('no-case',!ok);
  }
  unmountShowcase(){this.showcase?.dispose();}
  close(){this.unmountShowcase();if(this.dialog.open)this.dialog.close();this.dialog.remove();}

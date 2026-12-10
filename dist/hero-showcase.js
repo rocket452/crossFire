@@ -18,9 +18,13 @@ function glowTexture(){
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
 }
 export class HeroShowcase{
+ static allowed(){try{return /[?&]showcase=1/.test(location.search)||!matchMedia('(pointer: coarse)').matches;}catch{return true;}}
  constructor(){this.cases=new Map();this.running=false;this.last=0;this.frame=0;this.renderer=null;this.glow=null;this.token=0;}
  ensureRenderer(){
   if(this.renderer)return true;
+  // Phones: a second WebGL context next to the game's own can make the browser refuse or drop the main one, so the cases stay
+  // off on touch devices unless ?showcase=1 asks for them.
+  if(!HeroShowcase.allowed())return false;
   try{this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true,powerPreference:'low-power'});}catch{return false;}
   this.renderer.setPixelRatio(1);this.renderer.setSize(W,H,false);this.renderer.setClearColor(0x000000,0);this.renderer.outputColorSpace=THREE.SRGBColorSpace;
   this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.15;this.glow=glowTexture();return true;
