@@ -5,7 +5,7 @@ import {VoltOvercharge} from './volt-overcharge.js?v=520';
 const SKY_STRIKE_SELF_STUN=1.5;
 import {VoltBomb,VOLT_BOMB} from './volt-bomb.js?v=r218x';
 import {ChargedOrb,CHARGED_ORB} from './charged-orb.js?v=r218x';
-import {LightningBoltFX} from './lightning-bolt-fx.js?v=r214x';
+import {LightningBoltFX} from './lightning-bolt-fx.js?v=r219x';
 // Volt's basic attack is a stream of single lightning bolts (about 9 a second), not a held beam. Each bolt is one instant hit worth
 // `damageSeconds` of the old beam (about 90% of its damage per second) and costs the same charge, so it never roots Volt.
 export const BOLT={interval:.11,damageSeconds:.1,pose:.16};
@@ -38,9 +38,9 @@ import {TouchStick} from './touch-stick.js?v=twin-stick-22';
 import {selectRunnerAim} from './runner-aim.js?v=bst1';
 import {RunnerFeedback} from './runner-feedback.js?v=r209x';
 import {HumanoidCharacter} from './humanoid-character.js?v=kage-armor-323';
-import {juice} from './juice.js?v=r218x';
+import {juice} from './juice.js?v=r219x';
 import {scorch} from './scorch-marks.js?v=r216x';
-import {sfx} from './sfx.js?v=r216x';
+import {sfx} from './sfx.js?v=r219x';
 export const WALL_ZOOM_OUT=.2;
 // Lightning beam damage is +30% over the tuned base.
 export const VOLT_BEAM_DAMAGE_BONUS=1.3;

@@ -1,8 +1,8 @@
 import * as THREE from './vendor/three.module.js';
 import {terrainHeight} from './runner-motion.js?v=r210x';
 import {CodeStar} from './laser-star-code.js?v=3';
-import {juice} from './juice.js?v=r218x';
-import {sfx} from './sfx.js?v=r216x';
+import {juice} from './juice.js?v=r219x';
+import {sfx} from './sfx.js?v=r219x';
 const SOUND_FALLOFF=90;   // metres from Kage at which the shuriken's loop reaches its quiet floor
 const _f=new THREE.Vector3(),_u=new THREE.Vector3(),_n=new THREE.Vector3(),_z=new THREE.Vector3(0,0,1),_y=new THREE.Vector3(0,1,0),_q=new THREE.Quaternion(),_s=new THREE.Quaternion();
 
