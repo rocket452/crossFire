@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {LightningKit} from './lightning-kit.js?v=451';
+import {LightningKit} from './lightning-kit.js?v=r207x';
 
 // Fire visuals for Pyroclast: procedural flame billboards, tornado funnels, ground decals,
 // explosions and a shared glow/spark pool. Gameplay lives in pyroclast.js.

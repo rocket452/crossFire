@@ -2,12 +2,12 @@ import {LUX_SOLAR_DISC_ENABLED} from './hero-ability-config.js?v=434';
 import * as T from './vendor/three.module.js';
 import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-238';
 import {HeroRagdoll} from './hero-ragdoll.js?v=r206x';
-import {LuxEffects} from './luxmancer-effects.js?v=455';
-import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=452';
+import {LuxEffects} from './luxmancer-effects.js?v=r207x';
+import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=r207x';
 import {RiftPlayer} from './rift-player.js?v=r206x';
 import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=1';
-import {sfx} from './sfx.js?v=r206x';
-import {HoldSound} from './hold-sound.js?v=r206x';
+import {sfx} from './sfx.js?v=r207x';
+import {HoldSound} from './hold-sound.js?v=r207x';
 
 const spells={
  lance:{speed:205,life:1.8,damage:350,gap:.85,charge:1.5,length:3,width:.12,color:0xffdc53},

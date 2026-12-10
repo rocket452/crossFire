@@ -7,8 +7,8 @@ registerHooks({resolve(name,ctx,next){return name==='three'?{url:new URL('../dis
 // destructible shadow casters sharing the visible batch's program, and skipped zero-output Dreadnought glows.
 const root=new URL('../dist/',import.meta.url).href;
 const T=await import(root+'vendor/three.module.js');
-const {PyroclastFX}=await import(root+'pyroclast-fx.js?v=461');
-const {EffectLightPool}=await import(root+'effect-light-pool.js?v=475');
+const {PyroclastFX}=await import(root+'pyroclast-fx.js?v=r207x');
+const {EffectLightPool}=await import(root+'effect-light-pool.js?v=r207x');
 const {SpatialChunkBatch}=await import(root+'spatial-chunk-batch.js');
 const {DreadnoughtModel}=await import(root+'dreadnought-model.js');
 const {DREADNOUGHT}=await import(root+'dreadnought-config.js');

@@ -5,7 +5,7 @@ const store=new Map([['crossfire.perfTradeoffs',JSON.stringify({debris:true,bogu
 globalThis.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};
 const root=new URL('../dist/',import.meta.url).href;
 const T=await import(root+'vendor/three.module.js');
-const {perfTradeoffs,PERF_TRADEOFFS,perfTradeoffsHtml,lodStep,lodTick,lodFocus,trimShadows}=await import(root+'perf-tradeoffs.js?v=r206x');
+const {perfTradeoffs,PERF_TRADEOFFS,perfTradeoffsHtml,lodStep,lodTick,lodFocus,trimShadows}=await import(root+'perf-tradeoffs.js?v=r207x');
 const {DestructionWorld}=await import(root+'destruction.js');
 const {LightningKit}=await import(root+'lightning-kit.js');
 

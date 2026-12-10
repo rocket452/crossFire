@@ -1,6 +1,6 @@
 import {ThunderPunch,THUNDER_PUNCH} from './thunder-punch.js?v=blast1';
-import {HoldSound} from './hold-sound.js?v=r206x';
-import {ThunderPunchFX} from './thunder-punch-fx.js?v=blast1';
+import {HoldSound} from './hold-sound.js?v=r207x';
+import {ThunderPunchFX} from './thunder-punch-fx.js?v=r207x';
 import {VoltOvercharge} from './volt-overcharge.js?v=520';
 const SKY_STRIKE_SELF_STUN=1.5;
 import {VoltBomb,VOLT_BOMB} from './volt-bomb.js?v=lob1';
@@ -10,12 +10,12 @@ import {pitchHeroBoom,heroViewDirection,LookFilter} from './hero-camera.js?v=524
 import {stepAttackMovement} from './runner-attack-stop.js?v=beam-slide-370';
 import {HERO_CAMERA} from './hero-camera-config.js?v=shoulder-camera-480';
 import {RunnerStorm,VOLT_STORM} from './runner-storm.js?v=volt-orb-1';
-import {RunnerStormFX} from './runner-storm-fx.js?v=bst2x';
+import {RunnerStormFX} from './runner-storm-fx.js?v=r207x';
 import {CriticalMass,CRITICAL_MASS} from './critical-mass.js?v=mass-charge-369';
 import {CriticalMassFX} from './critical-mass-fx.js?v=mass-charge-369';
 import {HeroHurt} from './hero-hurt.js?v=hero-hurt-118';
 import {HeroRagdoll} from './hero-ragdoll.js?v=r206x';
-import {RunnerWelder,WELDING_BEAM,weldAimPoint} from './runner-welder.js?v=r206x';
+import {RunnerWelder,WELDING_BEAM,weldAimPoint} from './runner-welder.js?v=r207x';
 import {inputMode} from './input-mode.js?v=device-controls-59';
 import * as THREE from './vendor/three.module.js';
 import {VOLT_STUN} from './hero-powers.js?v=428';
@@ -32,9 +32,9 @@ import {RunnerCharge} from './runner-charge.js?v=instant-lightning-63';
 import {RunnerDash,DASH} from './runner-dash.js?v=424';
 import {TouchStick} from './touch-stick.js?v=twin-stick-22';
 import {selectRunnerAim} from './runner-aim.js?v=bst1';
-import {RunnerFeedback} from './runner-feedback.js?v=r206x';
+import {RunnerFeedback} from './runner-feedback.js?v=r207x';
 import {HumanoidCharacter} from './humanoid-character.js?v=kage-armor-323';
-import {sfx} from './sfx.js?v=r206x';
+import {sfx} from './sfx.js?v=r207x';
 export const WALL_ZOOM_OUT=.2;
 // Lightning beam damage is +30% over the tuned base.
 export const VOLT_BEAM_DAMAGE_BONUS=1.3;

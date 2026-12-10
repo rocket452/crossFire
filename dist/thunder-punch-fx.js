@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {LightningKit,CYAN,WHITE,BLUE} from './lightning-kit.js?v=451';
+import {LightningKit,CYAN,WHITE,BLUE} from './lightning-kit.js?v=r207x';
 
 // Thunder Punch spectacle: lightning gathers into Volt's fist, then the hit detonates in a white-hot
 // flash with a fresnel shock dome, punch-facing shock rings, a cone of lightning spears driven through

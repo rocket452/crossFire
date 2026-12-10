@@ -2,15 +2,15 @@ import * as THREE from './vendor/three.module.js';
 import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r119x';
 import {PYROCLAST} from './pyroclast-config.js?v=462';
 import {buildPyroclast} from './pyroclast-model.js?v=559';
-import {PyroclastFX,FlameTornado,flame,meteorTail,FIRE} from './pyroclast-fx.js?v=461';
-import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=461';
-import {glowBillboard} from './lightning-kit.js?v=451';
+import {PyroclastFX,FlameTornado,flame,meteorTail,FIRE} from './pyroclast-fx.js?v=r207x';
+import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=r207x';
+import {glowBillboard} from './lightning-kit.js?v=r207x';
 import {PyroclastRig} from './pyroclast-rig.js?v=459';
 import {applyTexturedPyroclast} from './pyroclast-textured.js?v=2';
 import {createFieryAura} from './pyroclast-aura.js?v=2';
 import {FireTrail} from './pyroclast-trail.js?v=2';
 import {modelOptions} from './model-options.js?v=1';
-import {sfx} from './sfx.js?v=r206x';
+import {sfx} from './sfx.js?v=r207x';
 
 const UP=new THREE.Vector3(0,1,0);
 // Horizontal clearance kept from building footprints while flying (he is ~4.5 m wide with the cape spread).

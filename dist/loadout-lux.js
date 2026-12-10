@@ -1,5 +1,5 @@
 import {Vector3,Mesh,SphereGeometry,MeshBasicMaterial,AdditiveBlending} from './vendor/three.module.js';
-import {SOLAR_CONFIG} from './lux-solar.js?v=452';
+import {SOLAR_CONFIG} from './lux-solar.js?v=r207x';
 import {SunfallFx} from './sunfall-fx.js?v=2';
 import {SolarCannonFx} from './solar-cannon-fx.js?v=7';
 // Luxmancer in City Liberation Loadout: the Sunfall ultimate, the selected ability variants and passive perks on the
