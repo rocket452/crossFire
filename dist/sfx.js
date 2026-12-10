@@ -26,7 +26,8 @@ export const SFX_FILES={
  gatlingShot:['gatling_gun_loop_grain_01.wav','gatling_gun_loop_grain_02.wav','gatling_gun_loop_grain_03.wav'],
  gatlingBurst:['gatling_gun_burst_02.wav','gatling_gun_burst_01.wav'],
  beamCannon:['beam_cannon_01.ogg','beam_cannon_02.ogg','beam_cannon_03.wav','beam_cannon_04.ogg'],
- walkerBeam:['walker_beam_02.wav'], // Siege Walker's beam cannon: one 7 s clip, started 3 s before the beam fires
+ walkerBeam:['walker_beam_02.wav'], // Siege Walker's beam cannon firing: one 7 s clip, started when the beam fires
+ walkerBeamCharge:['walker_beam_charge.wav'], // 4 s charge-up, started with the targeting charge phase
  helicopterRotor:['helicopter_rotor_dragon.mp3'],
  helicopterGun:['helicopter_gun_burst_01.wav'],
  infantryGun:['infantry_gun_shot_echo.mp3'], // rifle fire from the infantry crowd (battle.js makeTroops onShot)
@@ -89,7 +90,7 @@ Object.assign(DEFAULTS,{
  tankCannon:{volume:.7,range:420,gap:.2,spread:.04},eyeLaser:{volume:.45,range:420,gap:.09,spread:.05},droneGun:{volume:.5,range:260,gap:1.1,spread:0},heavyCannon:{volume:.85,range:520,gap:.2,spread:.05},photonTorpedo:{volume:.5,range:320,gap:.08,spread:.08},
  missileLaunch:{volume:.5,range:320,gap:.07,spread:.08},gatlingShot:{volume:.3,range:260,gap:.05,spread:.1},gatlingBurst:{volume:.5,range:300,gap:.4,spread:.04},
  beamCannon:{volume:.6,range:480,gap:.2,spread:.05},helicopterRotor:{volume:.35,range:320,gap:0,spread:0},helicopterGun:{volume:.5,range:300,gap:.5,spread:.03},
- walkerBeam:{volume:.8,range:560,gap:1,spread:0},
+ walkerBeam:{volume:.8,range:560,gap:1,spread:0},walkerBeamCharge:{volume:.8,range:560,gap:1,spread:0},
  infantryGun:{volume:.3,range:200,gap:.3,spread:.08},
  shurikenCharge:{volume:.4,range:400,gap:0,spread:0},
  shurikenWind:{volume:1,range:260,gap:.5,spread:.03},

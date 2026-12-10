@@ -33,13 +33,17 @@ for(let frame=0;frame<600&&!firingSeen;frame++){
 }
 assert(chargingSeen,'beam cannon reaches its targeting/charge phase');
 assert(firingSeen,'and then fires');
-assert.equal(calls.length,1,'the beam cannon sound plays once per attack');
-assert.equal(calls[0].name,'walkerBeam');
-assert.equal(calls[0].phase,'charging','the sound starts during the charge, before the beam fires');
-assert(Math.abs((calls[0].charge-calls[0].elapsed)-3)<=1/60+1e-6,'the sound starts 3 seconds before the beam fires');
-assert(calls[0].opts.at instanceof THREE.Vector3,'sound is placed at the cannon muzzle');
-assert(calls[0].opts.at.distanceTo(muzzle)<12,'muzzle position comes from the walker arm');
-assert.equal(calls[0].opts.priority,true,'boss cue is not dropped by the voice cap');
-assert(calls[0].opts.volume>1,'audible over the battle');
-assert(/walker_beam_02\.wav/.test(fs.readFileSync(new URL('../dist/sfx.js',import.meta.url),'utf8')),'walkerBeam uses the supplied clip');
-console.log('PASS Siege Walker beam cannon sound starts 3 s before the beam fires, at the arm muzzle, once per attack');
+assert.equal(calls.length,2,'one charge-up sound and one firing sound per attack');
+assert.equal(calls[0].name,'walkerBeamCharge');
+assert.equal(calls[0].phase,'charging','the charge-up sound starts with the charge phase');
+assert.equal(calls[1].name,'walkerBeam');
+assert.equal(calls[1].phase,'firing','the firing sound plays when the beam fires');
+for(const c of calls){
+ assert(c.opts.at instanceof THREE.Vector3,'sound is placed at the cannon muzzle');
+ assert(c.opts.at.distanceTo(muzzle)<12,'muzzle position comes from the walker arm');
+ assert.equal(c.opts.priority,true,'boss cue is not dropped by the voice cap');
+ assert(c.opts.volume>1,'audible over the battle');
+}
+const src=fs.readFileSync(new URL('../dist/sfx.js',import.meta.url),'utf8');
+assert(/walker_beam_charge\.wav/.test(src)&&/walker_beam_02\.wav/.test(src),'both supplied clips are mapped');
+console.log('PASS Siege Walker beam cannon plays its charge-up sound on charge and the firing sound on fire');

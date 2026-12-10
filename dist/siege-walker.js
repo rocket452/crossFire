@@ -6,7 +6,6 @@ import {trackedBeamWarningPlan} from './beam-aim.js?v=beam-tracking-61';
 import {BeamCycle} from './beam-cycle.js?v=384';
 import {WalkerGait,solveLegKnee,angleDelta,WALKER_TURN_SPEED} from './walker-gait.js?v=384';
 import {sfx} from './sfx.js?v=r222x';
-const BEAM_SOUND_LEAD=3;
 
 const SNIPER_BARREL_Y=1.4;
 const SNIPER_BARREL_BASE=1.9;
@@ -301,7 +300,7 @@ export class SiegeWalker {
    aligned=Math.abs(aimError)<.25&&direction.angleTo(desired)<THREE.MathUtils.degToRad(CANNON_TRACKING.startErrorDegrees);
   }else{this.nodes.upperarm_r.rotation.x=-.10-swing*.18;this.cannonTracking.reset();}
   this.trackHead(center,dt);
-  // The beam cannon sound (7 s clip) starts BEAM_SOUND_LEAD seconds before the beam fires, once per attack cycle.
+  // The beam cannon's charge-up sound starts with the charge phase (once per attack cycle); the firing sound plays when the beam fires.
   if(!center||this.weapon.phase==='cooling'||this.weapon.phase==='off')this.beamCue=false;
   const state=this.weapon.step(dt,!!center&&aligned&&this.beamAllowed!==false&&this.isWeaponWorking('beam'));
   if(state.events.includes('charging')){this.beamAim={...center};this.beamSweepOrigin={x:this.root.position.x,y:this.root.position.y,z:this.root.position.z};}
@@ -309,7 +308,8 @@ export class SiegeWalker {
   if(state.events.includes('cooling'))this.aiming=false;
   this.root.updateMatrixWorld(true);
   const muzzle=this.nodes.forearm_r.localToWorld(new THREE.Vector3(0,-3.9,0));
-  if(!this.beamCue&&this.weapon.phase==='charging'&&this.weapon.elapsed>=this.weapon.chargeSeconds-BEAM_SOUND_LEAD){this.beamCue=true;sfx.play('walkerBeam',{at:muzzle,volume:1.3,priority:true});}
+  if(state.events.includes('charging')&&!this.beamCue){this.beamCue=true;sfx.play('walkerBeamCharge',{at:muzzle,volume:1.3,priority:true});}
+  if(state.events.includes('firing'))sfx.play('walkerBeam',{at:muzzle,volume:1.3,priority:true});
   const direction=new THREE.Vector3(0,-1,0).transformDirection(this.nodes.forearm_r.matrixWorld);
   const plan=state.phase==='charging'&&this.beamAim?trackedBeamWarningPlan(muzzle,direction,this.beamAim):null;
   this.onBeam({state,from:muzzle,direction,time,plan,aimTarget:this.targetPoint,targetUnit:this.target,attackId:this.weapon.bursts+(state.phase==='charging'?1:0),protectedUnit:this.protectedUnit});
