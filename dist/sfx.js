@@ -31,6 +31,11 @@ export const SFX_FILES={
  helicopterGun:['helicopter_gun_burst_01.wav'],
  infantryGun:['infantry_gun_shot_echo.mp3'], // rifle fire from the infantry crowd (battle.js makeTroops onShot)
  shurikenCharge:['shuriken_charge_glitch.mp3'], // Digital Shuriken charge: a looped glitch that swells with the charge (laser-shuriken.js sound())
+ // Digital Shuriken wind-up: a user-supplied riser trimmed to the 0.8 s charge that ends as the star launches.
+ shurikenWind:['shuriken_wind_01.wav'],
+ // Digital Shuriken release and recall: one user-supplied glitch clip, with the return using a reversed runtime copy.
+ shurikenThrow:['shuriken_throw_01.wav'],
+ shurikenReturn:['shuriken_return_01.wav'],
  kunaiThrow:['kunai_throw_whoosh.mp3'], // Kage's kunai release (kage-attacks.js)
  dreadnoughtEngine:['dreadnought_engine.mp3'], // Dreadnought's growling engine: a quiet 1-minute loop while it is active
  luxLance:['lux_lance_ping.mp3'], // Luxmancer Sunlance (long-range piercing shot) release
@@ -39,6 +44,8 @@ export const SFX_FILES={
  voltShock:['volt_rush_shock_electricity.mp3'], // Volt Rush Shock (Overload stun) cast
  voltArc:['volt_rush_arcing.mp3'], // Volt Rush crackle while charge is above 50%, louder toward 100%
  voltBeam:['volt_rush_electric_shock.mp3'], // Volt Rush primary fire (Lightning Beam): looped while the beam fires (speedster.js)
+ // Volt Rush's rescue dash: a user-supplied electric-speedster clip, trimmed to a 1.5 s full-volume slice.
+ voltDash:['volt_dash_01.wav'],
  sniperCannon:['sniper_laser_beamer.mp3'], // Siege Walker sniper round (supplied laser beamer; the earlier cannon-shot file sniper_cannon_shot.mp3 is kept as a spare)
  kageDash:['kage_dash_cut.mp3'], // Kage's Shift dash (a sword cut)
  kageSlash:['kage_slash_swipe.mp3'], // Kage's sword slash (R)
@@ -49,8 +56,14 @@ export const SFX_FILES={
  voltOrb:['volt_orb_01.wav'],
  // The closing meteor of Pyroclast's meteor shower: a user-supplied 5.6 s impact-and-rumble clip.
  pyroclastMeteorFinale:['pyroclast_meteor_finale.mp3'],
- // Luxmancer's Light Volley release: a user-supplied 2.5 s fan-of-comets clip.
- luxVolley:['luxmancer_volley_01.mp3'],
+ // Luxmancer's Light Volley release: a user-supplied 4 s solar burst, trimmed to its 3.25 s of cast and fan roar.
+ luxVolley:['luxmancer_volley_02.wav'],
+ // Luxmancer Solar Cannon charge: a user-supplied 8 s swell, trimmed to its 7.65 s of audible rise and fall.
+ luxCannonCharge:['luxmancer_solar_cannon_charge.wav'],
+ // Luxmancer Solar Cannon detonation: the user-supplied 8 s divine blast, trimmed to its 6.8 s of impact and tail.
+ luxCannonImpact:['luxmancer_solar_cannon_impact.wav'],
+ // Luxmancer Light Volley comet detonation: the user-supplied 3 s spell strike, trimmed to its 1.8 s hit and fizzle.
+ luxVolleyImpact:['luxmancer_volley_impact.wav'],
  gunShot:['gunfire_single_01.wav','gunfire_single_02.wav','gunfire_single_03_recorded.ogg'],
  shotgun:['gunfire_shotgun_01.wav'],
  electricZap:['electric_shock_01.ogg','electric_shock_02.ogg','electric_shock_03.ogg']
@@ -62,10 +75,14 @@ Object.assign(DEFAULTS,{
  walkerBeam:{volume:.8,range:560,gap:1,spread:0},
  infantryGun:{volume:.3,range:200,gap:.3,spread:.08},
  shurikenCharge:{volume:.8,range:400,gap:0,spread:0},
+ shurikenWind:{volume:.6,range:260,gap:.5,spread:.03},
+ shurikenThrow:{volume:.8,range:320,gap:.2,spread:.03},
+ shurikenReturn:{volume:.75,range:320,gap:.2,spread:.02},
  kunaiThrow:{volume:.6,range:220,gap:.06,spread:.06},
  dreadnoughtEngine:{volume:.12,range:700,gap:0,spread:0},luxLance:{volume:.8,range:520,gap:.1,spread:.03},luxBlink:{volume:.8,range:360,gap:.15,spread:0},voltShock:{volume:.8,range:360,gap:.2,spread:.03},healthPickup:{volume:.8,range:200,gap:.1,spread:0},
  voltArc:{volume:.5,range:200,gap:0,spread:0},
  voltBeam:{volume:.55,range:300,gap:0,spread:0},
+ voltDash:{volume:.7,range:300,gap:.35,spread:.04},
  sniperCannon:{volume:.9,range:560,gap:.3,spread:.03},
  kageDash:{volume:.7,range:260,gap:.25,spread:.05},kageSlash:{volume:.7,range:260,gap:.2,spread:.05},roninSlash:{volume:.7,range:260,gap:.2,spread:.06},
  gunShot:{volume:.35,range:220,gap:.05,spread:.1},shotgun:{volume:.5,range:240,gap:.2,spread:.06},electricZap:{volume:.4,range:200,gap:.08,spread:.1},
@@ -73,6 +90,9 @@ Object.assign(DEFAULTS,{
  // Only the finale is this loud: it is the close of the shower and must survive the voice cap.
  pyroclastMeteorFinale:{volume:.7,range:520,gap:1,spread:.03},
  luxVolley:{volume:.75,range:300,gap:.25,spread:.05},
+ luxCannonCharge:{volume:.7,range:320,gap:0,spread:0},
+ luxCannonImpact:{volume:.9,range:400,gap:.2,spread:.04},
+ luxVolleyImpact:{volume:.8,range:300,gap:.06,spread:.05},
  voltOrb:{volume:.7,range:280,gap:.5,spread:.04}
 });
 export const SFX_DEFAULTS=DEFAULTS;

@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import * as THREE from '../dist/vendor/three.module.js';
 const {installLux}=await import('../dist/loadout-lux.js');
+const sfxTag=fs.readFileSync('dist/loadout-lux.js','utf8').match(/sfx\.js\?v=[\w.-]+/)[0];
+const {sfx}=await import('../dist/'+sfxTag);
+const chargeCalls=[];sfx.loop=(key,name,o)=>{chargeCalls.push({key,name,v:o.volume,at:o.at});return true;};
+const impactCalls=[];sfx.play=(name,o)=>{impactCalls.push({name,at:o.at,priority:o.priority});return true;};
 const dmg=[],rings=[],shakes=[];
 const L={has:()=>false,is:()=>false,param:(a,k,d)=>d,allows:id=>id==='solar-cannon',variant:()=>'solar-cannon'};
 const run={options:{ring:(p,r)=>rings.push(r),arc(){}},build:{}};
@@ -42,3 +47,26 @@ for(let i=0;i<80;i++)c.step(.016);assert.equal(c.orb.visible,false);console.log(
  const half=c2.factor();c2.update(.016,{held:false,pressed:false,moving:false,aim});
  assert(c2.shell,'early release fires');assert(Math.abs(c2.shell.factor-half)<.01&&half>.45&&half<.6,'factor tracks charge: '+half);
  console.log('PASS Solar Cannon: release scales damage with charge ('+half.toFixed(2)+')');}
+// The supplied charge clip loops while V is held, swelling with the charge and stopping on release.
+{h.step(31);hero.energy=100;chargeCalls.length=0;
+ c.update(.016,{held:true,pressed:true,moving:false,aim});
+ for(let i=0;i<200;i++)c.update(.016,{held:true,pressed:false,moving:false,aim});
+ assert(chargeCalls.length>100,'the charge refreshes the loop every frame');
+ assert(chargeCalls.every(x=>x.key==='lux-cannon-charge'&&x.name==='luxCannonCharge'),'only the Solar Cannon charge loop is used');
+ assert(chargeCalls[0].v<chargeCalls.at(-1).v,'the loop swells with the charge');
+ assert(chargeCalls.at(-1).at instanceof THREE.Vector3,'the loop is placed at the cannon muzzle');
+ chargeCalls.length=0;c.update(.016,{held:false,pressed:false,moving:false,aim});
+ assert.equal(chargeCalls.length,0,'release stops refreshing the loop so it fades out');
+ console.log('PASS Solar Cannon charge sound: swells with the charge and stops on release');}
+// The supplied blast clip plays once at the detonation point.
+{h.step(31);hero.energy=100;impactCalls.length=0;
+ c.update(.016,{held:true,pressed:true,moving:false,aim});
+ for(let i=0;i<290;i++)c.update(.016,{held:true,pressed:false,moving:false,aim});
+ c.update(.016,{held:false,pressed:false,moving:false,aim});
+ let n=0;while(c.shell&&n++<600)c.step(.016);
+ const blasts=impactCalls.filter(x=>x.name==='luxCannonImpact');
+ assert.equal(blasts.length,1,'the detonation plays exactly once');
+ assert.equal(blasts[0].priority,true,'the blast can displace an ordinary voice');
+ assert(blasts[0].at instanceof THREE.Vector3,'the blast is heard from the impact point');
+ assert(blasts[0].at.y<20,'the blast sits at the ground impact, not the sky trail');
+ console.log('PASS Solar Cannon impact sound: one prioritised blast at the detonation point');}

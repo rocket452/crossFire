@@ -17,10 +17,16 @@
 | Luxmancer Solar Communion recharge | [Freesound community — FX Light](https://drive.google.com/file/d/1mjn0KR7W5M197TmmkILb7qFia9rVsiOk/view?usp=drive_link) (`freesound_community-fx-light-90387.mp3`) | `dist/audio/sfx/luxmancer-recharge.mp3` | 9.816 s stereo 48 kHz MP3, played as a held, looping sound by `HoldSound` (`loop:true`). It swells from silence and decays back to silence, so the loop seam is clean. Replaced the earlier Dragon Studio clip. Confirm the Freesound item's licence (CC0 or attribution) before publishing a build. |
 | Pyroclast thrown fireball | [Fireball Spell](https://drive.google.com/file/d/1IZt_9179MZL10zSk9OInAT7YSEofI0cN/view?usp=drive_link) | `dist/audio/sfx/pyroclast_fireball_01.wav` | The supplied MP3 is 8.04 s but only its first ~0.95 s carries sound; the runtime copy is trimmed to 1.06 s (with a 60 ms fade) as 16-bit stereo 48 kHz WAV so it does not hold a voice slot for seven silent seconds. |
 | Pyroclast finale meteor | [Meteor impact](https://drive.google.com/file/d/1AusVzYfdiAXsnWH0NeQVXhSqefII6xnM/view?usp=drive_link) | `dist/audio/sfx/pyroclast_meteor_finale.mp3` | 5.592 s stereo 48 kHz MP3, kept whole: its long decay is the rumble after the closing meteor lands. |
-| Luxmancer Light Volley | [Volley cast](https://drive.google.com/file/d/19dQq827mdqB2geylQrPsxXLOHBiwdYv-/view?usp=drive_link) | `dist/audio/sfx/luxmancer_volley_01.mp3` | 2.455 s stereo 48 kHz MP3, kept whole; played once per volley release rather than once per locked target. |
+| Luxmancer Light Volley | User-supplied `a_powerful_solar_spe_#4-1796789455501.wav` | `dist/audio/sfx/luxmancer_volley_02.wav` | The supplied 4 s stereo 48 kHz solar burst; the runtime copy keeps the 3.25 s cast and fan roar, drops the silent tail, normalizes the quiet source (peak 0.35) and downmixes to 48 kHz mono 16-bit WAV (305 KB). |
+| Luxmancer Light Volley detonation | User-supplied `a_spell_strikes_an_e_#1-1796789545189.wav` | `dist/audio/sfx/luxmancer_volley_impact.wav` | The supplied 3 s stereo 48 kHz spell strike; the runtime copy keeps the 1.8 s hit and fizzle, drops the dead tail, normalizes the source (peak 0.81) and downmixes to 48 kHz mono 16-bit WAV (169 KB). |
 | Volt Rush ball lightning | [Lightning orb](https://drive.google.com/file/d/11i6AYeVlSKXuZQm1onzhJDFa4n-ACId6/view?usp=drive_link) | `dist/audio/sfx/volt_orb_01.wav` | The supplied 8.04 s MP3 opens with 2.9 s of silence; the runtime copy starts 20 ms before the first sound and keeps the 5.14 s tail, downmixed to 32 kHz mono (329 KB). |
+| Volt Rush dash | User-supplied `Electric_speedster_h_#2-1796788671768.wav` | `dist/audio/sfx/volt_dash_01.wav` | The supplied file is 8 s of stereo 48 kHz audio that swells in and then holds a steady electric hum. The runtime copy takes 1.5 s from the full-volume middle, normalizes the very quiet source (peak 0.03) and fades both ends, as 48 kHz mono 16-bit WAV (141 KB). |
+| Digital Shuriken wind-up | User-supplied `i_want_to_make_a_sou_#2-1796788945789.wav` | `dist/audio/sfx/shuriken_wind_01.wav` | The supplied 6 s stereo 48 kHz riser; the runtime copy takes the 0.8 s build-up that ends at its climax, normalizes the quiet source (peak 0.17) and fades both ends, as 48 kHz mono 16-bit WAV (75 KB). |
+| Luxmancer Solar Cannon charge | User-supplied `charging_a_massive_d_#1-1796789208704.wav` | `dist/audio/sfx/luxmancer_solar_cannon_charge.wav` | The supplied 8 s stereo 48 kHz swell; the runtime copy drops the near-silent ends (0.15 s at the start, 0.2 s at the tail), normalizes the quiet source (peak 0.11) and downmixes to 32 kHz mono 16-bit WAV (478 KB). It loops under the 4.5 s charge. |
+| Luxmancer Solar Cannon impact | User-supplied `massive_divine_energ_#2-1796789325988.wav` | `dist/audio/sfx/luxmancer_solar_cannon_impact.wav` | The supplied 8 s stereo 48 kHz divine blast; the runtime copy keeps the 6.8 s impact and decay, drops the 1.2 s dead tail and the barely-audible pre-hit, and downmixes to 32 kHz mono 16-bit WAV (425 KB). |
+| Digital Shuriken throw and return | User-supplied `throwing_a_glitching_#2-1796789072203.wav` | `dist/audio/sfx/shuriken_throw_01.wav` and `shuriken_return_01.wav` | The supplied 3 s stereo 48 kHz clip is one glitch transient followed by a decay. The runtime copies keep the first 1.6 s; the return is the same audio reversed, so its transient lands last. Both are 48 kHz mono 16-bit WAV (150 KB each). |
 
-Neither clip is committed to public GitHub. Copy them into `dist/audio/sfx/` in a private build before publishing to Sites.
+None of these clips are committed to public GitHub. Copy them into `dist/audio/sfx/` in a private build before publishing to Sites.
 
 ## Title screen
 
@@ -46,13 +52,35 @@ Verification: `node QA/pyroclast-meteor-sound-test.mjs` drives the real `updateM
 
 ## Luxmancer Light Volley
 
-Holding E locks targets; releasing it (or filling the lock cap / 1.4 s hold window) fires one comet per locked target in a fan. The supplied clip plays once for the whole release — the first projectile carries it and the rest pass `sound:false` — so a four- or eight-target volley does not stack identical copies of the same 2.5 s clip on top of each other. It starts at the casting hand, so it follows the hero through the mix, and uses `priority` so it is not lost when the voice cap is busy.
+Holding E locks targets; releasing it (or filling the lock cap / 1.4 s hold window) fires one comet per locked target in a fan. The supplied clip plays once for the whole release — the first projectile carries it and the rest pass `sound:false` — so a four- or eight-target volley does not stack identical copies of the same 3.25 s clip on top of each other. It starts at the casting hand, so it follows the hero through the mix, and uses `priority` so it is not lost when the voice cap is busy.
 
-Sunlance and Sunburst keep the previous `laserRetro` report; the old `laserLarge` comet beep is gone.
+Sunlance plays its own `luxLance` clip; Sunburst keeps the `laserRetro` report.
 
-Mix: volume 0.75, 300 m range, 0.25 s gap, 5% pitch spread.
+Each comet that lands plays `sfx.play('luxVolleyImpact',{at:hit.point,volume:1})` inside `stepShots`, so the supplied spell strike is heard where the comet detonates (not at the casting hand). Only `kind==='comet'` triggers it, so Sunlance and Sunburst keep their own impact reports. The small gap keeps a simultaneous fan from stacking into clipping.
 
-Verification: `node QA/luxmancer-volley-sound-test.mjs` checks the registry, the private MP3 header, one clip for a four-target volley with all four comets still spawned, and the unchanged reports for the other spells.
+Mix: volume 0.75, 300 m range, 0.25 s gap, 5% pitch spread. The detonation uses volume 0.8, 300 m range, 0.06 s gap, 5% pitch spread.
+
+Verification: `node QA/luxmancer-volley-sound-test.mjs` checks the registry and mix of both clips, the private WAV headers, durations and normalized peaks, one clip for a four-target volley with all four comets still spawned, the unchanged reports for the other spells, and that a landed comet plays one detonation at its impact point while Sunlance does not.
+
+## Luxmancer Solar Cannon charge
+
+The loadout ultimate charges for 4.5 s (`SOLAR_CANNON.charge` in `loadout-lux.js`). While the phase is `charging`, the cannon refreshes `sfx.loop('lux-cannon-charge','luxCannonCharge',{at:this.muzzle(),volume:.3+.7*p})` every frame, where `p` is the charge fraction. The loop therefore swells with the charge, is placed 3.3 m up at the muzzle, respects the shared mute switch, and fades out automatically when a release, move or energy failure stops refreshing it.
+
+The supplied 8 s clip opens near silence, swells to a steady roar and decays. The runtime copy trims the inaudible ends to 7.65 s, normalizes the very quiet source (peak 0.11) and downmixes to 32 kHz mono. It is longer than the 4.5 s charge, so a full charge reaches the loud part without ever running out; holding past full keeps the loop running.
+
+Mix: volume 0.7, 320 m range, no gap (it is a loop).
+
+Verification: `node QA/luxmancer-cannon-charge-sound-test.mjs` checks the registry and mix, the private WAV header, duration and normalized peak, and the charging loop wiring. `node QA/solar-cannon-test.mjs` drives a real charge and checks the loop swells with the charge, uses only the cannon clip, sits at the muzzle, and stops being refreshed on release.
+
+## Luxmancer Solar Cannon impact
+
+When the lobbed shell reaches the ground or a traced hit, `impact()` plays `sfx.play('luxCannonImpact',{at:point,volume:1,priority:true})` before the detonation visuals. It is a prioritised one-shot at the blast point, so the explosion is heard where it lands and can displace an ordinary voice. It is not tied to the charge loop: release, moving, the interrupt auto-fire and the full-charge arc all detonate through the same `impact()`.
+
+The supplied clip starts immediately at its loudest (peak 0.87) and decays over about 6.8 s. The runtime copy keeps that whole body, normalizes it to a 0.95 peak, and downmixes to 32 kHz mono.
+
+Mix: volume 0.9, 400 m range, 0.2 s gap so a burst of simultaneous detonations cannot stack into clipping.
+
+Verification: `node QA/luxmancer-cannon-impact-sound-test.mjs` checks the registry and mix, the private WAV header, duration and peak, the `impact()` call site and one shared `sfx.js` cache tag. `node QA/solar-cannon-test.mjs` drives a full charge and detonation and checks exactly one prioritised blast plays at the impact point.
 
 ## Volt Rush ball lightning
 
@@ -63,3 +91,25 @@ The supplied MP3 spends its first 2.9 s in silence, which would have delayed the
 Mix: volume 0.7, 280 m range, 0.5 s gap, 4% pitch spread.
 
 Verification: `node QA/volt-orb-sound-test.mjs` checks the registry, the trimmed WAV header and start-of-sound, the launch event's orb position, and that a blocked cast reports no launch.
+
+## Volt Rush dash
+
+Hold E (or the DASH button) to start the 30 m lightning wave. `speedster.js` calls `sfx.play('voltDash',{at:this.root.position,volume:1,priority:true})` only when `this.dash.start(...)` returns true, so cooldown, surface and blocked requests stay silent. A CPU Volt's rescue dash answers `this.dash.tryCPU(...)` with the same clip without `priority`: it is still placed in the world but does not crowd out the player's cue.
+
+The supplied 8-second clip is mostly a slow swell into a steady hum and is far longer than the roughly 0.8-second dash. The runtime copy is a 1.5-second slice from the full-volume middle, normalized from the very quiet source (peak 0.03) and faded at both ends, stored as 48 kHz mono 16-bit WAV.
+
+Mix: volume 0.7, 300 m range, 0.35 s gap, 4% pitch spread.
+
+Verification: `node QA/volt-dash-sound-test.mjs` checks the registry and mix, the private WAV header and normalized peak, that a successful player and CPU dash play the clip, that a rejected dash request stays silent, and that every `sfx.js` importer shares one cache tag.
+
+## Digital Shuriken wind-up, throw and recall
+
+The digital shuriken charges for 0.8 s (`ninja-shuriken-config.json` → `laserStar.chargeSeconds`). Starting the charge now layers two sounds: the existing `shurikenCharge` glitch loop and a one-shot `sfx.play('shurikenWind',{at:this.mesh.position,volume:1,priority:true})`. On release, as the state changes from `charging` to `flying`, it calls `sfx.play('shurikenThrow',{at:p,volume:1,priority:true})`. When `recall()` begins the return trip it calls `sfx.play('shurikenReturn',{at:this.mesh.position,volume:1})`.
+
+While the star sits still and spins in its grind — embedded in a target or lying where it stopped — the same two charge sounds keep running: `sound()` now leaves the `shurikenCharge` loop on for the `grinding` state, and `stop()` restarts the `shurikenWind` riser at the impact point. Both are cut when `recall()` starts the return.
+
+Web Audio cannot play a buffer backwards, so the return clip is a separate, pre-reversed runtime file rather than a negative playback rate. Because the source throws its glitch transient at the start and decays afterwards, the reversed copy opens quietly and ends on the transient — the hit lands just as the blade reaches Kage.
+
+Mix: wind-up volume 0.6, 260 m; throw 0.8, 320 m; return 0.75, 320 m; both directions keep a 0.2 s gap so repeated throws do not stack. All three respect `shurikenConfig.feedback.sound`.
+
+Verification: `node QA/digital-shuriken-sound-test.mjs` checks the registry and mix, each private WAV's header, duration and normalized peak, that the return file is the throw sampled backwards, that the reversal opens on the quiet tail and ends on the transient, the four `laser-shuriken.js` call sites (wind-up, throw, return and grind re-arm), and one shared `sfx.js` cache tag. `node QA/laser-shuriken-test.mjs` drives a real charge, throw and grind to confirm the loop keeps running in the grind, the riser restarts exactly once, and recall cuts the loop.

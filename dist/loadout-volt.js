@@ -5,7 +5,7 @@ import {VOLT_STORM} from './runner-storm.js?v=volt-orb-1';
 // removed in dispose(), so nothing leaks into another mode or hero.
 const vec=p=>new Vector3().copy(p);
 const electric='#77e4ff',hot='#ffbb77';
-const VOLT_KINDS=['electric','welding','ball-lightning','sky-strike','thunder-punch','volt-barrage'];
+const VOLT_KINDS=['electric','welding','ball-lightning','sky-strike','thunder-punch'];
 const kindOf=k=>String(k||'').startsWith('ball-lightning')?'ball-lightning':k;
 
 export function installVolt(combat,hero){
@@ -14,7 +14,7 @@ export function installVolt(combat,hero){
   momentum:0,overdrive:0,slowFor:0,afterCooldown:0,lastDir:null,turnAt:-9,
   failSafeCooldown:0,halfDrain:0,overclock:0,overclockCooldown:0,recovery:0,
   kineticAt:-9,response:{stacks:0,last:null,lastAt:-9,sameFor:0,shedClock:0},reserve:0,lastCombat:-9,prevAmount:energy.amount,prevSpent:energy.spent,
-  stats:{chains:0,siphoned:0,discharges:0,relays:0,pins:0,stormBolts:0,claps:0,overdrives:0,afterimages:0,failSafes:0,overclocks:0,kinetic:0,jams:0,reserveSpent:0}};
+  stats:{chains:0,siphoned:0,discharges:0,relays:0,pins:0,claps:0,overdrives:0,afterimages:0,failSafes:0,overclocks:0,kinetic:0,jams:0,reserveSpent:0}};
  const direct=e=>!e.generated,top=()=>hero.motion.boostSpeed||46,speed=()=>hero.motion.speed||0;
  const gainCharge=n=>{const before=energy.amount;energy.amount=Math.min(100,energy.amount+n);return energy.amount-before;};
 

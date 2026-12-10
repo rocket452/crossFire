@@ -262,6 +262,8 @@ export class Luxmancer {
     hit.cast=shot.cast;this.onHit(hit,new T.Vector3().copy(hit.point),shot.power,shot.kind);
     this.liberation?.solarImpact(shot,hit);
     this.effects.burst(shot.kind,hit.point,shot.v,true);
+    // The supplied spell strike is the lock-on volley's detonation, one per comet that actually lands.
+    if(shot.kind==='comet')sfx.play('luxVolleyImpact',{at:hit.point,volume:1});
    }
    if(hit?.unit&&shot.pierce>0){this.liberation?.events.emit('penetration',{shot,hit});shot.pierce--;shot.pierced.add(hit.unit);shot.power*=shot.falloff??1;p.copy(hit.point);continue;}
    if(hit||shot.life<=0){this.liberation?.events.emit('projectileExpired',{shot,hit});this.recycle(shot);this.shots.splice(i,1);continue;}
