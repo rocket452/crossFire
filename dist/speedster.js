@@ -58,7 +58,7 @@ export class Speedster {
   else if(e==='launch'){sfx.play('voltOrb',{at:point,volume:1,priority:true});}
   else this.feedback.electricalCue(this.preferences.sound,1600,700,.03);},groundHeight:terrainHeight});this.massFX=new CriticalMassFX(scene);this.critical=new CriticalMass({onBurst:p=>this.releaseMass(p),onOverload:()=>this.overloadMass()});this.dashPending=false;this.charging=false;this.active=false;this.keys=new Set();this.stick={x:0,y:0};this.boost=false;this.heldFire=false;this.mouseFire=false;this.jumpPending=false;this.pulse=0;this.yaw=Math.PI;this.pitch=HERO_CAMERA.defaultPitch;this.wallYaw=0;this.cameraUp=new THREE.Vector3(0,1,0);this.bodyUp=new THREE.Vector3(0,1,0);this.bodyForward=new THREE.Vector3(0,0,-1);this.cameraDirection=new THREE.Vector3();this.hud=document.getElementById('runner-hud');this.viewer=document.querySelector('.viewer');this.damageClock=0;this.damage=0;this.ticks=0;this.eyeHits=0;this.eyeHitSeconds=0;this.viewer.classList.remove('runner-eye-hit');this.lastHit=null;this.time=0;this.reset();this.bindInput();
  }
- reset(){this.boltFX?.clear();this.bomb?.reset();this.orbShot?.reset();this.orbHold=null;if(this.active)this.exit();this.ragdoll.cancel();this.hurt.reset();this.thunder.reset();this.thunderFX?.reset();this.storm.reset();this.stormFX.clear();this.critical.reset();this.massFX.clear();this.charge.reset();this.overcharge?.reset();this.playerBeam.reset();this.welder.reset();this.weldSoundAt=0;this.stunCooldown=0;this.stunFlash=0;this.stunPending=false;this.stunShots=0;this.stunTarget=null;this.energy.reset();this.energyReadySeconds=0;this.dash.reset();this.feedback.reset();this.motion.reset();this.animator.reset();this.lookPose.reset();this.character?.reset();this.ai.reset();this.yaw=this.motion.yaw;this.pitch=HERO_CAMERA.defaultPitch;this.wallYaw=0;this.boost=false;document.getElementById('runner-boost')?.classList.remove('active');document.getElementById('runner-boost')?.setAttribute('aria-pressed','false');this.damageClock=0;this.damage=0;this.ticks=0;this.eyeHits=0;this.eyeHitSeconds=0;this.viewer.classList.remove('runner-eye-hit');this.lastHit=null;this.time=0;this.firing=false;this.fx.clear();this.clearInput();this.bodyUp.set(0,1,0);this.cameraUp.set(0,1,0);this.pose(0);}
+ reset(){this.surge=null;this.boltFX?.clear();this.bomb?.reset();this.orbShot?.reset();this.orbHold=null;if(this.active)this.exit();this.ragdoll.cancel();this.hurt.reset();this.thunder.reset();this.thunderFX?.reset();this.storm.reset();this.stormFX.clear();this.critical.reset();this.massFX.clear();this.charge.reset();this.overcharge?.reset();this.playerBeam.reset();this.welder.reset();this.weldSoundAt=0;this.stunCooldown=0;this.stunFlash=0;this.stunPending=false;this.stunShots=0;this.stunTarget=null;this.energy.reset();this.energyReadySeconds=0;this.dash.reset();this.feedback.reset();this.motion.reset();this.animator.reset();this.lookPose.reset();this.character?.reset();this.ai.reset();this.yaw=this.motion.yaw;this.pitch=HERO_CAMERA.defaultPitch;this.wallYaw=0;this.boost=false;document.getElementById('runner-boost')?.classList.remove('active');document.getElementById('runner-boost')?.setAttribute('aria-pressed','false');this.damageClock=0;this.damage=0;this.ticks=0;this.eyeHits=0;this.eyeHitSeconds=0;this.viewer.classList.remove('runner-eye-hit');this.lastHit=null;this.time=0;this.firing=false;this.fx.clear();this.clearInput();this.bodyUp.set(0,1,0);this.cameraUp.set(0,1,0);this.pose(0);}
  bindInput(){
   for(const [ability,enabled] of Object.entries({mass:VOLT_CRITICAL_MASS_ENABLED,stun:VOLT_OVERLOAD_ENABLED,dash:VOLT_RESCUE_DASH_ENABLED})){
    document.querySelectorAll('[data-volt-ability="'+ability+'"]').forEach(node=>{node.hidden=!enabled;});
@@ -228,7 +228,8 @@ export class Speedster {
   let bolt=null;
   if(this.active){
    this.boltClock=Math.max(0,this.boltClock-dt);this.boltPose=Math.max(0,this.boltPose-dt);
-   if(requested&&!this.critical.stunned&&this.boltClock<=0&&this.energy.beamReady){
+   if(this.liberation?.loadout?.is('lightning-beam','storm-surge'))bolt=this.stepSurge(dt,requested);
+   else if(requested&&!this.critical.stunned&&this.boltClock<=0&&this.energy.beamReady){
     const want=BOLT.interval*RUNNER_BEAM.drainPerSecond,spent=this.energy.drainBeam(want);
     if(spent>0){bolt={seconds:BOLT.damageSeconds*spent/want};if(this.boltPose<=0)this.liberation?.cast('electric',75);this.boltClock=BOLT.interval;this.boltPose=BOLT.pose;}
    }
@@ -245,7 +246,7 @@ export class Speedster {
    let damageTime=this.active?(bolt?bolt.seconds:0):charge.damageSeconds;if(this.active){if(bolt)this.ticks++;}else{this.damageClock+=damageTime;damageTime=0;while(this.damageClock>=.08-1e-9){this.damageClock-=.08;damageTime+=.08;this.ticks++;}}
    damageTime*=beamLook(this.energy.amount/100).damage*VOLT_BEAM_DAMAGE_BONUS;
    if(this.active){
-    if(bolt){const range=this.boltAimed?boltRangeFactor(from.distanceTo(target)):{cost:1,damage:1};if(range.cost>1)this.energy.drainBeam(BOLT.interval*RUNNER_BEAM.drainPerSecond*(range.cost-1));this.boltRange=range;const result=this.onElectric(from,target,damageTime*range.damage,{cpu:false});this.damage+=result.damage||0;this.lastHit=result.kind||null;this.fireBolt(from,result);}
+    if(bolt){const range=this.boltAimed?boltRangeFactor(from.distanceTo(target)):{cost:1,damage:1};if(range.cost>1){if(bolt.surge&&this.surge)this.surge.burst=Math.max(0,this.surge.burst-BOLT.interval*(range.cost-1));else this.energy.drainBeam(BOLT.interval*RUNNER_BEAM.drainPerSecond*(range.cost-1));}this.boltRange=range;const result=this.onElectric(from,target,damageTime*range.damage*(bolt.surge?bolt.bonus:1),{cpu:false});this.damage+=result.damage||0;this.lastHit=result.kind||null;this.fireBolt(from,result);}
    }else{
    const result=this.onElectric(from,target,damageTime,{cpu:!this.active});this.damage+=result.damage||0;if(cpu?.rooftopFire&&result.kind==='robot')this.ai.rooftops.recordDamage(result.damage);this.lastHit=result.kind||null;beam={from,end:new THREE.Vector3(result.end.x,result.end.y,result.end.z),enemyHits:result.enemyHits,chain:result.chain};}
   }else this.damageClock=0;
@@ -365,6 +366,29 @@ export class Speedster {
   if(hit)juice.trauma(.05,{at:end,range:40,camera:this.camera});
  }
  // Charged Orb (basic, replaces the left-click beam): hold to move charge from the tank into an orb in the hand, release to fire it.
+ // Storm Surge (Lightning Bolts variant): hold to move charge from the tank into a store, release to unload it as a stream of bolts
+ // that lasts as long as the store allows. Long shots burn the store faster (the distance surcharge). Movement is never restricted.
+ stepSurge(dt,requested){
+  const S=this.surge||(this.surge={stored:0,burst:0,time:0}),L=this.liberation.loadout,P=(k,d)=>L.param('lightning-beam',k,d),O=this.orbShot;
+  const hand=()=>this.character?this.character.hand('R'):this.massOrigin();
+  const refund=()=>{if(S.stored>0){this.energy.amount=Math.min(100,this.energy.amount+S.stored);this.energy.spent=Math.max(0,this.energy.spent-S.stored);S.stored=0;}O?.cancelGather();};
+  if(this.critical.stunned){refund();S.burst=0;return null;}
+  if(S.burst<=0){
+   if(requested){
+    const take=Math.min(P('max',60)-S.stored,P('rate',40)*dt,this.energy.amount);
+    if(take>1e-9){this.energy.amount=Math.max(0,this.energy.amount-take);this.energy.spent+=take;S.stored+=take;}
+    S.time+=dt;if(S.stored>0)O?.gather(hand(),Math.max(10,S.stored),S.time);return null;
+   }
+   S.time=0;
+   if(S.stored<=0)return null;
+   if(S.stored<P('min',10)){refund();return null;}
+   S.burst=S.stored/RUNNER_BEAM.drainPerSecond;S.stored=0;O?.cancelGather();
+  }
+  if(this.boltClock>0)return null;
+  S.burst=Math.max(0,S.burst-BOLT.interval);
+  if(this.boltPose<=0)this.liberation?.cast('electric',75);this.boltClock=BOLT.interval;this.boltPose=BOLT.pose;
+  return{seconds:BOLT.damageSeconds,surge:true,bonus:P('damage',1.3)};
+ }
  stepChargedOrb(dt,dialog){
   const O=this.orbShot;if(!O)return;O.update(dt);const C=CHARGED_ORB,mode=this.allows('charged-orb')&&!this.allows('lightning-beam');
   const ok=this.active&&!dialog&&mode&&!this.critical.stunned&&this.stunFlash<=0&&!this.dash.active&&!this.thunder.holding,held=ok&&(this.heldFire||this.mouseFire);
