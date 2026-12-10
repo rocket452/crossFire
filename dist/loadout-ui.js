@@ -113,7 +113,7 @@ export class LoadoutScreen{
   const steps=`<nav class="loadout-steps" role="tablist" aria-label="Build steps">${tabs.map(t=>`<button type="button" role="tab" class="loadout-step" aria-selected="${t===this.tab}" data-tab="${t}"><b>${esc(info[t].label)}${info[t].count?`<i class="${info[t].done?'is-done':''}">${info[t].done?'✓ ':''}${info[t].count}</i>`:''}</b><small>${esc(info[t].sub)}</small></button>`).join('')}</nav>`;
   const need=this.missing();
   const foot=`<footer class="loadout-foot">${this.notice?`<p class="loadout-notice" role="alert">${esc(this.notice)}</p>`:last&&need.length?`<p class="loadout-need">${esc(need.join(' · '))}</p>`:'<span></span>'}
-   <div class="loadout-actions">${last?`<button type="button" data-deploy ${this.complete()?'':'disabled aria-disabled="true"'}>${this.testing?'Apply to':'Deploy'} ${esc(hero.name)}</button>`:`<button type="button" data-next>Next: ${esc(info[tabs[idx+1]].label)} →</button>`}</div></footer>`;
+   <div class="loadout-actions">${last?`<button type="button" data-deploy ${this.complete()?'':'class="is-blocked" aria-disabled="true"'}>${this.testing?'Apply to':'Deploy'} ${esc(hero.name)}</button>`:`<button type="button" data-next>Next: ${esc(info[tabs[idx+1]].label)} →</button>`}</div></footer>`;
   this.dialog.innerHTML=`<div class="loadout-inner">${head}${steps}<div class="loadout-panel" role="tabpanel">${this.panelHtml()}</div>${foot}</div>`;
   this.bind();
  }
@@ -135,7 +135,10 @@ export class LoadoutScreen{
   const random=this.dialog.querySelector('[data-random-passive]');if(random)random.onclick=()=>this.randomPassive();
   const next=this.dialog.querySelector('[data-next]');if(next)next.onclick=()=>this.gotoTab(this.tabs[this.tabs.indexOf(this.tab)+1]);
   this.dialog.querySelector('[data-back]').onclick=()=>this.back();
-  const dep=this.dialog.querySelector('[data-deploy]');if(dep)dep.onclick=()=>{sfx.play('impactMetal',{volume:1,rate:.8,priority:true});this.deploy();};
+  const dep=this.dialog.querySelector('[data-deploy]');if(dep)dep.onclick=()=>{
+   // A blocked Deploy stays clickable so it can remind the player what is missing: the requirement text flashes red.
+   if(dep.classList.contains('is-blocked')){const need=this.dialog.querySelector('.loadout-need');sfx.play('impactMetal',{volume:.35,rate:1.4});if(need){need.classList.remove('is-flash');void need.offsetWidth;need.classList.add('is-flash');}return;}
+   sfx.play('impactMetal',{volume:1,rate:.8,priority:true});this.deploy();};
  }
  // The open row of a step: the one the player opened, else what is already chosen, else the first.
  openId(slot,list,chosen){const o=this.rowOpen[slot];if(o===null)return null;return o&&list.some(x=>x.id===o)?o:(chosen[0]??null);}
@@ -158,7 +161,7 @@ export class LoadoutScreen{
     :`<div class="loadout-progress"><span>Mastery</span><div class="loadout-meter" title="${tiers} of ${maxTiers} variants unlocked"><i style="width:${(tiers/maxTiers*100).toFixed(0)}%"></i></div><b>${tiers}/${maxTiers}</b></div><div class="loadout-progress"><span>Passives</span><div class="loadout-meter" title="${popen} of ${plist.length} passives unlocked"><i style="width:${(popen/plist.length*100).toFixed(0)}%"></i></div><b>${popen}/${plist.length}</b></div>`}
    <h4 class="loadout-subhead">Controls</h4>${this.guideHtml(g)}`;}
  // A collapsed row: name, key and state. Opened in place it shows the full text, the variant picker and the equip button.
- abilityRow(a,slot,chosen,open){const lab=controls.labelOf(this.draft(),a.id),key=esc(lab||(slot==='ultimate'?controls.label('ultimate'):'1st / 2nd basic')),bound=esc(lab?'Bound to '+lab:slot==='ultimate'?'Ultimate key '+controls.label('ultimate'):'Binds to Primary or Secondary when equipped');
+ abilityRow(a,slot,chosen,open){const lab=controls.labelOf(this.draft(),a.id),key=esc(lab||(slot==='ultimate'?controls.label('ultimate'):'Not Equipped')),bound=esc(lab?'Bound to '+lab:slot==='ultimate'?'Ultimate key '+controls.label('ultimate'):'Binds to Primary or Secondary when equipped');
   const body=open?`<div class="loadout-opt-body"><div class="loadout-chips"><span class="chip">${esc(a.cost)}</span><span class="chip">Cooldown: ${esc(a.cooldown)}</span><span class="chip chip-key">${bound}</span></div>
    <p class="loadout-desc">${esc(a.description)}</p><ul class="loadout-mechanics">${a.mechanics.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>${this.masteryBar(a)}
    ${this.variantRow(a,this.draft().variants[a.id]??this.defaultVariant(a.id))}

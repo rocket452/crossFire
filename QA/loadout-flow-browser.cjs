@@ -41,6 +41,11 @@ window.log=[];window.lo=new LoadoutScreen({store,inputMode:{desktop:true},heroPi
   assert.equal(await p.locator('[data-next]').count(),0);assert.equal(await p.locator('[data-deploy]').count(),1,'deploy only on the last step');
   assert(await visible('[data-deploy]'),'deploy is on screen');assert(await visible('[data-back]'),'back is on screen');
   assert(await p.evaluate(()=>document.querySelector('dialog').scrollWidth<=innerWidth+1),'no horizontal overflow');
+  // a blocked Deploy still takes the click: it flashes the missing-requirement text red and deploys nothing
+  await p.click('[data-tab="basic"]');await p.locator('[data-basic]').click();await p.click('[data-tab="passive"]');
+  assert.equal(await p.locator('[data-deploy]').getAttribute('aria-disabled'),'true','deploy is blocked with one basic');assert.match(await p.locator('.loadout-need').textContent(),/Pick 1 more basic ability/);
+  await p.locator('[data-deploy]').click({force:true});assert(await p.locator('.loadout-need.is-flash').count()===1,'the requirement flashes when Deploy is clicked');assert.deepEqual(await p.evaluate(()=>log),[],'a blocked deploy deploys nothing');
+  await p.click('[data-tab="basic"]');await p.locator('[data-basic]').click();await p.click('[data-tab="passive"]');
   // tabs are free to revisit
   await p.click('[data-tab="guide"]');assert.equal(await p.$eval('[data-tab][aria-selected="true"]',e=>e.dataset.tab),'guide');
   // 4. back: build -> hero selection -> out to the previous screen
