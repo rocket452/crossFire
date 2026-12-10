@@ -309,7 +309,8 @@ export class Speedster {
    return result;
   }});
  }
- activateStorm(){if(!this.active||this.settingsOpen||this.isPaused()||this.critical.stunned){this.strikePending=this.orbPending=this.bombPending=false;return;}if(this.bombPending){this.bombPending=false;this.throwBomb();}if(this.strikePending){this.updateCamera(0);const point=new THREE.Vector3().copy(this.motion.position);if(!this.storm.callStrike(point,this.energy)){
+ activateStorm(){if(!this.active||this.settingsOpen||this.isPaused()||this.critical.stunned){this.strikePending=this.orbPending=this.bombPending=false;return;}if(this.keys.has('c')&&this.bomb.ready&&this.energy.amount>=VOLT_BOMB.cost)this.bombPending=true;   // buffered: holding C throws as soon as the bomb recharges
+ if(this.bombPending){this.bombPending=false;this.throwBomb();}if(this.strikePending){this.updateCamera(0);const point=new THREE.Vector3().copy(this.motion.position);if(!this.storm.callStrike(point,this.energy)){
    const message=this.storm.strikeCooldown>0?'SKY STRIKE RECHARGING':
     'SKY STRIKE NEEDS '+VOLT_STORM.strikeCost+' CHARGE';
    this.feedback.message(message);
