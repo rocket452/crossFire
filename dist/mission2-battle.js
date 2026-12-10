@@ -99,7 +99,7 @@ export class Mission2Battle{
   this.dreadnoughts=this.ships.map(s=>s.ship);
   this.members=this.carrierDrones.map(d=>d.b);this.flightDrones=[];
   this.intro=new Mission2Intro({getFleetCenter:()=>this.fleetCenter(),onLine:text=>this.showDialogue(text)});
-  this.music=new MissionMusic('./audio/hyperchrome-assault.mp3?v=1',{volume:.5});
+  this.music=new MissionMusic('./audio/mecha-assault-run.mp3?v=1',{volume:.5});
   this.reset();
  }
  get bolts(){return this.carrierDrones.flatMap(d=>d.b.bolts||[]);}

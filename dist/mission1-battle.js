@@ -65,7 +65,7 @@ export class Mission1Battle extends MissionEnemyWaves {
   // Performance switch 8a (fewer units): about half of each enemy group, read when the mission loads.
   const fewer=perfTradeoffs.fewerUnits,half=n=>fewer?Math.ceil(n/2):n;
   super(scene,damage,{...options,formationSize:half(MISSION1.bruisers.length),droneCount:half(MISSION1.drones.length),droneBounds:mission1MovementBounds(4)});
-  this.options=options;this.damage=damage;this.scene=scene;this.flow=new Mission1Flow();this.music=new MissionMusic('./audio/mecha-assault-run.mp3?v=1',{volume:.5});this.bastionMusic=new MissionMusic('./audio/iron-seraph-clash.mp3?v=1',{volume:.55});this.taken=[];
+  this.options=options;this.damage=damage;this.scene=scene;this.flow=new Mission1Flow();this.music=new MissionMusic('./audio/hyperchrome-assault.mp3?v=1',{volume:.5});this.bastionMusic=new MissionMusic('./audio/iron-seraph-clash.mp3?v=1',{volume:.55});this.taken=[];
   const R={...MISSION1.reinforcements,bruisers:half(MISSION1.reinforcements.bruisers),drones:half(MISSION1.reinforcements.drones)};
   this.reinforcements=new EvacRaiderSquad(scene,damage,{
    ...options.bruiser,idPrefix:'mission-reinforcement',landing:center,count:R.bruisers,lanes:[-4,4],stopZ:center.z,
