@@ -2,7 +2,7 @@ import {Vector3,Mesh,SphereGeometry,MeshBasicMaterial,AdditiveBlending} from './
 import {SOLAR_CONFIG} from './lux-solar.js?v=r207x';
 import {SunfallFx} from './sunfall-fx.js?v=2';
 import {SolarCannonFx} from './solar-cannon-fx.js?v=7';
-import {sfx} from './sfx.js?v=r213x';
+import {sfx} from './sfx.js?v=r214x';
 // Luxmancer in City Liberation Loadout: the Sunfall ultimate, the selected ability variants and passive perks on the
 // run's LoadoutCombat. Energy costs, charge/lock/recharge times and lock rules are retuned through the hero's hooks.
 const vec=p=>new Vector3().copy(p);
