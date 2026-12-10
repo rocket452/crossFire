@@ -32,6 +32,7 @@ import {MIREGUARD} from './mireguard-config.js?v=mireguard-direct-275';
 import {viewportPixelRatio,applyRenderScale} from './render-budget.js?v=r206x';
 import {PRESETS,onApply,initQuality} from './quality-presets.js?v=r206x';
 import {perfTradeoffs,lodFocus,lodTick,trimShadows} from './perf-tradeoffs.js?v=r207x';
+import {graphicsUpgrades,shadowSettings,buildEnvironment,ENV_REFLECTIONS} from './graphics-upgrades.js?v=r209x';
 import {SpatialChunkBatch} from './spatial-chunk-batch.js?v=r207x';
 import {ShadowFocus} from './shadow-focus.js?v=475';
 import {EffectLightPool} from './effect-light-pool.js?v=r207x';
@@ -179,16 +180,31 @@ const qualityFogNear=scene.fog?.near??0;let qualityPreset=null,adaptivePixelCap=
 onApply(p=>{
  qualityPreset=p;adaptivePixelCap=Infinity;
  applyRenderScale(renderer,p,viewport.clientWidth,viewport.clientHeight);
- const shadowSizeChanged=sun.shadow.mapSize.x!==p.shadowMapSize;
- sun.shadow.mapSize.set(p.shadowMapSize,p.shadowMapSize);
- if(shadowSizeChanged&&sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
+ applyShadowSize();
  applyPerfView();
 });
+// Graphics upgrade "sharper shadows" (graphics-upgrades.js) raises the shadow-map size and tightens the shadow box.
+function applyShadowSize(){
+ if(!qualityPreset)return;const size=shadowSettings(qualityPreset).mapSize;
+ const changed=sun.shadow.mapSize.x!==size;
+ sun.shadow.mapSize.set(size,size);
+ if(changed&&sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
+}
+// Graphics upgrade "environment reflections": a prefiltered sky map for glossy and metal surfaces, built once on first use.
+const hemisphereIntensity=skyLight.intensity;let environmentMap=null;
+function applyReflections(){
+ const on=graphicsUpgrades.reflections;
+ if(on&&!environmentMap)environmentMap=buildEnvironment(renderer,cityLighting?{sky:cityLighting.sky}:{ground:'#6b736c',panels:[{color:'#ffe2b8',power:3,at:[-25,40,20],size:[22,12]}]});
+ scene.environment=on?environmentMap:null;scene.environmentIntensity=ENV_REFLECTIONS.intensity;
+ skyLight.intensity=hemisphereIntensity*(on?ENV_REFLECTIONS.hemisphereScale:1);
+}
+applyReflections();
+graphicsUpgrades.onChange(id=>{if(id==='sharpShadows'){applyShadowSize();applyPerfView();}else if(id==='reflections')applyReflections();});
 // Performance trade-off switches (perf-tradeoffs.js) that reshape the view: 1 caps the shadow distance, 8b shortens the draw distance.
 const qualityFogDensity=scene.fog?.density;
 function applyPerfView(){
  const p=qualityPreset;if(!p)return;
- if(shadowFocus)shadowFocus.distance=perfTradeoffs.shadows?Math.min(80,p.shadowDistance):p.shadowDistance;
+ const shadowDistance=shadowSettings(p).distance;if(shadowFocus)shadowFocus.distance=perfTradeoffs.shadows?Math.min(80,shadowDistance):shadowDistance;
  const far=perfTradeoffs.viewDistance?Math.min(350,p.cameraFar):p.cameraFar,fogFar=perfTradeoffs.viewDistance?Math.min(p.fogFar,330):p.fogFar;
  camera.far=far;camera.updateProjectionMatrix();
  // The sky dome is centred on the camera and drawn without depth, so shrinking it inside the far plane looks identical but stops the far plane clipping it away.

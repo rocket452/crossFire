@@ -1,6 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import {bloomOption,getQuality} from './quality-presets.js?v=r206x';
 import {perfTradeoffs} from './perf-tradeoffs.js?v=r207x';
+import {graphicsUpgrades} from './graphics-upgrades.js?v=r209x';
 
 // A small bloom pyramid. The city, including its stencil-based actor silhouettes,
 // is rendered once. Only bright pixels reach the low-resolution passes.
@@ -77,6 +78,9 @@ class NeonBloom {
   const r = this.renderer;
   r.getDrawingBufferSize(this.size);
   if (!this.size.x || !this.size.y) return;
+  // Graphics upgrade "antialiasing": the scene is drawn into this target, so it carries the MSAA the canvas cannot.
+  const samples = graphicsUpgrades.antialias ? 4 : 0;
+  if (this.world.samples !== samples) { this.world.samples = samples; this.world.dispose(); }
   this.world.setSize(this.size.x,this.size.y);
   r.info.reset();
   r.setRenderTarget(this.world);

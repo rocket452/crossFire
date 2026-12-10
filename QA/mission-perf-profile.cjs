@@ -6,7 +6,7 @@
 // lights, programs, geometries, textures, scene object counts). Without the private city kit the stand-in city is used.
 //
 // Run: node QA/mission-perf-profile.cjs [--scenes mission-1,mission-2] [--hero volt] [--warm 20] [--secs 30] [--out file.json]
-// More: --perf all|<ids> (performance trade-off switches), --viewport 640x360, --dist <dir> (profile another build, e.g. an export of HEAD), --raw <dir> (save .cpuprofile),
+// More: --perf all|<ids> (performance trade-off switches), --gfx on|off|<ids> (graphics upgrades), --viewport 640x360, --dist <dir> (profile another build, e.g. an export of HEAD), --raw <dir> (save .cpuprofile),
 // --shots <dir> (screenshots), --eval <file> / --evalstart <file> (page-side probe run after measuring / right after deploy).
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),os=require('os'),cp=require('child_process');
 const arg=(k,d)=>{const i=process.argv.indexOf('--'+k);return i<0?d:process.argv[i+1];};
@@ -41,6 +41,9 @@ async function profile(browser,sceneName){res0=null;
  // --perf all | --perf shadows,bloom,... turns on performance trade-off switches (dist/perf-tradeoffs.js) before the page loads.
  const perf=arg('perf',''),perfIds=['shadows','bloom','signLights','unitLod','debris','dreadnoughtFx','pixelRatio','fewerUnits','viewDistance'];
  await page.addInitScript(on=>{try{localStorage.setItem('crossfire.perfTradeoffs',JSON.stringify(on));}catch{}},Object.fromEntries(perfIds.map(id=>[id,perf==='all'||perf.split(',').includes(id)])));
+ // --gfx on|off|<ids> sets the graphics upgrade switches (dist/graphics-upgrades.js); default leaves them as saved (on).
+ const gfx=arg('gfx',null),gfxIds=['antialias','reflections','sharpShadows'];
+ if(gfx)await page.addInitScript(on=>{try{localStorage.setItem('crossfire.graphics',JSON.stringify(on));}catch{}},Object.fromEntries(gfxIds.map(id=>[id,gfx==='on'||gfx.split(',').includes(id)])));
  await page.route('**/*',r=>{
   const u=new URL(r.request().url());let f=path.join(dist,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));
   if(standin&&u.pathname.includes('licensed-city/city-test'))f=path.join(standin,path.basename(u.pathname));
@@ -120,7 +123,7 @@ async function profile(browser,sceneName){res0=null;
   const sort=m=>[...m].sort((a,b)=>(b[1].objects??b[1])-(a[1].objects??a[1])).slice(0,15);
   return{byRoot:sort(top),sprites:sort(spr),transparentByRoot:sort(tr),materialTypes:[...mat].map(([k,v])=>[k,v.size]),programs:g.renderer.info.programs.map(p=>p.name+'|'+p.cacheKey.slice(0,40)).slice(0,0)};});
  res.startProbe=res0;res.started=started;res.errors=errors;
- await page.screenshot({path:path.join(arg('shots',os.tmpdir()),'perf-'+sceneName+'.png')}).catch(()=>{});
+ await page.screenshot({path:path.join(arg('shots',os.tmpdir()),'perf-'+sceneName+(gfx?'-gfx-'+gfx:'')+'.png')}).catch(()=>{});
  await page.close();return res;
 }
 (async()=>{
