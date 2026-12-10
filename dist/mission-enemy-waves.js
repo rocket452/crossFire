@@ -1,6 +1,6 @@
 import {COMBAT_DRONE} from './combat-drone-config.js?v=r214x';
-import {EvacRaiderSquad} from './evac-raider-squad.js?v=r221x';
-import {CombatDrone} from './combat-drone.js?v=r221x';
+import {EvacRaiderSquad} from './evac-raider-squad.js?v=r222x';
+import {CombatDrone} from './combat-drone.js?v=r222x';
 import {escortMovementBounds,ESCORT_APPROACH} from './evac-approach.js?v=315';
 import {EVACUATION_LANDING as center} from './evacuation-config.js?v=compact-evac-237';
 
