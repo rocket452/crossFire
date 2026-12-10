@@ -80,7 +80,7 @@ Object.assign(DEFAULTS,{
  shurikenReturn:{volume:.75,range:320,gap:.2,spread:.02},
  kunaiThrow:{volume:.6,range:220,gap:.06,spread:.06},
  dreadnoughtEngine:{volume:.12,range:700,gap:0,spread:0},luxLance:{volume:.8,range:520,gap:.1,spread:.03},luxBlink:{volume:.8,range:360,gap:.15,spread:0},voltShock:{volume:.8,range:360,gap:.2,spread:.03},healthPickup:{volume:.8,range:200,gap:.1,spread:0},
- voltArc:{volume:.5,range:200,gap:0,spread:0},
+ voltArc:{volume:.3,range:200,gap:0,spread:0},
  voltBeam:{volume:.55,range:300,gap:0,spread:0},
  voltDash:{volume:.7,range:300,gap:.35,spread:.04},
  sniperCannon:{volume:.9,range:560,gap:.3,spread:.03},
