@@ -1,0 +1,20 @@
+// Mission 1's second wave beams in: a light column drops onto every unit's spawn point, flashes, narrows and fades away.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as THREE from '../dist/vendor/three.module.js';
+import {BeamInFX,BEAM_IN} from '../dist/beam-in-fx.js';
+const scene=new THREE.Scene(),fx=new BeamInFX(scene);
+const item=fx.spawn({x:5,y:0,z:-60},{radius:3});
+assert.equal(fx.items.length,1);assert(item.group.parent===scene,'added to the scene');assert(item.group.position.x===5&&item.group.position.z===-60,'at the spawn point');
+assert(item.beam.scale.y>=BEAM_IN.height-1e-9&&item.beam.position.y>BEAM_IN.height/2-1e-9,'the column reaches from the ground up into the sky');
+const start=item.beam.material.opacity,startWidth=item.beam.scale.x;
+for(let i=0;i<30;i++)fx.update(1/60);
+assert(item.beam.material.opacity<start&&item.beam.scale.x<startWidth&&item.ring.scale.x>0,'it narrows and fades');
+for(let i=0;i<120;i++)fx.update(1/60);
+assert.equal(fx.items.length,0,'removed after its life');assert(item.group.parent===null,'and taken out of the scene');
+fx.spawn({x:0,z:0});fx.spawn({x:9,z:9});assert.equal(fx.items.length,2);fx.clear();assert.equal(fx.items.length,0,'clear removes them');assert.equal(scene.children.length,0);
+const src=fs.readFileSync(new URL('../dist/mission1-battle.js',import.meta.url),'utf8');
+const spawn=/spawnReinforcements\(\)\{[\s\S]*?this\.secondSpawned=true;/.exec(src)[0];
+assert((spawn.match(/this\.beamIn\.spawn\(/g)||[]).length===3,'the Ronin, each Bruiser and each Drone get a column');
+assert(/this\.beamIn\?\.update\(dt\)/.test(src)&&/this\.beamIn\?\.clear\(\)/.test(src),'updated every frame and cleared on reset');
+console.log('beam-in-fx ok');

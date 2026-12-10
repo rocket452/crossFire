@@ -4,6 +4,7 @@ import {EvacRaiderSquad} from './evac-raider-squad.js?v=r223x';
 import {CombatDrone} from './combat-drone.js?v=r223x';
 import {COMBAT_DRONE} from './combat-drone-config.js?v=r214x';
 import {AstraRonin} from './astra-ronin.js?v=r223x';
+import {BeamInFX} from './beam-in-fx.js?v=r214x';
 import {Skitter} from './skitter.js?v=r223x';
 import {SKITTER} from './skitter-config.js?v=520';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
@@ -74,6 +75,7 @@ export class Mission1Battle extends MissionEnemyWaves {
   this.reinforcementDrones=Array.from({length:R.drones},(_,i)=>new CombatDrone(scene,damage,{
    ...options.drone,id:'combat-drone-mission-reinforcement-'+i,bounds:mission1MovementBounds(4),onEvent:options.onEvent
   }));
+  this.beamIn=new BeamInFX(scene);
   this.ronin=new AstraRonin(scene,damage,{...options.bruiser,id:'mission-astra-ronin',hunter:true,heroPriority:true,rallyPoint:new THREE.Vector3(0,.1,30),vanguardModel:options.vanguardModel,texturedModel:options.roninTexturedModel,config:MISSION1.ronin,
    getTargets:options.getTargets,getBuildings:()=>options.buildings||[],onBuildingStrike:options.onRoninBuildingStrike,isMireguardPathClear:options.roninPathClear,
    energyEffects:this.bruisers.energyEffects,arena:{movementBounds:bounds,dashBounds:bounds},
@@ -97,6 +99,7 @@ export class Mission1Battle extends MissionEnemyWaves {
   this.flow?.reset();this.taken=[];this.hero=null;this.secondSpawned=false;this.bastionReleased=false;this.bastionIn=0;this.announced=false;this.reportIn=0;this.result=null;this.banner?.remove();this.banner=null;
   this.reinforcements?.reset();
   for(const drone of this.reinforcementDrones||[])drone.reset();
+  this.beamIn?.clear();
   this.ronin?.reset();
   for(const skitter of this.skitters||[])skitter.reset();
   if(this.bruisers)for(const [i,member] of this.bruisers.members.entries())this.place(member,MISSION1.bruisers[i%MISSION1.bruisers.length],false);
@@ -161,15 +164,15 @@ export class Mission1Battle extends MissionEnemyWaves {
  }
  spawnReinforcements(){
   const R=MISSION1.reinforcements,C=MISSION1.corridor;
-  const ronin=this.ronin,edge={x:C.x,z:bounds.minZ+C.edgeInset};ronin.spawnPosition={x:edge.x,y:.1,z:edge.z};ronin.reset();ronin.spawn();
+  const ronin=this.ronin,edge={x:C.x,z:bounds.minZ+C.edgeInset};ronin.spawnPosition={x:edge.x,y:.1,z:edge.z};ronin.reset();ronin.spawn();this.beamIn.spawn({x:edge.x,y:0,z:edge.z},{radius:3.6});
   const bruiserSpots=this.corridorSpots(this.reinforcements.members.length,C.rowSpacing,C.bruiserSpread,1);
-  this.reinforcements.members.forEach((member,k)=>{const s=bruiserSpots[k];this.place(member,[s.x,s.z],true,false);});
+  this.reinforcements.members.forEach((member,k)=>{const s=bruiserSpots[k];this.place(member,[s.x,s.z],true,false);this.beamIn.spawn({x:s.x,y:0,z:s.z},{radius:2.4});});
   this.reinforcements.spawn();
   const skitterSpots=this.corridorSpots(this.skitters.length,C.rowSpacing*.8,C.skitterSpread,3);
   this.skitters.forEach((skitter,k)=>{const s=skitterSpots[k];skitter.spawnPosition={x:s.x,y:0,z:s.z};skitter.reset();skitter.spawn();
    skitter.target=this.playerUnit();skitter.pounceCooldown=1.5;{const h=this.heroPosition();skitter.heading.set(h.x-s.x,0,h.z-s.z).normalize();}});
   // The drones hover in one level line across the corridor, like the Bruisers' rows, just behind them.
-  {const n=this.reinforcementDrones.length;for(const [i,drone] of this.reinforcementDrones.entries()){const x=C.x+(i-(n-1)/2)*C.bruiserSpread;drone.spawn({x:THREE.MathUtils.clamp(x,bounds.minX,bounds.maxX),y:COMBAT_DRONE.flight.altitude+4,z:bounds.minZ+C.edgeInset+2});}}
+  {const n=this.reinforcementDrones.length;for(const [i,drone] of this.reinforcementDrones.entries()){const x=C.x+(i-(n-1)/2)*C.bruiserSpread;const at={x:THREE.MathUtils.clamp(x,bounds.minX,bounds.maxX),y:COMBAT_DRONE.flight.altitude+4,z:bounds.minZ+C.edgeInset+2};drone.spawn(at);this.beamIn.spawn({x:at.x,y:0,z:at.z},{radius:2.6});}}
  // The player's camera swings round to the edge where he appears (he is outlined through the buildings).
  this.options.onRoninSpawn?.(new THREE.Vector3(edge.x,2.5,edge.z));
  this.secondSpawned=true;
@@ -185,6 +188,7 @@ export class Mission1Battle extends MissionEnemyWaves {
  }
  update(dt,time){
   this.time=time;
+  this.beamIn?.update(dt);
   if(!this.started)return;
   this.bruisers.update(dt,time);this.reinforcements.update(dt,time);
   const targets=this.getTargets();
