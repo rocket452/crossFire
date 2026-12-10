@@ -1,4 +1,4 @@
-import {EvacRaiderSquad} from './evac-raider-squad.js?v=r209x';
+import {EvacRaiderSquad} from './evac-raider-squad.js?v=r210x';
 import {ESCORT_APPROACH as bounds} from './evac-approach.js?v=compact-evac-237';
 
 // One three-Bruiser wave per edge. Civilian wave two arms the sequence.

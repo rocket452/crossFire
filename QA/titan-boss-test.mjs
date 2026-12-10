@@ -6,7 +6,7 @@ import {registerHooks} from 'node:module';
 registerHooks({resolve(name,ctx,next){return name==='three'?{url:new URL('../dist/vendor/three.module.js',import.meta.url).href,shortCircuit:true}:next(name,ctx);}});
 const THREE=await import('../dist/vendor/three.module.js');
 const {GLTFLoader}=await import('../dist/vendor/GLTFLoader.js');
-const {UnitDamage,traceImpact}=await import('../dist/combat-collision.js?v=evac-performance-233');
+const {UnitDamage,traceImpact}=await import('../dist/combat-collision.js?v=r210x');
 const {TitanBoss}=await import('../dist/titan.js');
 const {TITAN}=await import('../dist/titan-config.js');
 const {TITAN_MOVES}=await import('../dist/titan-moves.js');

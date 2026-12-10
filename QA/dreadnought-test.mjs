@@ -9,7 +9,7 @@ registerHooks({resolve(name,ctx,next){return name==='three'?{url:new URL('../dis
 globalThis.self??=globalThis; // GLTFLoader reaches for self.URL when it tries the (browser-only) JPEG texture
 const THREE=await import('../dist/vendor/three.module.js');
 const {GLTFLoader}=await import('../dist/vendor/GLTFLoader.js');
-const {UnitDamage,traceImpact}=await import('../dist/combat-collision.js?v=evac-performance-233');
+const {UnitDamage,traceImpact}=await import('../dist/combat-collision.js?v=r210x');
 const {Dreadnought}=await import('../dist/dreadnought.js');
 const {DREADNOUGHT}=await import('../dist/dreadnought-config.js');
 const {HARDPOINTS}=await import('../dist/dreadnought-model.js');

@@ -4,9 +4,9 @@ import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-2
 import {HeroRagdoll} from './hero-ragdoll.js?v=r206x';
 import {LuxEffects} from './luxmancer-effects.js?v=r207x';
 import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=r207x';
-import {RiftPlayer} from './rift-player.js?v=r206x';
+import {RiftPlayer} from './rift-player.js?v=r210x';
 import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=1';
-import {sfx} from './sfx.js?v=r209x';
+import {sfx} from './sfx.js?v=r210x';
 import {HoldSound} from './hold-sound.js?v=r209x';
 
 const spells={

@@ -1,5 +1,5 @@
 import {shieldBeamIntersection} from './hero-defense.js?v=hero-5';
-import {traceImpact} from './combat-collision.js?v=robot-experiments-108';
+import {traceImpact} from './combat-collision.js?v=r210x';
 // The lance can push loose debris along its path without stopping on it.
 export class BeamCombat {
  constructor({instantKinds=[],physics,units,onSection=()=>{},onImpact=()=>{},onDebris=()=>{},getBarriers=()=>[],getTerrainHit=()=>null,getHeroTargets=()=>[],onHeroHit=()=>{}}){Object.assign(this,{instantKinds,physics,units,onSection,onImpact,onDebris,getBarriers,getTerrainHit,getHeroTargets,onHeroHit});this.range=140;this.radius=1.05;this.reset();}

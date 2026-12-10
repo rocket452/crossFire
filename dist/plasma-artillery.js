@@ -1,7 +1,7 @@
 import {PlasmaImpactEffects} from './plasma-impact-effects.js?v=plasma-impact-220';
 import {projectileSilhouette} from './projectile-silhouette.js?v=charged-shuriken-130';
 import * as THREE from './vendor/three.module.js';
-import {segmentBoxFraction} from './combat-collision.js?v=robot-experiments-108';
+import {segmentBoxFraction} from './combat-collision.js?v=r210x';
 export const PLASMA={gravity:5,warningSeconds:2.4,shotSpacing:1.6,blastRadius:7,damage:160,projectileRadius:.65,maxShells:2,leadIterations:10,maxLeadSeconds:24,maxAlignmentSeconds:12};
 // Exact 45-degree ballistic solution, evaluated analytically so the ground aim never drifts.
 export function plasmaTrajectory(from,target,gravity=PLASMA.gravity){

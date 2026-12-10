@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import {RUNNER_ENERGY} from './runner-energy.js?v=bst1';
 import {massContacts} from './critical-mass.js?v=critical-mass-257';
-import {traceImpact,segmentBoxFraction} from './combat-collision.js?v=evac-performance-233';
+import {traceImpact,segmentBoxFraction} from './combat-collision.js?v=r210x';
 export const VOLT_STORM=Object.freeze({strikeCost:75,strikeDelay:3,strikeCooldown:8,strikeDamage:960,strikeRadius:10,strikeHeight:150,strikeEdge:.35,strikeBuildingScale:.11,strikeRange:100,ultimateCost:RUNNER_ENERGY.capacity*2/3,ultimateCooldown:16,orbCastSeconds:1,orbRadius:2.5,orbSpeed:8,orbEnergy:100,orbLife:20,orbDrain:1,zapRange:32,zapInterval:.45,zapCost:6,zapDamage:65,zapTargets:3,rechargeFactor:.5,buildingDamagePerSecond:20,buildingDrainPerSecond:2,buildingTickSeconds:.1,buildingMaxContacts:6,contactTolerance:.015,sweepIterations:24});
 // Project the portion of each oriented hitbox inside the column's height band.
 const identity=new THREE.Quaternion();

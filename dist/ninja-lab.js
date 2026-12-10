@@ -1,8 +1,8 @@
 import * as THREE from './vendor/three.module.js';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {OrbitControls} from './vendor/OrbitControls.js';
-import {NinjaHero} from './ninja-hero.js?v=r209x';
-import {traceImpact,UnitDamage} from './combat-collision.js?v=robot-experiments-108';
+import {NinjaHero} from './ninja-hero.js?v=r210x';
+import {traceImpact,UnitDamage} from './combat-collision.js?v=r210x';
 const $=id=>document.getElementById(id),viewport=$('viewport');document.body.classList.add('shuriken-lab');const style=document.createElement('link');style.rel='stylesheet';style.href='ninja-lab.css?v=charged-shuriken-130';document.head.append(style);
 $('scene-select').value='shuriken';$('scene-select').onchange=e=>{const u=new URL(location.href);u.search='';if(e.target.value!=='battle')u.searchParams.set('scene',e.target.value);location.href=u;};document.querySelector('h1').innerHTML='Shadow <em>step.</em>';document.querySelector('.headline>p').innerHTML='CHARGED SHURIKEN LAB<br>Hold. Throw. Teleport. Chain.';$('choose-heroes').hidden=true;$('test-config-open').hidden=true;
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setClearColor('#293b48');renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.domElement.tabIndex=0;viewport.prepend(renderer.domElement);const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(50,1,.08,300),controls=new OrbitControls(camera,renderer.domElement);camera.position.set(60,58,72);controls.target.set(0,6,0);controls.enableDamping=true;scene.add(new THREE.HemisphereLight('#eaffff','#435564',3));const sun=new THREE.DirectionalLight('#ffe6bc',3);sun.position.set(30,60,40);scene.add(sun);const grid=new THREE.GridHelper(112,28,'#769997','#405862');grid.position.y=.09;scene.add(grid);
