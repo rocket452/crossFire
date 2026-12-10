@@ -50,7 +50,7 @@ export const DREADNOUGHT=Object.freeze({
  rest:[3.2,5],overdriveRest:[2,3.2],
  // Dorsal VLS: hatches open, a ripple of micro-missiles climbs, then dives on marked points around the target.
  missiles:{deckSpread:4.5,count:6,overdriveCount:10,openSeconds:.7,gap:.14,climb:14,climbSeconds:.7,flight:1.9,spread:9,lead:.6,
-  radius:4.6,power:1.3,knock:12,lift:7,worldRadius:3.6,closeSeconds:.9,speed:40},
+  radius:4.6,power:2.6,knock:12,lift:7,worldRadius:3.6,closeSeconds:.9,speed:40},
  // Keel ion cannon: the ship turns bow-on, the barrel tracks down onto the target and charges with a sight
  // line; the beam then sweeps after the target at `sweepSpeed` m/s for `fire` s, burning a path through buildings.
  // Revision 522: tracks faster (7.5 -> 13 m/s, battle stations 10 -> 17) and fires longer (2.8 -> 4.6 s, 4 -> 6.4).
