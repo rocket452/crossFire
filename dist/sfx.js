@@ -184,10 +184,25 @@ export class Sfx {
   const now=this.ctx?.currentTime??0;
   if(!l.voice){if(now-l.last>.6&&!l.loading)this.loops.delete(key);return;}
   const alive=now-l.last<.25&&this.enabled&&!this.muted,D=DEFAULTS[l.name]||{},sp=this.spatial(l.opts.at,l.opts.range??D.range);
-  const target=alive?(l.opts.volume??1)*(D.volume??.3)*sp.gain:0;
+  const target=alive?(l.opts.volume??1)*(D.volume??.3)*sp.gain*this.duckLevel():0;
   l.voice.g.gain.setTargetAtTime(target,now,.12);if(l.voice.pan)l.voice.pan.pan.setTargetAtTime(sp.pan,now,.12);
   if(l.opts.rate)l.voice.src.playbackRate.setTargetAtTime(l.opts.rate,now,.2);
   if(!alive&&now-l.last>1){try{l.voice.src.stop();}catch{}this.loops.delete(key);}
+ }
+ // Synthesized one-shot (no file): a short enveloped oscillator, never spatial. Used for hit-confirm ticks and low thumps.
+ tone({freq=1000,to=freq,dur=.05,type='sine',gain=.2,attack=.003,tail=0}={}){
+  if(!this.enabled||this.muted||!this.ready)return null;
+  const c=this.ctx,t=c.currentTime,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,to),t+dur+tail);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(gain,t+attack);g.gain.setValueAtTime(gain,t+dur);g.gain.exponentialRampToValueAtTime(.0001,t+dur+tail+.02);
+  o.connect(g);g.connect(this.out);o.start(t);o.stop(t+dur+tail+.05);o.onended=()=>{try{o.disconnect();g.disconnect();}catch{}};return true;
+ }
+ // Lower every continuous loop for a moment so a big hit cuts through (db is negative; hold and release in seconds).
+ duck(db=-7,hold=.15,release=.3){if(!this.ctx)return;this.duckUntil=this.ctx.currentTime+hold;this.duckRelease=release;this.duckGain=Math.min(this.duckGain??1,10**(db/20));}
+ duckLevel(){
+  if(!this.ctx)return 1;const now=this.ctx.currentTime;if(this.duckGain===undefined||this.duckGain>=1)return 1;
+  if(now<this.duckUntil)return this.duckGain;
+  const k=(now-this.duckUntil)/(this.duckRelease||.3);if(k>=1){this.duckGain=1;return 1;}
+  return this.duckGain+(1-this.duckGain)*k;
  }
  stopLoop(key){const l=this.loops.get(key);if(l)l.last=-9;}
  // The opening title is silent except for the menu score: mute the world's one-shots and loops, and re-enable them when a

@@ -1,6 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import {terrainHeight} from './runner-motion.js?v=r210x';
 import {CodeStar} from './laser-star-code.js?v=3';
+import {juice} from './juice.js?v=r214x';
 import {sfx} from './sfx.js?v=r214x';
 const SOUND_FALLOFF=90;   // metres from Kage at which the shuriken's loop reaches its quiet floor
 const _f=new THREE.Vector3(),_u=new THREE.Vector3(),_n=new THREE.Vector3(),_z=new THREE.Vector3(0,0,1),_y=new THREE.Vector3(0,1,0),_q=new THREE.Quaternion(),_s=new THREE.Quaternion();
@@ -122,7 +123,7 @@ export class LaserShuriken {
    p.copy(this.chargePosition());this.charge=Math.min(c.chargeSeconds,this.charge+dt*(1+(h.liberation?.v('Overclock Chip')||0)/100));
    if(released){
     this.direction.copy(h.aim()).sub(p).normalize();this.state='flying';this.travel=0;this.bounces=0;this.bounceFactor=1;h.liberation?.cast('laser-grind',this.c.grindDamage||65,p);
-    this.grace=0;this.seen.clear();this.host=this.recent=null;h.throwPose=.18;if(this.hero.shurikenConfig?.feedback?.sound!==false)sfx.play('shurikenThrow',{at:p,volume:1,priority:true});
+    this.grace=0;this.seen.clear();this.host=this.recent=null;h.throwPose=.18;if(this.hero.shurikenConfig?.feedback?.sound!==false)sfx.play('shurikenThrow',{at:p,volume:1,priority:true});if(h.active)juice.recoil(.4);
    }
   }
   if(this.state==='flying'||this.state==='returning'){

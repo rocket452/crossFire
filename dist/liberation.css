@@ -127,3 +127,8 @@ dialog.pause-menu .action-bar.is-paused .ab-slot { cursor: help; }
 dialog.pause-menu .action-bar.is-paused .ab-slot:hover { border-color: #fff6c2; box-shadow: 0 0 14px #ffe98a; }
 dialog.pause-menu .action-bar.is-paused .ab-slot:hover .ab-tip { display: block; }
 .has-action-bar .vampire-player .vampire-fuel { display: none !important; }
+
+/* Shadow Arrival becomes ready: one bright flash, then a slow glow while it stays available. */
+.ab-slot.is-armed { animation: ab-armed 1s ease-out 1; }
+@keyframes ab-armed { 0% { transform: scale(1.22); box-shadow: 0 0 0 0 #ffe29aaa, 0 0 26px #ffd36a; filter: brightness(1.7); } 55% { transform: scale(1); box-shadow: 0 0 0 14px #ffe29a00, 0 0 18px #ffd36a99; filter: brightness(1.25); } 100% { box-shadow: 0 0 10px #ffd36a55; filter: none; } }
+@media (prefers-reduced-motion: reduce) { .ab-slot.is-armed { animation: none; } }

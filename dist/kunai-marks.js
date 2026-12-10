@@ -1,5 +1,6 @@
 import {Group,Mesh,MeshBasicMaterial,OctahedronGeometry,Vector3} from './vendor/three.module.js';
 import {sfx} from './sfx.js?v=r214x';
+import {juice} from './juice.js?v=r214x';
 
 export const KUNAI_MARKS_REQUIRED=3;
 // Marks fade 15 s after the latest one lands, so the teleport has to be finished promptly.
@@ -37,8 +38,16 @@ export class KunaiMarks {
    }
    this.hero.scene.add(mark.group);
   }
+  const before=mark.count;
   mark.count=Math.min(KUNAI_MARKS_REQUIRED,mark.count+count);
+  if(before<KUNAI_MARKS_REQUIRED&&mark.count===KUNAI_MARKS_REQUIRED)this.armed(unit);
   mark.until=this.clock+seconds;
+ }
+ // Third mark: the target hitches for a beat, a ring closes on it and one low note says Shadow Arrival is ready.
+ armed(unit){
+  juice.freeze(.04);sfx.tone({freq:196,to:150,dur:.16,type:'sine',gain:.3,attack:.004,tail:.08});
+  const cam=this.hero.camera,p=unit?.entity?.root?.position;
+  if(cam&&p&&typeof innerWidth!=='undefined'){const v=p.clone().project(cam);if(v.z<1)juice.ring(1.4,{x:(v.x*.5+.5)*innerWidth,y:(-v.y*.5+.5)*innerHeight});}
  }
  remove(unit){
   const mark=this.marks.get(unit);if(!mark)return;

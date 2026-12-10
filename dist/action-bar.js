@@ -127,7 +127,7 @@ export class ActionBar{
   if(typeof cooldowns==='function')cooldowns=this.bar.slots.map(x=>cooldowns(x.id||x.key));
   if(cooldowns)this.updateCooldowns(cooldowns);
   // locked(id) greys a slot out without a timer (for example Shadow Arrival until a target carries three marks).
-  if(typeof locked==='function')this.bar.slots.forEach((x,i)=>this.nodes[i]?.classList.toggle('is-locked',!!locked(x.id||x.key)));
+  if(typeof locked==='function')this.bar.slots.forEach((x,i)=>{const n=this.nodes[i];if(!n)return;const was=n.classList.contains('is-locked'),now=!!locked(x.id||x.key);n.classList.toggle('is-locked',now);if(was&&!now){n.classList.remove('is-armed');void n.offsetWidth;n.classList.add('is-armed');setTimeout(()=>n.classList.remove('is-armed'),1000);}});
   if(!resource)return;
   this.resource.classList.toggle('is-surging',!!resource.surging);
   const max=Math.max(1,resource.max),v=Math.max(0,Math.min(max,resource.value)),key=Math.round(v)+'/'+max+(resource.surging?'s':'');

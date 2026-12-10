@@ -6,6 +6,8 @@ import {LuxEffects} from './luxmancer-effects.js?v=r207x';
 import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=r207x';
 import {RiftPlayer} from './rift-player.js?v=r210x';
 import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=1';
+import {juice,JUICE} from './juice.js?v=r214x';
+import {scorch} from './scorch-marks.js?v=r214x';
 import {sfx} from './sfx.js?v=r214x';
 import {HoldSound} from './hold-sound.js?v=r209x';
 
@@ -178,14 +180,14 @@ export class Luxmancer {
   const cast=options.cast||this.liberation?.cast(kind,s.damage,origin);
   this.liberation?.projectile(kind,origin,s.damage,cast);
   this.shots.push({mesh,kind,target,aimPart:options.aimPart,v:velocity,life:s.life,trail:[],sampleTime:0,cast,power:s.damage*(options.scale||1),
-   pierced:new Set(),pierce:(this.liberation?.v('Phase Ammunition')||0)+(kind==='lance'&&this.liberation?.v('Prismatic Lance')?8:0)+(kind==='lance'?this.liberation?.loadout?.param('sunlance','pierce',0)||0:0),
+   from:origin.clone(),pierced:new Set(),pierce:(this.liberation?.v('Phase Ammunition')||0)+(kind==='lance'&&this.liberation?.v('Prismatic Lance')?8:0)+(kind==='lance'?this.liberation?.loadout?.param('sunlance','pierce',0)||0:0),
    falloff:kind==='lance'?this.liberation?.loadout?.param('sunlance','falloff',1)??1:1});
   this.castKind=kind;this.castRemaining=kind==='comet'?.36:.23;
   // A Light Volley release fires one comet per locked target in the same frame: the supplied volley clip plays once for the
   // whole fan (options.sound===false on the later projectiles), while Sunlance and Sunburst keep their existing reports.
   if(kind==='comet'){if(options.sound!==false)sfx.play('luxVolley',{at:origin,volume:1,priority:true});}
-  else if(kind==='lance')sfx.play('luxLance',{at:origin,volume:1,priority:true});
-  else sfx.play('luxSunburst',{at:origin,volume:1});
+  else if(kind==='lance'){sfx.play('luxLance',{at:origin,volume:1,priority:true});if(this.active){juice.release(true);juice.recoil(2.5,JUICE.lanceFov.pull);}}
+  else{sfx.play('luxSunburst',{at:origin,volume:1});if(this.active)juice.recoil(.6);}
   if(kind!=='comet')this.effects.burst(kind,origin,direction,false);else this.effects.solar?.('comet',origin,direction,false);
   return true;
  }
@@ -264,6 +266,7 @@ export class Luxmancer {
    shot.life-=step;
    if(hit){
     hit.cast=shot.cast;this.onHit(hit,new T.Vector3().copy(hit.point),shot.power,shot.kind);
+    if(shot.kind==='lance'&&shot.from&&hit.point.y<1.2)scorch.line({x:shot.from.x,y:hit.point.y,z:shot.from.z},hit.point);
     this.liberation?.solarImpact(shot,hit);
     this.effects.burst(shot.kind,hit.point,shot.v,true);
     // The supplied spell strike is the lock-on volley's detonation, one per comet that actually lands.
@@ -505,6 +508,7 @@ export class LuxPlayer extends RiftPlayer {
   const down=k=>this.keys.has(k)||this.taps.has(k);
   const lanceReady=h.chargeLance(lanceHeld,lanceTime);
   h.lanceSound?.hold(h.lanceCharge>0&&!lanceReady);
+  if(h.lanceCharge>0){const f=Math.min(1,h.lanceCharge/h.lanceChargeTime);juice.charge(f);if(lanceReady&&!h.lanceWasReady){h.lanceWasReady=true;juice.ready();}}else h.lanceWasReady=false;
   const spray=(down('KeyQ')||down('KeyG'))&&h.allows('sunburst');
   const volleyHeld=this.keys.has('KeyE')&&h.allows('comet');
   const canPayForComet=h.energy+1e-8>=SOLAR_CONFIG.attackCosts.comet;
