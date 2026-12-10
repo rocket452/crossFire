@@ -316,3 +316,10 @@ html,body{overflow:hidden;height:100%}
 
 .practice-spawn{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 92px);z-index:40;display:none;padding:10px 14px;border:1px solid #7dffc4;border-radius:10px;background:#04140bdd;color:#e6fff1;font:700 13px/1 'DM Sans',system-ui,sans-serif;letter-spacing:.04em;touch-action:manipulation}
 .viewer.is-running .practice-spawn{display:block}html[data-input-mode=desktop] .practice-spawn{display:none!important}
+
+/* The pause menu grows with its option lists (graphics upgrades, performance tests): keep it inside the window, scroll the
+   options, and leave room at the bottom for the docked health/charge/action bars so Resume and Quit are never covered. */
+dialog.pause-menu[open]{inset:10px 0 190px;margin:0 auto;height:auto;max-height:none;overflow-y:auto;overscroll-behavior:contain}
+dialog.pause-menu[open] .pause-card{max-height:none}
+dialog.pause-menu .pause-actions{position:sticky;bottom:0;z-index:2;padding:10px 0 4px;margin:6px 0 8px;background:linear-gradient(#0d2530f2 0,#0d2530 18%)}
+@media (max-height:520px){dialog.pause-menu[open]{inset:6px 0 6px}}
