@@ -79,7 +79,7 @@ export class Luxmancer {
   this.pendingMark=reticle(.55)||new T.Mesh(ring,glow(0xfff1af));
   scene.add(this.pendingMark);
   // User-supplied holy-spell clip: held Solar Communion audio.
-  this.rechargeSound=new HoldSound('./audio/sfx/luxmancer-recharge.mp3?v=2',{volume:.65,fadeSeconds:.2,loop:true});
+  this.rechargeSound=new HoldSound('./audio/sfx/luxmancer-recharge.mp3?v=3',{volume:.65,fadeSeconds:.2,loop:true});
   this.reset();this.setEnabled(false);
  }
  get lockCap(){return Math.min(maxLockMarks,this.liberation?.lockCap?.()??maxLocks);}
