@@ -54,6 +54,10 @@ export const SFX_FILES={
  pyroclastFireball:['pyroclast_fireball_01.wav'],
  // Volt Rush's ball lightning: a user-supplied clip, its 2.9 s of leading silence trimmed away.
  voltOrb:['volt_orb_01.wav'],
+ // Volt Rush Sky Strike: the supplied gathering-electricity swell, its last 3 s (the strike delay) ending on the peak as the bolt lands.
+ voltStrikeBuild:['volt_sky_strike_build.wav'],
+ // Volt Rush Sky Strike bolt: the supplied lightning strike, first 3.6 s (peak at the hit, then the rolling decay).
+ voltStrikeBolt:['volt_sky_strike_bolt.wav'],
  // The closing meteor of Pyroclast's meteor shower: a user-supplied 5.6 s impact-and-rumble clip.
  pyroclastMeteorFinale:['pyroclast_meteor_finale.mp3'],
  // Luxmancer's Light Volley release: a user-supplied 4 s solar burst, trimmed to its 3.25 s of cast and fan roar.
@@ -93,7 +97,7 @@ Object.assign(DEFAULTS,{
  luxCannonCharge:{volume:.7,range:320,gap:0,spread:0},
  luxCannonImpact:{volume:.9,range:400,gap:.2,spread:.04},
  luxVolleyImpact:{volume:.8,range:300,gap:.06,spread:.05},
- voltOrb:{volume:.7,range:280,gap:.5,spread:.04}
+ voltStrikeBolt:{volume:.95,range:420,gap:.5,spread:.03},voltStrikeBuild:{volume:.85,range:320,gap:.5,spread:.03},voltOrb:{volume:.7,range:280,gap:.5,spread:.04}
 });
 export const SFX_DEFAULTS=DEFAULTS;
 const known=name=>name in SFX_BANK||name in SFX_FILES;
