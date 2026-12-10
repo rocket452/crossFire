@@ -23,7 +23,8 @@ export const MISSION1=Object.freeze({
  reinforceDelay:10,
  // Phase 1 enemies, on the 24 m street grid around the Walker at the origin: [x, z] and drones [x, z, altitude].
  bruisers:[[-24,-24],[24,-24],[-24,0],[24,0],[0,-36]],
- drones:[[-24,-42,34],[24,-42,38],[0,-60,44],[-36,-30,40]],
+ // spread across the street and down the length of the map (was a tight cluster 24-36 m apart; the map is only +-72 m wide)
+ drones:[[-58,-24,34],[58,-64,38],[0,-104,44],[-48,-144,40]],
  // Phase 2 arrives from the far northern edge of the map (see `corridor`).
  reinforcements:{bruisers:8,drones:4,skitters:0,minDistance:120,maxDistance:250,standoff:16,
   // The march from the north edge is ~460 m, so the Bruisers move at near the Ronin's speed (8 m/s) instead of the 3.2 m/s boulevard march.
