@@ -2,7 +2,7 @@ import {ENEMY_ALERT,inFrontOfEnemy} from './enemy-alert.js?v=421';
 import {fearDirection,tickFear} from './enemy-fear.js?v=r206x';
 import {legacySound} from './audio-options.js?v=r209x';
 import * as THREE from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=r210x';
+import {sfx} from './sfx.js?v=r211x';
 import * as CANNON from './vendor/cannon-es.js';
 import {segmentBoxFraction} from './combat-collision.js';
 import {COMBAT_DRONE} from './combat-drone-config.js?v=r206x';
