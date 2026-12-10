@@ -7,8 +7,8 @@ export const ACTION_BARS=Object.freeze({
  ninja:{label:'KAGE',resource:null,slots:[
   {key:'Shift',symbol:'⇢',name:'Dash',tip:'Dash toward the reticle (kills reset it)'},
   {key:'Space',symbol:'↟',name:'Jump',tip:'High jump · double jump · wall jump'},
-  {key:'F',symbol:'➶',name:'Kunai',tip:'Throw a kunai (hold to store more)'},
-  {key:'G',symbol:'✦',name:'Laser Star',tip:'Hold to charge, release to throw, tap to stop or recall'},
+  {key:'LMB',symbol:'➶',name:'Kunai',tip:'Throw a kunai (hold to store more)'},
+  {key:'RMB',symbol:'✦',name:'Laser Star',tip:'Hold to charge, release to throw, tap to stop or recall'},
   {key:'R',symbol:'☾',name:'Slash',tip:'Slash everything in a forward half circle'},
   {key:'E',symbol:'◈',name:'Shadow Arrival',tip:'Teleport to a marked target'}]},
  volt:{label:'VOLT RUSH',resource:{name:'CHARGE',color:'#58d6ff'},slots:[
@@ -45,7 +45,7 @@ export const ACTION_BARS=Object.freeze({
 const UTILITY={ninja:['Space'],volt:['Shift','Space'],lux:['Shift','Space','RMB','X']};
 const ABILITY_SLOT={
  'lightning-beam':{key:'LMB',symbol:'ϟ'},'welding-beam':{key:'R',symbol:'∿'},'ball-lightning':{key:'V',symbol:'◉'},'sky-strike':{key:'Z',symbol:'⇟'},'thunder-punch':{key:'C',symbol:'✊'},
- 'kunai':{key:'F',symbol:'➶'},'laser-star':{key:'G',symbol:'✦'},'shadow-strike':{key:'Shift',symbol:'⇢'},'slash':{key:'R',symbol:'☾'},
+ 'kunai':{key:'LMB',symbol:'➶'},'laser-star':{key:'RMB',symbol:'✦'},'shadow-strike':{key:'Shift',symbol:'⇢'},'slash':{key:'R',symbol:'☾'},
  'sunlance':{key:'LMB',symbol:'☀'},'sunburst':{key:'Q',symbol:'✺'},'comet':{key:'E',symbol:'✧'},'sunfall':{key:'V',symbol:'☄'},'solar-cannon':{key:'V',symbol:'⌖'}
 };
 export function barFor(heroId,loadout){
@@ -61,7 +61,7 @@ export function barFor(heroId,loadout){
  return{...base,slots:[...util,...picked],passives:passive.map(x=>x.name),loadout:true};
 }
 const STATS={
- ninja:{Shift:{cd:6},F:{cd:1},G:{cd:1.5},R:{cd:1}},
+ ninja:{Shift:{cd:6},LMB:{cd:1},RMB:{cd:1.5},R:{cd:1}},
  volt:{LMB:{cost:'17.5/s'},E:{cost:'22/s'},RMB:{cost:25},C:{cost:40,cd:6},R:{cost:'17.5/s'}},
  lux:{LMB:{cost:5,cd:.85},Q:{cost:'0.5 per shot'},E:{cost:'3 per target',cd:4},Z:{cost:75,cd:6},X:{cost:25,cd:2.5}}
 };

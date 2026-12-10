@@ -7,7 +7,7 @@ assert.deepEqual(lux.slots.map(s=>s.key),['Shift','Space','RMB','X','LMB','E','V
 assert.ok(!lux.slots.some(s=>s.name==='Sunburst'),'unequipped ability hidden');
 assert.match(lux.slots.at(-1).name,/Solar Cannon/);
 const nin=barFor('ninja',{basics:['kunai','slash','shadow-strike'],ultimate:'laser-star',variants:{}});
-assert.deepEqual(nin.slots.map(s=>s.key),['Space','F','R','Shift','G']);
+assert.deepEqual(nin.slots.map(s=>s.key),['Space','LMB','R','Shift','RMB']);
 assert.equal(barFor('volt',null).slots.length,6,'no loadout keeps the full kit');
 console.log('action bar follows loadout: ok');
 import {readFileSync as rf} from 'node:fs';
