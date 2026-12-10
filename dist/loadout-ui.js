@@ -4,7 +4,7 @@ import {validateLoadout,loadoutComplete,debugAvailable,debugSettings,setDebug,de
 import {HEROES as ROSTER} from './hero-roster.js?v=r206x';
 import {guideFor} from './hero-guide.js?v=r210x';
 import {sfx} from './sfx.js?v=r216x';
-import {HeroShowcase} from './hero-showcase.js?v=r215x';
+import {HeroShowcase} from './hero-showcase.js?v=r217x';
 // City Liberation Loadout screens: the pre-deployment loadout builder and the in-mission HUD (no XP, credits, shop
 // or upgrade drafts; the build, passive states and the mission's mastery instead).
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
