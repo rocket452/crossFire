@@ -17,7 +17,7 @@ assert.equal(bytes.readUInt16LE(20),1,'16-bit PCM');
 assert.equal(bytes.readUInt16LE(22),1,'mono');
 assert.equal(bytes.readUInt32LE(24),48000,'48 kHz');
 const frames=bytes.readUInt32LE(40)/2,seconds=frames/48000;
-assert(Math.abs(seconds-1.5)<.02,`trimmed to a 1.5 s dash burst (${seconds.toFixed(3)} s), not the 8 s source`);
+assert(Math.abs(seconds-.5)<.02,`trimmed to a 0.5 s dash start (${seconds.toFixed(3)} s), not the 8 s source`);
 let peak=0;
 for(let i=44;i<bytes.length;i+=2)peak=Math.max(peak,Math.abs(bytes.readInt16LE(i)));
 assert(peak/32767>.8,`the quiet source is normalized so the burst is audible (peak ${(peak/32767).toFixed(2)})`);
