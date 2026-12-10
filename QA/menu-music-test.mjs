@@ -59,3 +59,12 @@ assert.match(battle,/\nif\(districtMode\|\|practiceMode\)menuMusic\.start\(\);/,
 assert.match(battle,/\n onStart:\(id,build\)=>\{\r?\n  menuMusic\.stop\(1\.2\);MissionMusic\.stopMenu\(1\.2\);/, 'stops when a mission deploys');
 assert.ok((battle.match(/menuMusic\.start\(\)/g)||[]).length>=3,'returns when a briefing reopens');
 console.log('PASS menu music: starts with the menu, survives autoplay blocking, persists across menus and stops for missions');
+{
+ // After quitting a mission the title boots silent: hold() blocks start() until released.
+ const {menuMusic}=await import('../dist/menu-music.js?held');
+ menuMusic.stop();menuMusic.hold(true);menuMusic.start();
+ assert.equal(menuMusic.active,false,'a held menu score does not start');
+ menuMusic.hold(false);menuMusic.start();
+ assert.equal(menuMusic.active,true,'released menu score starts normally');menuMusic.stop();
+ console.log('PASS menu music stays silent while held after a quit');
+}

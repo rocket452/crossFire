@@ -282,7 +282,7 @@ const pauseMenu=armyMission||liberationMode||defenseMode||practiceMode?new Pause
  canOpen:()=>loaded&&!heroGuide?.isOpen&&!runner?.settingsOpen&&!document.querySelector('dialog[open]')&&![...document.querySelectorAll('.skip-hint')].some(el=>el.offsetParent!==null),
  onOpen:()=>{menuLocked=!!document.pointerLockElement;menuPause=paused;paused=true;keys.clear();heightInput=0;document.exitPointerLock?.();$('pause').textContent='▶';$('pause').setAttribute('aria-label','Resume simulation');},
  onClose:({quitting})=>{if(quitting)return;paused=menuPause;$('pause').textContent=paused?'▶':'Ⅱ';$('pause').setAttribute('aria-label',paused?'Resume simulation':'Pause simulation');if(menuLocked)try{renderer.domElement.requestPointerLock?.()?.catch?.(()=>{});}catch{}},
- onQuit:()=>{const url=new URL(location.href);url.search='';location.assign(url);}
+ onQuit:()=>{try{sessionStorage.setItem('crossfire.quietTitle','1');}catch{}const url=new URL(location.href);url.search='';location.assign(url);}
 }):null;
 // Enemy looks apply to the running actor; hero looks load with the battle (the strip offers the reload).
 modelOptions.onChange(({id,value,apply})=>{if(apply!=='live')return;const actor=activeRaiders()?.[id];if(id==='ronin')actor?.setModelVariant?.(value);else if(id==='pyroclast')actor?.setModelLook?.(value);});
@@ -375,7 +375,7 @@ function heroDeathSequence(){
  for(const m of [missionRaiders?.music,missionRaiders?.bastionMusic,missionRaiders?.volcanoMusic])try{m?.stop(DEATH_SCREEN_DELAY-.5);}catch{}
  const h=controlledHero();
  if(h?.knockdown){const yaw=h.root?.rotation?.y||0;try{h.knockdown(new THREE.Vector3(-Math.sin(yaw)*4,3.5,-Math.cos(yaw)*4));if(h.ragdoll?.active)h.ragdoll.stayDown=true;}catch(error){console.warn('Death ragdoll failed',error);}}
- setTimeout(()=>{paused=true;keys.clear();document.exitPointerLock?.();if(deathReport)missionReport.show(deathReport,{onRestart:()=>location.reload(),onQuit:()=>{const u=new URL(location.href);u.search='';location.assign(u);}});else missionHealth?.showScreen();},DEATH_SCREEN_DELAY*1000);
+ setTimeout(()=>{paused=true;keys.clear();document.exitPointerLock?.();if(deathReport)missionReport.show(deathReport,{onRestart:()=>location.reload(),onQuit:()=>{try{sessionStorage.setItem('crossfire.quietTitle','1');}catch{}const u=new URL(location.href);u.search='';location.assign(u);}});else missionHealth?.showScreen();},DEATH_SCREEN_DELAY*1000);
 }
 let deathReport=null;
 function bankDeathPoints(){

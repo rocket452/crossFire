@@ -6,5 +6,9 @@ if(url.searchParams.get('scene')==='practice'){url.searchParams.set('scene','tes
 // Scenes that open straight into a mission (convoy, testing arena, mission 2/3) keep their own audio and start no menu score.
 const {menuMusic}=await import('./menu-music.js?v=r221x');
 const scene=url.searchParams.get('scene')||'mission-1',practice=url.searchParams.has('practice');
-if(scene==='mission-1'||scene==='evacuation'||scene==='wave-defense'||scene==='city-liberation'||scene==='city-liberation-loadout'||practice)menuMusic.start();
+// Quitting a mission returns to the title in silence; the theme only starts on a fresh visit.
+let quietTitle=false;try{quietTitle=sessionStorage.getItem('crossfire.quietTitle')==='1';sessionStorage.removeItem('crossfire.quietTitle');}catch{}
+menuMusic.hold(quietTitle);
+if(!quietTitle&&(scene==='mission-1'||scene==='evacuation'||scene==='wave-defense'||scene==='city-liberation'||scene==='city-liberation-loadout'||practice))menuMusic.start();
 await import('./battle.js?v=r222x');
+menuMusic.hold(false);

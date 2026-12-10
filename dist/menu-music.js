@@ -17,8 +17,10 @@ class MenuMusic {
   audio?.addEventListener?.('error',()=>this.giveUp());
  }
  get playing(){return this.active&&this.started;}
+ // Held during page boot after a quit so no start() call can bring the theme back; released once boot finishes.
+ hold(on){this.held=on;}
  start(){
-  if(this.active)return;
+  if(this.active||this.held)return;
   // The title already owns this track (MissionMusic.menu): a second copy would play the theme twice.
   const owner=MissionMusic.menu;if(owner?.audio&&!owner.audio.paused)return;
   this.active=true;this.started=false;
