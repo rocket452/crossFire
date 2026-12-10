@@ -414,7 +414,7 @@
     "weaponBossDamageScale": 1
   },
   "weakPoints": {
-    "chestDamageMultiplier": 1,
+    "chestDamageMultiplier": 1.5,
     "chestSize": [
       3.1,
       3.5,

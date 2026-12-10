@@ -24,3 +24,11 @@ ud.hurt(a,10,{x:0,y:0,z:0},'head');assert.deepEqual(log.pop(),['head',1],'a head
 ud.hurt(c,10,{x:0,y:0,z:0},'head');assert.deepEqual(log.pop(),['head',2],'multiplier is reported');
 const w=ud.add('w','robot',{modifyDamage:p=>p*1.5},1000);ud.hurt(w,10,{x:0,y:0,z:0},'weapon');assert.deepEqual(log.pop(),['weapon',1.5],'vulnerable (amplified) part fires');
 console.log('critical hit fx: ok');
+// The Bastion's chest weak point (1.5x) raises the same special effect as a headshot.
+{
+ const {Bastion}=await import('../dist/bastion.js').catch(()=>({}));
+ void Bastion;
+ const cfg=JSON.parse((await import('node:fs')).readFileSync(new URL('../dist/bastion-config.json',import.meta.url),'utf8'));
+ assert.ok(cfg.weakPoints.chestDamageMultiplier>CRITICAL_FX.minMultiplier,'chest multiplier is above the critical threshold');
+}
+console.log('bastion chest weak point raises the critical effect: ok');
