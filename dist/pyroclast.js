@@ -5,9 +5,9 @@ import {buildPyroclast} from './pyroclast-model.js?v=559';
 import {PyroclastFX,FlameTornado,flame,meteorTail,FIRE} from './pyroclast-fx.js?v=r207x';
 import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=r207x';
 import {glowBillboard} from './lightning-kit.js?v=r207x';
-import {PyroclastRig} from './pyroclast-rig.js?v=459';
+import {PyroclastRig} from './pyroclast-rig.js?v=r235x';
 import {applyTexturedPyroclast} from './pyroclast-textured.js?v=2';
-import {PyroclastJets} from './pyroclast-jets.js?v=r214x';
+import {PyroclastJets} from './pyroclast-jets.js?v=r235x';
 import {modelOptions} from './model-options.js?v=1';
 import {sfx} from './sfx.js?v=r234x';
 

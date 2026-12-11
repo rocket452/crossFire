@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {Pyroclast} from './pyroclast.js?v=r234x';
+import {Pyroclast} from './pyroclast.js?v=r235x';
 import {PYROCLAST} from './pyroclast-config.js?v=462';
 import {Mission1Battle} from './mission1-battle.js?v=r234x';
 import {MissionMusic} from './mission-music.js?v=r234x';
