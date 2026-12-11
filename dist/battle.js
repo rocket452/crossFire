@@ -1248,8 +1248,8 @@ function updateEffects(dt){
  enemyDamageFlash.update(dt);criticalFx.update(dt,camera);scorch.update(dt);const bastion=bastionTest()?.boss;damagedUnitScratch.length=0;for(const u of unitDamage?.units||[])if(u.entity!==robot&&u.entity!==argus&&u.entity!==bastion)damagedUnitScratch.push(u);robotDeathEffects.update(dt,damagedUnitScratch);
  missileExplosions.update(dt);
  const counts=effectCounts,pools=effectPools;counts.smoke=counts.buildingSmoke=counts.flash=counts.spark=0;for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;if(p.life<=0){particles.splice(i,1);continue;}p.p.addScaledVector(p.v,dt);if(p.kind==='spark')p.v.y-=9*dt;const index=counts[p.kind]++;if(index>=pools[p.kind].instanceMatrix.count)continue;const size=(p.kind==='smoke'||p.buildingSmoke)?p.size*p.scale*(1+(1-p.life/p.max)*1.5)*(p.buildingSmoke?Math.min(1,p.life/.6):1):p.size*p.scale*Math.min(1,p.life*8);dummy.position.copy(p.p);dummy.rotation.set(0,0,0);dummy.scale.setScalar(size);dummy.updateMatrix();pools[p.kind].setMatrixAt(index,dummy.matrix);}
- for(const k of EFFECT_KINDS){pools[k].count=Math.min(counts[k],pools[k].instanceMatrix.count);pools[k].instanceMatrix.needsUpdate=true;}
- for(let i=tracers.length-1;i>=0;i--){tracers[i].life-=dt;if(tracers[i].life<=0)tracers.splice(i,1);}let n=0;for(let ti=Math.max(0,tracers.length-240);ti<tracers.length;ti++){const t=tracers[ti];t.from.toArray(tracerPositions,n*6);t.to.toArray(tracerPositions,n*6+3);n++;}tracerGeo.attributes.position.needsUpdate=true;tracerGeo.setDrawRange(0,n*2);
+ for(const k of EFFECT_KINDS){const pool=pools[k],next=Math.min(counts[k],pool.instanceMatrix.count);pool.count=next;if(next>0){pool.instanceMatrix.clearUpdateRanges();pool.instanceMatrix.addUpdateRange(0,next*16);pool.instanceMatrix.needsUpdate=true;}}
+ for(let i=tracers.length-1;i>=0;i--){tracers[i].life-=dt;if(tracers[i].life<=0)tracers.splice(i,1);}let n=0;for(let ti=Math.max(0,tracers.length-240);ti<tracers.length;ti++){const t=tracers[ti];t.from.toArray(tracerPositions,n*6);t.to.toArray(tracerPositions,n*6+3);n++;}if(n>0){const pos=tracerGeo.attributes.position;pos.clearUpdateRanges();pos.addUpdateRange(0,n*6);pos.needsUpdate=true;}tracerGeo.setDrawRange(0,n*2);
 }
 function artilleryCamera(){
  const origin=robot.nodes.plasma_cannon.getWorldPosition(new THREE.Vector3());
@@ -1473,6 +1473,7 @@ function updateActorSilhouettes(){
  if(!loaded)return;
  updatePredatorVision();
  actorSilhouettes.setEnemyVisibility(false); // enemies are no longer outlined through buildings (civilians still are)
+ if(!civilianScene()&&!actorSilhouettes.enemyMaterial.visible)return;
  const people=civilianScene()?.civilians||[],danger=targetedCivilianGroups(people,{walker:robot,missiles:robotMissiles?.missiles,plasma:walkerSniper?.shells,plasmaClock:walkerSniper?.clock,predictCivilian:(unit,seconds)=>evacuation?.predictCivilian(unit,seconds),raiders:activeRaiders()?.members});for(const c of people)if(c.silhouetteHitUntil>simTime)danger.add(c.group||c);actorSilhouettes.update([robot,...(argus?[argus,...argus.drones.alive,...argus.attacks.pylons.members.filter(p=>p.unit?.alive).map(p=>p.unit.entity)]:[]),...(bastionTest()?[bastionTest().boss]:[]),...(activeRaiders()?.members||[]),...(activeRaiders()?.flightDrones||[]),...(armyMission&&missionRaiders?.ronin?.spawned&&!missionRaiders.ronin.dead?[missionRaiders.ronin]:[])],civilianScene(),danger,simTime,[runner,hero,solara,portalHero,mochi,ninja,prism,axo,ember]);}
 // The controlled hero's camera swings toward a point for a few seconds (the Astra Ronin's arrival). Mouse input still works
 // but the turn keeps pulling the view round until it faces the point (or `seconds` pass), then control is released.

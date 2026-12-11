@@ -135,6 +135,7 @@ function mergeSiblings(group,keep=[]){
  }
 }
 function octagon(radius,height,segments=8){const key='oct:'+[radius,height,segments].join(',');let g=GEO.get(key);if(!g){g=new THREE.CylinderGeometry(radius,radius*1.08,height,segments);g.rotateY(Math.PI/segments);GEO.set(key,g);}return g;}
+function plumeGeo(rTop,rBot,rx=0){const key='plume:'+[rTop,rBot,rx].join(',');let g=GEO.get(key);if(!g){g=new THREE.CylinderGeometry(rTop,rBot,1,12,1,true);g.translate(0,-.5,0);if(rx)g.rotateX(rx);GEO.set(key,g);}return g;}
 
 export class DreadnoughtModel {
  constructor(gltf,config){
@@ -151,10 +152,11 @@ export class DreadnoughtModel {
    lens:new THREE.MeshBasicMaterial({color:L.neon,toneMapped:false}),cyan:new THREE.MeshBasicMaterial({color:L.cyan,toneMapped:false}),
    hot:new THREE.MeshBasicMaterial({color:L.hot,toneMapped:false}),
    char:solid('#0c0c0d',{metal:.05,rough:1})};
+  this.cellsMat=cellsMaterial();
   this.turrets=H.turrets.map(t=>this.buildTurret(t));this.gatlings=H.gatlings.map(g=>this.buildGatling(g));
   this.vls=H.vls.map(v=>this.buildVLS(v));
   this.buildHangar();this.buildCannon();this.buildEngines();this.buildLights();
-  this.hatch=0;this.bay=0;for(const v of this.vls)v.cells.material.visible=false;this.hangar.bay.material.visible=false;
+  this.hatch=0;this.bay=0;this.cellsMat.visible=false;this.hangar.bay.material.visible=false;
  }
  // A destroyed weapon is burnt black: every lit or coloured part of it turns matte charcoal (nothing glows), and revive restores it.
  char(root){root.traverse(o=>{if(!o.isMesh||o.material.isShaderMaterial)return;o.userData.live??=o.material;o.material=this.mat.char;});}
@@ -220,7 +222,7 @@ export class DreadnoughtModel {
   const [w,h,l]=HARDPOINTS.vlsSize,group=new THREE.Group();group.position.set(x,1.25,z);this.hull.add(group);
   const box=new THREE.Mesh(geo(THREE.BoxGeometry,w,h,l),this.mat.dark);box.position.y=h/2;group.add(box);
   const rim=new THREE.Mesh(geo(THREE.BoxGeometry,w+.06,.04,l+.06),this.mat.steel);rim.position.y=h-.01;group.add(rim);
-  const cells=new THREE.Mesh(geo(THREE.PlaneGeometry,w*.86,l*.92),cellsMaterial());cells.rotation.x=-Math.PI/2;cells.position.y=h+.012;cells.renderOrder=4;group.add(cells);
+  const cells=new THREE.Mesh(geo(THREE.PlaneGeometry,w*.86,l*.92),this.cellsMat);cells.rotation.x=-Math.PI/2;cells.position.y=h+.012;cells.renderOrder=4;group.add(cells);
   const side=Math.sign(x),hinge=new THREE.Group();hinge.position.set(side*w/2,h+.02,0);group.add(hinge);
   const lid=new THREE.Mesh(geo(THREE.BoxGeometry,w,.05,l),this.mat.steel);lid.position.set(-side*w/2,.025,0);hinge.add(lid);
   const stripe=new THREE.Mesh(geo(THREE.BoxGeometry,.06,.012,l*.8),this.mat.lens);stripe.position.set(-side*w*.82,.056,0);hinge.add(stripe);
@@ -255,15 +257,19 @@ export class DreadnoughtModel {
  // Thruster mouths on the stern (with plumes) and lift pads under the hull.
  buildEngines(){
   const L=DREADNOUGHT_LOOK;
+  this.engineMouthMat=mouthMaterial(L.neon,L.hot);
+  this.enginePlumeMat=plumeMaterial(L.neon);
+  this.liftPadMat=mouthMaterial(L.cyan,'#e8ffff');
+  this.liftJetMat=plumeMaterial(L.cyan);
   this.engines=HARDPOINTS.engines.map(e=>{
-   const mouth=new THREE.Mesh(geo(THREE.PlaneGeometry,...e.size),mouthMaterial(L.neon,L.hot));mouth.position.set(...e.at);mouth.position.z-=.02;mouth.rotation.y=Math.PI;mouth.renderOrder=6;this.hull.add(mouth);
-   const r=Math.min(...e.size)*.5,plume=new THREE.Mesh(new THREE.CylinderGeometry(r*.25,r,1,12,1,true),plumeMaterial(L.neon));
-   plume.geometry.translate(0,-.5,0);plume.geometry.rotateX(-Math.PI/2);plume.scale.set(e.size[0]/(2*r),e.size[1]/(2*r),1);plume.position.set(...e.at);plume.renderOrder=6;plume.frustumCulled=false;this.hull.add(plume);
+   const mouth=new THREE.Mesh(geo(THREE.PlaneGeometry,...e.size),this.engineMouthMat);mouth.position.set(...e.at);mouth.position.z-=.02;mouth.rotation.y=Math.PI;mouth.renderOrder=6;this.hull.add(mouth);
+   const r=Math.min(...e.size)*.5,plume=new THREE.Mesh(plumeGeo(r*.25,r,-Math.PI/2),this.enginePlumeMat);
+   plume.scale.set(e.size[0]/(2*r),e.size[1]/(2*r),1);plume.position.set(...e.at);plume.renderOrder=6;plume.frustumCulled=false;this.hull.add(plume);
    return {mouth,plume,main:!!e.main,length:e.main?5:3.5};
   });
   this.lifts=HARDPOINTS.lifts.map(at=>{
-   const pad=new THREE.Mesh(geo(THREE.CircleGeometry,.42,16),mouthMaterial(L.cyan,'#e8ffff'));pad.rotation.x=Math.PI/2;pad.position.set(...at);pad.position.y-=.03;pad.renderOrder=6;this.hull.add(pad);
-   const jet=new THREE.Mesh(new THREE.CylinderGeometry(.12,.42,1,12,1,true),plumeMaterial(L.cyan));jet.geometry.translate(0,-.5,0);jet.position.copy(pad.position);jet.renderOrder=6;jet.frustumCulled=false;this.hull.add(jet);
+   const pad=new THREE.Mesh(geo(THREE.CircleGeometry,.42,16),this.liftPadMat);pad.rotation.x=Math.PI/2;pad.position.set(...at);pad.position.y-=.03;pad.renderOrder=6;this.hull.add(pad);
+   const jet=new THREE.Mesh(plumeGeo(.12,.42),this.liftJetMat);jet.position.copy(pad.position);jet.renderOrder=6;jet.frustumCulled=false;this.hull.add(jet);
    return {pad,jet};
   });
   this.setThrust(.6,.2);
@@ -300,12 +306,14 @@ export class DreadnoughtModel {
  hangarLaunch(target=new THREE.Vector3()){return this.hull.localToWorld(target.copy(this.hangar.launch));}
  // 0 closed .. 1 open.
 // Closed hatches/bay: the additive glow multiplies colour and alpha by level, so at 0 the draw adds nothing; skip it.
- setHatches(k){this.hatch=k;for(const v of this.vls){v.hinge.rotation.z=v.side*k*1.95;v.cells.material.uniforms.level.value=k;v.cells.material.visible=k>0;}}
+ setHatches(k){this.hatch=k;for(const v of this.vls)v.hinge.rotation.z=v.side*k*1.95;this.cellsMat.uniforms.level.value=k;this.cellsMat.visible=k>0;}
  setBay(k){this.bay=k;const e=k*k*(3-2*k);for(const d of this.hangar.doors)d.hinge.rotation.z=d.side*e*1.25;this.hangar.bay.material.uniforms.level.value=k;this.hangar.bay.material.visible=k>0;this.hangar.light.visible=k>.05;}
  setThrust(main,lift){
   this.thrust={main,lift};
-  for(const e of this.engines){e.mouth.material.uniforms.level.value=.35+main*.9;e.plume.material.uniforms.level.value=main;e.plume.scale.z=e.length*(.25+main);e.plume.visible=main>.02;}
-  for(const l of this.lifts){l.pad.material.uniforms.level.value=.2+lift;l.jet.material.uniforms.level.value=lift*.8;l.jet.scale.y=1+lift*6;l.jet.visible=lift>.02;}
+  this.engineMouthMat.uniforms.level.value=.35+main*.9;this.enginePlumeMat.uniforms.level.value=main;
+  for(const e of this.engines){e.plume.scale.z=e.length*(.25+main);e.plume.visible=main>.02;}
+  this.liftPadMat.uniforms.level.value=.2+lift;this.liftJetMat.uniforms.level.value=lift*.8;
+  for(const l of this.lifts){l.jet.scale.y=1+lift*6;l.jet.visible=lift>.02;}
  }
  setGlow(k){this.hullMaterial.userData.uniforms.uGlow.value=k;}
  setHeat(k){this.hullMaterial.userData.uniforms.uHeat.value=k;}
@@ -322,10 +330,7 @@ export class DreadnoughtModel {
  reviveTurret(t){t.dead=false;this.unchar(t.mount);t.lens.visible=true;t.pitch.visible=true;t.yaw.scale.set(1,1,1);t.lens.material=this.mat.lens;t.yaw.rotation.z=0;t.yawAngle=0;t.pitchAngle=.5;t.yaw.rotation.y=0;t.pitch.rotation.x=.5;}
  update(dt){
   this.time+=dt;const u=this.hullMaterial.userData.uniforms;u.uTime.value=this.time;u.uHit.value=Math.max(0,u.uHit.value-dt*5);
-  for(const e of this.engines){e.mouth.material.uniforms.time.value=this.time;e.plume.material.uniforms.time.value=this.time;}
-  for(const l of this.lifts){l.pad.material.uniforms.time.value=this.time;l.jet.material.uniforms.time.value=this.time;}
-  for(const v of this.vls)v.cells.material.uniforms.time.value=this.time;
-  this.hangar.bay.material.uniforms.time.value=this.time;
+  this.engineMouthMat.uniforms.time.value=this.enginePlumeMat.uniforms.time.value=this.liftPadMat.uniforms.time.value=this.liftJetMat.uniforms.time.value=this.cellsMat.uniforms.time.value=this.hangar.bay.material.uniforms.time.value=this.time;
   if(this.hangar.light.visible){this.hangar.light.scale.setScalar(1.4+.6*Math.sin(this.time*9));this.hangar.light.material.uniforms.opacity.value=this.bay;}
   for(const l of this.lights){const on=(this.time*.8+l.phase)%1<.18;l.glow.material.uniforms.opacity.value=on?1:.15;l.glow.scale.setScalar(on?1.3:.7);}
  }

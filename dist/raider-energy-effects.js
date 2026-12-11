@@ -20,6 +20,7 @@ export class RaiderEnergyEffects {
  }
  put(mesh,p,q,x,y=x,z=x){if(mesh.count>=mesh.instanceMatrix.count)return;this.dummy.position.copy(p);this.dummy.quaternion.copy(q);this.dummy.scale.set(x,y,z);this.dummy.updateMatrix();mesh.setMatrixAt(mesh.count++,this.dummy.matrix);}
  update(dt,bolts){
+  if(!this.particles.length&&!bolts.length&&!this.bursts.length&&this.sparks.count===0&&this.rings.count===0&&this.halos.count===0)return;
   this.time+=dt;this.boltCount=bolts.length;for(const mesh of[this.sparks,this.rings,this.halos])mesh.count=0;
   const q=new THREE.Quaternion(),turn=new THREE.Quaternion(),identity=new THREE.Quaternion();
   for(let i=this.particles.length-1;i>=0;i--){const p=this.particles[i];p.life-=dt;if(p.life<=0){this.particles.splice(i,1);continue;}p.p.addScaledVector(p.v,dt);const size=p.size*p.life/p.max;q.setFromUnitVectors(this.forward,p.v.clone().normalize());this.put(this.sparks,p.p,q,size,size,size*2.5);}
@@ -32,7 +33,7 @@ export class RaiderEnergyEffects {
    for(let i=0;i<count;i++){const offset=new THREE.Vector3(this.noise()-.5,this.noise()-.5,this.noise()-.5).multiplyScalar(r*.8),p=b.mesh.position.clone().addScaledVector(b.dir,-r*.65).add(offset),v=b.dir.clone().multiplyScalar(-2).add(offset);this.particle(p,v,RAIDER_ENERGY.trailLife,.1+this.noise()*.08);}
   }
   for(let i=this.bursts.length-1;i>=0;i--){const b=this.bursts[i];b.life-=dt;if(b.life<=0){this.bursts.splice(i,1);continue;}const age=1-b.life/RAIDER_ENERGY.impactLife;this.put(this.rings,b.p,b.q,b.radius*(.6+age*2.5));this.put(this.halos,b.p,identity,b.radius*(.7+age)*Math.sqrt(1-age));}
-  for(const mesh of[this.sparks,this.rings,this.halos])mesh.instanceMatrix.needsUpdate=true;
+  for(const mesh of[this.sparks,this.rings,this.halos]){if(mesh.count>0){mesh.instanceMatrix.clearUpdateRanges();mesh.instanceMatrix.addUpdateRange(0,mesh.count*16);mesh.instanceMatrix.needsUpdate=true;}}
  }
  diagnostics(){return{bolts:this.boltCount,sparks:this.particles.length,bursts:this.bursts.length,rings:this.rings.count,drawPools:3,maxSparks:RAIDER_ENERGY.sparks};}
 }

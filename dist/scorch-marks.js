@@ -19,6 +19,7 @@ function craterTexture(){return canvasTexture((g,w,h)=>{
 function lineTexture(){return canvasTexture((g,w,h)=>{
  const grad=g.createLinearGradient(0,0,0,h);grad.addColorStop(0,'rgba(0,0,0,0)');grad.addColorStop(.5,'rgba(255,255,255,.9)');grad.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=grad;g.fillRect(0,0,w,h);},64,64);}
 const FLAT=new THREE.Euler(-Math.PI/2,0,0),FLATQ=new THREE.Quaternion().setFromEuler(FLAT),AXIS_Y=new THREE.Vector3(0,1,0);
+const COOL_ORANGE=new THREE.Color('#ff8a2a'),COOL_CHAR=new THREE.Color('#150d0a'),LINE_CHAR=new THREE.Color('#1a120c');
 export class ScorchMarks{
  constructor(){this.scene=null;this.marks=[];this.next=0;this.tex=null;this.geometry=null;}
  attach(scene){this.scene=scene;}
@@ -47,8 +48,8 @@ export class ScorchMarks{
   for(const k of this.marks){if(!k.mesh.visible)continue;k.age+=dt;const m=k.mesh.material;
    if(k.age>=k.life){k.mesh.visible=false;m.opacity=0;continue;}
    if(k.kind==='bolt'){const c=SCORCH.bolt,f=k.age<c.flicker?.65+.35*Math.sin(k.age*46)*Math.sin(k.age*13):1-(k.age-c.flicker)/c.fade;m.opacity=Math.max(0,f)*(k.age<c.flicker?1:1);}
-   else if(k.kind==='crater'){const c=SCORCH.crater;if(k.age<c.cool){const t=k.age/c.cool;m.color.setRGB(1,1,1).lerp(new THREE.Color('#ff8a2a'),Math.min(1,t*2)).lerp(new THREE.Color('#150d0a'),Math.max(0,t*2-1));m.opacity=.95;}else{m.color.set('#150d0a');m.opacity=.9*(1-(k.age-c.cool)/c.fade);}}
-   else{const c=SCORCH.line,t=k.age<c.hold?0:(k.age-c.hold)/c.fade;m.color.setRGB(1,.72,.29).lerp(new THREE.Color('#1a120c'),Math.min(1,t*2));m.opacity=.9*(1-t);}
+   else if(k.kind==='crater'){const c=SCORCH.crater;if(k.age<c.cool){const t=k.age/c.cool;m.color.setRGB(1,1,1).lerp(COOL_ORANGE,Math.min(1,t*2)).lerp(COOL_CHAR,Math.max(0,t*2-1));m.opacity=.95;}else{m.color.set('#150d0a');m.opacity=.9*(1-(k.age-c.cool)/c.fade);}}
+   else{const c=SCORCH.line,t=k.age<c.hold?0:(k.age-c.hold)/c.fade;m.color.setRGB(1,.72,.29).lerp(LINE_CHAR,Math.min(1,t*2));m.opacity=.9*(1-t);}
   }
  }
 }
