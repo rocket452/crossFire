@@ -722,7 +722,7 @@ export class VampirePlayer extends ManualHeroControls {
   if(t>=1){p.copy(a.to);h.pounce=null;h.invuln=false;const landing=this.chest();
    for(const unit of h.robots()){const n=h.nearestShape(unit,landing);if(n&&n.dist<=P.landRadius)unit.entity?.stun?.(P.landStagger);}
    h.boom(p.clone(),VAMPIRE.feel.landingImpactRadius);h.shake?.(VAMPIRE.feel.landingImpactRadius*VAMPIRE.feel.landingShakeScale);
-   h.comboIdx=0;h.comboTimer=P.chainWindow;h.chainTimer=P.chainWindow;this.claw();
+   if(h.comboTimer<=0)h.comboIdx=0;h.comboTimer=Math.max(h.comboTimer,P.chainWindow);h.chainTimer=Math.max(h.chainTimer,P.chainWindow);this.claw();
   }
  }
  updatePounceCameraLean(){
