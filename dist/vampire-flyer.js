@@ -21,9 +21,9 @@ export const VAMPIRE={
   rate:60,maxSteps:3,iterations:3,shear:.35,gravity:14,damping:.985,flutter:6,bodyRadius:.36,bodyBottom:.35,bodyTop:1.85},
  ground:{walkSpeed:7,sprintScale:1.8,jumpSpeed:10,gravity:24,takeoffLift:14,takeoffSpeed:18,landRange:60,quickEscapeLaunch:false},
  defense:{groundDamageTaken:1.35,batDamageTaken:.7,takeoffWindow:.3,takeoffMultiplier:1.6},
- pounce:{cooldown:1.2,range:22,arcHeight:4.5,time:.5,invulnTime:.18,landStagger:.45,landRadius:4,chainWindow:1.2,cost:4,adjacentDistance:2.2,coneCos:.62,isolationRadius:9,tagPriority:.22,woundPriority:.16,isolationPriority:.12},
+ pounce:{cooldown:1.2,range:22,arcHeight:4.5,time:.5,invulnTime:.18,landStagger:.45,landRadius:4,chainWindow:1.2,cost:4,adjacentDistance:2.2,coneCos:.62,isolationRadius:9,tagPriority:.22,woundPriority:.16,isolationPriority:.12,aimScoreScale:8,distanceScoreScale:.012,woundedThreshold:.8,zeroVectorThreshold:.001,fallbackX:0,fallbackZ:-1},
  snowball:{cooldownRefund:1.2,comboExtension:1.1,exposureExtension:2.5,taggedKillPickups:2},
- feel:{finisherHitStop:.085,landingImpactRadius:3.8,cameraLean:.055,cameraLeanSharpness:7},
+ feel:{finisherHitStop:.085,landingImpactRadius:3.8,landingShakeScale:.35,cameraLean:.055,cameraLeanSharpness:7,cameraLeanRate:60},
  hitStagger:.35,
  // Perch: standing still on a roof at least minHeight above the terrain (requireRoof false: any high ground counts).
  perch:{requireRoof:true,minHeight:6,settle:.4,trickleRegen:3},
@@ -496,7 +496,7 @@ export class VampirePlayer extends ManualHeroControls {
   h.tagCooldown=Math.max(0,h.tagCooldown-dt);h.fearCooldown=Math.max(0,(h.fearCooldown||0)-dt);h.mistCooldown=Math.max(0,h.mistCooldown-dt);h.swingLock=Math.max(0,h.swingLock-dt);h.swinging=Math.max(0,h.swinging-dt);
   h.comboTimer=Math.max(0,h.comboTimer-dt);h.chainTimer=Math.max(0,h.chainTimer-dt);h.pounceCooldown=Math.max(0,h.pounceCooldown-dt);h.takeoffVulnerability=Math.max(0,h.takeoffVulnerability-dt);
   if(h.hitStop>0){h.hitStop=Math.max(0,h.hitStop-dt);this.refreshHud();return;}
-  if(h.comboTimer<=0&&h.pendingHit<0)h.comboIdx=0;
+  if(h.comboTimer<=0&&h.pendingHit<0)h.comboIdx=0;if(h.chainTimer<=0&&!h.pounce)h.chainCount=0;
   if(this.diveTap){this.diveTap=false;if(h.form==='air')this.startDive();else if(h.form==='ground')this.groundAttack();}
   // Holding the primary attack continuously chains the three-hit ground combo as soon as each swing recovers.
   if(h.form==='ground'&&this.keys.has('Fire')&&h.swingLock<=0&&!h.pounce)this.groundAttack();
@@ -696,10 +696,10 @@ export class VampirePlayer extends ManualHeroControls {
   const h=this.hero,P=VAMPIRE.pounce,origin=this.chest(),dir=this.aimDirection();let best=null;
   const robots=h.robots();
   for(const unit of robots){const n=h.nearestShape(unit,origin);if(!n||n.dist>P.range)continue;
-   const v=n.point.clone().sub(origin),distance=v.length();if(distance<.001)continue;const dot=dir.dot(v.multiplyScalar(1/distance));if(dot<P.coneCos)continue;
-   const tagged=h.tags.has(unit),entity=unit.entity||{},hp=Number(entity.health??entity.hp??unit.health),max=Number(entity.maxHealth??entity.maxHp??unit.maxHealth),wounded=Number.isFinite(hp)&&Number.isFinite(max)&&max>0&&hp/max<.8;
+   const v=n.point.clone().sub(origin),distance=v.length();if(distance<P.zeroVectorThreshold)continue;const dot=dir.dot(v.multiplyScalar(1/distance));if(dot<P.coneCos)continue;
+   const tagged=h.tags.has(unit),entity=unit.entity||{},hp=Number(entity.health??entity.hp??unit.health),max=Number(entity.maxHealth??entity.maxHp??unit.maxHealth),wounded=Number.isFinite(hp)&&Number.isFinite(max)&&max>0&&hp/max<P.woundedThreshold;
    const nearby=robots.filter(other=>other!==unit&&h.nearestShape(other,n.point)?.dist<P.isolationRadius).length,isolation=nearby===0;
-   const score=(1-dot)*8+n.dist*.012-(tagged?P.tagPriority:0)-(wounded?P.woundPriority:0)-(isolation?P.isolationPriority:0);
+   const score=(1-dot)*P.aimScoreScale+n.dist*P.distanceScoreScale-(tagged?P.tagPriority:0)-(wounded?P.woundPriority:0)-(isolation?P.isolationPriority:0);
    if(!best||score<best.score)best={unit,point:n.point.clone(),dist:n.dist,score};
   }
   return best;
@@ -708,7 +708,7 @@ export class VampirePlayer extends ManualHeroControls {
   const h=this.hero,P=VAMPIRE.pounce;if(h.swingLock>0||h.stagger>0||h.biting||h.gdash||h.pounce)return;
   const target=this.selectPounceTarget();
   if(target&&target.dist>VAMPIRE.claw.range&&h.pounceCooldown<=0&&h.fuel>=P.cost){
-   const from=h.root.position.clone(),away=from.clone().sub(target.point).setY(0);if(away.lengthSq()<.001)away.set(0,0,-1);away.normalize();
+   const from=h.root.position.clone(),away=from.clone().sub(target.point).setY(0);if(away.lengthSq()<P.zeroVectorThreshold)away.set(P.fallbackX,0,P.fallbackZ);away.normalize();
    const landing=target.point.clone().addScaledVector(away,P.adjacentDistance);landing.y=this.surface(landing.x,landing.z,from.y);
    h.pounce={age:0,from,to:landing,target:target.unit};h.pounceCooldown=P.cooldown;h.spendFuel(P.cost);h.comboIdx=0;h.comboTimer=P.chainWindow;h.chainTimer=P.chainWindow;h.invuln=false;h.lastEvent='pounce';return;
   }
@@ -721,7 +721,7 @@ export class VampirePlayer extends ManualHeroControls {
   h.visual.rotation.set(0,Math.atan2(a.to.x-a.from.x,a.to.z-a.from.z),0);
   if(t>=1){p.copy(a.to);h.pounce=null;h.invuln=false;const landing=this.chest();
    for(const unit of h.robots()){const n=h.nearestShape(unit,landing);if(n&&n.dist<=P.landRadius)unit.entity?.stun?.(P.landStagger);}
-   h.boom(p.clone(),VAMPIRE.feel.landingImpactRadius);h.shake?.(VAMPIRE.feel.landingImpactRadius*.35);
+   h.boom(p.clone(),VAMPIRE.feel.landingImpactRadius);h.shake?.(VAMPIRE.feel.landingImpactRadius*VAMPIRE.feel.landingShakeScale);
    h.comboIdx=0;h.comboTimer=P.chainWindow;h.chainTimer=P.chainWindow;this.claw();
   }
  }
@@ -729,7 +729,7 @@ export class VampirePlayer extends ManualHeroControls {
   const P=VAMPIRE.pounce,C=VAMPIRE.feel,target=this.hero.form==='ground'&&this.hero.pounceCooldown<=0?this.selectPounceTarget():null;
   if(!this.camera)return;let lean=0;
   if(target){const right=new T.Vector3(1,0,0).applyQuaternion(this.camera.quaternion),to=target.point.clone().sub(this.camera.position).normalize();lean=T.MathUtils.clamp(right.dot(to),-1,1)*C.cameraLean;}
-  this.camera.rotation.z=T.MathUtils.lerp(this.camera.rotation.z,lean,1-Math.exp(-C.cameraLeanSharpness/60));
+  this.camera.rotation.z=T.MathUtils.lerp(this.camera.rotation.z,lean,1-Math.exp(-C.cameraLeanSharpness/C.cameraLeanRate));
  }
  // --- ground claw combo (LMB on the ground): three swings, the last a heavy finisher.
  claw(){
@@ -739,7 +739,7 @@ export class VampirePlayer extends ManualHeroControls {
   const fin=idx===2;
   h.pendingIdx=idx;h.pendingHit=fin?C.finisherHitDelay:C.hitDelay;h.swinging=fin?C.finisherSwingTime:C.swingTime;h.swingLock=fin?C.finisherRecovery:C.swingTime;h.clawDash=C.step[idx];
   h.slashFx(idx,this.yaw,this.chest());
-  h.comboIdx=(idx+1)%3;h.comboTimer=idx===2?0:C.window+C.swingTime;h.lastEvent='claw '+(idx+1);
+  h.comboIdx=(idx+1)%3;h.comboTimer=idx===2?0:C.window+C.swingTime;h.chainTimer=Math.max(h.chainTimer,C.window+C.swingTime);h.lastEvent='claw '+(idx+1);
   h.visual.rotation.set(0,this.yaw,0);
  }
  clawHit(){
