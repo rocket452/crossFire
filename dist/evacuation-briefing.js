@@ -2,6 +2,7 @@ import {VOLT_CRITICAL_MASS_ENABLED,VOLT_OVERLOAD_ENABLED,VOLT_RESCUE_DASH_ENABLE
 import {SOLAR_CONFIG} from './lux-solar.js?v=r207x';
 import {HEROES} from './hero-roster.js?v=r206x';
 import {DIFFICULTIES,getDifficulty,setDifficulty} from './mission-difficulty.js?v=r206x';
+import {telemetry} from './telemetry.js?v=r235x';
 import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=r234x';
 import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=433';
 
@@ -157,6 +158,7 @@ export class EvacuationBriefing {
   for(const box of this.dialog.querySelectorAll('[data-debug]'))box.onchange=()=>setDebug(box.dataset.debug,box.checked);
   for(const option of this.dialog.querySelectorAll('[data-difficulty]'))option.onclick=()=>{
    const level=setDifficulty(option.dataset.difficulty);
+   telemetry.track('difficulty_set',{difficulty:level.id});
    for(const other of this.dialog.querySelectorAll('[data-difficulty]'))other.setAttribute('aria-checked',String(other===option));
    this.dialog.querySelector('.evac-difficulty-blurb').textContent=level.blurb;
   };
