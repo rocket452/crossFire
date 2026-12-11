@@ -105,7 +105,7 @@ assert.equal(run.build.ranks.size,0);assert.equal(run.build.credits,0);assert.eq
 {// Debug option: invincible hero takes nothing; with it off the same hit hurts.
  const mem={};const had={l:globalThis.location,s:globalThis.localStorage};
  globalThis.location={search:''};globalThis.localStorage={getItem:k=>mem[k]??null,setItem:(k,v)=>{mem[k]=String(v);},removeItem:k=>{delete mem[k];}};
- const {setDebug}=await import('../dist/loadout-store.js?v=r226x');
+ const {setDebug}=await import('../dist/loadout-store.js?v=r229x');
  setDebug('invincible',true);assert.equal(run.hitHero(45),false);assert.equal(run.build.hp,120,'invincible hero is untouched');
  setDebug('invincible',false);run.hitHero(10);assert(run.build.hp<120,'not invincible: damage lands');run.build.hp=120;
  globalThis.location=had.l;globalThis.localStorage=had.s;if(had.l===undefined)delete globalThis.location;if(had.s===undefined)delete globalThis.localStorage;}
