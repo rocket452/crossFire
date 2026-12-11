@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 // Volt's Charged Orb (basic): hold left click to move charge from the tank into an orb in his hand, release to fire it as a
 // very fast lightning orb. Damage, blast size and stagger grow with the charge spent (10 minimum, up to 60).
-export const CHARGED_ORB=Object.freeze({cost:10,max:60,chargeRate:30,perCharge:16,speed:140,range:260,radius:3,maxRadius:7,stagger:.5,maxStagger:1.4,cooldown:.5,trailLength:18});
+export const CHARGED_ORB=Object.freeze({cost:10,max:60,chargeRate:30,perCharge:8,speed:140,range:260,radius:3,maxRadius:7,stagger:.5,maxStagger:1.4,cooldown:.5,trailLength:18});
 export function orbPower(spent,c=CHARGED_ORB){
  const p=THREE.MathUtils.clamp((spent-c.cost)/(c.max-c.cost),0,1);
  return{spent,p,damage:c.perCharge*spent*(1+.25*p),radius:c.radius+(c.maxRadius-c.radius)*p,stagger:c.stagger+(c.maxStagger-c.stagger)*p,scale:.35+.65*p};
