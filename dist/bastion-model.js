@@ -1,4 +1,4 @@
-import {BastionArt} from './bastion-art.js?v=r227x';
+import {BastionArt} from './bastion-art.js?v=r228x';
 import * as THREE from './vendor/three.module.js';
 const V=(a)=>new THREE.Vector3(...a);
 export class BastionModel {

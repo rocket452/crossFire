@@ -1,4 +1,4 @@
-import {MissionMusic} from './mission-music.js?v=r227x';
+import {MissionMusic} from './mission-music.js?v=r228x';
 // Opening/menu score: starts as soon as the page loads (browsers may hold it until the first gesture) and keeps
 // playing through the title, mission list, hero select and loadout. A mission calls menuMusic.stop() when its own
 // score takes over.
