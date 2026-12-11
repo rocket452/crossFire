@@ -64,10 +64,10 @@ export const ABILITIES=Object.freeze([
  {id:'charged-orb',hero:'volt',slot:'basic',name:'Charged Orb',keys:'Hold left click',touch:'Hold Fire',
   cost:'10 to start, then drains 30 charge per second (up to 60)',cooldown:'0.5 s',kinds:['charged-orb'],
   description:'Hold to move charge from your tank into an orb in your hand; release to fire it as a very fast lightning orb. It takes the left-click slot, so it only works while Lightning Bolts is not equipped.',
-  mechanics:['16 damage per charge spent, up to 25% more at a full 60','Blast grows from 3 m to 7 m with the charge','Fires at 140 m/s and detonates on the first thing it hits'],
+  mechanics:['8 damage per charge spent, up to 25% more at a full 60','Blast grows from 3 m to 7 m with the charge','Fires at 140 m/s and detonates on the first thing it hits'],
   variants:[
    v('storm-orb','Charged Orb','The orb as it is.','Spend 10 to 60 charge, then release: a 140 m/s orb that explodes on impact for damage, stagger and a blast radius that grow with the charge.'),
-   v('snap-orb','Snap Orb','No charge-up. Click and it is gone.','Fires the instant you click for a flat 25 charge: a 430-damage orb with a 4.2 m blast at 420 m/s, three times the speed of the charged orb. Hold to keep firing every 0.4 s. No charging, so extra charge adds nothing.',{cost:25,speed:420,cooldown:.4})
+   v('snap-orb','Snap Orb','No charge-up. Click and it is gone.','Fires the instant you click for a flat 25 charge: a 215-damage orb with a 4.2 m blast at 420 m/s, three times the speed of the charged orb. Hold to keep firing every 0.4 s. No charging, so extra charge adds nothing.',{cost:25,speed:420,cooldown:.4})
   ]},
  {id:'ball-lightning',hero:'volt',slot:'ultimate',name:'Ball Lightning',keys:'V',touch:'Ball Lightning',
   cost:'66.7 charge',cooldown:'30 s',kinds:['ball-lightning'],
