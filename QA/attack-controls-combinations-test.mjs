@@ -57,5 +57,9 @@ const both=['charged-orb','lightning-beam'];
 let h=hero(both,{mouse:true});step.call(h,1/60,false);assert(!h.orbHold&&!h.fired,'both equipped: left-click input does not start the orb');
 h=hero(both,{keys:['j']});step.call(h,1/60,false);assert(h.orbHold,'both equipped: the orb trigger starts the orb');
 h=hero(['charged-orb'],{mouse:true});step.call(h,1/60,false);assert(h.orbHold,'orb alone: left click starts the orb');
+// Snap Orb variant with Lightning Bolts also equipped: the instant orb must fire from the orb trigger, not turn into bolts.
+{const snapHero=opts=>{const x=hero(both,opts);x.liberation.loadout={is:(a,v)=>a==='charged-orb'&&v==='snap-orb',param:(a,k,d)=>({cost:25,speed:420,cooldown:.4})[k]??d};x.fireChargedOrb=function(spent,from,o){this.fired={spent,o};this.orbShot.cooldown=o.cooldown;};return x;};
+ let sh=snapHero({keys:['j']});step.call(sh,1/60,false);assert(sh.fired&&sh.fired.spent===25&&sh.fired.o.speed===420&&sh.energy.amount===75,'Snap Orb + Lightning Bolts: the orb trigger fires the instant orb');
+ sh=snapHero({mouse:true});step.call(sh,1/60,false);assert(!sh.fired,'Snap Orb + Lightning Bolts: the left-click input stays with the bolts');}
 assert(/&&this\.allows\('lightning-beam'\)/.test(src.split('const primaryHeld')[1].slice(0,200)),'the bolt stream needs Lightning Bolts equipped and is driven by the left-click input only');
 console.log('attack controls: '+combos+' combinations map correctly');
