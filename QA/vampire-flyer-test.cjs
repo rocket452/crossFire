@@ -18,7 +18,7 @@ const out=await p.evaluate(async()=>{
  run(1);const h0=v.heading.clone();v.player.yaw=Math.PI;run(.5);r.turned=h0.angleTo(v.heading);r.speed=v.speed;
  {run(2);const hd=v.heading.clone(),p0=v.root.position.clone();v.player.keys.add('KeyD');run(.6);const side=new (v.heading.constructor)().crossVectors(new (v.heading.constructor)(0,1,0),hd).normalize();r.strafe=-v.root.position.clone().sub(p0).dot(side);r.strafeRoll=v.roll;v.player.keys.delete('KeyD');run(1);const y0=v.root.position.y;v.player.keys.add('Space');run(.5);r.climb=v.root.position.y-y0;v.player.keys.delete('Space');v.player.keys.add('KeyW');run(2);r.throttle=v.speed;v.player.keys.delete('KeyW');}
  const f0=v.fuel;run(2);r.cruiseDrain=f0-v.fuel;
- v.player.keys.add('ShiftLeft');const f1=v.fuel;run(1);r.boostDrain=f1-v.fuel;v.player.keys.delete('ShiftLeft');
+ v.player.keys.add('AltLeft');const f1=v.fuel;run(1);r.boostDrain=f1-v.fuel;v.player.keys.delete('AltLeft');
  // Dive onto the robot from above.
  v.root.position.set(0,25,30);v.heading.set(0,0,1);v.player.yaw=0;v.player.pitch=-1.2;v.form='air';v.diving=false;v.diveCooldown=0;
  v.player.press('Fire');run(1.5);r.diveHits=hits.length;r.afterDive=v.form;
@@ -33,8 +33,8 @@ const out=await p.evaluate(async()=>{
  // ---- attacks: claw combo, drain bite, tag shot at zero fuel, mist step, blood bomb
  robot.shapes[0].center.set(0,1,40);v.form='ground';v.fuel=40;v.root.position.set(0,0,38);v.player.yaw=0;v.player.pitch=0;v.heading.set(0,0,1);v.mist=null;v.invuln=false;v.stagger=0;
  kinds.length=0;hits.length=0;run(.3);
- v.fuel=10;const fz=[];const z0=v.root.position.z;for(let i=0;i<3;i++){v.player.press('Fire');run(.05);if(i===0)r.slashFx=v.shards.filter(x=>x.slash).length;run(.4);fz.push(v.fuel);}r.stepped=Math.abs(v.root.position.z-z0)+Math.abs(v.root.position.x)>1;r.finFuel=fz[2]-fz[1];r.blood=v.shards.length>10||v.stats.finisher===1;
- r.claw=[kinds.filter(k=>k==='vampire-claw').length,hits.slice(0,3).map(Math.round)];
+ v.fuel=10;const z0=v.root.position.z;v.player.press('Fire');run(.05);r.slashFx=v.shards.filter(x=>x.slash).length;run(.9);v.player.keys.delete('Fire');run(.15);r.stepped=Math.abs(v.root.position.z-z0)+Math.abs(v.root.position.x)>1;r.finFuel=v.fuel-10;r.blood=v.shards.length>10||v.stats.finisher===1;
+ r.claw=[kinds.filter(k=>k==='vampire-claw').length,hits.slice(0,3).map(Math.round)];r.clawStuns=stuns.length;
  run(1);v.fuel=20;kinds.length=0;v.root.position.set(0,0,20);v.player.press('Shield');run(.05);r.groundLunge=[v.form,!!v.gdash,v.invuln];run(1.2);r.bite=[kinds.filter(k=>k==='vampire-bite').length,v.fuel>20,v.biting&&!!v.latched];
  // human-form lunge dash was invincible, latched, and a hit does not interrupt the drain
  v.receiveEyeHit({},5);r.biteInterrupt=!v.biting;v.player.keys.delete('Shield');v.player.press('KeyE');run(.5);v.biting=false;v.latched=null;v.form='ground';v.stagger=0;v.root.position.set(0,0,38);v.lunge=null;run(1);
@@ -46,9 +46,9 @@ const out=await p.evaluate(async()=>{
  for(const pk of v.pickups)pk.mesh.position.set(0,1.5,0);
  run(.2);r.pickupFuel=v.fuel;
  // mist step: ends in flight, dodge refund
- v.form='ground';v.root.position.set(-60,0,-60);v.fuel=50;v.mistCooldown=0;v.stagger=0;v.player.keys.clear();v.player.press('KeyQ');run(.05);
+ v.form='ground';v.root.position.set(-60,0,-60);v.fuel=50;v.mistCooldown=0;v.stagger=0;v.player.keys.clear();const mistStart=v.root.position.clone();v.player.press('ShiftLeft');run(.05);
  r.mistActive=[v.invuln,!!v.mist,v.form];v.receiveEyeHit({},10);r.perfect=[v.stats.perfect,v.mistCooldown<2.5];
- run(.6);r.mistEnd=[v.form,v.invuln,!v.mist,v.mistCooldown>0];
+ run(.6);r.mistEnd=[v.form,v.invuln,!v.mist,v.mistCooldown>0];r.mistDistance=v.root.position.distanceTo(mistStart);
  // blood bomb: hold R in flight (cost scales with charge), release drops it
  v.form='air';v.fuel=100;v.root.position.set(0,30,-14);v.heading.set(0,0,1);v.speed=22;v.mistCooldown=0;kinds.length=0;
  v.player.pitch=-.78;v.player.keys.add('KeyR');run(1.1);const ch=v.bombCharge,reticle=v.fx.reticle.visible,glow=v.fx.charge.visible;v.root.position.set(0,30,0);v.player.pitch=-Math.atan(30.2/40);v.player.keys.delete('KeyR');v.step?.(0);run(.02);
@@ -74,7 +74,7 @@ const out=await p.evaluate(async()=>{
  v.receiveEyeHit({},5);r.drainSurvivesHit=[v.biting,v.stagger===0,!!v.latched];v.player.keys.delete('Shield');run(1.5);
  // Zero fuel: cannot take off.
  v.fuel=0;v.player.press('KeyC');r.zeroTakeoff=v.form;
- {v.form='ground';v.fuel=100;v.stagger=0;v.root.position.set(-60,0,-60);v.player.keys.clear();v.player.press('KeyW');run(.5);const z0=v.root.position.clone();run(.5);const walk=v.root.position.distanceTo(z0);v.player.press('ShiftLeft');run(.1);const z1=v.root.position.clone();run(.5);const sprint=v.root.position.distanceTo(z1);v.player.keys.clear();run(.3);
+ {v.form='ground';v.fuel=100;v.stagger=0;v.root.position.set(-60,0,-60);v.player.keys.clear();v.player.press('KeyW');run(.5);const z0=v.root.position.clone();run(.5);const walk=v.root.position.distanceTo(z0);v.player.press('AltLeft');run(.1);const z1=v.root.position.clone();run(.5);const sprint=v.root.position.distanceTo(z1);v.player.keys.clear();run(.3);
   v.player.press('Space');r.jump=[v.form,v.velocity.y>5];run(.15);r.jumpUp=v.root.position.y>.3;v.player.press('KeyC');r.jumpTakeoff=v.form;r.sprintRatio=sprint/walk;v.form='ground';v.fuel=100;}
  r.bursts=v.stats.bursts;r.stuns=stuns.length;r.debug=document.querySelector('.vampire-debug').textContent.includes('fuel');
  return r;});
@@ -83,11 +83,11 @@ assert.equal(out.startForm,'ground');assert.equal(out.afterTakeoff[0],'air');ass
 assert.ok(out.strafe>3,'D strafes right: '+out.strafe);assert.ok(out.strafeRoll>.3,'bank into strafe');assert.ok(out.climb>2,'Space climbs: '+out.climb);assert.ok(out.throttle>24,'W throttles: '+out.throttle);assert.ok(out.turned<1.2,'limited turn rate');assert.ok(out.speed>=14,'no hover');
 assert.ok(out.boostDrain>out.cruiseDrain/2*1.5,'boost drains faster');
 assert.ok(out.diveHits>=1,'dive bomb damages robot');assert.equal(out.miss[0],'ground');
-assert.deepEqual(out.roof,['ground',20]);assert.equal(out.zeroTakeoff,'ground');assert.ok(out.sprintRatio>1.5,'shift runs faster: '+out.sprintRatio);assert.deepEqual(out.jump,['falling',true],'space jumps');assert.ok(out.jumpUp);assert.equal(out.jumpTakeoff,'air','C takes off mid-jump');assert.ok(out.debug);assert.ok(out.stuns>3,'draining stuns the victim');assert.ok(out.bursts>=2,'transformation bursts');
-assert.equal(out.claw[0],3,'claw hits three times');assert.equal(out.slashFx,5,'each swing draws a slash arc');assert.ok(out.finFuel>=10,'finisher grants blood: '+out.finFuel);assert.ok(out.blood,'finisher sprays blood');assert.ok(out.claw[1][2]>out.claw[1][0]*1.5,'finisher is heavier');
+assert.deepEqual(out.roof,['ground',20]);assert.equal(out.zeroTakeoff,'ground');assert.ok(out.sprintRatio>1.5,'Alt runs faster: '+out.sprintRatio);assert.deepEqual(out.jump,['falling',true],'space jumps');assert.ok(out.jumpUp);assert.equal(out.jumpTakeoff,'air','C takes off mid-jump');assert.ok(out.debug);assert.ok(out.stuns>3,'draining stuns the victim');assert.ok(out.bursts>=2,'transformation bursts');
+assert.equal(out.claw[0],3,'holding LMB chains exactly the three-hit combo before release');assert.ok(out.clawStuns>=3,'each claw hit stuns its target: '+out.clawStuns);assert.equal(out.slashFx,5,'each swing draws a slash arc');assert.ok(out.finFuel>=10,'finisher grants blood: '+out.finFuel);assert.ok(out.blood,'finisher sprays blood');assert.ok(out.claw[1][2]>out.claw[1][0]*1.5,'finisher is heavier');
 assert.deepEqual(out.groundLunge,['ground',true,true],'human-form bite starts an invincible ground dash');assert.deepEqual(out.bossLatch.slice(0,3),[[true,0],true,'air'],'boss: latches without stun, backflips off to flight');assert.ok(out.bossLatch[3]||out.bossAfter[1]===null,'backflip plays out');assert.deepEqual(out.bossAfter.slice(0,2),['air',null]);assert.ok(out.bite[0]>=3&&out.bite[1]&&out.bite[2],'lunge latches and drains/refuels');
 assert.deepEqual(out.tag,[1,true],'tag shot works at zero fuel');assert.ok(out.leak,'tagged robots leak pickups');assert.ok(out.pickupFuel>0,'pickup restores fuel');
-assert.deepEqual(out.mistActive,[true,true,'air']);assert.equal(out.perfect[0],1);assert.ok(out.perfect[1]);assert.deepEqual(out.mistEnd,['air',false,true,true]);
+assert.deepEqual(out.mistActive,[true,true,'ground'],'Shift starts a brief mist dash without changing form');assert.equal(out.perfect[0],1);assert.ok(out.perfect[1]);assert.deepEqual(out.mistEnd,['ground',false,true,true]);assert.ok(out.mistDistance>5.5&&out.mistDistance<6.5,'mist step travels a short 6m dash: '+out.mistDistance);
 assert.deepEqual(out.bombCharge,[true,true,true,1,true]);assert.ok(out.bombHit,'bomb explodes');assert.ok(out.firstStrike,'perch arms first strike');
 assert.equal(out.heldAfterRelease,true,'drain keeps channelling after RMB release');assert.deepEqual(out.lungeStart,[true,true]);assert.deepEqual(out.latch,['ground',true,true,true],'lunge latches and drains');assert.ok(out.unlatch[0]&&['falling','ground'].includes(out.unlatch[1]));assert.deepEqual(out.lungeGround,['ground',true,true],'ground hit only transforms');
 assert.deepEqual(out.lungeRoof,['ground',20,true],'lunge lands on the rooftop');assert.deepEqual(out.drainSurvivesHit,[true,true,true],'draining cannot be interrupted');
