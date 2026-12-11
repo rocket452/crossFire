@@ -15,7 +15,7 @@ export const VAMPIRE={
  dive:{cost:10,speed:46,turnRate:.6,minDownPitch:-.35,damage:140,radius:7,pullUpTime:.6,pullUpSpeed:20,
   missFuelPenalty:10,missStagger:.9,diveGivesFuel:false,diveFuelGain:12,cooldown:.8},
  transform:{bob:.1,bats:34,batSize:1,batLife:1.3,batYaw:0,particles:36,life:.7,speed:9,spread:1.6,ringRadius:4,batScale:3.2,batHeight:1.1,bankScale:2.2,maxBank:.8},
- flightAnimation:{cruiseRate:.9,speedRate:.5,climbRate:.55,boostRate:.35,mistRate:1.8,glideHold:.28,diveHold:.08,holdSharpness:10,poseSharpness:7,bobLift:.14,bankSway:.08,flareMax:.35},
+ flightAnimation:{cruiseRate:.9,speedRate:.5,climbRate:.55,boostRate:.35,mistRate:1.8,glideHold:.28,diveHold:.08,holdSharpness:10,poseSharpness:7,bobLift:.14,bankSway:.08,flareMax:.35,wingFlex:.12,wingFlexRate:1.4,pitchAnticipation:.16,rollAnticipation:.1},
  // Cloak: a tiny Verlet cloth (cols x rows particles, one draw call), simulated only while the humanoid form is visible.
  cloak:{enabled:true,cols:7,rows:8,length:1.55,flare:1.6,hemSharpness:7,drape:.22,shoulderScale:1.15,backOffset:.16,color:0x16060b,hemColor:0xc01030,
   rate:60,maxSteps:3,iterations:3,shear:.35,gravity:14,damping:.985,flutter:6,bodyRadius:.36,bodyBottom:.35,bodyTop:1.85},
@@ -85,7 +85,7 @@ export class VampireFlyer {
   // Bat form: the user-supplied static bat mesh (flat, wings along X, head along +Y) laid flat so +Z is forward.
   this.bat=null;
   if(options.batModel){
-   const inner=cloneSkinned(options.batModel.scene);inner.traverse(o=>{if(o.isMesh)o.frustumCulled=false;});const flyClip=options.batModel.animations?.[0];if(flyClip){this.batMixer=new T.AnimationMixer(inner);this.batAction=this.batMixer.clipAction(flyClip);this.batAction.play();}inner.rotation.x=Math.PI/2;inner.scale.setScalar(VAMPIRE.transform.batScale);
+   const inner=cloneSkinned(options.batModel.scene);this.batWingBones=[];inner.traverse(o=>{if(o.isMesh)o.frustumCulled=false;if(o.isBone&&/(?:wing|membrane)/i.test(o.name))this.batWingBones.push({bone:o,base:o.quaternion.clone(),side:/(?:right|_r|\.r)/i.test(o.name)?-1:1});});const flyClip=options.batModel.animations?.[0];if(flyClip){this.batMixer=new T.AnimationMixer(inner);this.batAction=this.batMixer.clipAction(flyClip);this.batAction.play();}inner.rotation.x=Math.PI/2;inner.scale.setScalar(VAMPIRE.transform.batScale);
    const flip=new T.Group();flip.rotation.y=VAMPIRE.transform.batYaw;flip.add(inner);this.bat=new T.Group();this.bat.add(flip);this.bat.position.y=VAMPIRE.transform.batHeight;this.bat.visible=false;this.root.add(this.bat);
   }
   this.velocity=new T.Vector3();this.heading=new T.Vector3(0,0,-1);
@@ -242,6 +242,13 @@ export class VampireFlyer {
   }else h.batT+=frameDt*(h.mist?A.mistRate:rate);
   h.batAction.time=((h.batT%dur)+dur)%dur;h.batMixer.update(0);
   const phase=h.batT/dur*Math.PI*2;
+  // Add a restrained secondary bend to named wing bones after the authored clip pose.
+  // This preserves the asset's animation while making power strokes feel less rigid.
+  const flex=hold===null?Math.sin(phase*A.wingFlexRate)*A.wingFlex:fastDive?-A.wingFlex*.65:0;
+  for(const entry of h.batWingBones||[]){
+   const q=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),flex*entry.side);
+   entry.bone.quaternion.multiply(q);
+  }
   const beat=hold===null?Math.sin(phase-.5):0;
   const lift=hold===null?Math.max(0,beat)*A.bobLift*(.55+speed01*.45):0;
   h.bat.position.y=F.batHeight+Math.cos(phase-.5)*F.bob*(hold===null?1:0)+lift;
@@ -621,7 +628,14 @@ export class VampirePlayer extends ManualHeroControls {
   q.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),h.bank));
   if(h.backflip)q.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.min(1,h.backflip.t/h.backflip.dur)*Math.PI*2));
   const flare=h.diving||h.lunge?0:T.MathUtils.clamp((h.flareTarget||0),0,.35);
-  if(flare)q.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-flare));
+  // Anticipate acceleration and vertical manoeuvres with a subtle nose lead;
+  // braking flares the body while dives tuck it forward.
+  const speedDelta=(h.speed-(h.prevOrientSpeed??h.speed))/Math.max(dt,1e-3);h.prevOrientSpeed=h.speed;
+  const accelPitch=T.MathUtils.clamp(speedDelta/35,-1,1)*A.pitchAnticipation;
+  const climbPitch=T.MathUtils.clamp(dir.y,-1,1)*A.pitchAnticipation*.45;
+  const divePitch=(h.diving||h.lunge)?-A.pitchAnticipation*.8:0;
+  q.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-flare+accelPitch+climbPitch+divePitch));
+  q.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),T.MathUtils.clamp(yawRate/5,-1,1)*A.rollAnticipation));
   h.bat.parent.updateWorldMatrix(true,false);h.bat.quaternion.copy(q).premultiply(h.bat.parent.getWorldQuaternion(new T.Quaternion()).invert());
  }
  chest(){const p=this.hero.root.position;return new T.Vector3(p.x,p.y+1.2,p.z);}
