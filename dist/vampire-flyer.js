@@ -430,7 +430,7 @@ export class VampirePlayer extends ManualHeroControls {
   const h=this.hero,F=VAMPIRE;
   if(h.stagger>0||h.biting||h.latched||h.swinging>0)return;
   const k=this.keys,f=Number(k.has('KeyW'))-Number(k.has('KeyS'))+this.stick.value.y,r=Number(k.has('KeyD'))-Number(k.has('KeyA'))+this.stick.value.x;
-  const run=k.has('ShiftLeft')||k.has('ShiftRight'),sp=F.ground.walkSpeed*(run?F.ground.sprintScale:1);
+  const run=k.has('AltLeft')||k.has('AltRight'),sp=F.ground.walkSpeed*(run?F.ground.sprintScale:1);
   h.velocity.set((Math.sin(this.yaw)*f-Math.cos(this.yaw)*r)*sp,F.ground.jumpSpeed,(Math.cos(this.yaw)*f+Math.sin(this.yaw)*r)*sp);
   if(h.velocity.x||h.velocity.z){const l=Math.hypot(h.velocity.x,h.velocity.z);if(l>sp){h.velocity.x*=sp/l;h.velocity.z*=sp/l;}}
   h.form='falling';h.root.position.y+=.05;h.lastEvent='jump';
