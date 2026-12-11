@@ -13,7 +13,7 @@ export class HeroMinimap {
   Object.assign(this,{root,getSnapshot,getStructureAlive});this.svg=root.querySelector('svg');this.nodes=new Map();this.structures=[];this.staticMarkers=[];this.timer=this.structureTimer=0;this.visible=false;this.heading=0;this.center={x:0,z:0};this.counts={civilians:0,enemies:0};
   const defs=svg('defs',{},this.svg),clip=svg('clipPath',{id:'hero-minimap-clip'},defs);svg('circle',{r:88},clip);
   svg('circle',{r:94,class:'minimap-back'},this.svg);const clipped=svg('g',{'clip-path':'url(#hero-minimap-clip)'},this.svg);
-  this.world=svg('g',{},clipped);this.markers=svg('g',{},this.svg);
+  this.world=svg('g',{},clipped);this.markers=svg('g',{},this.svg);this.topMarkers=svg('g',{},this.svg);
   svg('path',{d:'M0 0L-19 -31Q0 -39 19 -31Z',class:'minimap-cone'},clipped);
   svg('circle',{r:91,class:'minimap-ring'},this.svg);this.north=svg('text',{class:'minimap-north','text-anchor':'middle','dominant-baseline':'central'},this.svg);this.north.textContent='N';
   svg('path',{d:'M0 -6L4.8 4L0 2L-4.8 4Z',class:'minimap-player'},this.svg);
@@ -53,7 +53,8 @@ export class HeroMinimap {
  drawLaserWalls(walls){this.laser??=new Map();const live=new Set(walls.map(w=>w.id));for(const[id,node]of this.laser)if(!live.has(id)){node.remove();this.laser.delete(id);}
   for(const w of walls){let node=this.laser.get(w.id);if(!node){node=svg('line',{class:'minimap-laser'},this.world);this.laser.set(w.id,node);}node.setAttribute('x1',w.x1);node.setAttribute('y1',w.z1);node.setAttribute('x2',w.x2);node.setAttribute('y2',w.z2);}}
  makeMarker(entry){
-  const node=svg('g',{'data-kind':entry.kind,'data-id':entry.id,class:'minimap-marker '+entry.kind},this.markers),title=svg('title',{},node);title.textContent=entry.label;
+  const parent=entry.kind==='wave'||entry.kind==='dropship'||entry.kind==='subway'?this.topMarkers:this.markers;
+  const node=svg('g',{'data-kind':entry.kind,'data-id':entry.id,class:'minimap-marker '+entry.kind},parent),title=svg('title',{},node);title.textContent=entry.label;
   const arrow=entry.kind==='civilian'||entry.kind==='wave'||entry.kind==='health'?null:svg('path',{d:'M0 -13L4 -7H-4Z',class:'minimap-edge-arrow'},node);
   let waveChevron=null;if(entry.kind==='wave'){waveChevron=svg('path',{d:'M0 -16L11 -3H5V14H-5V-3H-11Z',class:'minimap-wave-arrow'},node);}
   else if(entry.kind==='subway'){svg('circle',{r:12,class:'minimap-spawn-ring'},node);svg('rect',{x:-8,y:-8,width:16,height:16,rx:3,class:'minimap-symbol'},node);const text=svg('text',{'text-anchor':'middle','dominant-baseline':'central',class:'minimap-map-label'},node);text.textContent='S';}
@@ -81,14 +82,36 @@ export class HeroMinimap {
   this.visible=true;this.center={x:pose.position.x,z:pose.position.z};if(Number.isFinite(pose.yaw))this.heading=pose.yaw;
   this.timer-=Math.max(0,dt);this.structureTimer-=Math.max(0,dt);if(this.timer<=0){this.refresh();this.timer=MINIMAP.refreshSeconds;}
   if(this.structureTimer<=0){for(const b of this.structures)b.node.classList.toggle('rubble',!this.getStructureAlive(b.id));this.structureTimer=MINIMAP.structureSeconds;}
-  const turn=(this.heading-Math.PI)*180/Math.PI,scale=MINIMAP.radius/MINIMAP.range;this.world.setAttribute('transform',`rotate(${turn}) scale(${scale}) translate(${-this.center.x} ${-this.center.z})`);
-  this.north.setAttribute('x',-Math.sin(this.heading)*99);this.north.setAttribute('y',Math.cos(this.heading)*99);
+  const turn=(this.heading-Math.PI)*180/Math.PI,scale=MINIMAP.radius/MINIMAP.range;
+  const worldTx=`rotate(${turn}) scale(${scale}) translate(${-this.center.x} ${-this.center.z})`;
+  if(this._worldTx!==worldTx){this._worldTx=worldTx;this.world.setAttribute('transform',worldTx);}
+  const nx=String(-Math.sin(this.heading)*99),ny=String(Math.cos(this.heading)*99);
+  if(this._nx!==nx){this._nx=nx;this.north.setAttribute('x',nx);}
+  if(this._ny!==ny){this._ny=ny;this.north.setAttribute('y',ny);}
   for(const marker of this.nodes.values()){
-   const p=projectMinimap(marker.entry,this.center,this.heading);marker.projected=p;marker.node.setAttribute('transform',`translate(${p.x} ${p.y})`);marker.node.classList.toggle('at-edge',p.edge);
-   if(marker.waveChevron){const age=marker.entry.age||0;marker.waveChevron.setAttribute('transform',`rotate(${Math.atan2(p.y,p.x)*180/Math.PI+90})`);marker.waveChevron.setAttribute('opacity',.3+.7*(.5+.5*Math.sin(age*10)));this.markers.append(marker.node);}
-   if(marker.entry.kind==='dropship'){marker.node.setAttribute('opacity',.25+.75*(.5+.5*Math.sin((marker.entry.time||0)*Math.PI*6)));this.markers.append(marker.node);}
-   if(marker.entry.kind==='subway'){const e=marker.entry,pulse=.5+.5*Math.sin(e.warningTime*Math.PI*2*e.warningHz);marker.node.classList.toggle('spawn-warning',!!e.warning);marker.node.classList.toggle('spawn-closed',!!e.closed);marker.node.style.setProperty('--spawn-pulse',e.warning?String(pulse):'0');this.markers.append(marker.node);}
-   marker.arrow?.setAttribute('transform',`rotate(${Math.atan2(p.y,p.x)*180/Math.PI+90})`);
+   const p=projectMinimap(marker.entry,this.center,this.heading);marker.projected=p;
+   const tx=`translate(${p.x} ${p.y})`;
+   if(marker._tx!==tx){marker._tx=tx;marker.node.setAttribute('transform',tx);}
+   if(marker._edge!==p.edge){marker._edge=p.edge;marker.node.classList.toggle('at-edge',p.edge);}
+   if(marker.waveChevron){
+    const age=marker.entry.age||0,wRot=`rotate(${Math.atan2(p.y,p.x)*180/Math.PI+90})`,wOp=String(.3+.7*(.5+.5*Math.sin(age*10)));
+    if(marker._wRot!==wRot){marker._wRot=wRot;marker.waveChevron.setAttribute('transform',wRot);}
+    if(marker._wOp!==wOp){marker._wOp=wOp;marker.waveChevron.setAttribute('opacity',wOp);}
+   }
+   if(marker.entry.kind==='dropship'){
+    const dOp=String(.25+.75*(.5+.5*Math.sin((marker.entry.time||0)*Math.PI*6)));
+    if(marker._dOp!==dOp){marker._dOp=dOp;marker.node.setAttribute('opacity',dOp);}
+   }
+   if(marker.entry.kind==='subway'){
+    const e=marker.entry,warn=!!e.warning,closed=!!e.closed,pulse=warn?String(.5+.5*Math.sin(e.warningTime*Math.PI*2*e.warningHz)):'0';
+    if(marker._warn!==warn){marker._warn=warn;marker.node.classList.toggle('spawn-warning',warn);}
+    if(marker._closed!==closed){marker._closed=closed;marker.node.classList.toggle('spawn-closed',closed);}
+    if(marker._pulse!==pulse){marker._pulse=pulse;marker.node.style.setProperty('--spawn-pulse',pulse);}
+   }
+   if(marker.arrow){
+    const aRot=`rotate(${Math.atan2(p.y,p.x)*180/Math.PI+90})`;
+    if(marker._aRot!==aRot){marker._aRot=aRot;marker.arrow.setAttribute('transform',aRot);}
+   }
   }
  }
  diagnostics(){return{waves:this.activeWaves.map(w=>({...w})),visible:this.visible,heading:this.heading,center:{...this.center},range:MINIMAP.range,counts:{...this.counts},markers:[...this.nodes.values()].map(m=>({id:m.entry.id,kind:m.entry.kind,count:m.entry.count||1,targeted:!!m.entry.targeted,eta:m.entry.eta,blastRadius:m.entry.blastRadius,world:{x:m.entry.x,z:m.entry.z},...m.projected}))};}

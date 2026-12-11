@@ -38,7 +38,7 @@ export class MissileExplosions{
  }
  reset(){this.bursts=[];this.total=0;this.interceptions=0;this.impacts=0;this.fire.count=this.smoke.count=0;this.root.visible=false;}
  burst(position,{air=false,scale=air?1:1.25}={}){if(this.bursts.length>=MISSILE_EXPLOSIONS.limit)this.bursts.shift();this.bursts.push({position:new THREE.Vector3().copy(position),age:0,scale:Math.max(.1,Math.min(4,scale)),seed:++this.total});if(air)this.interceptions++;else this.impacts++;this.render();}
- update(dt){for(const b of this.bursts)b.age+=dt;this.bursts=this.bursts.filter(b=>b.age<MISSILE_EXPLOSIONS.lifetime);this.render();}
+ update(dt){if(!this.bursts.length&&!this.root.visible)return;for(const b of this.bursts)b.age+=dt;this.bursts=this.bursts.filter(b=>b.age<MISSILE_EXPLOSIONS.lifetime);this.render();}
  render(){let fire=0,smoke=0;
   const put=(mesh,index,position,size,age,kind,stretch=1)=>{this.dummy.position.copy(position);this.dummy.scale.set(size,size*stretch,size);this.dummy.updateMatrix();mesh.setMatrixAt(index,this.dummy.matrix);mesh.geometry.attributes.blastAge.setX(index,age);mesh.geometry.attributes.blastKind.setX(index,kind);};
   for(const b of this.bursts){const t=b.age,s=b.scale;
@@ -47,7 +47,16 @@ export class MissileExplosions{
    if(t<.48)put(this.fire,fire++,b.position,(1+t*17)*s,t/.48,2);
    for(let i=0;i<10;i++){const life=1.8+(i%4)*.18;if(t>=life)continue;const a=i*2.399+b.seed,p=b.position.clone().add(new THREE.Vector3(Math.cos(a)*(.2+t*.85)*s,t*(1.2+i%3*.35)+Math.sin(a)*.4*s,Math.sin(a)*(.2+t*.85)*s));put(this.smoke,smoke++,p,(1.1+t*2.1)*s,t/life,0);}
   }
-  for(const [mesh,count]of[[this.fire,fire],[this.smoke,smoke]]){mesh.count=count;mesh.instanceMatrix.needsUpdate=true;mesh.geometry.attributes.blastAge.needsUpdate=mesh.geometry.attributes.blastKind.needsUpdate=true;}this.root.visible=!!this.bursts.length;
+  for(const [mesh,count]of[[this.fire,fire],[this.smoke,smoke]]){
+   mesh.count=count;
+   if(count>0){
+    mesh.instanceMatrix.clearUpdateRanges();mesh.instanceMatrix.addUpdateRange(0,count*16);mesh.instanceMatrix.needsUpdate=true;
+    const {blastAge,blastKind}=mesh.geometry.attributes;
+    blastAge.clearUpdateRanges();blastAge.addUpdateRange(0,count);blastAge.needsUpdate=true;
+    blastKind.clearUpdateRanges();blastKind.addUpdateRange(0,count);blastKind.needsUpdate=true;
+   }
+  }
+  this.root.visible=!!this.bursts.length;
  }
  diagnostics(){return{active:this.bursts.length,total:this.total,interceptions:this.interceptions,impacts:this.impacts,fire:this.fire.count,smoke:this.smoke.count,limit:MISSILE_EXPLOSIONS.limit,lifetime:MISSILE_EXPLOSIONS.lifetime,drawCalls:2};}
 }

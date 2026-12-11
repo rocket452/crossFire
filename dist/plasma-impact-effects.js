@@ -15,7 +15,7 @@ export class PlasmaImpactEffects {
  }
  reset(){this.bursts=[];this.total=0;for(const p of this.pools)p.count=0;this.root.visible=false;}
  burst(point,{radius=7,groundY=point.y}={}){if(this.bursts.length>=PLASMA_IMPACT_FX.limit)this.bursts.shift();this.bursts.push({position:new THREE.Vector3().copy(point),radius,groundY,age:0,seed:++this.total});this.render();}
- update(dt){for(const b of this.bursts)b.age+=Math.max(0,dt);this.bursts=this.bursts.filter(b=>b.age<PLASMA_IMPACT_FX.lifetime);this.render();}
+ update(dt){if(!this.bursts.length&&!this.root.visible)return;for(const b of this.bursts)b.age+=Math.max(0,dt);this.bursts=this.bursts.filter(b=>b.age<PLASMA_IMPACT_FX.lifetime);this.render();}
  put(mesh,position,scale,color,opacity,rotation=null){if(mesh.count>=mesh.instanceMatrix.count)return;this.dummy.position.copy(position);this.dummy.quaternion.copy(rotation||this.identity);this.dummy.scale.copy(scale);this.dummy.updateMatrix();const i=mesh.count++;mesh.setMatrixAt(i,this.dummy.matrix);mesh.setColorAt(i,this.color.set(color));mesh.geometry.attributes.fxOpacity.setX(i,Math.max(0,opacity));}
  render(){
   for(const p of this.pools)p.count=0;const c=PLASMA_IMPACT_FX,v=new THREE.Vector3(),s=new THREE.Vector3(),q=new THREE.Quaternion();
@@ -27,7 +27,14 @@ export class PlasmaImpactEffects {
    for(let i=0;i<c.mist;i++){const life=.6+i%3*.12;if(t>=life)continue;const a=i*2.39996+b.seed;v.copy(p).add(new THREE.Vector3(Math.cos(a)*t*3*scale,(.2+t*(1.2+i%3))*scale,Math.sin(a)*t*3*scale));this.put(this.mist,v,s.setScalar((1.2+t*4.8)*scale),i%2?'#16ffa6':'#baffde',(1-t/life)*.26);}
    for(let i=0;i<c.smoke;i++){const delay=.05+(i%3)*.06,age=t-delay,life=c.lifetime-delay;if(age<0||age>=life)continue;const a=i*2.39996+b.seed,fade=Math.min(1,age/.22)*(1-age/life);v.copy(p).add(new THREE.Vector3(Math.cos(a)*(.3+age*.8)*scale,(.35+age*(1.15+i%3*.27))*scale,Math.sin(a)*(.3+age*.8)*scale));this.put(this.smoke,v,s.setScalar((1.2+age*1.65)*scale),i%2?'#43534f':'#253a36',fade*.4);}
   }
-  for(const p of this.pools){p.instanceMatrix.needsUpdate=true;p.instanceColor.needsUpdate=true;p.geometry.attributes.fxOpacity.needsUpdate=true;}this.root.visible=this.bursts.length>0;
+  for(const p of this.pools){
+   if(p.count>0){
+    p.instanceMatrix.clearUpdateRanges();p.instanceMatrix.addUpdateRange(0,p.count*16);p.instanceMatrix.needsUpdate=true;
+    p.instanceColor.clearUpdateRanges();p.instanceColor.addUpdateRange(0,p.count*3);p.instanceColor.needsUpdate=true;
+    const op=p.geometry.attributes.fxOpacity;op.clearUpdateRanges();op.addUpdateRange(0,p.count);op.needsUpdate=true;
+   }
+  }
+  this.root.visible=this.bursts.length>0;
  }
  diagnostics(){return{active:this.bursts.length,total:this.total,limit:PLASMA_IMPACT_FX.limit,lifetime:PLASMA_IMPACT_FX.lifetime,drawCalls:this.pools.filter(p=>p.count>0).length,core:this.core.count,rings:this.rings.count,sparks:this.sparks.count,mist:this.mist.count,smoke:this.smoke.count};}
 }
