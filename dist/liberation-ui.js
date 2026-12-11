@@ -43,11 +43,11 @@ export class LiberationUI {
   beam.material.transparent=true;beam.material.opacity=.42;beam.material.depthWrite=false;
   this.access=document.createElement('div');this.access.className='liberation-access';viewer.append(this.access);
   this.shopButton=this.button(this.access,'Supply depot',()=>this.open('shop'));
-  this.button(this.access,'Inventory · I',()=>this.open('inventory'));
+  this.button(this.access,'Inventory',()=>this.open('inventory'));
   window.addEventListener('keydown',e=>{
-   if(!this.run||e.repeat||!['KeyB','KeyI','Escape'].includes(e.code))return;
+   if(!this.run||e.repeat||!['KeyB','Escape'].includes(e.code))return;
    if(this.run.menu){e.preventDefault();e.stopImmediatePropagation();this.close();return;}
-   if(e.code!=='Escape'&&!document.querySelector('dialog[open]')){e.preventDefault();this.open(e.code==='KeyB'?'shop':'inventory');}
+   if(e.code!=='Escape'&&!document.querySelector('dialog[open]')){e.preventDefault();this.open('shop');}
   },true);
   this.reset();
  }

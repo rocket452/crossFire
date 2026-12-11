@@ -7,7 +7,7 @@ import {DroneTracks} from './drone-tracks.js?v=tracked-drones-64';
 import {EVACUATION_CONFIG} from './evacuation-config.js?v=evacuation-57';
 import {projectileSilhouette} from './projectile-silhouette.js?v=charged-shuriken-130';
 import {sfx} from './sfx.js?v=r228x';
-export const RAIDER_COMBAT=Object.freeze({modelScale:1.3,headshotMultiplier:2,heroRange:42,weaponRange:47.6,turnRate:120*Math.PI/180,pitchRate:120*Math.PI/180,alignment:7*Math.PI/180,switchMargin:5,windup:.5,cooldown:1.25,burstSize:4,leadChance:.33,burstInterval:.25,maxLeadSeconds:1,maxLeadDistance:24,maxTrackedSpeed:65,projectileSpeed:36,projectileRadius:1.32});
+export const RAIDER_COMBAT=Object.freeze({modelScale:1.3,headshotMultiplier:2,heroRange:42,weaponRange:47.6,turnRate:120*Math.PI/180,pitchRate:120*Math.PI/180,alignment:7*Math.PI/180,switchDwell:.6,switchMargin:5,windup:.5,cooldown:1.25,burstSize:4,leadChance:.33,burstInterval:.25,maxLeadSeconds:1,maxLeadDistance:24,maxTrackedSpeed:65,projectileSpeed:36,projectileRadius:1.32});
 const angleDelta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 export class EvacRaider {
  fear=null;
@@ -50,8 +50,14 @@ export class EvacRaider {
  selectTarget(origin){
   const distance=u=>origin.distanceTo(new THREE.Vector3().copy(u.shapes[0].center)),priority=u=>u.decoy?-2:u.kind==='hero'?(this.isAlertedTo(u.entity)?-1:0):u.kind==='helicopter'?1:2;
   const targets=this.getTargets(origin).filter(u=>u.alive&&!u.dashPhased&&u.shapes.length&&(u.kind!=='hero'||this.canAcquireHero(u,distance(u)))&&this.visible(origin,u.shapes[0].center));targets.sort((a,b)=>priority(a)-priority(b)||distance(a)-distance(b));let next=targets[0]||null;
-  if(next?.kind==='hero'&&this.target?.kind==='hero'&&targets.includes(this.target)&&priority(this.target)===priority(next)&&distance(this.target)<=distance(next)+RAIDER_COMBAT.switchMargin)next=this.target;
-  if(next?.id!==this.target?.id){this.windup=0;this.cancelBurst();}this.target=next;
+  // Hysteresis so a raider never flip-flops between two targets: keep the current target while it is still valid unless the
+  // newcomer is clearly better (a decoy or an alerting hero), or it is a more urgent kind and the current one has been held a while.
+  const cur=this.target&&targets.includes(this.target)?this.target:null,held=(this.targetClock||0)-(this.targetSince??-Infinity);
+  if(cur&&next&&next.id!==cur.id){
+   const pn=priority(next),pc=priority(cur),urgent=pn<pc&&pn<=-1,close=pn===pc&&distance(cur)<=distance(next)+RAIDER_COMBAT.switchMargin;
+   if(!urgent&&(close||held<RAIDER_COMBAT.switchDwell))next=cur;
+  }
+  if(next?.id!==this.target?.id){this.windup=0;this.cancelBurst();this.targetSince=this.targetClock||0;}this.target=next;
  }
  sampleTargetMotion(dt){
   const target=this.target;if(!target?.shapes.length){this.targetMotion=null;return;}const point=new THREE.Vector3().copy(target.shapes[0].center),old=this.targetMotion;
@@ -89,7 +95,7 @@ export class EvacRaider {
   if(!this.spawned)return;this.art?.update(dt,time);this.age+=dt;tickFear(this,dt);const oldX=this.root.position.x,oldZ=this.root.position.z,oldYaw=this.root.rotation.y;
   if(this.dead){this.deathAge+=dt;if(this.wrecks.length)this.syncWrecks();else{this.parts.body.rotation.z=Math.min(1,this.deathAge)*1.1;this.root.position.y=.1-Math.min(1,this.deathAge)*.3;}}
   else{this.stunRemaining=Math.max(0,this.stunRemaining-dt);this.warning.visible=this.age<4||this.windup>0||this.burstRemaining>0;this.warning.material.opacity=.35+.35*Math.sin(time*10)**2;
-   const origin=this.aimPoint();this.selectTarget(origin);this.sampleTargetMotion(dt);
+   const origin=this.aimPoint();this.targetClock=(this.targetClock||0)+dt;this.selectTarget(origin);this.sampleTargetMotion(dt);
    if(this.age>=3&&this.stunRemaining<=0){const goal=this.objective?this.objective():this.target?new THREE.Vector3().copy(this.target.shapes[0].center):new THREE.Vector3(EVACUATION_CONFIG.landingX+12,0,EVACUATION_CONFIG.landingZ),delta=goal.clone().sub(this.root.position);delta.y=0;const flee=fearDirection(this);if(flee)delta.copy(flee).multiplyScalar(40);const distance=delta.length();this.root.rotation.y=Math.atan2(delta.x,delta.z);let moving=flee?true:distance>(this.objective?1:this.target?13:1);if(moving){const next=this.root.position.clone().addScaledVector(delta.normalize(),Math.min(distance-1,this.moveSpeed*dt*(flee?this.fear.speedScale:1)));if(flee&&this.bounds){next.x=THREE.MathUtils.clamp(next.x,this.bounds.minX+5,this.bounds.maxX-5);next.z=THREE.MathUtils.clamp(next.z,this.bounds.minZ+5,this.bounds.maxZ-5);}// a frightened raider stays inside the arena
  if(this.isPathClear(this.root.position,next))this.root.position.copy(next);else moving=false;}this.parts.body.position.y=(this.bodyHeight??2.9)+(moving?Math.sin(time*12)*.012:0);
     const aim=this.aimTorso(dt);this.updateWeapon(dt,aim,origin);

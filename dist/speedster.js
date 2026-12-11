@@ -390,11 +390,25 @@ export class Speedster {
   if(!requested&&M.idle>=P('delay',.5)&&M.ammo<M.max){M.ammo=Math.min(M.max,M.ammo+P('regen',20)*dt);if(M.ammo>=M.max-1e-8){M.ammo=M.max;M.dry=false;}}
   return null;
  }
+ // A segmented ammo bar just under the crosshair so the magazine can be read without looking away from the fight.
+ updateAmmoReticle(on){
+  let el=this.ammoReticle;const viewer=this.viewer||document.querySelector('.viewer');
+  if(!el){if(!viewer)return;el=this.ammoReticle=document.createElement('div');el.id='bolt-ammo-reticle';el.setAttribute('aria-hidden','true');
+   el.style.cssText='position:absolute;left:50%;top:calc(50% + 54px);transform:translateX(-50%);width:132px;pointer-events:none;display:none;z-index:6;text-align:center;font:700 11px/1 system-ui,sans-serif;letter-spacing:.1em;color:#ffe9a0;text-shadow:0 0 6px #000';
+   el.innerHTML='<div style="margin-bottom:3px"></div><div style="position:relative;height:8px;background:#06121acc;border:1px solid #ffd34d88;border-radius:2px;overflow:hidden"><span style="position:absolute;left:0;top:0;bottom:0;width:100%;background:#ffd34d;box-shadow:0 0 8px #ffb938"></span><span style="position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 12px,#06121a 12px 14px)"></span></div>';viewer.appendChild(el);}
+  if(!on||!viewer){if(el.style.display!=='none')el.style.display='none';return;}
+  const M=this.magazineState(),f=M.ammo/M.max,bar=el.lastChild.firstChild;
+  el.style.display='block';bar.style.width=(f*100).toFixed(1)+'%';
+  const dry=M.dry,color=dry?'#ff6a4d':f<.25?'#ff9d3d':'#ffd34d';bar.style.background=color;el.firstChild.style.color=dry?'#ff9c86':'#ffe9a0';
+  el.firstChild.textContent=dry?(M.ammo>0?'RELOADING '+Math.round(f*100)+'%':'EMPTY · CHARGE'):'AMMO '+Math.round(M.ammo);
+  el.style.opacity=f>=.999&&!this.firing?'.55':'1';
+ }
  updateMagazineHud(){
   const on=this.active&&this.liberation?.loadout?.is('lightning-beam','magazine'),host=document.getElementById('runner-energy-meter');if(!host)return;
   let row=this.ammoHud;
   if(!row){row=this.ammoHud=document.createElement('div');row.style.cssText='margin-top:5px;display:none';row.innerHTML='<div style="display:flex;justify-content:space-between;font-size:10px;letter-spacing:.08em"><b>BOLT AMMO</b><span></span></div><i style="display:block;height:6px;margin-top:2px;background:#0b1c26;border-radius:3px;overflow:hidden"><span style="display:block;height:100%;width:0;background:#ffd34d;box-shadow:0 0 7px #ffb938"></span></i>';host.appendChild(row);}
-  if(!on){if(row.style.display!=='none')row.style.display='none';return;}
+  if(!on){if(row.style.display!=='none')row.style.display='none';this.updateAmmoReticle(false);return;}
+  this.updateAmmoReticle(on);
   const M=this.magazineState(),pct=M.ammo/M.max*100;row.style.display='block';row.lastChild.firstChild.style.width=pct.toFixed(1)+'%';row.lastChild.firstChild.style.background=M.dry?'#ff6a4d':'#ffd34d';
   row.firstChild.lastChild.textContent=M.dry?(M.ammo>0?'RECHARGING '+Math.round(pct)+'%':'EMPTY · USING CHARGE'):Math.round(M.ammo)+' / '+M.max;
  }

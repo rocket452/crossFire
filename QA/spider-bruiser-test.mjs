@@ -183,3 +183,17 @@ for(const lose of ['phased','hidden','gone']){
  console.log('PASS a started burst fires all four shots after losing the target (phased, hidden, gone); a stun still cuts it');}
 {const {readFileSync}=await import('node:fs');const src=readFileSync(new URL('../dist/spider-bruiser.js',import.meta.url),'utf8');
  if(!/eyeStatus\(\)\{[^}]*0xffc21a[^}]*0xff1a1a/.test(src)||!/this\.eyeStatus\(\);this\.sync\(\)/.test(src))throw new Error('Bruiser eye: red when ready, yellow while recovering');console.log('PASS Bruiser eye glows red when ready and yellow while recovering');}
+
+{
+ // Regression: two near-equal targets (or a target whose line of sight flickers) must not make the Bruiser flip between them every frame.
+ const {r,hero}=fixture();r.moveSpeed=0;r.cooldown=100;
+ const mk=(id,z,x)=>({id,kind:'helicopter',alive:true,shapes:[{center:{x,y:1.4,z},half:{x:.5,y:1,z:.5}}]}),a=mk('a',30,0),b=mk('b',30.05,0);
+ r.getTargets=()=>[a,b];r.selectTarget(r.aimPoint());const first=r.target.id;let switches=0;
+ for(let i=0;i<120;i++){r.targetClock=(r.targetClock||0)+1/60;a.shapes[0].center.z=30+(i%2?.2:-.2);const before=r.target.id;r.selectTarget(r.aimPoint());if(r.target.id!==before)switches++;}
+ assert.equal(switches,0,'near-equal targets whose distance order flips each frame never cause a switch');
+ // A better kind of target only takes over after the dwell time; a dropped target is replaced at once.
+ r.targetClock=0;r.targetSince=0;r.getTargets=()=>[a,b,hero];hero.shapes[0].center.z=30;r.moveSpeed=0;r.selectTarget(r.aimPoint());
+ assert.notEqual(r.target.id,'hero','no instant swap for a merely higher-priority kind');
+ r.targetClock=1;r.selectTarget(r.aimPoint());assert.equal(r.target.id,'hero','after the dwell the higher-priority hero takes over');
+ console.log('PASS Bruiser target hysteresis: no flip-flopping between near-equal targets');
+}

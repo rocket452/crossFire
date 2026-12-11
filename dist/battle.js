@@ -325,6 +325,11 @@ if(practiceMode){
  const spawnTraining=()=>{const kind=testingArena?.spawnRandom?.();if(kind){feed?.('Training: '+(kind==='drone'?'Drone':'Bruiser')+' spawned at the center.');}};
  const spawnBtn=document.createElement('button');spawnBtn.type='button';spawnBtn.className='practice-spawn';spawnBtn.textContent='Spawn enemy';spawnBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(paused||!heroPlaying())return;spawnTraining();});viewport.append(spawnBtn);
 }
+// I toggles fullscreen from anywhere in the game (not while typing in a field).
+window.addEventListener('keydown',event=>{
+ if(event.code!=='KeyI'||event.repeat||event.ctrlKey||event.metaKey||event.altKey||event.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;
+ event.preventDefault();event.stopImmediatePropagation();setGameFullscreen(!gameIsFullscreen());
+},true);
 window.addEventListener('keydown',event=>{
  if(pauseMenu&&event.key==='Escape'&&!document.querySelector('dialog[open]')&&!runner?.settingsOpen&&!heroGuide?.isOpen){
   if(pauseMenu.canOpen()){event.preventDefault();event.stopImmediatePropagation();if(!event.repeat)pauseMenu.open();return;}
