@@ -1,5 +1,7 @@
 import * as THREE from './vendor/three.module.js';
-import {Pyroclast} from './pyroclast.js?v=r235x';
+import {Pyroclast} from './pyroclast.js?v=r237x';
+import {DUEL} from './pyroclast-duel.js?v=r237x';
+import {PyroclastHeatHud} from './pyroclast-heat-hud.js?v=r237x';
 import {PYROCLAST} from './pyroclast-config.js?v=462';
 import {Mission1Battle} from './mission1-battle.js?v=r234x';
 import {MissionMusic} from './mission-music.js?v=r234x';
@@ -66,7 +68,8 @@ export class Mission3Battle {
       onImpact:options.onPyroclastImpact,
       onDeath:(point,spec)=>{options.onPyroclastDeath?.(point,spec);this.complete();},
       onEvent:message=>this.onEvent(message)
-    },{...PYROCLAST,bounds:this.bounds,spawn:{x:this.center.x,y:MISSION3.spawnHeight,z:this.center.z}});
+    },{...PYROCLAST,bounds:this.bounds,spawn:{x:this.center.x,y:MISSION3.spawnHeight,z:this.center.z},duel:DUEL});   // the duel kit: Heat, burnout, Flare Dash
+    this.heatHud=new PyroclastHeatHud();
     this.fire=new CityFire(scene,options.buildings||[]);
     this.rubble=new RubbleField(scene,options.mission3Rubble||[]);
     this.volcano=new Volcano(scene,{
@@ -95,6 +98,7 @@ export class Mission3Battle {
     this.volcanoTriggered=false;
     this.eruptionAnnounced=false;
     this.pyro?.reset();
+    this.heatHud?.hide();
     this.volcano?.reset();
     for(const spawn of this.lavaSpawns)spawn.destroy();
     this.lavaSpawns.length=0;
@@ -132,7 +136,10 @@ export class Mission3Battle {
     if(this.phase==='waiting'){this.stepDialogue(dt);return;}
     this.fire.update(dt,time);
     this.rubble.update(dt,time);
+    // The duel kit only runs in the open fight; the descent, the volcano and the zip are scripted.
+    this.pyro.duelActive=this.phase==='battle';
     this.pyro.update(dt,time);
+    if(this.phase==='battle')this.heatHud.update(this.pyro.duel);else this.heatHud.hide();
     const hero=this.heroPosition();
     if(this.phase==='descend'){
       this.timer+=dt;

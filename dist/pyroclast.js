@@ -10,6 +10,7 @@ import {applyTexturedPyroclast} from './pyroclast-textured.js?v=2';
 import {PyroclastJets} from './pyroclast-jets.js?v=r235x';
 import {modelOptions} from './model-options.js?v=1';
 import {sfx} from './sfx.js?v=r234x';
+import {PyroclastDuel} from './pyroclast-duel.js?v=r237x';
 
 const UP=new THREE.Vector3(0,1,0);
 // Horizontal clearance kept from building footprints while flying (he is ~4.5 m wide with the cape spread).
@@ -50,6 +51,8 @@ export class Pyroclast {
    const trail=meteorTail(22,2.1);
    g.add(rock,glow,hot,trail);return {group:g,rock,trail};
   });
+  // The duel kit (Heat, burnout, Flare Dash) is on only when the config carries `duel` (Mission 3). Without it nothing below changes.
+  this.duel=config.duel?new PyroclastDuel(config.duel):null;this.duelActive=true;
   this.tmp=new THREE.Vector3();this.reset();
  }
  // ---- lifecycle --------------------------------------------------------
@@ -63,6 +66,7 @@ export class Pyroclast {
   this.state={name:'idle',t:0,duration:0};this.cycleIndex=0;this.goalSpot=null;this.goalClock=0;this.stunRemaining=0;this.deathTime=0;
   this.stats={fireballs:0,tornadoes:0,meteors:0,heroHits:0,explosions:0,attacks:0};this.target=null;
   this.nextHand='R';this.lastThrow=null;this.prevHealth=null;this.flinchClock=0;this.recoil=0;this.rig?.reset();
+  this.clearTrail();this.duel?.reset();this.duelHealth=null;
  }
  spawn(position=this.config.spawn){
   this.reset();
@@ -75,7 +79,7 @@ export class Pyroclast {
  recordHit(){}
  noticeDamageFrom(){}
  stun(seconds){this.stunRemaining=Math.max(this.stunRemaining,seconds*this.config.stunScale);}
- modifyDamage(power,point,part){return part==='head'?power*1.5:power;}
+ modifyDamage(power,point,part){return (part==='head'?power*1.5:power)*(this.duel?.damageScale()??1);}   // burned out: he takes extra
  aimPoint(){return this.model.parts.torso.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,.4*this.model.scale,0));}
  destroy(){
   if(this.mode!=='flying')return;
@@ -114,8 +118,7 @@ export class Pyroclast {
  // Building footprints the flight must not pass through (axis-aligned boxes with a `top`).
  boxes(){return this.options.getBuildingBoxes?.()||[];}
  // A footprint blocks only while the flight level is below its roof: with a rooftop goal above it he climbs over.
- blockedAt(x,z,boxes){
-  const ceiling=this.goal.y;
+ blockedAt(x,z,boxes,ceiling=this.goal.y){
   for(const b of boxes){if(ceiling>=(b.top??Infinity))continue;
    if(x>b.minX-FLIGHT_RADIUS&&x<b.maxX+FLIGHT_RADIUS&&z>b.minZ-FLIGHT_RADIUS&&z<b.maxZ+FLIGHT_RADIUS)return true;}
   return false;
@@ -161,7 +164,7 @@ export class Pyroclast {
  impactWorld(point,radius,hit){this.options.onImpact?.(point,radius,hit||null);}
  // ---- attacks ----------------------------------------------------------
  beginAttack(name){
-  const c=this.config[name];this.stats.attacks++;this.attack=name;this.state={name:'windup',t:0,duration:c.windup};
+  const c=this.config[name];this.stats.attacks++;this.attack=name;this.state={name:'windup',t:0,duration:c.windup};this.duel?.spend(name);
   if(name==='meteors'){this.meteorQueue=[];for(let i=0;i<c.count;i++)this.meteorQueue.push(i*c.spawnSeconds/c.count);this.finaleSpawned=false;
    // A burning rift tears open high above the target area; every meteor falls out of it.
    const focus=this.target||this.pickTarget(),hero=focus?this.heroPosition(focus):this.root.position;
@@ -236,13 +239,14 @@ export class Pyroclast {
   this.time+=dt;this.aware().update(dt);const c=this.config;
   if(this.mode==='dying')this.updateDeath(dt);
   else if(this.mode==='flying'){
-   if(this.ragdoll){this.updateRagdoll(dt);}else{
-   const stunned=this.stunRemaining>0;this.stunRemaining=Math.max(0,this.stunRemaining-dt);
+   if(this.ragdoll){this.updateRagdoll(dt);if(this.duel&&this.duelActive)this.duelDamage();}else{
+   if(this.duel)this.stepDuel(dt);
+   const stunned=this.stunRemaining>0||!!this.duel?.burnedOut;this.stunRemaining=Math.max(0,this.stunRemaining-dt);
    this.retarget-=dt;if(this.retarget<=0||!this.target?.alive){this.target=this.pickTarget();this.retarget=c.flight.retargetSeconds;}
-   if(!stunned)this.updateBrain(dt);
+   if(!stunned&&!this.duel?.dash)this.updateBrain(dt);
    this.updateFlight(dt,stunned);}
   }
-  this.updateFireballs(dt);this.updateTornadoes(dt);this.updateMeteors(dt);
+  this.updateFireballs(dt);this.updateTornadoes(dt);this.updateMeteors(dt);if(this.duel)this.updateTrail(dt);
   this.animate(dt);this.sync();
   if(this.fx.flashLevel<.05){this.fx.flashPos.copy(this.root.position);this.fx.flashPos.y+=c.height*.6;}
   this.fx.baseLight=this.mode==='flying'?90:0;
@@ -253,7 +257,7 @@ export class Pyroclast {
  punchRagdoll(velocity,power=1){
   if(this.mode!=='flying'||this.ragdoll||power<this.config.ragdoll.minCharge)return false;
   const R=this.config.ragdoll;this.ragdoll={t:0,duration:R.seconds*(.8+.4*power),spin:new THREE.Vector3((Math.random()-.5)*9,(Math.random()-.5)*6,(Math.random()-.5)*9)};
-  this.velocity.copy(velocity);this.attack=null;this.clearTornadoWarnings();this.tornadoSpots=null;this.state={name:'pause',t:0,duration:1};this.rig.flinch(1.5);this.hitFlash=1;this.flinchClock=this.config.flinchCooldown;this.ragdolls=(this.ragdolls||0)+1;
+  this.velocity.copy(velocity);this.attack=null;this.clearTornadoWarnings();this.tornadoSpots=null;this.state={name:'pause',t:0,duration:1};if(this.duel){this.duel.cancelDash();this.duel.pending=0;}this.rig.flinch(1.5);this.hitFlash=1;this.flinchClock=this.config.flinchCooldown;this.ragdolls=(this.ragdolls||0)+1;
   this.fx.flash(this.root.position.clone().setY(this.root.position.y+this.config.height*.5),.8);return true;
  }
  updateRagdoll(dt){
@@ -269,9 +273,99 @@ export class Pyroclast {
    this.ragdoll=null;this.state={name:'pause',t:0,duration:this.config.pauseSeconds};this.goalSpot=null;this.goalClock=0;
   }
  }
+ // ---- duel kit (Mission 3): Heat, burnout, Flare Dash ----------------------
+ // Runs every frame while he is flying and not in a ragdoll. The rules live in pyroclast-duel.js; this does the flying and the fire.
+ stepDuel(dt){
+  const d=this.duel,cu=this.combatUnit;if(!cu)return;
+  // The mission switches the kit off while it is moving him around (descent, volcano): no regen, no dash, and a burnout ends.
+  if(!this.duelActive){if(d.burnedOut)d.endBurnout();d.cancelDash();d.pending=0;this.duelHealth=cu.health;return;}
+  this.duelDamage();
+  const t=this.target?.alive&&this.target.shapes?.length?this.heroPosition(this.target):null;
+  if(d.step(dt,{distance:t?Math.hypot(t.x-this.root.position.x,t.z-this.root.position.z):Infinity}).burnoutEnded){
+   this.state={name:'pause',t:0,duration:this.config.pauseSeconds*.5};this.fx.flash(this.root.position.clone().setY(this.root.position.y+this.config.height*.5),.6);
+   this.options.onEvent?.('Pyroclast has reignited!');
+  }
+  if(d.dash){this.stepDash(dt);return;}
+  // He only thinks about dashing between moves, not in the middle of one.
+  const calm=(this.state.name==='pause'||this.state.name==='recover')&&this.stunRemaining<=0&&!d.burnedOut;
+  if(!calm){d.pending=0;return;}
+  if(d.pending>0){
+   d.pending-=dt;
+   if(d.pending<=0){d.pending=0;const plan=this.planDash(t);if(plan)this.beginDash(plan);else d.dashCooldown=1;}
+  }else if(d.wantsDash()){
+   d.pending=d.t.dash.reaction;   // the tell: a flare and a lean back before he goes, so a sharp player can see it coming
+   this.fx.flash(this.root.position.clone().setY(this.root.position.y+this.config.height*.5),.45);this.rig.kick('torso',-2.4,0,0);
+  }
+ }
+ // Damage taken pressures him and drains Heat; draining the last of it is a burnout.
+ duelDamage(){
+  const cu=this.combatUnit;if(!cu)return;
+  if(this.duelHealth!=null&&cu.health<this.duelHealth&&this.duel.hurt(this.duelHealth-cu.health,this.config.health))this.beginBurnout();
+  this.duelHealth=cu.health;
+ }
+ // Where to dash: away from the hero (or strafing off to the side), along a path clear of buildings, ending near his usual orbit distance.
+ planDash(t){
+  const c=this.duel.t.dash,f=this.config.flight,p=this.root.position,b=this.config.bounds||ARENA_BOUNDS,boxes=this.boxes();
+  const away=t?new THREE.Vector3(p.x-t.x,0,p.z-t.z):new THREE.Vector3(-Math.sin(this.root.rotation.y),0,-Math.cos(this.root.rotation.y));
+  if(away.lengthSq()<1e-4)away.set(1,0,0);away.normalize();
+  const base=Math.atan2(away.x,away.z),orbit=(f.orbitMin+f.orbitMax)/2;let best=null,bestScore=-Infinity;
+  for(const off of [0,.6,-.6,1.2,-1.2,1.8,-1.8]){
+   const a=base+off,dir=new THREE.Vector3(Math.sin(a),0,Math.cos(a)),end=p.clone().addScaledVector(dir,c.distance);
+   if(end.x<b.minX+2||end.x>b.maxX-2||end.z<b.minZ+2||end.z>b.maxZ-2)continue;
+   let clear=true;for(let r=3;r<=c.distance+3&&clear;r+=3)if(this.blockedAt(p.x+dir.x*r,p.z+dir.z*r,boxes,p.y))clear=false;
+   if(!clear)continue;
+   const endDist=t?Math.hypot(end.x-t.x,end.z-t.z):orbit;
+   let score=-Math.abs(endDist-orbit)-Math.abs(off)*4;
+   if(t&&this.options.visible&&!this.options.visible(new THREE.Vector3(end.x,p.y,end.z),t.clone().add(new THREE.Vector3(0,1.2,0))))score-=15;
+   if(score>bestScore){bestScore=score;best=dir;}
+  }
+  return best;
+ }
+ beginDash(dir){
+  const d=this.duel;d.beginDash(this.root.position,dir);this.stats.dashes=(this.stats.dashes||0)+1;
+  this.fx.flash(this.root.position.clone().setY(this.root.position.y+this.config.height*.5),.9);
+  this.fx.kit.spark(this.root.position.clone().setY(this.root.position.y+1),22,7,2,{life:.5,size:.16,sizeSpread:.18,gravity:-2});
+  this.rig.kick('torso',3.2,0,0);
+ }
+ stepDash(dt){
+  const d=this.duel,r=d.stepDash(dt);
+  // Lay the fire trail on the ground under the path, as far as he has flown.
+  for(const at of d.patchesDue()){
+   const y=this.ground(at.x,at.z),patch=d.addPatch(at.x,y,at.z),c=d.t.dash;
+   patch.decal=this.fx.decal('scorch',new THREE.Vector3(at.x,y,at.z),c.trailRadius*1.05,c.trailSeconds+.6);
+   const spot=new THREE.Vector3(at.x,y+.4,at.z);this.fx.kit.glow(spot,{size:c.trailRadius*1.8,life:.5,grow:.8,color:FIRE.orange,peak:.6});this.fx.puff(spot,c.trailRadius*1.1,.6,2.5);
+  }
+  if(r.burnout)this.beginBurnout();
+ }
+ // The Heat ran out: whatever he was doing stops, he sputters and drifts down, and he takes extra damage until the timer ends.
+ beginBurnout(){
+  this.attack=null;this.clearTornadoWarnings();this.tornadoSpots=null;this.meteorQueue=[];this.finaleSpawned=true;
+  this.state={name:'pause',t:0,duration:1e9};this.stats.burnouts=(this.stats.burnouts||0)+1;
+  this.fx.flash(this.root.position.clone().setY(this.root.position.y+this.config.height*.5),.9);this.rig.flinch(1.4);this.hitFlash=1;
+  this.fx.kit.spark(this.aimPoint(),30,2,3,{life:.8,size:.14,gravity:3,spread:1.4});
+  this.options.onEvent?.('Pyroclast has burned out — hit him now!');
+ }
+ // Fire patches left by the dash hurt a hero standing in them (once per interval however many overlap) and burn out after a few seconds.
+ updateTrail(dt){
+  const d=this.duel;if(!d.patches.length)return;const c=d.t.dash;
+  for(const patch of d.patches){
+   const at=new THREE.Vector3(patch.x,patch.y+.5,patch.z),fade=Math.min(1,(patch.life-patch.age)/.8);
+   if(fade>0.05){this.fx.kit.spark(at,Math.random()<.5*fade?2:1,c.trailRadius*.8,3,{life:.7,size:.15,sizeSpread:.14,gravity:-2});if(Math.random()<.22*fade)this.fx.puff(at,c.trailRadius*1.1,.5,2);}
+   this.hurtHeroes(at,c.trailRadius,c.trailPower,{knock:c.trailKnock,lift:c.trailLift,key:'trail',interval:c.trailInterval});
+  }
+  d.stepPatches(dt);
+ }
+ clearTrail(){if(!this.duel)return;for(const p of this.duel.patches)if(p.decal&&this.fx?.decals?.includes(p.decal))this.fx.removeDecal(p.decal);this.duel.patches=[];}
+
  updateBrain(dt){
   const c=this.config,s=this.state;s.t+=dt;
-  if(s.name==='pause'&&s.t>=s.duration){this.beginAttack(c.cycle[this.cycleIndex++%c.cycle.length]);return;}
+  if(s.name==='pause'&&s.t>=s.duration){
+   if(!this.duel){this.beginAttack(c.cycle[this.cycleIndex++%c.cycle.length]);return;}
+   // Duel: the next attack in the cycle he can pay for; if none, he waits for his Heat to come back.
+   const pick=this.duel.pickAttack(c.cycle,this.cycleIndex);
+   if(pick){this.cycleIndex+=pick.advance;this.beginAttack(pick.name);}else this.state={name:'pause',t:0,duration:this.duel.t.heat.restSeconds};
+   return;
+  }
   if(s.name==='windup'&&this.attack==='tornadoes')for(const w of this.tornadoWarns||[])w.mesh.material.uniforms.progress.value=Math.min(1,s.t/s.duration);
   if(s.name==='windup'&&s.t>=s.duration){this.state={name:'attack',t:0,duration:this.attackDuration()};if(this.attack==='tornadoes')this.spawnTornadoes();return;}
   if(s.name==='attack'){
@@ -311,6 +405,7 @@ export class Pyroclast {
   const want=this.goal.clone().sub(p);const dist=want.length();
   want.setLength(Math.min(f.maxSpeed*(holding?.35:1),dist*1.2));if(stunned)want.set(0,-1.5,0);else this.steer(want);
   const dv=want.sub(this.velocity),step=f.acceleration*dt;if(dv.length()>step)dv.setLength(step);this.velocity.add(dv);
+  if(this.duel?.dash){const v=this.duel.dash.velocity;this.velocity.set(v.x,0,v.z);}   // Flare Dash: the burst replaces the steering
   p.addScaledVector(this.velocity,dt);
   this.slideOutOfBuildings(p);
   // Street floor only: a rooftop under the flight path must not lift him onto it.
@@ -432,20 +527,20 @@ export class Pyroclast {
   const localVel=this.velocity.clone().applyAxisAngle(UP,-this.root.rotation.y);
   const fb=c.fireballs,untilNext=s.name==='windup'?s.duration-s.t:s.name==='attack'&&this.fired<fb.count?this.fired*fb.interval-s.t:Infinity;
   const localAccel=this.jets.accel.clone().applyAxisAngle(UP,-this.root.rotation.y);
-  const cloth=this.rig.update(dt,{t,mode:this.ragdoll?'dying':this.mode,state:s,attack:a,stunned:this.stunRemaining>0&&this.mode==='flying',localVel,localAccel,thrust:this.jets.thrust,look,
+  const cloth=this.rig.update(dt,{t,mode:this.ragdoll?'dying':this.mode,state:s,attack:a,stunned:(this.stunRemaining>0||!!this.duel?.burnedOut)&&this.mode==='flying',localVel,localAccel,thrust:this.jets.thrust,look,
    throw:{last:this.lastThrow,next:this.nextHand,untilNext,remaining:a==='fireballs'?fb.count-this.fired:0}});
   if(this.model.textured?.body.visible)this.model.textured.limitLegs();
   this.model.body.position.y=Math.sin(t*1.7)*c.flight.bob+Math.sin(t*5.3)*.05*this.jets.thrust+this.recoil*.28;this.model.body.position.z=this.recoil*.55;
   this.model.body.rotation.x=-this.recoil*.24;this.model.body.rotation.z=Math.sin(t*.9)*.025+Math.sin(t*2.9)*.012*this.jets.thrust;
   // Fire: crown flares during attacks, veins and rims burn hotter and the aura flares with them.
   const fury=this.mode==='flying'?(s.name==='windup'||s.name==='attack'?1.25:1):Math.max(0,1-this.deathTime/c.deathSeconds);
-  this.model.update(t,{heat:fury*(this.stunRemaining>0?.55:1),flow:cloth.flow,sway:cloth.sway,rim:.8+.4*fury});
+  this.model.update(t,{heat:fury*(this.duel?.burnedOut?.3:this.stunRemaining>0?.55:1),flow:cloth.flow,sway:cloth.sway,rim:.8+.4*fury});
   for(const f of this.model.flames){f.material.uniforms.time.value=t;f.material.uniforms.intensity.value=fury;}
   // Flight jets: boot jets hold him up, hard direction changes fire a short lateral burst (no body aura, no trail ribbon).
   if(this.mode==='flying'||this.jets.group.visible){
    this.root.updateMatrixWorld(true);const yaw=this.root.rotation.y,fwd=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),side=new THREE.Vector3(-Math.cos(yaw),0,Math.sin(yaw));
    const boot=k=>P['ankle'+k].localToWorld(new THREE.Vector3(.06,-.14,0));
-   this.jets.update(dt,t,{flying:this.mode==='flying',stunned:this.stunRemaining>0||!!this.ragdoll,velocity:this.velocity,bootL:boot('L'),bootR:boot('R'),handL:this.handPosition('L'),handR:this.handPosition('R'),
+   this.jets.update(dt,t,{flying:this.mode==='flying',stunned:this.stunRemaining>0||!!this.duel?.burnedOut||!!this.ragdoll,velocity:this.velocity,bootL:boot('L'),bootR:boot('R'),handL:this.handPosition('L'),handR:this.handPosition('R'),
     pelvis:P.pelvis.getWorldPosition(this.tmp).clone(),fwd,side,spark:(...args)=>this.fx.kit.spark(...args),
     onBurst:dir=>{const l=dir.clone().applyAxisAngle(UP,-yaw),ax=-l.x,az=-l.z;   // acceleration in body space is opposite the exhaust
      this.rig.kick('torso',az*3.2,0,-ax*3.2);this.rig.kick('head',-az*1.4,0,0);this.rig.kick('hipL',az*2.6,0,0);this.rig.kick('hipR',az*2.6,0,0);
@@ -462,6 +557,7 @@ export class Pyroclast {
  diagnostics(){
   return {spawned:this.spawned,mode:this.mode,state:this.state.name,attack:this.attack||null,health:this.combatUnit?.health??0,maxHealth:this.config.health,
    flinches:this.flinches||0,flinchCooldown:this.config.flinchCooldown,flinchClock:+(this.flinchClock||0).toFixed(2),recoil:+(this.recoil||0).toFixed(2),
-   position:this.root.position.toArray().map(v=>+v.toFixed(2)),fireballs:this.fireballs.length,tornadoes:this.tornadoes.length,meteors:this.meteors.length,stats:{...this.stats}};
+   position:this.root.position.toArray().map(v=>+v.toFixed(2)),fireballs:this.fireballs.length,tornadoes:this.tornadoes.length,meteors:this.meteors.length,stats:{...this.stats},
+   duel:this.duel?{heat:+this.duel.heat.toFixed(1),burnedOut:this.duel.burnedOut,dashing:!!this.duel.dash,patches:this.duel.patches.length,...this.duel.stats}:null};
  }
 }

@@ -12,5 +12,5 @@ const scene=url.searchParams.get('scene')||'mission-1',practice=url.searchParams
 let quietTitle=false;try{quietTitle=sessionStorage.getItem('crossfire.quietTitle')==='1';sessionStorage.removeItem('crossfire.quietTitle');}catch{}
 menuMusic.hold(quietTitle);
 if(!quietTitle&&(scene==='mission-1'||scene==='evacuation'||scene==='wave-defense'||scene==='city-liberation'||scene==='city-liberation-loadout'||practice))menuMusic.start();
-await import('./battle.js?v=r236x');
+await import('./battle.js?v=r237x');
 menuMusic.hold(false);
