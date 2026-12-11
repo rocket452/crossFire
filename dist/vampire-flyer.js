@@ -86,7 +86,7 @@ export class VampireFlyer {
   // Bat form: the user-supplied static bat mesh (flat, wings along X, head along +Y) laid flat so +Z is forward.
   this.bat=null;
   if(options.batModel){
-   const inner=cloneSkinned(options.batModel.scene);this.batWingBones=[];inner.traverse(o=>{if(o.isMesh)o.frustumCulled=false;if(o.isBone&&/(?:wing|membrane)/i.test(o.name))this.batWingBones.push({bone:o,base:o.quaternion.clone(),side:/(?:right|_r|\.r)/i.test(o.name)?-1:1});});const flyClip=options.batModel.animations?.[0];if(flyClip){this.batMixer=new T.AnimationMixer(inner);this.batAction=this.batMixer.clipAction(flyClip);this.batAction.play();}inner.rotation.x=Math.PI/2;inner.scale.setScalar(VAMPIRE.transform.batScale);
+   const inner=cloneSkinned(options.batModel.scene);this.batWingBones=[];inner.traverse(o=>{if(o.isMesh)o.frustumCulled=false;if(o.isBone&&/(?:wing|membrane)/i.test(o.name))this.batWingBones.push({bone:o,base:o.quaternion.clone(),side:/right/i.test(o.name)||/(?:[_.]r|R)$/.test(o.name)?-1:1});});const flyClip=options.batModel.animations?.[0];if(flyClip){this.batMixer=new T.AnimationMixer(inner);this.batAction=this.batMixer.clipAction(flyClip);this.batAction.play();}inner.rotation.x=Math.PI/2;inner.scale.setScalar(VAMPIRE.transform.batScale);
    const flip=new T.Group();flip.rotation.y=VAMPIRE.transform.batYaw;flip.add(inner);this.bat=new T.Group();this.bat.add(flip);this.bat.position.y=VAMPIRE.transform.batHeight;this.bat.visible=false;this.root.add(this.bat);
   }
   this.velocity=new T.Vector3();this.heading=new T.Vector3(0,0,-1);
