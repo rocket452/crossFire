@@ -7,7 +7,7 @@ import * as T from '../dist/vendor/three.module.js';
 import {UnitDamage} from '../dist/combat-collision.js';
 import {ASSAULT_SENTINEL as C} from '../dist/assault-sentinel-config.js';
 registerHooks({resolve(name,ctx,next){return name==='three'?{url:new URL('../dist/vendor/three.module.js',import.meta.url).href,shortCircuit:true}:next(name,ctx);}});
-const {AssaultSentinel}=await import('../dist/assault-sentinel.js?v=r223x');
+const {AssaultSentinel}=await import('../dist/assault-sentinel.js?v=r231x');
 const {buildSentinelModel}=await import('../dist/assault-sentinel-model.js?v=466');
 const {kageDashCanFinish,kageHitPower}=await import('../dist/kage-attacks.js?v=r228x');
 let seed=0x51e7;Math.random=()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/2**32;};
@@ -126,7 +126,7 @@ function fixture({heroes=[heroUnit('volt',0,14)],position={x:0,y:.1,z:-6},isPath
 
 // ---- City Liberation no longer fields Sentinels (they remain a Combat Testing enemy) ------------------
 {
- const {DISTRICTS}=await import('../dist/city-liberation.js?v=r230x');
+ const {DISTRICTS}=await import('../dist/city-liberation.js?v=r231x');
  assert(DISTRICTS.every(d=>d.packs.every(p=>/^[BD]+$/.test(p))),'City Liberation packs use only Bruisers and drones');
  const source=fs.readFileSync(new URL('../dist/city-liberation.js',import.meta.url),'utf8');
  assert(!/assault-sentinel|AssaultSentinel/.test(source),'City Liberation does not build a Sentinel pool');
