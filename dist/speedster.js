@@ -58,7 +58,7 @@ export class Speedster {
   else if(e==='launch'){sfx.play('voltOrb',{at:point,volume:1,priority:true});}
   else this.feedback.electricalCue(this.preferences.sound,1600,700,.03);},groundHeight:terrainHeight});this.massFX=new CriticalMassFX(scene);this.critical=new CriticalMass({onBurst:p=>this.releaseMass(p),onOverload:()=>this.overloadMass()});this.dashPending=false;this.charging=false;this.active=false;this.keys=new Set();this.stick={x:0,y:0};this.boost=false;this.heldFire=false;this.mouseFire=false;this.jumpPending=false;this.pulse=0;this.yaw=Math.PI;this.pitch=HERO_CAMERA.defaultPitch;this.wallYaw=0;this.cameraUp=new THREE.Vector3(0,1,0);this.bodyUp=new THREE.Vector3(0,1,0);this.bodyForward=new THREE.Vector3(0,0,-1);this.cameraDirection=new THREE.Vector3();this.hud=document.getElementById('runner-hud');this.viewer=document.querySelector('.viewer');this.damageClock=0;this.damage=0;this.ticks=0;this.eyeHits=0;this.eyeHitSeconds=0;this.viewer.classList.remove('runner-eye-hit');this.lastHit=null;this.time=0;this.reset();this.bindInput();
  }
- reset(){this.surge=null;this.mag=null;this.boltFX?.clear();this.bomb?.reset();this.orbShot?.reset();this.orbHold=null;if(this.active)this.exit();this.ragdoll.cancel();this.hurt.reset();this.thunder.reset();this.thunderFX?.reset();this.storm.reset();this.stormFX.clear();this.critical.reset();this.massFX.clear();this.charge.reset();this.overcharge?.reset();this.playerBeam.reset();this.welder.reset();this.weldSoundAt=0;this.stunCooldown=0;this.stunFlash=0;this.stunPending=false;this.stunShots=0;this.stunTarget=null;this.energy.reset();this.energyReadySeconds=0;this.dash.reset();this.feedback.reset();this.motion.reset();this.animator.reset();this.lookPose.reset();this.character?.reset();this.ai.reset();this.yaw=this.motion.yaw;this.pitch=HERO_CAMERA.defaultPitch;this.wallYaw=0;this.boost=false;document.getElementById('runner-boost')?.classList.remove('active');document.getElementById('runner-boost')?.setAttribute('aria-pressed','false');this.damageClock=0;this.damage=0;this.ticks=0;this.eyeHits=0;this.eyeHitSeconds=0;this.viewer.classList.remove('runner-eye-hit');this.lastHit=null;this.time=0;this.firing=false;this.fx.clear();this.clearInput();this.bodyUp.set(0,1,0);this.cameraUp.set(0,1,0);this.pose(0);}
+ reset(){this.surge=null;this.mag=null;this.reloadPending=false;this.boltFX?.clear();this.bomb?.reset();this.orbShot?.reset();this.orbHold=null;if(this.active)this.exit();this.ragdoll.cancel();this.hurt.reset();this.thunder.reset();this.thunderFX?.reset();this.storm.reset();this.stormFX.clear();this.critical.reset();this.massFX.clear();this.charge.reset();this.overcharge?.reset();this.playerBeam.reset();this.welder.reset();this.weldSoundAt=0;this.stunCooldown=0;this.stunFlash=0;this.stunPending=false;this.stunShots=0;this.stunTarget=null;this.energy.reset();this.energyReadySeconds=0;this.dash.reset();this.feedback.reset();this.motion.reset();this.animator.reset();this.lookPose.reset();this.character?.reset();this.ai.reset();this.yaw=this.motion.yaw;this.pitch=HERO_CAMERA.defaultPitch;this.wallYaw=0;this.boost=false;document.getElementById('runner-boost')?.classList.remove('active');document.getElementById('runner-boost')?.setAttribute('aria-pressed','false');this.damageClock=0;this.damage=0;this.ticks=0;this.eyeHits=0;this.eyeHitSeconds=0;this.viewer.classList.remove('runner-eye-hit');this.lastHit=null;this.time=0;this.firing=false;this.fx.clear();this.clearInput();this.bodyUp.set(0,1,0);this.cameraUp.set(0,1,0);this.pose(0);}
  bindInput(){
   for(const [ability,enabled] of Object.entries({mass:VOLT_CRITICAL_MASS_ENABLED,stun:VOLT_OVERLOAD_ENABLED,dash:VOLT_RESCUE_DASH_ENABLED})){
    document.querySelectorAll('[data-volt-ability="'+ability+'"]').forEach(node=>{node.hidden=!enabled;});
@@ -67,7 +67,7 @@ export class Speedster {
   if(VOLT_RESCUE_DASH_ENABLED)actionKeys.push('e');
   if(VOLT_OVERLOAD_ENABLED)actionKeys.push('q');
   document.getElementById('play-runner').onclick=()=>this.enter();document.querySelectorAll('[data-play-runner]').forEach(b=>b.onclick=()=>this.enter());document.getElementById('exit-runner').onclick=()=>this.exit();document.getElementById('runner-fullscreen').onclick=()=>document.getElementById('fullscreen').click();
-  window.addEventListener('keydown',e=>{if(!this.active||document.querySelector('dialog[open]'))return;if(this.settingsOpen){if(e.key==='Escape'){e.preventDefault();this.setSettings(false);}return;}if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;const k=e.key.toLowerCase();if(VOLT_CRITICAL_MASS_ENABLED&&k==='x'){e.preventDefault();this.critical.cancel();return;}if(k==='escape'){e.preventDefault();if(this.mouseLocked||document.pointerLockElement===this.canvas)document.exitPointerLock();else this.exit();return;}if(k==='tab'&&inputMode.desktop){e.preventDefault();this.setSettings(true);return;}if(inputMode.desktop&&!this.mouseLocked)return;if(this.critical.stunned&&!['w','a','s','d','shift','arrowup','arrowdown','arrowleft','arrowright'].includes(k))return;if(actionKeys.includes(k)){e.preventDefault();this.keys.add(k);if(k==='f'&&!e.repeat&&!this.isPaused())this.pulse=Math.max(this.pulse,RUNNER_BEAM.tapSeconds);if(k===' '&&!e.repeat&&!this.isPaused())this.jumpPending=true;if(VOLT_RESCUE_DASH_ENABLED&&k==='e'&&!e.repeat&&!this.isPaused())this.dashPending=true;if(k==='q'&&!e.repeat&&!this.isPaused())this.stunPending=true;if(k==='z'&&!e.repeat&&!this.isPaused())this.strikePending=true;if(k==='v'&&!e.repeat&&!this.isPaused())this.orbPending=true;if(k==='c'&&!e.repeat&&!this.isPaused())this.bombPending=true;}});
+  window.addEventListener('keydown',e=>{if(!this.active||document.querySelector('dialog[open]'))return;if(this.settingsOpen){if(e.key==='Escape'){e.preventDefault();this.setSettings(false);}return;}if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;const k=e.key.toLowerCase();if(VOLT_CRITICAL_MASS_ENABLED&&k==='x'){e.preventDefault();this.critical.cancel();return;}if(k==='escape'){e.preventDefault();if(this.mouseLocked||document.pointerLockElement===this.canvas)document.exitPointerLock();else this.exit();return;}if(k==='tab'&&inputMode.desktop){e.preventDefault();this.setSettings(true);return;}if(inputMode.desktop&&!this.mouseLocked)return;if(this.critical.stunned&&!['w','a','s','d','shift','arrowup','arrowdown','arrowleft','arrowright'].includes(k))return;if(actionKeys.includes(k)){e.preventDefault();this.keys.add(k);if(k==='f'&&!e.repeat&&!this.isPaused())this.pulse=Math.max(this.pulse,RUNNER_BEAM.tapSeconds);if(k===' '&&!e.repeat&&!this.isPaused())this.jumpPending=true;if(VOLT_RESCUE_DASH_ENABLED&&k==='e'&&!e.repeat&&!this.isPaused())this.dashPending=true;if(k==='q'&&!e.repeat&&!this.isPaused())this.stunPending=true;if(k==='z'&&!e.repeat&&!this.isPaused())this.strikePending=true;if(k==='v'&&!e.repeat&&!this.isPaused())this.orbPending=true;if(k==='c'&&!e.repeat&&!this.isPaused())this.bombPending=true;if(k==='r'&&!e.repeat&&!this.isPaused())this.reloadPending=true;}});
   const release=()=>{this.clearInput();if(document.pointerLockElement===this.canvas)document.exitPointerLock();};
   window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();this.keys.delete(k);if(VOLT_RESCUE_DASH_ENABLED&&k==='e')this.releaseDashInput();if(k==='r'&&this.weldPointer==null&&!this.weldButtonHeld)this.welder.cancel();});window.addEventListener('blur',release);document.addEventListener('visibilitychange',()=>{if(document.hidden)release();});
   const look=(dx,dy)=>{if(this.settingsOpen)return;dx*=this.preferences.sensitivity;dy*=this.preferences.sensitivity;const turn=-dx*.005;if(dx||dy)this.heading.manual(turn);this.yaw+=turn;this.pitch=THREE.MathUtils.clamp(this.pitch-dy*.004,-1.0,1.0);};
@@ -369,26 +369,37 @@ export class Speedster {
  // Charged Orb (basic, replaces the left-click beam): hold to move charge from the tank into an orb in the hand, release to fire it.
  // Storm Surge (Lightning Bolts variant): hold to move charge from the tank into a store, release to unload it as a stream of bolts
  // that lasts as long as the store allows. Long shots burn the store faster (the distance surcharge). Movement is never restricted.
- // Magazine: bolts spend a separate ammo bar instead of charge. Empty, they spend the main charge as usual, and the ammo only
- // comes back (after a short idle) once it can refill completely; until it is full again the bolts keep using the main charge.
- magazineState(){const L=this.liberation.loadout,max=L.param('lightning-beam','max',60);return this.mag||(this.mag={ammo:max,max,idle:0,dry:false});}
- drainMagazine(cost){const M=this.magazineState();if(M.dry){this.energy.drainBeam(cost);return;}const take=Math.min(M.ammo,cost);M.ammo-=take;if(M.ammo<=1e-8){M.ammo=0;M.dry=true;}if(cost-take>1e-9)this.energy.drainBeam(cost-take);}
+ // Magazine: bolts spend a separate ammo bar instead of charge. The ammo never refills by itself: it reloads only when it is
+ // completely empty or when the player presses R, and every reload is paid for from the main charge (reloadCost per ammo point).
+ // While reloading the magazine cannot fire; with no charge left the reload stalls.
+ magazineState(){const L=this.liberation.loadout,max=L.param('lightning-beam','max',60);return this.mag||(this.mag={ammo:max,max,reloading:false});}
+ drainMagazine(cost){const M=this.magazineState();const take=Math.min(M.ammo,cost);M.ammo-=take;if(M.ammo<=1e-8)M.ammo=0;if(cost-take>1e-9)this.energy.drainBeam(cost-take);}
  stepMagazine(dt,requested){
   const L=this.liberation.loadout,M=this.magazineState(),P=(k,d)=>L.param('lightning-beam',k,d);M.max=P('max',60);
-  if(this.critical.stunned)return null;
-  const want=BOLT.interval*RUNNER_BEAM.drainPerSecond;
-  if(requested&&this.boltClock<=0){
-   const fromAmmo=!M.dry&&M.ammo>1e-8;
-   if(fromAmmo||this.energy.beamReady){
-    let bolt;
-    if(fromAmmo){const spent=Math.min(M.ammo,want);M.ammo-=spent;if(M.ammo<=1e-8){M.ammo=0;M.dry=true;}bolt={seconds:BOLT.damageSeconds*spent/want,mag:true};}
-    else{const spent=this.energy.drainBeam(want);if(spent<=0)return null;bolt={seconds:BOLT.damageSeconds*spent/want};}
-    M.idle=0;if(this.boltPose<=0)this.liberation?.cast('electric',75);this.boltClock=BOLT.interval;this.boltPose=BOLT.pose;return bolt;
-   }
+  const reload=this.reloadPending;this.reloadPending=false;
+  if(this.critical.stunned){M.reloading=false;return null;}
+  if(!M.reloading&&(M.ammo<=1e-8||(reload&&M.ammo<M.max-1e-8))&&this.energy.amount>1e-8)M.reloading=true;
+  if(M.reloading){
+   const cost=P('reloadCost',.5),want=Math.min(M.max-M.ammo,M.max/P('reloadSeconds',1)*dt),afford=Math.min(want,this.energy.amount/cost),gain=Math.max(0,afford);
+   if(gain>0){const paid=gain*cost;this.energy.amount=Math.max(0,this.energy.amount-paid);this.energy.spent+=paid;M.ammo=Math.min(M.max,M.ammo+gain);}
+   if(M.ammo>=M.max-1e-8){M.ammo=M.max;M.reloading=false;}else if(gain<=1e-9)M.reloading=false;   // out of charge: the reload stalls
+   return null;
   }
-  if(requested)M.idle=0;else M.idle+=dt;
-  if(!requested&&M.idle>=P('delay',.5)&&M.ammo<M.max){M.ammo=Math.min(M.max,M.ammo+P('regen',20)*dt);if(M.ammo>=M.max-1e-8){M.ammo=M.max;M.dry=false;}}
+  const want=BOLT.interval*RUNNER_BEAM.drainPerSecond;
+  if(requested&&this.boltClock<=0&&M.ammo>1e-8){
+   const spent=Math.min(M.ammo,want);M.ammo-=spent;if(M.ammo<=1e-8)M.ammo=0;
+   if(this.boltPose<=0)this.liberation?.cast('electric',75);this.boltClock=BOLT.interval;this.boltPose=BOLT.pose;return{seconds:BOLT.damageSeconds*spent/want,mag:true};
+  }
   return null;
+ }
+ updateMagazineHud(){
+  const on=this.active&&this.liberation?.loadout?.is('lightning-beam','magazine'),host=document.getElementById('runner-energy-meter');if(!host)return;
+  let row=this.ammoHud;
+  if(!row){row=this.ammoHud=document.createElement('div');row.style.cssText='margin-top:5px;display:none';row.innerHTML='<div style="display:flex;justify-content:space-between;font-size:10px;letter-spacing:.08em"><b>BOLT AMMO</b><span></span></div><i style="display:block;height:6px;margin-top:2px;background:#0b1c26;border-radius:3px;overflow:hidden"><span style="display:block;height:100%;width:0;background:#ffd34d;box-shadow:0 0 7px #ffb938"></span></i>';host.appendChild(row);}
+  if(!on){if(row.style.display!=='none')row.style.display='none';this.updateAmmoReticle(false);return;}
+  this.updateAmmoReticle(on);
+  const M=this.magazineState(),pct=M.ammo/M.max*100;row.style.display='block';row.lastChild.firstChild.style.width=pct.toFixed(1)+'%';row.lastChild.firstChild.style.background=M.reloading?'#7dd3ff':'#ffd34d';
+  row.firstChild.lastChild.textContent=M.reloading?'RELOADING '+Math.round(pct)+'%':M.ammo<=0?'EMPTY · NO CHARGE':Math.round(M.ammo)+' / '+M.max+' · R';
  }
  // A segmented ammo bar just under the crosshair so the magazine can be read without looking away from the fight.
  updateAmmoReticle(on){
@@ -399,18 +410,9 @@ export class Speedster {
   if(!on||!viewer){if(el.style.display!=='none')el.style.display='none';return;}
   const M=this.magazineState(),f=M.ammo/M.max,bar=el.lastChild.firstChild;
   el.style.display='block';bar.style.width=(f*100).toFixed(1)+'%';
-  const dry=M.dry,color=dry?'#ff6a4d':f<.25?'#ff9d3d':'#ffd34d';bar.style.background=color;el.firstChild.style.color=dry?'#ff9c86':'#ffe9a0';
-  el.firstChild.textContent=dry?(M.ammo>0?'RELOADING '+Math.round(f*100)+'%':'EMPTY · CHARGE'):'AMMO '+Math.round(M.ammo);
+  const rel=M.reloading,color=rel?'#7dd3ff':f<.25?'#ff9d3d':'#ffd34d';bar.style.background=color;el.firstChild.style.color=rel?'#b9e6ff':'#ffe9a0';
+  el.firstChild.textContent=rel?'RELOADING '+Math.round(f*100)+'%':f<=0?'EMPTY · NO CHARGE':'AMMO '+Math.round(M.ammo)+' · R';
   el.style.opacity=f>=.999&&!this.firing?'.55':'1';
- }
- updateMagazineHud(){
-  const on=this.active&&this.liberation?.loadout?.is('lightning-beam','magazine'),host=document.getElementById('runner-energy-meter');if(!host)return;
-  let row=this.ammoHud;
-  if(!row){row=this.ammoHud=document.createElement('div');row.style.cssText='margin-top:5px;display:none';row.innerHTML='<div style="display:flex;justify-content:space-between;font-size:10px;letter-spacing:.08em"><b>BOLT AMMO</b><span></span></div><i style="display:block;height:6px;margin-top:2px;background:#0b1c26;border-radius:3px;overflow:hidden"><span style="display:block;height:100%;width:0;background:#ffd34d;box-shadow:0 0 7px #ffb938"></span></i>';host.appendChild(row);}
-  if(!on){if(row.style.display!=='none')row.style.display='none';this.updateAmmoReticle(false);return;}
-  this.updateAmmoReticle(on);
-  const M=this.magazineState(),pct=M.ammo/M.max*100;row.style.display='block';row.lastChild.firstChild.style.width=pct.toFixed(1)+'%';row.lastChild.firstChild.style.background=M.dry?'#ff6a4d':'#ffd34d';
-  row.firstChild.lastChild.textContent=M.dry?(M.ammo>0?'RECHARGING '+Math.round(pct)+'%':'EMPTY · USING CHARGE'):Math.round(M.ammo)+' / '+M.max;
  }
  stepSurge(dt,requested){
   const S=this.surge||(this.surge={stored:0,burst:0,time:0}),L=this.liberation.loadout,P=(k,d)=>L.param('lightning-beam',k,d),O=this.orbShot;
