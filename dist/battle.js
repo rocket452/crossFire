@@ -11,7 +11,7 @@ import {VampireFlyer,VampirePlayer,predatorColor} from './vampire-flyer.js?v=r20
 let vampire=null;
 import {RiftPlayer} from './rift-player.js?v=r210x';
 import {VioletPlayer} from './violet-player.js?v=zoom1';
-import {MissionStats,MissionReport} from './mission-report.js?v=r235x';
+import {MissionStats,MissionReport} from './mission-report.js?v=r236x';
 import {DefenseTitle} from './defense-title.js?v=r234x';
 import {kageDashCanFinish} from './kage-attacks.js?v=r234x';
 import {NINJA} from './ninja-motion.js?v=r234x';
@@ -89,13 +89,13 @@ import {WalkerBeamImpact} from './walker-beam-impact.js?v=392';
 import {EnergyBeamEffect} from './energy-beam.js?v=runner-6';
 import {BeamCombat} from './beam-combat.js?v=r210x';
 import {VioletHero} from './violet-hero.js?v=485';
-import {Speedster} from './speedster.js?v=r235x';
+import {Speedster} from './speedster.js?v=r236x';
 import {missionSkyMaterial} from './mission-sky.js?v=1';
 import {MapBackdrop} from './map-backdrop.js?v=b131';
 import {CriticalHitFx} from './critical-hit-fx.js?v=r210x';
 import {addCityBarrier} from './city-barrier.js?v=r210x';
 import {Mission1Battle} from './mission1-battle.js?v=r234x';
-import {MissionHeroHealth} from './mission-hero-health.js?v=r235x';
+import {MissionHeroHealth} from './mission-hero-health.js?v=r236x';
 import {Mission2Battle} from './mission2-battle.js?v=r234x';
 import {Mission3Battle} from './mission3-battle.js?v=r235x';
 import {Mission2Terrain,MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2MovementBounds} from './mission2-map.js?v=r212x';
@@ -105,8 +105,8 @@ import {PortalHero} from './portal-hero.js?v=397';
 import {SolaraHero} from './solara-hero.js?v=r210x';
 import {HeroRoster,HEROES as ROSTER_HEROES} from './hero-roster.js?v=r206x';
 import {getDifficulty} from './mission-difficulty.js?v=r206x';
-import {telemetry} from './telemetry.js?v=r235x';
-import {EvacuationBriefing,evacuationTeam,MISSIONS as BRIEFING_MISSIONS} from './evacuation-briefing.js?v=r235x';
+import {telemetry} from './telemetry.js?v=r236x';
+import {EvacuationBriefing,evacuationTeam,MISSIONS as BRIEFING_MISSIONS} from './evacuation-briefing.js?v=r236x';
 import {segmentBoxFraction} from './combat-collision.js?v=r210x';
 import {WalkerSniper,WALKER_SNIPER} from './walker-sniper.js?v=r234x';
 import {RobotEyeBeams} from './robot-eye-beams.js?v=charged-shuriken-130';
@@ -120,7 +120,7 @@ import {scorch} from './scorch-marks.js?v=r216x';
 import {PracticeArena} from './practice-arena.js?v=2';
 import {menuMusic} from './menu-music.js?v=r234x';
 import {MissionMusic} from './mission-music.js?v=r234x';
-import {ActionBar} from './action-bar.js?v=r235x';
+import {ActionBar} from './action-bar.js?v=r236x';
 const testingMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='testing';legacySound.set(!testingMode); // the training arena plays only the recorded effects, not the old synthesized cues
 const practiceMode=testingMode&&new URLSearchParams(location.search).has('practice');let testingArena=null,assetCity=null,testingLoadout=null,testingLoadoutUI=null,testingLoadoutScreen=null,practiceArena=null;
 function activeRaiders(){return testingArena||evacuation?.raider||missionRaiders;}
@@ -131,9 +131,9 @@ const convoyConfig=convoyMode?await fetch('convoy-config.json?v=argus-sustained-
 // roguelike run progression. liberationMode covers both; loadoutMode switches the progression.
 const loadoutMode=new URLSearchParams(location.search).get('scene')==='city-liberation-loadout';
 const liberationMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='city-liberation'||loadoutMode;
-const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=r235x'):{};
-const {LiberationUI}=liberationMode?await import('./liberation-ui.js?v=r234x'):{};
-const {LoadoutScreen,LoadoutLiberationUI}=loadoutMode?await import('./loadout-ui.js?v=r234x'):{};
+const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=r236x'):{};
+const {LiberationUI}=liberationMode?await import('./liberation-ui.js?v=r236x'):{};
+const {LoadoutScreen,LoadoutLiberationUI}=loadoutMode?await import('./loadout-ui.js?v=r236x'):{};
 const defenseMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='wave-defense';
 // Mission 2 (the Dreadnought fleet at the city's northern edge) runs on Mission 1's army-battle setup with its own map.
 const mission2Mode=new URLSearchParams(location.search).get('scene')==='mission-2';
@@ -141,11 +141,11 @@ const mission3Mode=new URLSearchParams(location.search).get('scene')==='mission-
 const mission1Mode=liberationMode||defenseMode||mission2Mode||mission3Mode||(new URLSearchParams(location.search).get('scene')||'mission-1')==='mission-1';
 // Mission 1 (the EDF-style city battle): the scene=mission-1 option only, not City Liberation or Wave Defense.
 const armyMission=mission2Mode||mission3Mode||(new URLSearchParams(location.search).get('scene')||'mission-1')==='mission-1';
-const {LoadoutStore,debugUnlocked}=loadoutMode||armyMission?await import('./loadout-store.js?v=r234x'):{};
+const {LoadoutStore,debugUnlocked}=loadoutMode||armyMission?await import('./loadout-store.js?v=r236x'):{};
 const loadoutStore=loadoutMode?new LoadoutStore():null;
 // Missions: after the hero is chosen, the hero's loadout (saved progress, mission points) is picked and applied in the
 // field through the same wrapper Combat Testing uses.
-const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission?await Promise.all([import('./testing-loadout.js?v=r235x'),import('./loadout-ui.js?v=r235x'),import('./loadout-catalog.js?v=r235x')]):[];
+const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission?await Promise.all([import('./testing-loadout.js?v=r236x'),import('./loadout-ui.js?v=r236x'),import('./loadout-catalog.js?v=r236x')]):[];
 // The two towers on the sightline between the player's start (0, 96) and the Walker (0, 0) that are farthest from the player.
 // B02 and B03 stand directly behind the Walker's street: with them gone a 60 m wide lane runs from the Walker north to the map edge, where the second force arrives.
 const MISSION1_CLEARED_TOWERS=['EVAC-ROUTE-TOWER-1','EVAC-ROUTE-TOWER-2','B02','B03'];
@@ -400,7 +400,7 @@ const missionReportDue=()=>{if(!pendingMissionReport)return;const report=pending
  document.exitPointerLock?.();if(finalMissionMode)finalVictoryReport=report;missionReport.show(report,finalMissionMode?{continueLabel:'Continue'}:undefined);};
 // Final mission won: congratulations, then the survey (only when feedback is set up). Any failure falls back to the mission list.
 function openFinalThanks(){
- import('./final-thanks.js?v=r235x').then(m=>{
+ import('./final-thanks.js?v=r236x').then(m=>{
   const snapshot=feedbackSafe(()=>{const s=telemetry.snapshot(),r=finalVictoryReport;
    // The mission is over, so the live counters are gone: use the totals from its report.
    if(r){s.context.stats={kills:r.kills,damageDealt:r.damageDealt,damageTaken:r.damageTaken};s.context.missionSeconds=r.seconds;}
@@ -1594,7 +1594,7 @@ function testingEnemies(){const heroes=new Set([runner,ninja,lux,hero,solara,por
 async function openTestingLoadout(){
  const id=$('test-hero').value;if(!TESTING_LOADOUT_HEROES.includes(id))return;
  if(!testingLoadoutScreen){
-  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=r235x'),import('./loadout-ui.js?v=r235x'),import('./liberation-ui.js?v=r235x')]);
+  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=r236x'),import('./loadout-ui.js?v=r236x'),import('./liberation-ui.js?v=r236x')]);
   testingLoadoutUI=new EffectsUI(viewer,scene,{release(){},resume(){},restart(){}});testingLoadoutUI.reset();
   testingLoadout=new TestingLoadout({enemies:testingEnemies,damage:unitDamage,applyHit:(hit,power,kind)=>damageRobotHit(hit,power,kind,true),
    visible:(a,b)=>!traceImpact(a,b,{sections:physics.chunks,ground:false}),ring:(p,r,c)=>testingLoadoutUI.ring(p,r,c),arc:(a,b,c)=>testingLoadoutUI.arc(a,b,c),

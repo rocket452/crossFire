@@ -3,8 +3,8 @@
 // Without FEEDBACK_ENDPOINT (public main) only the congratulations and a Back to missions button are shown. After one survey has been
 // sent it is not offered again, so replaying the last mission only shows the congratulations. Questions live in feedback-core.js.
 // Setup and what the Sheet records: source/FEEDBACK.md.
-import {telemetry} from './telemetry.js?v=r235x';
-import {SURVEY_QUESTIONS,KEYS,LIMITS,makeId} from './feedback-core.js?v=r235x';
+import {telemetry} from './telemetry.js?v=r236x';
+import {SURVEY_QUESTIONS,KEYS,LIMITS,makeId} from './feedback-core.js?v=r236x';
 
 const SENT_WITH='Sent with your answers: hero, difficulty, game state and browser. Contact details are only included if you add them.';
 const make=(tag,className,html)=>{const e=document.createElement(tag);if(className)e.className=className;if(html!==undefined)e.innerHTML=html;return e;};

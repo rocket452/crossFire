@@ -13,15 +13,15 @@ const PAGE=`<!doctype html><meta charset="utf-8"><meta name="viewport" content="
  window.keyHits=0;window.exits=0;window.opens=0;window.done=0;
  window.addEventListener('keydown',()=>{window.keyHits++;});
  document.exitPointerLock=()=>{window.exits++;};
- const {telemetry}=await import('/telemetry.js?v=${tag}');window.telemetry=telemetry;
+ const {telemetry}=await import('/telemetry.js?v=r236x');window.telemetry=telemetry;
  telemetry.setContext(()=>({scene:'mission-3',level:'Mission 3 — Inferno',hero:{id:'volt',name:'Volt Rush'},roster:['volt'],
   loadout:{hero:'volt',basics:['lightning-beam','welding-beam'],ultimate:'sky-strike',variants:{},passives:[]},difficulty:'frontline',
   stats:{kills:41,damageDealt:9000,damageTaken:70},missionSeconds:512,points:8100,unlockAll:false}));
  telemetry.setHooks({onOpen(){window.opens++;}});
- const ft=await import('/final-thanks.js?v=${tag}');window.ft=ft;
+ const ft=await import('/final-thanks.js?v=r236x');window.ft=ft;
  window.openThanks=()=>{window.done=0;window.thanks=ft.showFinalThanks({host:document.body,heroes:[{id:'volt',name:'Volt Rush'},{id:'ninja',name:'Kage'},{id:'lux',name:'Luxmancer'}],
   snapshot:telemetry.snapshot(),missionName:'Mission 3 — Inferno',onDone:()=>{window.done++;}});};
- const {initFeedback}=await import('/feedback.js?v=${tag}');window.started=initFeedback();
+ const {initFeedback}=await import('/feedback.js?v=r236x');window.started=initFeedback();
  window.ready=true;
 </script>`;
 // withEndpoint=false serves the repo's real (empty) feedback-config.js; true points it at this server's own /__collect.

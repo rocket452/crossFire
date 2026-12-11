@@ -1,8 +1,8 @@
 // The page-wide feedback and anonymous play-data client (logic in feedback-core.js, setup in source/FEEDBACK.md).
 // Other modules import `telemetry` and call telemetry.track(...), startMission(...), endMission(...). Every call is a quiet
 // no-op while FEEDBACK_ENDPOINT is empty (public main) or the tester has turned play data off, and none of it can throw into the game.
-import {FEEDBACK_ENDPOINT} from './feedback-config.js?v=r235x';
-import {TelemetryClient,FpsSampler,buildTag,installErrorCapture} from './feedback-core.js?v=r235x';
+import {FEEDBACK_ENDPOINT} from './feedback-config.js?v=r236x';
+import {TelemetryClient,FpsSampler,buildTag,installErrorCapture} from './feedback-core.js?v=r236x';
 
 const win=typeof window!=='undefined'?window:null;
 const safe=f=>{try{return f();}catch{return null;}};

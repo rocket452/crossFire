@@ -11,12 +11,12 @@ const PAGE=`<!doctype html><meta charset="utf-8"><meta name="viewport" content="
  window.keyHits=0;window.exits=0;window.opens=0;window.closes=0;
  window.addEventListener('keydown',()=>{window.keyHits++;});
  document.exitPointerLock=()=>{window.exits++;};
- const {telemetry}=await import('/telemetry.js?v=${tag}');window.telemetry=telemetry;
+ const {telemetry}=await import('/telemetry.js?v=r236x');window.telemetry=telemetry;
  telemetry.setContext(()=>({scene:'mission-2',level:'Mission 2 — Dreadnought Fleet',hero:{id:'volt',name:'Volt Rush'},roster:['volt','violet','rift'],
   loadout:{hero:'volt',basics:['lightning-beam','welding-beam'],ultimate:'sky-strike',variants:{'lightning-beam':'crescendo'},passives:[]},difficulty:'overrun',
   health:{hp:80,max:120,shield:0},stats:{kills:12,damageDealt:3400,damageTaken:90},missionSeconds:145,points:8000,unlocked:{variants:5,passives:1},unlockAll:true}));
  telemetry.setHooks({onOpen(){window.opens++;},onClose(){window.closes++;}});
- const {initFeedback}=await import('/feedback.js?v=${tag}');window.started=initFeedback();window.ready=true;
+ const {initFeedback}=await import('/feedback.js?v=r236x');window.started=initFeedback();window.ready=true;
 </script>`;
 // withEndpoint=false serves the repo's real (empty) feedback-config.js; true points it at this server's own /__collect.
 function serve(withEndpoint){
