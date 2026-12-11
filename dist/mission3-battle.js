@@ -19,8 +19,9 @@ export const MISSION3=Object.freeze({
   descendSeconds:3.4,
   hoverSeconds:1.2,
   dialogueSeconds:5,
-  // Pyroclast's attacks do double their base power against the mission hero.
-  heroPowerScale:2,
+  // Pyroclast's attacks do ten times their base power against the mission hero, the same as Mission 2 (it was 2, which made a
+  // fireball cost about 2 of the hero's 120 health on Frontline). Difficulty still scales it: recon .6, frontline 1, overrun 1.5, zero hour 2.2.
+  heroPowerScale:10,
   halfHealth:.5,
   zipSeconds:.5,
   zipLerp:14,
