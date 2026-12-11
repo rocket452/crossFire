@@ -1,4 +1,4 @@
-import {PlasmaImpactEffects} from './plasma-impact-effects.js?v=plasma-impact-220';
+import {PlasmaImpactEffects} from './plasma-impact-effects.js?v=r238x';
 import {projectileSilhouette} from './projectile-silhouette.js?v=charged-shuriken-130';
 import * as THREE from './vendor/three.module.js';
 import {segmentBoxFraction} from './combat-collision.js?v=r210x';

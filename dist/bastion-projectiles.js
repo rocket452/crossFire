@@ -1,7 +1,7 @@
 import {frontBarrierHit} from './hero-defense.js?v=390';
 import {projectileIntercept} from './projectile-intercept.js?v=bastion-tracks-lead-145';
 import {markVisibleProjectile} from './projectile-silhouette.js?v=charged-shuriken-130';
-import {RaiderEnergyEffects} from './raider-energy-effects.js?v=hazard-red-355';
+import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r238x';
 import * as THREE from './vendor/three.module.js';
 import {pointSegment,segmentDistance,vector} from './bastion-geometry.js?v=bastion-122';
 const plasmaCore=new THREE.Color('#ff3844').multiplyScalar(1.75);

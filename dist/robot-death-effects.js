@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {MissileExplosions} from './missile-explosions.js?v=robot-death-80';
+import {MissileExplosions} from './missile-explosions.js?v=r238x';
 export const ROBOT_DEATH=Object.freeze({maxEmitters:48,maxPuffs:240,smokeSeconds:24,puffSeconds:3.2,interval:.55,bossScale:3,droneScale:1.35});
 export const ROBOT_LOW_HEALTH_SMOKE=Object.freeze({threshold:.3,criticalFraction:.15,interval:.4,criticalInterval:.24,maxEnemies:32,maxPuffs:96});
 // Reuse the explosion renderer in its own pool: robot deaths do not count as

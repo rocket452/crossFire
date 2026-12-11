@@ -1,7 +1,7 @@
 import {markVisibleProjectile} from './projectile-silhouette.js?v=charged-shuriken-130';
 import * as THREE from './vendor/three.module.js';
 import {sfx} from './sfx.js?v=r234x';
-import {RaiderEnergyEffects} from './raider-energy-effects.js?v=hazard-red-355';
+import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r238x';
 
 // Locked targets and a bounded shell pool. All motion/warnings use the boss's world clock.
 export class BastionRain {

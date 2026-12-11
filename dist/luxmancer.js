@@ -7,7 +7,7 @@ import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=r207x'
 import {RiftPlayer} from './rift-player.js?v=r210x';
 import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=1';
 import {juice,JUICE} from './juice.js?v=r234x';
-import {scorch} from './scorch-marks.js?v=r216x';
+import {scorch} from './scorch-marks.js?v=r238x';
 import {sfx} from './sfx.js?v=r234x';
 import {HoldSound} from './hold-sound.js?v=r234x';
 

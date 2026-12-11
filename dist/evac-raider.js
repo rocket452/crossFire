@@ -1,7 +1,7 @@
 import {ENEMY_ALERT,inFrontOfEnemy} from './enemy-alert.js?v=421';
 import {fearDirection,tickFear} from './enemy-fear.js?v=r206x';
 import {BruiserModel} from './bruiser-model.js?v=bruiser-model-218';
-import {RaiderEnergyEffects} from './raider-energy-effects.js?v=hazard-red-355';
+import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r238x';
 import * as THREE from './vendor/three.module.js';
 import {DroneTracks} from './drone-tracks.js?v=tracked-drones-64';
 import {EVACUATION_CONFIG} from './evacuation-config.js?v=evacuation-57';
