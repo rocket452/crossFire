@@ -373,7 +373,7 @@ export class Speedster {
  // completely empty or when the player presses R, and every reload is paid for from the main charge (reloadCost per ammo point).
  // While reloading the magazine cannot fire; with no charge left the reload stalls.
  magazineState(){const L=this.liberation.loadout,max=L.param('lightning-beam','max',60);return this.mag||(this.mag={ammo:max,max,reloading:false});}
- drainMagazine(cost){const M=this.magazineState();const take=Math.min(M.ammo,cost);M.ammo-=take;if(M.ammo<=1e-8)M.ammo=0;if(cost-take>1e-9)this.energy.drainBeam(cost-take);}
+ drainMagazine(cost){const M=this.magazineState(),k=this.liberation.loadout.param('lightning-beam','ammoPerCharge',2);const take=Math.min(M.ammo,cost*k);M.ammo-=take;if(M.ammo<=1e-8)M.ammo=0;if(cost*k-take>1e-9)this.energy.drainBeam((cost*k-take)/k);}   // ammo drains ammoPerCharge times as fast as charge would
  stepMagazine(dt,requested){
   const L=this.liberation.loadout,M=this.magazineState(),P=(k,d)=>L.param('lightning-beam',k,d);M.max=P('max',60);
   const reload=this.reloadPending;this.reloadPending=false;
@@ -385,7 +385,7 @@ export class Speedster {
    if(M.ammo>=M.max-1e-8){M.ammo=M.max;M.reloading=false;}else if(gain<=1e-9)M.reloading=false;   // out of charge: the reload stalls
    return null;
   }
-  const want=BOLT.interval*RUNNER_BEAM.drainPerSecond;
+  const want=BOLT.interval*RUNNER_BEAM.drainPerSecond*P('ammoPerCharge',2);
   if(requested&&this.boltClock<=0&&M.ammo>1e-8){
    const spent=Math.min(M.ammo,want);M.ammo-=spent;if(M.ammo<=1e-8)M.ammo=0;
    if(this.boltPose<=0)this.liberation?.cast('electric',75);this.boltClock=BOLT.interval;this.boltPose=BOLT.pose;return{seconds:BOLT.damageSeconds*spent/want,mag:true};
