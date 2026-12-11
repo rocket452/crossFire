@@ -1,4 +1,4 @@
-import {legacySound} from './audio-options.js?v=r228x';
+import {legacySound} from './audio-options.js?v=r234x';
 import * as THREE from './vendor/three.module.js';
 import {Bastion} from './bastion.js?v=r223x';
 

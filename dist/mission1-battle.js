@@ -1,15 +1,15 @@
 import * as THREE from './vendor/three.module.js';
-import {MissionEnemyWaves} from './mission-enemy-waves.js?v=r231x';
+import {MissionEnemyWaves} from './mission-enemy-waves.js?v=r234x';
 import {EvacRaiderSquad} from './evac-raider-squad.js?v=r231x';
-import {CombatDrone} from './combat-drone.js?v=r228x';
+import {CombatDrone} from './combat-drone.js?v=r234x';
 import {COMBAT_DRONE} from './combat-drone-config.js?v=r214x';
-import {AstraRonin} from './astra-ronin.js?v=r231x';
+import {AstraRonin} from './astra-ronin.js?v=r234x';
 import {BeamInFX} from './beam-in-fx.js?v=r226x';
 import {Skitter} from './skitter.js?v=r231x';
 import {SKITTER} from './skitter-config.js?v=520';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
 import {EVACUATION_LANDING as center} from './evacuation-config.js?v=compact-evac-237';
-import {MissionMusic} from './mission-music.js?v=r228x';
+import {MissionMusic} from './mission-music.js?v=r234x';
 import {perfTradeoffs,lodStep} from './perf-tradeoffs.js?v=r207x';
 
 // Mission 1 — an EDF-style city battle. The Siege Walker stands in the middle of the district with Bruisers and

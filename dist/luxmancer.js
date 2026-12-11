@@ -6,10 +6,10 @@ import {LuxEffects} from './luxmancer-effects.js?v=r207x';
 import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=r207x';
 import {RiftPlayer} from './rift-player.js?v=r210x';
 import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=1';
-import {juice,JUICE} from './juice.js?v=r228x';
+import {juice,JUICE} from './juice.js?v=r234x';
 import {scorch} from './scorch-marks.js?v=r216x';
-import {sfx} from './sfx.js?v=r228x';
-import {HoldSound} from './hold-sound.js?v=r228x';
+import {sfx} from './sfx.js?v=r234x';
+import {HoldSound} from './hold-sound.js?v=r234x';
 
 const spells={
  lance:{speed:205,life:1.8,damage:350,gap:.85,charge:1.5,length:3,width:.12,color:0xffdc53},

@@ -25,7 +25,7 @@ assert(Math.abs(bytes.readInt16LE(44))<peak*.15,'a short fade-in avoids a click'
 
 // 3. The loop runs only while charging, placed at the muzzle, and swells with the charge.
 const source=fs.readFileSync('dist/loadout-lux.js','utf8');
-assert(source.includes("import {sfx} from './sfx.js?v=r228x"),'the loadout imports the shared sfx player');
+assert(source.includes("import {sfx} from './sfx.js?v=r234x"),'the loadout imports the shared sfx player');
 const loopAt=source.indexOf("sfx.loop('lux-cannon-charge','luxCannonCharge',{at:this.muzzle(),volume:.3+.7*p});");
 assert(loopAt>0,'the cannon refreshes its charge loop every frame');
 const chargeAt=source.indexOf('this.t+=dt;const p=Math.min(1,this.t/C.charge);');
