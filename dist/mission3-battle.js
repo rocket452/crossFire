@@ -16,7 +16,8 @@ export const MISSION3=Object.freeze({
   volcanoMusic:null,
   spawnHeight:55,
   spawnDistance:26,
-  descendSeconds:3.4,
+  descendSeconds:4.5,
+  descendHoverHeight:12,   // he settles this far above the street at the middle of the stage
   hoverSeconds:1.2,
   dialogueSeconds:5,
   // Pyroclast's attacks do ten times their base power against the mission hero, the same as Mission 2 (it was 2, which made a
@@ -120,11 +121,8 @@ export class Mission3Battle {
     if(this.phase!=='waiting')return false;
     this.fire.setEnabled(true);
     this.music.play();
-    const p=this.heroPosition();
-    const direction=new THREE.Vector3(this.center.x-p.x,0,this.center.z-p.z);
-    if(direction.lengthSq()<1e-4)direction.set(0,0,-1);
-    direction.normalize();
-    this.pyro.spawn({x:p.x+direction.x*MISSION3.spawnDistance,y:MISSION3.spawnHeight,z:p.z+direction.z*MISSION3.spawnDistance});
+    // He drops out of the sky straight over the middle of the stage (update() scripts the descent), then the fight begins.
+    this.pyro.spawn({x:this.center.x,y:this.groundY+MISSION3.spawnHeight,z:this.center.z});
     this.pause(1e9);
     this.phase='descend';
     this.timer=0;
@@ -144,7 +142,13 @@ export class Mission3Battle {
     const hero=this.heroPosition();
     if(this.phase==='descend'){
       this.timer+=dt;
+      const k=Math.min(1,this.timer/MISSION3.descendSeconds),ease=1-Math.pow(1-k,2.2),top=this.groundY+MISSION3.spawnHeight,low=this.groundY+MISSION3.descendHoverHeight,root=this.pyro.root;
+      root.position.set(this.center.x,top+(low-top)*ease,this.center.z);
+      this.pyro.velocity.set(0,-(top-low)*2.2*Math.pow(1-k,1.2)/MISSION3.descendSeconds,0);
+      this.pyro.goal.copy(root.position);
+      this.pyro.sync();
       if(this.timer>=MISSION3.descendSeconds){
+        this.pyro.velocity.set(0,0,0);
         this.line(MISSION3.lineDescend);
         this.pause(MISSION3.hoverSeconds);
         this.phase='battle';
