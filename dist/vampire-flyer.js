@@ -617,7 +617,7 @@ export class VampirePlayer extends ManualHeroControls {
  // Point the bat along `dir`, banking into turns.
  orient(dir,dt){
   const h=this.hero;if(!h.bat)return;
-  const F=VAMPIRE.transform;
+  const F=VAMPIRE.transform,A=VAMPIRE.flightAnimation;
   // The body trails the heading a little (lazy nose), banks into turns in proportion to yaw rate, and flares up when slowing.
   if(!h.visDir)h.visDir=dir.clone();
   const before=h.visDir.clone();h.visDir.lerp(dir,1-Math.exp(-9*dt)).normalize();
