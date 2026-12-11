@@ -767,7 +767,7 @@ export class VampirePlayer extends ManualHeroControls {
    else if(canFear(best.unit.entity)){startFear(best.unit.entity,h.root.position,F.duration,F.speedScale);h.fearUnit=best.unit;h.fearCooldown=F.cooldown;h.stats.fear=(h.stats.fear||0)+1;h.lastEvent+=' · fleeing';}
   }
  }
- // --- mist step (Shift): short invulnerable dash that ends in flight form.
+ // --- mist step (Shift): short invulnerable dash that preserves the current movement form.
  startMist(){
   const h=this.hero,M=VAMPIRE.mist;
   if(h.mistCooldown>0||h.mist||h.diving||h.biting){return;}
@@ -786,7 +786,7 @@ export class VampirePlayer extends ManualHeroControls {
    if(m.fromGround)next.y=floor;else if(next.y<floor+1)next.y=floor+1;p.copy(next);
   }
   this.orient(m.dir,dt);
-  if(!h.bat)h.visual.rotation.set(1.1,Math.atan2(m.dir.x,m.dir.z),0,'YXZ');
+  if(!h.bat&&!m.fromGround)h.visual.rotation.set(1.1,Math.atan2(m.dir.x,m.dir.z),0,'YXZ');
   if(m.age>=M.invulnTime){h.invuln=false;h.mist=null;h.heading.copy(m.dir);if(!m.fromGround)h.speed=M.exitSpeed;h.lastEvent='mist dash complete';}
  }
  // --- blood bomb ultimate (hold R in flight, release to drop): glow while charging, reticle on the ground.
