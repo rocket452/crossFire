@@ -5,6 +5,7 @@ import {ManualHeroControls} from './manual-hero-controls.js?v=zoom1';
 import {startFear,canFear,fearDirection} from './enemy-fear.js?v=r206x';
 import {VampireCloak} from './vampire-cloak.js?v=r206x';
 import {HumanoidCharacter,cloneSkinned} from './humanoid-character.js?v=overall-performance-238';
+import {createVampireVisuals} from './vampire-visuals.js?v=visual-overhaul-1';
 
 const F_BOOST=30;
 export const VAMPIRE={
@@ -14,6 +15,7 @@ export const VAMPIRE={
  dive:{cost:10,speed:46,turnRate:.6,minDownPitch:-.35,damage:140,radius:7,pullUpTime:.6,pullUpSpeed:20,
   missFuelPenalty:10,missStagger:.9,diveGivesFuel:false,diveFuelGain:12,cooldown:.8},
  transform:{bob:.1,bats:34,batSize:1,batLife:1.3,batYaw:0,particles:36,life:.7,speed:9,spread:1.6,ringRadius:4,batScale:3.2,batHeight:1.1,bankScale:2.2,maxBank:.8},
+ flightAnimation:{cruiseRate:.9,speedRate:.5,climbRate:.55,boostRate:.35,mistRate:1.8,glideHold:.28,diveHold:.08,holdSharpness:10,poseSharpness:7,bobLift:.14,bankSway:.08,flareMax:.35,wingFlex:.12,wingFlexRate:1.4,pitchAnticipation:.16,rollAnticipation:.1},
  // Cloak: a tiny Verlet cloth (cols x rows particles, one draw call), simulated only while the humanoid form is visible.
  cloak:{enabled:true,cols:7,rows:8,length:1.55,flare:1.6,hemSharpness:7,drape:.22,shoulderScale:1.15,backOffset:.16,color:0x16060b,hemColor:0xc01030,
   rate:60,maxSteps:3,iterations:3,shear:.35,gravity:14,damping:.985,flutter:6,bodyRadius:.36,bodyBottom:.35,bodyTop:1.85},
@@ -37,6 +39,7 @@ export const VAMPIRE={
  bite:{groundDrain:false,stun:.6,range:4.2,dps:34,fuelPerSec:22,maxTime:3.5,tick:.25,interruptOnHit:false},
  // Tag shot (air or ground, costs no fuel so it works while gliding): tagged robots leak blood pickups.
  tag:{requireLineOfSight:false,lockOn:{enabled:true,extraTolerance:6},fear:{enabled:true,speedScale:1.5,duration:15,cooldown:8,debugLine:16},range:160,aimTolerance:2.5,damage:4,duration:8,leakInterval:1.4,pickupFuel:7,pickupLife:12,pickupRadius:3,cooldown:.9},
+ siphon:{range:55,fuelPerSec:2.5,additionalTargetScale:.55,requireLineOfSight:true},
  // Mist step: invulnerable dash that always ends in flight form. A hit absorbed in the first perfectWindow refunds cooldown+fuel.
  mist:{cooldown:6,distance:15,time:.22,invulnTime:.4,perfectWindow:.18,refundFraction:.7,refundFuel:10,exitSpeed:24},
  // Blood bomb ultimate (hold R in air): cost scales with charge when scaleCostWithCharge; chargeSlowsTurn is off by default.
@@ -79,10 +82,11 @@ export class VampireFlyer {
    this.visual.updateMatrixWorld(true);
   }else{const art=placeholder();this.visual=art.group;this.wings=art.wings;this.character={root:art.group,clips:new Map()};}
   this.root.add(this.visual);scene.add(this.root);
+  this.visualFx=createVampireVisuals(this.root);
   // Bat form: the user-supplied static bat mesh (flat, wings along X, head along +Y) laid flat so +Z is forward.
   this.bat=null;
   if(options.batModel){
-   const inner=cloneSkinned(options.batModel.scene);inner.traverse(o=>{if(o.isMesh)o.frustumCulled=false;});const flyClip=options.batModel.animations?.[0];if(flyClip){this.batMixer=new T.AnimationMixer(inner);this.batAction=this.batMixer.clipAction(flyClip);this.batAction.play();}inner.rotation.x=Math.PI/2;inner.scale.setScalar(VAMPIRE.transform.batScale);
+   const inner=cloneSkinned(options.batModel.scene);this.batWingBones=[];inner.traverse(o=>{if(o.isMesh)o.frustumCulled=false;if(o.isBone&&/(?:wing|membrane)/i.test(o.name))this.batWingBones.push({bone:o,base:o.quaternion.clone(),side:/(?:right|_r|\.r)/i.test(o.name)?-1:1});});const flyClip=options.batModel.animations?.[0];if(flyClip){this.batMixer=new T.AnimationMixer(inner);this.batAction=this.batMixer.clipAction(flyClip);this.batAction.play();}inner.rotation.x=Math.PI/2;inner.scale.setScalar(VAMPIRE.transform.batScale);
    const flip=new T.Group();flip.rotation.y=VAMPIRE.transform.batYaw;flip.add(inner);this.bat=new T.Group();this.bat.add(flip);this.bat.position.y=VAMPIRE.transform.batHeight;this.bat.visible=false;this.root.add(this.bat);
   }
   this.velocity=new T.Vector3();this.heading=new T.Vector3(0,0,-1);
@@ -102,7 +106,7 @@ export class VampireFlyer {
    tagGeo:new T.OctahedronGeometry(.45),tagMat:glow(0xff3050,.9),fearMat:glow(0xffd21a,.95),fleeLine:add(new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3(0,0,1)]),new T.LineBasicMaterial({color:0xffd21a,toneMapped:false,depthTest:false}))),orbGeo:new T.SphereGeometry(.35,10,8),orbMat:glow(0xff4a64,.95)
   };
   this.fx.reticle.rotation.x=-Math.PI/2;this.fx.reticle.renderOrder=20;
-  this.tracerLife=0;this.shards=[];this.upAxis=new T.Vector3(0,1,0);this.fwdAxis=new T.Vector3(0,0,1);this.trailT=0;this.batT=0;this.visDir=null;this.visQ=new T.Quaternion();this.bombs=[];this.booms=[];this.pickups=[];this.tags=new Map();this.tagMarkers=new Map();
+  this.tracerLife=0;this.shards=[];this.upAxis=new T.Vector3(0,1,0);this.fwdAxis=new T.Vector3(0,0,1);this.trailT=0;this.batT=0;this.visDir=null;this.visQ=new T.Quaternion();this.bombs=[];this.booms=[];this.pickups=[];this.tags=new Map();this.tagMarkers=new Map();this.siphonTethers=new Map();
  }
  reset(){
   this.form='ground';this.fuel=VAMPIRE.fuel.start;this.speed=0;this.diving=false;this.pullUp=0;this.stagger=0;this.diveCooldown=0;
@@ -117,7 +121,8 @@ export class VampireFlyer {
   for(const b of this.booms.splice(0))this.scene.remove(b.mesh);
   for(const p of this.pickups.splice(0))this.scene.remove(p.mesh);
   for(const m of this.tagMarkers.values())this.scene.remove(m);
-  this.tags.clear();this.tagMarkers.clear();
+  for(const l of this.siphonTethers.values()){this.scene.remove(l);l.geometry.dispose();l.material.dispose();}
+  this.tags.clear();this.tagMarkers.clear();this.siphonTethers.clear();
   this.fx.charge.visible=this.fx.reticle.visible=this.fx.tracer.visible=false;
  }
  setEnabled(value){this.enabled=value;this.root.visible=value;if(!value){this.player?.exit();this.reset();}}
@@ -217,21 +222,45 @@ export class VampireFlyer {
  // Wing cycle: flap harder to climb or boost, flap slowly when descending, spread and hold in a glide, swept back in a dive/lunge.
  flapBat(dt,on){
   const h=this;if(!on||!h.batMixer||!h.batAction)return;
-  const dur=h.batAction.getClip().duration,F=VAMPIRE.transform;
-  const up=h.heading.y,boost=h.speed>F_BOOST;
-  let rate=1,hold=null;
-  if(h.lunge||h.diving)hold=0;else if(h.gliding)hold=dur*.28;else if(h.mist)rate=1.8;else rate=boost?1.7:up>.25?1.45:1;
-  // The steeper the descent, the shallower the stroke: the wings settle toward the spread rest pose and hold like a glide.
-  const wantW=hold!==null?1:1-T.MathUtils.clamp((-up-.08)/.38,0,1)*.93;h.flapW=T.MathUtils.lerp(h.flapW??1,wantW,1-Math.exp(-5*dt));
-  h.batAction.setEffectiveWeight(h.flapW);rate*=.45+.55*h.flapW;
-  if(hold!==null){const cur=((h.batT%dur)+dur)%dur;h.batT=T.MathUtils.lerp(cur,hold,1-Math.exp(-8*dt));}else h.batT+=dt*rate;
+  const dur=Math.max(.001,h.batAction.getClip().duration),F=VAMPIRE.transform,A=VAMPIRE.flightAnimation;
+  const frameDt=T.MathUtils.clamp(dt,0,.05),up=h.heading.y;
+  const boost=h.speed>F_BOOST,fastDive=!!(h.diving||h.lunge),glide=!!h.gliding||(!fastDive&&up<-.48);
+  // A bat should keep a readable wing rhythm in normal flight. Airspeed and climb
+  // increase the beat frequency; boost adds a sharper, more urgent cadence.
+  const speed01=T.MathUtils.clamp((h.speed-VAMPIRE.flight.minSpeed)/
+   Math.max(1,VAMPIRE.flight.boostSpeed-VAMPIRE.flight.minSpeed),0,1);
+  const climb01=T.MathUtils.clamp(up,0,1);
+  const rate=A.cruiseRate+speed01*A.speedRate+climb01*A.climbRate+(boost?A.boostRate:0);
+  const hold=fastDive?dur*A.diveHold:glide?dur*A.glideHold:null;
+  const targetWeight=fastDive?.92:glide?.96:1;
+  h.flapW=T.MathUtils.lerp(h.flapW??1,targetWeight,1-Math.exp(-A.poseSharpness*frameDt));
+  h.batAction.setEffectiveWeight(h.flapW);
+  if(hold!==null){
+   // Ease into a tucked dive or a broad, nearly motionless glide pose instead
+   // of abruptly snapping the animation clock to a single frame.
+   const cur=((h.batT%dur)+dur)%dur;
+   let delta=hold-cur;delta=Math.atan2(Math.sin(delta/dur*Math.PI*2),Math.cos(delta/dur*Math.PI*2))*dur/(Math.PI*2);
+   h.batT+=delta*(1-Math.exp(-A.holdSharpness*frameDt));
+  }else h.batT+=frameDt*(h.mist?A.mistRate:rate);
   h.batAction.time=((h.batT%dur)+dur)%dur;h.batMixer.update(0);
-  const ph=h.batT/dur*Math.PI*2,amp=hold===null?F.bob*Math.min(1.3,rate)*h.flapW:0;
-  h.bat.position.y=F.batHeight+Math.cos(ph-.5)*amp;
-  h.flareTarget=T.MathUtils.clamp(((h.prevSpeed??h.speed)-h.speed)*.04,0,.35);h.prevSpeed=h.speed;
-  // Faint digital motes shed from the wing tips while boosting, diving or lunging.
-  if(hold!==null&&!h.gliding||boost){
-   h.trailT-=dt;
+  const phase=h.batT/dur*Math.PI*2;
+  // Add a restrained secondary bend to named wing bones after the authored clip pose.
+  // This preserves the asset's animation while making power strokes feel less rigid.
+  const flex=hold===null?Math.sin(phase*A.wingFlexRate)*A.wingFlex:fastDive?-A.wingFlex*.65:0;
+  for(const entry of h.batWingBones||[]){
+   const q=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),flex*entry.side);
+   entry.bone.quaternion.multiply(q);
+  }
+  const beat=hold===null?Math.sin(phase-.5):0;
+  const lift=hold===null?Math.max(0,beat)*A.bobLift*(.55+speed01*.45):0;
+  h.bat.position.y=F.batHeight+Math.cos(phase-.5)*F.bob*(hold===null?1:0)+lift;
+  // Tiny lateral body sway sells each power stroke without fighting the flight
+  // quaternion/bank controller in orient().
+  h.bat.position.x=Math.sin(phase)*A.bankSway*(hold===null?1:0);
+  h.flareTarget=T.MathUtils.clamp(((h.prevSpeed??h.speed)-h.speed)*.04,0,A.flareMax);h.prevSpeed=h.speed;
+  // Emit wing-tip data streaks only during high-energy movement; glides stay clean.
+  if((fastDive||boost||h.mist)&&!glide){
+   h.trailT-=frameDt;
    if(h.trailT<=0){h.trailT=.035;this.trail();}
   }
  }
@@ -247,13 +276,36 @@ export class VampireFlyer {
  boom(point,radius){const mesh=new T.Mesh(new T.SphereGeometry(1,16,12),this.fx.boomMat);mesh.position.copy(point);mesh.scale.setScalar(.5);this.scene.add(mesh);this.booms.push({mesh,age:0,radius});}
  updateEffects(dt){
   const F=VAMPIRE,pos=this.root.position;
-  // Tag leaks and markers.
+  // Blood Siphon: marked enemies feed the Vampire remotely while he is active.
+  // Additional simultaneous links remain useful, but each yields progressively less fuel.
+  const S=F.siphon,origin=this.player?.chest?.()||pos.clone().add(new T.Vector3(0,1,0));
+  const siphonTargets=[];
+  if(this.active)for(const [unit] of this.tags){
+   const c=unit.alive&&unit.shapes?.[0]?.center;if(!c)continue;
+   const point=new T.Vector3(c.x,c.y,c.z),distance=origin.distanceTo(point);
+   if(distance>S.range)continue;
+   if(S.requireLineOfSight&&this.player?.lineOfSight&&!this.player.lineOfSight(origin,point))continue;
+   siphonTargets.push({unit,point,distance});
+  }
+  siphonTargets.sort((a,b)=>a.distance-b.distance);
+  const siphonRank=new Map(siphonTargets.map((entry,index)=>[entry.unit,index]));
   let fleeing=false;
   for(const [unit,e] of this.tags){
    e.time-=dt;e.leak-=dt;
    let marker=this.tagMarkers.get(unit);
-   if(!unit.alive||e.time<=0){this.tags.delete(unit);if(marker){this.scene.remove(marker);this.tagMarkers.delete(unit);}continue;}
+   if(!unit.alive||e.time<=0){this.tags.delete(unit);if(marker){this.scene.remove(marker);this.tagMarkers.delete(unit);}const tether=this.siphonTethers.get(unit);if(tether){this.scene.remove(tether);tether.geometry.dispose();tether.material.dispose();this.siphonTethers.delete(unit);}continue;}
    const c=unit.shapes?.[0]?.center;
+   const rank=siphonRank.get(unit);
+   if(rank!==undefined&&c){
+    const tether=this.siphonTethers.get(unit)||new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xff2448,transparent:true,opacity:.78,depthWrite:false,toneMapped:false}));
+    if(!this.siphonTethers.has(unit)){this.scene.add(tether);this.siphonTethers.set(unit,tether);}
+    tether.geometry.setFromPoints([origin,new T.Vector3(c.x,c.y,c.z)]);
+    tether.material.opacity=.78-.12*Math.min(rank,3);
+    this.fuel=Math.min(F.fuel.max,this.fuel+S.fuelPerSec*dt*Math.pow(S.additionalTargetScale,rank));
+    if(rank===0&&S.fuelPerSec>0)this.lastEvent='blood siphon +'+(S.fuelPerSec*dt).toFixed(1);
+   }else{
+    const tether=this.siphonTethers.get(unit);if(tether){this.scene.remove(tether);tether.geometry.dispose();tether.material.dispose();this.siphonTethers.delete(unit);}
+   }
    if(!marker){marker=new T.Mesh(this.fx.tagGeo,this.fx.tagMat);this.scene.add(marker);this.tagMarkers.set(unit,marker);}
    if(c){marker.position.set(c.x,c.y+(unit.shapes[0].half?.y||1)+1.2,c.z);marker.rotation.y+=dt*3;}
    // Debug: a fleeing enemy gets a yellow marker plus a line along its flee direction (away from the hero).
@@ -314,13 +366,14 @@ export class VampireFlyer {
   if(this.character.update){const clip=this.stagger>0?'Stunned':this.mist?'Roll':this.biting||this.swinging>0?(this.comboIdx%2?'Attack':'AttackLeft'):this.form==='air'?(this.diving?'Roll':'Fall'):this.form==='falling'?'Fall':this.walking?'Run':'Idle';this.character.update(clip,dt,{rate:clip==='Run'?(this.sprinting?1.25:.8):1});}
   this.wings.forEach((w,i)=>{w.rotation.y=(i?1:-1)*(1-spread)*1.2;w.rotation.z=(i?1:-1)*(this.form==='air'&&!this.diving&&!this.gliding?Math.sin(t*9)*.25:0);});
   if(this.cloak){const batNow2=this.form==='air'||!!this.mist,show=this.enabled&&!(this.bat&&batNow2);this.cloak.setVisible(show);if(show){this.root.updateMatrixWorld(true);const p=this.root.position;this.cloak.update(dt,this.player?.surface?this.player.surface(p.x,p.z,p.y):p.y);}}
+  this.visualFx?.update(dt,{active:this.enabled,air:batNow,boost:this.speed>F_BOOST,diving:this.diving,gliding:this.gliding,mist:!!this.mist});
  }
 }
 
 export class VampirePlayer extends ManualHeroControls {
  constructor(hero,options){
   super(hero,{...options,cameraDistance:7.5,cameraHeight:3.4},{
-   hint:'AIR (jet): mouse steer · W throttle · S brake · A/D strafe · Space/Ctrl climb/sink · Shift afterburner · LMB dive bomb · RMB bite lunge (invincible dash; latches on and drains until you act, bosses: 2 s drain then backflip) · T tag shot · hold R blood bomb · E land · C take off  |  GROUND: WASD · LMB claw combo · RMB invincible dash: latches onto the first enemy and drains · Space jump · Shift run · C take off · stand still on a roof to perch  |  Q mist step · V vision · K refuel (debug)',
+   hint:'AIR (jet): mouse steer · W throttle · S brake · A/D strafe · Space/Ctrl climb/sink · Shift afterburner · LMB dive bomb · RMB bite lunge (invincible dash; latches on and drains until you act, bosses: 2 s drain then backflip) · T tag shot (marked prey siphons blood at range) · hold R blood bomb · E land · C take off  |  GROUND: WASD · LMB claw combo · RMB invincible dash: latches onto the first enemy and drains · Space jump · Shift run · C take off · stand still on a roof to perch  |  Q mist step · V vision · K refuel (debug)',
    actions:[['Strike','Fire'],['Bite','Shield'],['Bomb','KeyR'],['Mist','KeyQ'],['Boost','KeyW'],['Land','KeyE'],['Jump','Space'],['Fly','KeyC'],['Vision','KeyV'],['Tag','KeyT']],
    codes:['KeyW','KeyS','KeyA','KeyD','Space','KeyE','KeyK','KeyV','KeyR','KeyT','KeyQ','KeyC','ShiftLeft','ShiftRight','ControlLeft']
   });
@@ -589,7 +642,7 @@ export class VampirePlayer extends ManualHeroControls {
  // Point the bat along `dir`, banking into turns.
  orient(dir,dt){
   const h=this.hero;if(!h.bat)return;
-  const F=VAMPIRE.transform;
+  const F=VAMPIRE.transform,A=VAMPIRE.flightAnimation;
   // The body trails the heading a little (lazy nose), banks into turns in proportion to yaw rate, and flares up when slowing.
   if(!h.visDir)h.visDir=dir.clone();
   const before=h.visDir.clone();h.visDir.lerp(dir,1-Math.exp(-9*dt)).normalize();
@@ -600,7 +653,14 @@ export class VampirePlayer extends ManualHeroControls {
   q.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),h.bank));
   if(h.backflip)q.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.min(1,h.backflip.t/h.backflip.dur)*Math.PI*2));
   const flare=h.diving||h.lunge?0:T.MathUtils.clamp((h.flareTarget||0),0,.35);
-  if(flare)q.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-flare));
+  // Anticipate acceleration and vertical manoeuvres with a subtle nose lead;
+  // braking flares the body while dives tuck it forward.
+  const speedDelta=(h.speed-(h.prevOrientSpeed??h.speed))/Math.max(dt,1e-3);h.prevOrientSpeed=h.speed;
+  const accelPitch=T.MathUtils.clamp(speedDelta/35,-1,1)*A.pitchAnticipation;
+  const climbPitch=T.MathUtils.clamp(dir.y,-1,1)*A.pitchAnticipation*.45;
+  const divePitch=(h.diving||h.lunge)?-A.pitchAnticipation*.8:0;
+  q.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-flare+accelPitch+climbPitch+divePitch));
+  q.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),T.MathUtils.clamp(yawRate/5,-1,1)*A.rollAnticipation));
   h.bat.parent.updateWorldMatrix(true,false);h.bat.quaternion.copy(q).premultiply(h.bat.parent.getWorldQuaternion(new T.Quaternion()).invert());
  }
  chest(){const p=this.hero.root.position;return new T.Vector3(p.x,p.y+1.2,p.z);}
