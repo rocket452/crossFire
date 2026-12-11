@@ -47,8 +47,16 @@ export const LEGACY=Object.freeze({
  ninja:{kunai:{mouse:0},'laser-star':K('g','KeyG'),'shadow-strike':K('Shift','ShiftLeft'),slash:K('r','KeyR')},
  lux:{sunlance:{mouse:0},sunburst:K('q','KeyQ'),comet:K('e','KeyE'),sunfall:K('v','KeyV'),'solar-cannon':K('v','KeyV')}
 });
+// Volt's Charged Orb and Lightning Bolts both read the left mouse button. When both are equipped they would collide, so the orb moves to its
+// own synthetic key (read by Volt as the orb trigger) and each bound input fires exactly one of them.
+export const ORB_KEY=K('j','KeyJ');
+export function legacyFor(ctx,id){
+ if(!ctx||!LEGACY[ctx.hero])return null;
+ if(ctx.hero==='volt'&&id==='charged-orb'&&(ctx.basics||[]).includes('lightning-beam'))return ORB_KEY;
+ return LEGACY[ctx.hero][id]||null;
+}
 // Alternate legacy triggers that must also be swallowed so only the bound inputs fire abilities.
-const EXTRA={volt:{keys:['KeyF'],mouse:[]},ninja:{keys:['KeyF','ShiftRight'],mouse:[0,2]},lux:{keys:['KeyG'],mouse:[]}};
+const EXTRA={volt:{keys:['KeyF','KeyJ'],mouse:[]},ninja:{keys:['KeyF','ShiftRight'],mouse:[0,2]},lux:{keys:['KeyG'],mouse:[]}};
 export function swallowSets(hero){
  const keys=new Set(EXTRA[hero]?.keys||[]),mouse=new Set(EXTRA[hero]?.mouse||[]);
  for(const l of Object.values(LEGACY[hero]||{})){if(l.code)keys.add(l.code);else mouse.add(l.mouse);}
@@ -69,7 +77,7 @@ function roleEvent(role,down,e,ctx){
  if(down){
   const current=held[role];
   if(current){if(current.code&&e.repeat)emit(current,true,true);return;}
-  const id={primary:ctx.basics?.[0],secondary:ctx.basics?.[1],ultimate:ctx.ultimate}[role],legacy=LEGACY[ctx.hero]?.[id];
+  const id={primary:ctx.basics?.[0],secondary:ctx.basics?.[1],ultimate:ctx.ultimate}[role],legacy=legacyFor(ctx,id);
   if(!legacy)return;held[role]=legacy;emit(legacy,true,false);
  }else if(held[role]){const legacy=held[role];held[role]=null;emit(legacy,false);}
 }

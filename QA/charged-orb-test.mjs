@@ -18,7 +18,7 @@ for(let i=0;i<120;i++)o.update(1/60);assert(!o.root.visible&&!o.shots.length&&!o
 // Catalog and wiring
 const a=ABILITIES.find(x=>x.id==='charged-orb');assert(a&&a.hero==='volt'&&a.slot==='basic'&&a.kinds.includes('charged-orb'));
 const src=fs.readFileSync(new URL('../dist/speedster.js',import.meta.url),'utf8');
-assert(/stepChargedOrb\(dt,dialog\)/.test(src)&&/allows\('charged-orb'\)&&!this\.allows\('lightning-beam'\)/.test(src),'left click only when Lightning Beam is not equipped');
+assert(/stepChargedOrb\(dt,dialog\)/.test(src)&&/allows\('lightning-beam'\)&&\(this\.heldFire\|\|this\.mouseFire\)/.test(src)&&/this\.keys\.has\('j'\)/.test(src),'left click only when Lightning Bolts is not equipped; otherwise the orb has its own trigger');
 assert(/this\.onThunderHit\(hit,[^;]*'charged-orb'\)/.test(src),'blast routes hits as charged-orb');
 console.log('charged-orb ok');
 // Snap Orb variant: no charge-up, flat 25 charge, instant, much faster orb.
@@ -35,7 +35,7 @@ console.log('charged-orb ok');
  const body=/ stepChargedOrb\(dt,dialog\)\{[\s\S]*?\n \}\n fireChargedOrb/.exec(src2)[0].replace(/\n fireChargedOrb$/,'').trim();
  const step=new Function('CHARGED_ORB','return {'+body+'}')(CHARGED_ORB).stepChargedOrb;
  const fired=[],msgs=[];
- const hero=amount=>({orbShot:{cooldown:0,update(dt){this.cooldown=Math.max(0,this.cooldown-dt);},gather(){},cancelGather(){}},orbHold:null,orbDenied:false,heldFire:false,mouseFire:true,active:true,critical:{stunned:false},stunFlash:0,dash:{active:false},thunder:{holding:false},
+ const hero=amount=>({keys:new Set(),orbShot:{cooldown:0,update(dt){this.cooldown=Math.max(0,this.cooldown-dt);},gather(){},cancelGather(){}},orbHold:null,orbDenied:false,heldFire:false,mouseFire:true,active:true,critical:{stunned:false},stunFlash:0,dash:{active:false},thunder:{holding:false},
   energy:{amount,spent:0,spend(n){if(this.amount<n)return false;this.amount-=n;this.spent+=n;return true;}},allows:id=>id==='charged-orb',feedback:{message:m=>msgs.push(m)},character:null,massOrigin:()=>({}),
   fireChargedOrb(spent,from,opts){fired.push({spent,opts});this.orbShot.cooldown=opts.cooldown;},liberation:{loadout:{is:(a,v)=>a==='charged-orb'&&v==='snap-orb',param:(a,k,d)=>snap.params[k]??d}}});
  let h=hero(100);step.call(h,1/60,false);assert.equal(fired.length,1,'fires on the very frame of the click, no hold');assert.equal(h.energy.amount,75,'costs a flat 25');assert.equal(fired[0].opts.speed,snap.params.speed);assert.equal(h.orbHold,null,'never enters the charging state');

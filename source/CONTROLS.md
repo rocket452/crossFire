@@ -85,3 +85,7 @@ The Siege Walker and every tracked drone briefly flash warm white when they take
 `ENEMY_FLASH` in `dist/enemy-damage-flash.js`: 0.18 s fade, 0.12 s minimum retrigger interval during sustained fire, intensity 1.05, color `#fff4dc`, maximum 16 simultaneous targets. It adjusts existing armor emission, adds no geometry/lights/draws, and restores the prior state afterward or on rebuild. Reactors, weapon warning lights and core colors retain their existing animation. This shared layer owns armor flashing; Volt's separate arcs, sparks and contact flashes remain, and clearing his effects cannot erase another weapon's hit flash.
 
 Revision 298: Volt Rush’s default sustained lightning stream has a 55m maximum reach (50% of its former 110m nominal range). `RUNNER_BEAM.range` drives the damage trace and visible endpoint, with matching aim-assist range and CPU line-of-fire checks. Other basic attack variants and abilities retain their ranges.
+
+## Volt: Charged Orb with Lightning Bolts
+
+Both abilities read the left mouse button, so they collide when both are equipped. Whenever Lightning Bolts is also equipped, the attack controls fire the Charged Orb through a hidden synthetic `J` key instead (`ORB_KEY` and `legacyFor` in `dist/controls.js`), and Volt reads that key as the orb trigger. Each bound input then fires exactly one of them, in either order. With the orb alone it keeps the plain left click. `QA/attack-controls-combinations-test.mjs` checks every hero, every ordered basic pair and every ultimate.

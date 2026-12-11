@@ -63,7 +63,7 @@ export class Speedster {
   for(const [ability,enabled] of Object.entries({mass:VOLT_CRITICAL_MASS_ENABLED,stun:VOLT_OVERLOAD_ENABLED,dash:VOLT_RESCUE_DASH_ENABLED})){
    document.querySelectorAll('[data-volt-ability="'+ability+'"]').forEach(node=>{node.hidden=!enabled;});
   }
-  const actionKeys=['w','a','s','d','shift',' ','r','z','v','c','arrowup','arrowdown','arrowleft','arrowright'];
+  const actionKeys=['w','a','s','d','shift',' ','r','z','v','c','j','arrowup','arrowdown','arrowleft','arrowright'];
   if(VOLT_RESCUE_DASH_ENABLED)actionKeys.push('e');
   if(VOLT_OVERLOAD_ENABLED)actionKeys.push('q');
   document.getElementById('play-runner').onclick=()=>this.enter();document.querySelectorAll('[data-play-runner]').forEach(b=>b.onclick=()=>this.enter());document.getElementById('exit-runner').onclick=()=>this.exit();document.getElementById('runner-fullscreen').onclick=()=>document.getElementById('fullscreen').click();
@@ -390,9 +390,12 @@ export class Speedster {
   return{seconds:BOLT.damageSeconds,surge:true,bonus:P('damage',1.3)};
  }
  stepChargedOrb(dt,dialog){
-  const O=this.orbShot;if(!O)return;O.update(dt);const C=CHARGED_ORB,mode=this.allows('charged-orb')&&!this.allows('lightning-beam');
-  const ok=this.active&&!dialog&&mode&&!this.critical.stunned&&this.stunFlash<=0&&!this.dash.active&&!this.thunder.holding,held=ok&&(this.heldFire||this.mouseFire);
-  if(!(this.heldFire||this.mouseFire))this.orbDenied=false;
+  const O=this.orbShot;if(!O)return;O.update(dt);const C=CHARGED_ORB,mode=this.allows('charged-orb');
+  // The orb reads left click only when Lightning Bolts is not equipped. With both equipped the orb has its own trigger (the J key,
+  // which the attack controls emit for whichever role the orb sits in), so left click and right click can each fire one of them.
+  const trigger=this.keys.has('j')||(!this.allows('lightning-beam')&&(this.heldFire||this.mouseFire));
+  const ok=this.active&&!dialog&&mode&&!this.critical.stunned&&this.stunFlash<=0&&!this.dash.active&&!this.thunder.holding,held=ok&&trigger;
+  if(!trigger)this.orbDenied=false;
   const hand=()=>this.character?this.character.hand('R'):this.massOrigin();
   // Snap Orb variant: no charge-up. Click to spend a flat cost and fire at once, at a much higher speed.
   const L=this.liberation?.loadout;
