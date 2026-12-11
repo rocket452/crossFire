@@ -710,7 +710,7 @@ export class VampirePlayer extends ManualHeroControls {
   if(target&&target.dist>VAMPIRE.claw.range&&h.pounceCooldown<=0&&h.fuel>=P.cost){
    const from=h.root.position.clone(),away=from.clone().sub(target.point).setY(0);if(away.lengthSq()<P.zeroVectorThreshold)away.set(P.fallbackX,0,P.fallbackZ);away.normalize();
    const landing=target.point.clone().addScaledVector(away,P.adjacentDistance);landing.y=this.surface(landing.x,landing.z,from.y);
-   h.pounce={age:0,from,to:landing,target:target.unit};h.pounceCooldown=P.cooldown;h.spendFuel(P.cost);h.comboIdx=0;h.comboTimer=P.chainWindow;h.chainTimer=P.chainWindow;h.invuln=false;h.lastEvent='pounce';return;
+   h.pounce={age:0,from,to:landing,target:target.unit};h.pounceCooldown=P.cooldown;h.spendFuel(P.cost);if(h.comboTimer<=0)h.comboIdx=0;h.comboTimer=Math.max(h.comboTimer,P.chainWindow);h.chainTimer=Math.max(h.chainTimer,P.chainWindow);h.invuln=false;h.lastEvent='pounce';return;
   }
   this.claw();
  }
