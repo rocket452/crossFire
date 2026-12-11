@@ -89,6 +89,11 @@
 .ab-tip small { display: block; margin-top: 2px; font-size: .68rem; color: #a9c3d1; white-space: normal; }
 .ab-slot:hover .ab-tip { display: block; }
 .has-action-bar #runner-energy-meter { display: none; }
+/* ...except while a magazine / sidearm Lightning Bolts variant is equipped: its ammo row lives in this meter. */
+.has-action-bar #runner-energy-meter.has-ammo { display: block; }
+/* The action bar shows the keys, so the old hotkey strip along the bottom is redundant (the bar stays only while the Kage shuriken meter is shown in it). */
+.has-action-bar .mission-bindings .hero-hotkeys { display: none !important; }
+.has-action-bar .mission-bindings:not(:has(#shuriken-meter:not([hidden]))) { display: none !important; }
 @media (hover: none), (max-width: 700px) { .action-bar .ab-slots { display: none; } }
 /* The action bar replaces the Luxmancer's own solar energy meter and key-hint strip. */
 .has-action-bar .lux-player .lux-energy, .has-action-bar .lux-player .violet-keys { display: none !important; }

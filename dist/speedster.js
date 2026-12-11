@@ -402,6 +402,7 @@ export class Speedster {
   if(!row){row=this.ammoHud=document.createElement('div');row.style.cssText='margin:6px 0 2px;display:none';
    row.innerHTML='<div style="display:flex;justify-content:space-between;align-items:baseline;font-size:10px;font-weight:700;letter-spacing:.04em;color:#ffe9a0"><b style="font-size:10px;white-space:nowrap">AMMO</b><span style="font-size:10px;white-space:nowrap"></span></div><i style="position:relative;display:block;height:9px;margin-top:3px;background:#0b1c26;border:1px solid #ffd34d66;border-radius:2px;overflow:hidden"><span style="position:absolute;left:0;top:0;bottom:0;width:0;background:#ffd34d;box-shadow:0 0 7px #ffb938"></span><span style="position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#0b1c26 calc(10% - 1px) 10%)"></span></i>';
    const bar=host.querySelector('i');if(bar)bar.after(row);else host.appendChild(row);}
+  host.classList.toggle('has-ammo',on);   // keeps the meter visible under the action bar while an ammo variant is equipped
   if(!on){if(row.style.display!=='none')row.style.display='none';return;}
   const M=this.magazineState(),pct=M.ammo/M.max*100;row.style.display='block';row.lastChild.firstChild.style.width=pct.toFixed(1)+'%';row.lastChild.firstChild.style.background=M.reloading?'#7dd3ff':pct<25?'#ff9d3d':'#ffd34d';
   row.firstChild.lastChild.textContent=M.reloading?'RELOADING '+Math.round(pct)+'%':M.ammo<=0?'EMPTY · NO CHARGE':Math.round(M.ammo)+' / '+M.max+' · R';
