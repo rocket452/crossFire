@@ -20,19 +20,21 @@ export class LightningBoltFX{
  // A small burst of sparks thrown off the impact point, biased along `normal` (the way the bolt came from).
  burst(at,dir,count){const c=this.config;for(let i=0;i<count;i++){const k=this.sparks[this.nextSpark];this.nextSpark=(this.nextSpark+1)%this.sparks.length;k.age=0;k.p.copy(at);k.v.set(Math.random()-.5,Math.random()*.9+.1,Math.random()-.5).normalize().multiplyScalar(3+Math.random()*7).addScaledVector(dir,-2-Math.random()*3);}}
  flash(at,size,color='#cfefff'){const f=this.flashes[this.nextFlash];this.nextFlash=(this.nextFlash+1)%this.flashes.length;f.age=0;f.size=size;f.mesh.position.copy(at);f.mesh.material.color.set(color);f.mesh.visible=true;}
- // One bolt from `from` to `end`. `hit` makes the impact flash bigger.
- fire(from,end,hit=false){
-  const c=this.config,len=this.layBolt(from,end,1);if(len<1e-4)return;
+ // One bolt from `from` to `end`. `hit` makes the impact flash bigger. `calm` is the Sidearm stream: thinner, straighter, no side arcs
+ // and smaller flashes, so about 12 of them a second stay readable.
+ fire(from,end,hit=false,calm=false){
+  const c=this.config,len=this.layBolt(from,end,1,calm);if(len<1e-4)return;
   const main=this.bolts[(this.next+this.bolts.length-1)%this.bolts.length];
-  for(let k=0;k<c.branches&&Math.random()<.75;k++){const i=1+Math.floor(Math.random()*(c.segments-2)),o=main.points[i],bl=Math.min(6,1.2+len*.06)*(.6+Math.random()*.8);
+  for(let k=0;!calm&&k<c.branches&&Math.random()<.75;k++){const i=1+Math.floor(Math.random()*(c.segments-2)),o=main.points[i],bl=Math.min(6,1.2+len*.06)*(.6+Math.random()*.8);
    const side=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize();E.copy(o).addScaledVector(side,bl*.7).addScaledVector(main.dir,bl*.7);this.layBolt(o,E,.45);}
+  if(calm){this.flash(from,.22,'#9fdcff');this.flash(end,hit?.8:.35,hit?'#ffffff':'#8fd0ff');if(hit){this.flash(end,1.4,'#5fb8ff');this.burst(end,main.dir,4);}return;}
   this.flash(from,.4,'#9fdcff');this.flash(end,hit?1.4:.6,hit?'#ffffff':'#8fd0ff');if(hit){this.flash(end,2.6,'#5fb8ff');this.burst(end,main.dir,10);}
  }
- layBolt(from,end,gain){
-  const c=this.config,bolt=this.bolts[this.next];this.next=(this.next+1)%this.bolts.length;bolt.age=0;bolt.gain=gain;
+ layBolt(from,end,gain,calm=false){
+  const c=this.config,bolt=this.bolts[this.next];this.next=(this.next+1)%this.bolts.length;bolt.age=0;bolt.gain=gain;bolt.thin=calm?.55:1;
   A.copy(from);B.copy(end);D.copy(B).sub(A);const len=D.length();if(len<1e-4)return 0;D.divideScalar(len);bolt.dir=bolt.dir||new THREE.Vector3();bolt.dir.copy(D);
   P.set(Math.abs(D.y)>.9?1:0,Math.abs(D.y)>.9?0:1,0).cross(D).normalize();const P2=new THREE.Vector3().crossVectors(D,P);
-  const n=c.segments;for(let i=0;i<=n;i++){const f=i/n,edge=Math.sin(f*Math.PI),j=i&&i<n?c.jitter*edge*Math.min(1.4,.5+len/40):0,a=(Math.random()-.5)*2*j,b=(Math.random()-.5)*2*j;bolt.points[i].copy(A).addScaledVector(D,len*f).addScaledVector(P,a).addScaledVector(P2,b);}
+  const n=c.segments;for(let i=0;i<=n;i++){const f=i/n,edge=Math.sin(f*Math.PI),j=i&&i<n?c.jitter*(calm?.3:1)*edge*Math.min(1.4,.5+len/40):0,a=(Math.random()-.5)*2*j,b=(Math.random()-.5)*2*j;bolt.points[i].copy(A).addScaledVector(D,len*f).addScaledVector(P,a).addScaledVector(P2,b);}
   return len;
  }
  update(dt){
@@ -42,7 +44,7 @@ export class LightningBoltFX{
    for(let i=0;i<n;i++){
     const idx=k*n+i;if(u>=1){this.core.setMatrixAt(idx,ZERO);this.glow.setMatrixAt(idx,ZERO);continue;}
     A.copy(bolt.points[i]);B.copy(bolt.points[i+1]);D.copy(B).sub(A);const len=D.length();P.copy(A).add(B).multiplyScalar(.5);Q.setFromUnitVectors(UP,D.divideScalar(len||1));
-    S.set(c.core*fade+.01,len,c.core*fade+.01);M.compose(P,Q,S);this.core.setMatrixAt(idx,M);S.set(c.glow*(.5+.5*fade),len,c.glow*(.5+.5*fade));M.compose(P,Q,S);this.glow.setMatrixAt(idx,M);
+    const thin=bolt.thin||1;S.set(c.core*thin*fade+.01,len,c.core*thin*fade+.01);M.compose(P,Q,S);this.core.setMatrixAt(idx,M);S.set(c.glow*thin*(.5+.5*fade),len,c.glow*thin*(.5+.5*fade));M.compose(P,Q,S);this.glow.setMatrixAt(idx,M);
     this.core.setColorAt(idx,C.setRGB(fade,fade,fade));this.glow.setColorAt(idx,C.setRGB(.14*fade,.5*fade,1*fade));
    }
    if(u>=1)bolt.age=Infinity;

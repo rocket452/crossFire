@@ -5,9 +5,9 @@ import {VoltOvercharge} from './volt-overcharge.js?v=520';
 const SKY_STRIKE_SELF_STUN=1.5;
 import {VoltBomb,VOLT_BOMB} from './volt-bomb.js?v=r218x';
 import {ChargedOrb,CHARGED_ORB} from './charged-orb.js?v=r229x';
-import {debugShootWhileMoving} from './loadout-store.js?v=r234x';
+import {debugShootWhileMoving} from './loadout-store.js?v=r235x';
 import {controls} from './controls.js?v=r234x';
-import {LightningBoltFX} from './lightning-bolt-fx.js?v=r230x';
+import {LightningBoltFX} from './lightning-bolt-fx.js?v=r235x';
 import {boltRangeFactor} from './volt-bolt-range.js?v=r224x';
 // Volt's basic attack is a stream of single lightning bolts (about 9 a second), not a held beam. Each bolt is one instant hit worth
 // `damageSeconds` of the old beam (about 90% of its damage per second) and costs the same charge, so it never roots Volt.
@@ -53,7 +53,7 @@ export class Speedster {
   for(const p of spec.parts){const src=model.scene.getObjectByName(p.name);if(!src?.isMesh)throw Error('Missing runner mesh '+p.name);const pivot=new THREE.Vector3(...p.pivot),geometry=src.geometry.clone().applyMatrix4(src.matrixWorld);geometry.translate(-pivot.x,-pivot.y,-pivot.z);const material=src.material.clone();if(['sigil','eyes'].includes(p.name)){material.emissive=new THREE.Color('#5ceaff');material.emissiveIntensity=3;}const mesh=new THREE.Mesh(geometry,material);mesh.castShadow=true;mesh.receiveShadow=true;if(characterModel&&(characterModel.scene.userData.character?.preserveMaterials||!['eyes','sigil'].includes(p.name)))mesh.visible=false;const node=new THREE.Group();node.add(mesh);const parent=p.parent?this.nodes[p.parent]:this.root,parentPivot=p.parent?new THREE.Vector3(...spec.parts.find(q=>q.name===p.parent).pivot):new THREE.Vector3();node.position.copy(pivot).sub(parentPivot);parent.add(node);this.nodes[p.name]=node;}
   this.character=characterModel?new HumanoidCharacter(characterModel,{variant:'volt',height:spec.height}):null;if(this.character)this.root.add(this.character.root);
   this.hurt=new HeroHurt(this.character,this.root);this.ragdoll=new HeroRagdoll(this.character,this.root);this.preferences={sensitivity:1,aimAssist:true,sound:true};try{const saved=JSON.parse(localStorage.getItem('crossfire-runner-controls')||'null');if(saved){if(Number.isFinite(saved.sensitivity))this.preferences.sensitivity=THREE.MathUtils.clamp(saved.sensitivity,.5,2);for(const key of ['aimAssist','sound'])if(typeof saved[key]==='boolean')this.preferences[key]=saved[key];}}catch{}this.settingsOpen=false;this.touchAim=matchMedia('(pointer:coarse)').matches;this.assistedAim=null;this.feedback=new RunnerFeedback(scene);
-  this.punchChargeSound=new HoldSound('./audio/thunder-punch-charge.mp3?v=1',{volume:.7});this.heading=new RunnerHeading();controls.reload=()=>{if(this.active&&this.liberation?.loadout?.is('lightning-beam','magazine')&&!this.isPaused())this.reloadPending=true;};this.momentum=new VoltMomentum();this.speedFx=null;this.bomb=new VoltBomb(scene,{ground:(x,z)=>terrainHeight(x,z),collide:(a,b)=>this.traceAim?.(a,b,{sectionsOnly:true})});this.boltFX=new LightningBoltFX(scene);this.boltClock=this.boltPose=0;this.orbShot=new ChargedOrb(scene,{collide:(a,b)=>this.traceAim?.(a,b,{allied:true})});this.orbShot.onImpact=(p,power)=>this.orbBlast(p,power);this.orbHold=null;this.bomb.onExplode=(c,r)=>this.bombBlast(c,r);this.bombPending=false;this.animator=new RunnerAnimator(this.root,this.nodes);this.lookPose=new RunnerLookPose();this.ai=new RunnerAI();this.motion=new RunnerMotion();this.baseRunSpeed=this.motion.runSpeed;this.fx=new RunnerElectric(scene);this.overcharge=new VoltOvercharge(scene,this.fx);this.welder=new RunnerWelder(scene);this.charge=new RunnerCharge();this.playerBeam=new RunnerBeam();this.energy=new RunnerEnergy();this.thunder=new ThunderPunch(scene);this.thunderFX=new ThunderPunchFX(scene);this.onThunderHit=onThunderHit;this.onThunderImpact=onThunderImpact;this.energyReadySeconds=0;this.dash=new RunnerDash({getUnits,getSections,getThreats,traceThreat,onMoveUnit,onPhaseUnit,onEvent,onEnemyHit:(hit,power)=>{const result=onDashHit(hit,power)||{};this.damage+=result.damage||0;this.lastHit='robot';return result;},onRescue:event=>this.feedback.rescue(event,{visible:this.active,sound:this.preferences.sound})});this.stormFX=new RunnerStormFX(scene,camera);this.storm=new RunnerStorm({getUnits,getSections:getStormSections||getSections,onStrikeBuildings:onStormStrikeBuildings,onHit:(hit,power,kind)=>{const damage=onStormHit(hit,power,kind)||0;this.damage+=damage;return damage;},onEvent:(e,point)=>{if(e==='blocked')this.feedback.message('ORB LAUNCH BLOCKED · CHARGE REFUNDED');else if(e==='strike'){sfx.play('voltStrikeBolt',{at:this.root.position,volume:1,priority:true});juice.trauma(.6,{at:point||this.root.position,range:70,camera:this.camera});if(point)scorch.crater(point);if(point&&this.camera?.position)juice.flash(.55*Math.max(0,1-this.camera.position.distanceTo(point)/90));this.stormFX.sky.sound(this.preferences.sound?this.feedback.audio:null);}
+  this.punchChargeSound=new HoldSound('./audio/thunder-punch-charge.mp3?v=1',{volume:.7});this.heading=new RunnerHeading();controls.reload=()=>{if(this.active&&this.usesAmmoBar()&&!this.isPaused())this.reloadPending=true;};this.momentum=new VoltMomentum();this.speedFx=null;this.bomb=new VoltBomb(scene,{ground:(x,z)=>terrainHeight(x,z),collide:(a,b)=>this.traceAim?.(a,b,{sectionsOnly:true})});this.boltFX=new LightningBoltFX(scene);this.boltClock=this.boltPose=0;this.orbShot=new ChargedOrb(scene,{collide:(a,b)=>this.traceAim?.(a,b,{allied:true})});this.orbShot.onImpact=(p,power)=>this.orbBlast(p,power);this.orbHold=null;this.bomb.onExplode=(c,r)=>this.bombBlast(c,r);this.bombPending=false;this.animator=new RunnerAnimator(this.root,this.nodes);this.lookPose=new RunnerLookPose();this.ai=new RunnerAI();this.motion=new RunnerMotion();this.baseRunSpeed=this.motion.runSpeed;this.fx=new RunnerElectric(scene);this.overcharge=new VoltOvercharge(scene,this.fx);this.welder=new RunnerWelder(scene);this.charge=new RunnerCharge();this.playerBeam=new RunnerBeam();this.energy=new RunnerEnergy();this.thunder=new ThunderPunch(scene);this.thunderFX=new ThunderPunchFX(scene);this.onThunderHit=onThunderHit;this.onThunderImpact=onThunderImpact;this.energyReadySeconds=0;this.dash=new RunnerDash({getUnits,getSections,getThreats,traceThreat,onMoveUnit,onPhaseUnit,onEvent,onEnemyHit:(hit,power)=>{const result=onDashHit(hit,power)||{};this.damage+=result.damage||0;this.lastHit='robot';return result;},onRescue:event=>this.feedback.rescue(event,{visible:this.active,sound:this.preferences.sound})});this.stormFX=new RunnerStormFX(scene,camera);this.storm=new RunnerStorm({getUnits,getSections:getStormSections||getSections,onStrikeBuildings:onStormStrikeBuildings,onHit:(hit,power,kind)=>{const damage=onStormHit(hit,power,kind)||0;this.damage+=damage;return damage;},onEvent:(e,point)=>{if(e==='blocked')this.feedback.message('ORB LAUNCH BLOCKED · CHARGE REFUNDED');else if(e==='strike'){sfx.play('voltStrikeBolt',{at:this.root.position,volume:1,priority:true});juice.trauma(.6,{at:point||this.root.position,range:70,camera:this.camera});if(point)scorch.crater(point);if(point&&this.camera?.position)juice.flash(.55*Math.max(0,1-this.camera.position.distanceTo(point)/90));this.stormFX.sky.sound(this.preferences.sound?this.feedback.audio:null);}
   // The supplied ball-lightning clip starts at the orb's release point; the other storm events keep the short electrical cue.
   else if(e==='launch'){sfx.play('voltOrb',{at:point,volume:1,priority:true});}
   else this.feedback.electricalCue(this.preferences.sound,1600,700,.03);},groundHeight:terrainHeight});this.massFX=new CriticalMassFX(scene);this.critical=new CriticalMass({onBurst:p=>this.releaseMass(p),onOverload:()=>this.overloadMass()});this.dashPending=false;this.charging=false;this.active=false;this.keys=new Set();this.stick={x:0,y:0};this.boost=false;this.heldFire=false;this.mouseFire=false;this.jumpPending=false;this.pulse=0;this.yaw=Math.PI;this.pitch=HERO_CAMERA.defaultPitch;this.wallYaw=0;this.cameraUp=new THREE.Vector3(0,1,0);this.bodyUp=new THREE.Vector3(0,1,0);this.bodyForward=new THREE.Vector3(0,0,-1);this.cameraDirection=new THREE.Vector3();this.hud=document.getElementById('runner-hud');this.viewer=document.querySelector('.viewer');this.damageClock=0;this.damage=0;this.ticks=0;this.eyeHits=0;this.eyeHitSeconds=0;this.viewer.classList.remove('runner-eye-hit');this.lastHit=null;this.time=0;this.reset();this.bindInput();
@@ -229,7 +229,7 @@ export class Speedster {
   if(this.active){
    this.boltClock=Math.max(0,this.boltClock-dt);this.boltPose=Math.max(0,this.boltPose-dt);
    if(this.liberation?.loadout?.is('lightning-beam','storm-surge'))bolt=this.stepSurge(dt,requested);
-   else if(this.liberation?.loadout?.is('lightning-beam','magazine'))bolt=this.stepMagazine(dt,requested);
+   else if(this.usesAmmoBar())bolt=this.stepMagazine(dt,requested);
    else if(requested&&!this.critical.stunned&&this.boltClock<=0&&this.energy.beamReady){
     const want=BOLT.interval*RUNNER_BEAM.drainPerSecond,spent=this.energy.drainBeam(want);
     if(spent>0){bolt={seconds:BOLT.damageSeconds*spent/want};if(this.boltPose<=0)this.liberation?.cast('electric',75);this.boltClock=BOLT.interval;this.boltPose=BOLT.pose;}
@@ -247,7 +247,7 @@ export class Speedster {
    let damageTime=this.active?(bolt?bolt.seconds:0):charge.damageSeconds;if(this.active){if(bolt)this.ticks++;}else{this.damageClock+=damageTime;damageTime=0;while(this.damageClock>=.08-1e-9){this.damageClock-=.08;damageTime+=.08;this.ticks++;}}
    damageTime*=beamLook((bolt?.mag?100:this.energy.amount)/100).damage*VOLT_BEAM_DAMAGE_BONUS;   // bolts fired from the magazine do not wane with the charge tank
    if(this.active){
-    if(bolt){const range=this.boltAimed?boltRangeFactor(from.distanceTo(target)):{cost:1,damage:1};if(range.cost>1){if(bolt.mag)this.drainMagazine(BOLT.interval*RUNNER_BEAM.drainPerSecond*(range.cost-1));else if(bolt.surge&&this.surge)this.surge.burst=Math.max(0,this.surge.burst-BOLT.interval*(range.cost-1));else this.energy.drainBeam(BOLT.interval*RUNNER_BEAM.drainPerSecond*(range.cost-1));}this.boltRange=range;const result=this.onElectric(from,target,damageTime*range.damage*(bolt.surge?bolt.bonus:1),{cpu:false});this.damage+=result.damage||0;this.lastHit=result.kind||null;this.fireBolt(from,result);}
+    if(bolt){const range=this.boltAimed?boltRangeFactor(from.distanceTo(target),this.liberation?.loadout?.param('lightning-beam','curve',undefined)):{cost:1,damage:1};this.boltCalm=!!bolt.calm;if(range.cost>1){if(bolt.mag)this.drainMagazine(BOLT.interval*RUNNER_BEAM.drainPerSecond*(range.cost-1));else if(bolt.surge&&this.surge)this.surge.burst=Math.max(0,this.surge.burst-BOLT.interval*(range.cost-1));else this.energy.drainBeam(BOLT.interval*RUNNER_BEAM.drainPerSecond*(range.cost-1));}this.boltRange=range;const result=this.onElectric(from,target,damageTime*range.damage*(bolt.surge?bolt.bonus:1),{cpu:false});this.damage+=result.damage||0;this.lastHit=result.kind||null;this.fireBolt(from,result);}
    }else{
    const result=this.onElectric(from,target,damageTime,{cpu:!this.active});this.damage+=result.damage||0;if(cpu?.rooftopFire&&result.kind==='robot')this.ai.rooftops.recordDamage(result.damage);this.lastHit=result.kind||null;beam={from,end:new THREE.Vector3(result.end.x,result.end.y,result.end.z),enemyHits:result.enemyHits,chain:result.chain};}
   }else this.damageClock=0;
@@ -363,37 +363,41 @@ export class Speedster {
  // One lightning bolt: the visual, the crack, and an impact flash on a hit.
  fireBolt(from,result){
   const end=new THREE.Vector3(result.end.x,result.end.y,result.end.z),hit=result.damage>0||result.kind==='robot';
-  this.boltFX.fire(from,end,hit);sfx.play('voltBolt',{at:from,volume:.8,rate:1.15+Math.random()*.35,priority:true});sfx.tone({freq:2400+Math.random()*600,to:420,dur:.06,type:'sawtooth',gain:.07,attack:.001,tail:.02});
-  if(hit)juice.trauma(.05,{at:end,range:40,camera:this.camera});
+  const calm=this.boltCalm;   // Sidearm: a thin, quiet, steady stream (about 12 a second) instead of the full crack
+  this.boltFX.fire(from,end,hit,calm);sfx.play('voltBolt',{at:from,volume:calm?.38:.8,rate:(calm?1.3:1.15)+Math.random()*.35,priority:true});sfx.tone({freq:2400+Math.random()*600,to:420,dur:calm?.04:.06,type:'sawtooth',gain:calm?.025:.07,attack:.001,tail:.02});
+  if(calm&&hit)sfx.tone({freq:1900,to:1500,dur:.025,type:'square',gain:.035,attack:.001,tail:.01});   // a small tick so a hit can be heard
+  if(hit)juice.trauma(calm?.015:.05,{at:end,range:40,camera:this.camera});
  }
  // Charged Orb (basic, replaces the left-click beam): hold to move charge from the tank into an orb in the hand, release to fire it.
  // Storm Surge (Lightning Bolts variant): hold to move charge from the tank into a store, release to unload it as a stream of bolts
  // that lasts as long as the store allows. Long shots burn the store faster (the distance surcharge). Movement is never restricted.
+ // The two Lightning Bolts variants that fire from their own ammo bar (Magazine and Sidearm share this code; their numbers are params).
+ usesAmmoBar(){const L=this.liberation?.loadout;return !!L&&(L.is('lightning-beam','magazine')||L.is('lightning-beam','sidearm'));}
  // Magazine: bolts spend a separate ammo bar instead of charge. The ammo never refills by itself: it reloads only when it is
  // completely empty or when the player presses R, and every reload is paid for from the main charge (reloadCost per ammo point).
  // While reloading the magazine cannot fire; with no charge left the reload stalls.
  magazineState(){const L=this.liberation.loadout,max=L.param('lightning-beam','max',60);return this.mag||(this.mag={ammo:max,max,reloading:false});}
  drainMagazine(cost){const M=this.magazineState(),k=this.liberation.loadout.param('lightning-beam','ammoPerCharge',2);const take=Math.min(M.ammo,cost*k);M.ammo-=take;if(M.ammo<=1e-8)M.ammo=0;if(cost*k-take>1e-9)this.energy.drainBeam((cost*k-take)/k);}   // ammo drains ammoPerCharge times as fast as charge would
  stepMagazine(dt,requested){
-  const L=this.liberation.loadout,M=this.magazineState(),P=(k,d)=>L.param('lightning-beam',k,d);M.max=P('max',60);
+  const L=this.liberation.loadout,M=this.magazineState(),P=(k,d)=>L.param('lightning-beam',k,d),always=P('reloadAlways',false);M.max=P('max',60);if(M.ammo>M.max)M.ammo=M.max;
   const reload=this.reloadPending;this.reloadPending=false;
   if(this.critical.stunned){M.reloading=false;return null;}
-  if(!M.reloading&&(M.ammo<=1e-8||(reload&&M.ammo<M.max-1e-8))&&this.energy.amount>1e-8)M.reloading=true;
+  if(!M.reloading&&(M.ammo<=1e-8||(reload&&M.ammo<M.max-1e-8))&&(always||this.energy.amount>1e-8))M.reloading=true;
   if(M.reloading){
-   const cost=P('reloadCost',.5),want=Math.min(M.max-M.ammo,M.max/P('reloadSeconds',1)*dt),afford=Math.min(want,this.energy.amount/cost),gain=Math.max(0,afford);
-   if(gain>0){const paid=gain*cost;this.energy.amount=Math.max(0,this.energy.amount-paid);this.energy.spent+=paid;M.ammo=Math.min(M.max,M.ammo+gain);}
+   const cost=P('reloadCost',.5),want=Math.min(M.max-M.ammo,M.max/P('reloadSeconds',1)*dt),afford=always?want:Math.min(want,this.energy.amount/cost),gain=Math.max(0,afford);
+   if(gain>0){const paid=Math.min(this.energy.amount,gain*cost);this.energy.amount=Math.max(0,this.energy.amount-paid);this.energy.spent+=paid;M.ammo=Math.min(M.max,M.ammo+gain);}
    if(M.ammo>=M.max-1e-8){M.ammo=M.max;M.reloading=false;}else if(gain<=1e-9)M.reloading=false;   // out of charge: the reload stalls
    return null;
   }
-  const want=BOLT.interval*RUNNER_BEAM.drainPerSecond*P('ammoPerCharge',2);
+  const want=P('ammoPerBolt',0)||BOLT.interval*RUNNER_BEAM.drainPerSecond*P('ammoPerCharge',2);
   if(requested&&this.boltClock<=0&&M.ammo>1e-8){
    const spent=Math.min(M.ammo,want);M.ammo-=spent;if(M.ammo<=1e-8)M.ammo=0;
-   if(this.boltPose<=0)this.liberation?.cast('electric',75);this.boltClock=BOLT.interval;this.boltPose=BOLT.pose;return{seconds:BOLT.damageSeconds*spent/want,mag:true};
+   if(this.boltPose<=0)this.liberation?.cast('electric',75);this.boltClock=P('interval',BOLT.interval);this.boltPose=BOLT.pose;return{seconds:BOLT.damageSeconds*P('damage',1)*spent/want,mag:true,calm:!!P('calm',false)};
   }
   return null;
  }
  updateMagazineHud(){
-  const on=this.active&&this.liberation?.loadout?.is('lightning-beam','magazine'),host=document.getElementById('runner-energy-meter');if(!host)return;
+  const on=this.active&&this.usesAmmoBar(),host=document.getElementById('runner-energy-meter');if(!host)return;
   let row=this.ammoHud;
   if(!row){row=this.ammoHud=document.createElement('div');row.style.cssText='margin-top:5px;display:none';row.innerHTML='<div style="display:flex;justify-content:space-between;font-size:10px;letter-spacing:.08em"><b>BOLT AMMO</b><span></span></div><i style="display:block;height:6px;margin-top:2px;background:#0b1c26;border-radius:3px;overflow:hidden"><span style="display:block;height:100%;width:0;background:#ffd34d;box-shadow:0 0 7px #ffb938"></span></i>';host.appendChild(row);}
   if(!on){if(row.style.display!=='none')row.style.display='none';this.updateAmmoReticle(false);return;}
