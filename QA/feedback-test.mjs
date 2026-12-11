@@ -113,7 +113,7 @@ assert.equal(cleanSurveyAnswers({change:'a\nb'}).change,'a\nb','free text keeps 
  const bare=buildSurveyPayload({id:'x',answers:{fun:3}});assert.equal(bare.heroId,'');assert.equal(bare.playerId,'');assert.equal(bare.contact,'','a missing context and env still build a valid payload');}
 
 // ---- build tag and ids
-assert.equal(buildTag(['http://h/x.js','http://h/game-entry.js?v=r236x']),'r235x');assert.equal(buildTag([]),'');assert.equal(buildTag(undefined),'');
+assert.equal(buildTag(['http://h/x.js','http://h/game-entry.js?v=abc123']),'abc123');   // any tag: this must not depend on the current release tagassert.equal(buildTag([]),'');assert.equal(buildTag(undefined),'');
 const ids=new Set(Array.from({length:50},()=>makeId()));assert.equal(ids.size,50);assert.match(makeId(),/^[a-z0-9]{12}$/);
 
 console.log('PASS Feedback logic: payload fields and limits, optional extras, survey answers, cooldown, retry queue, error capture, frame-rate sampler');

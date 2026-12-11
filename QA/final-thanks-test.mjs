@@ -18,7 +18,7 @@ assert.match(battle,/MISSIONS as BRIEFING_MISSIONS/);
 assert.match(battle,/onContinue:\(\)=>finalVictoryReport\?openFinalThanks\(\):location\.reload\(\)/,'Continue opens the thanks screen only after a final-mission win');
 assert.match(battle,/if\(finalMissionMode\)finalVictoryReport=report;missionReport\.show\(report,finalMissionMode\?\{continueLabel:'Continue'\}:undefined\)/,'only the final mission relabels the button');
 assert.match(battle,/\.catch\(error=>\{console\.warn\('Final screen unavailable',error\);location\.reload\(\);\}\)/,'a failed load falls back to the mission list');
-assert.match(battle,/import\('\.\/final-thanks\.js\?v=r235x'\)/,'the screen is loaded only when needed');
+assert.match(battle,/import\('\.\/final-thanks\.js\?v=[\w.-]+'\)/,'the screen is loaded only when needed');
 // The defeat report supplies its own restart and quit handlers, so a loss can never reach the thanks screen.
 assert.match(battle,/missionReport\.show\(deathReport,\{onRestart:\(\)=>location\.reload\(\)/,'defeat keeps its own handlers');
 assert(!/finalVictoryReport=/.test(battle.slice(battle.indexOf('function heroDeathSequence'),battle.indexOf('function bankDeathPoints'))),'a defeat never sets the victory report');
