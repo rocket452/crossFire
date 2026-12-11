@@ -373,7 +373,7 @@ export class VampireFlyer {
 export class VampirePlayer extends ManualHeroControls {
  constructor(hero,options){
   super(hero,{...options,cameraDistance:7.5,cameraHeight:3.4},{
-   hint:'AIR (jet): mouse steer · W throttle · S brake · A/D strafe · Space/Ctrl climb/sink · Shift afterburner · LMB dive bomb · RMB bite lunge (invincible dash; latches on and drains until you act, bosses: 2 s drain then backflip) · T tag shot · hold R blood bomb · E land · C take off  |  GROUND: WASD · LMB claw combo · RMB invincible dash: latches onto the first enemy and drains · Space jump · Shift run · C take off · stand still on a roof to perch  |  Q mist step · V vision · K refuel (debug)',
+   hint:'AIR (jet): mouse steer · W throttle · S brake · A/D strafe · Space/Ctrl climb/sink · Shift afterburner · LMB dive bomb · RMB bite lunge (invincible dash; latches on and drains until you act, bosses: 2 s drain then backflip) · T tag shot (marked prey siphons blood at range) · hold R blood bomb · E land · C take off  |  GROUND: WASD · LMB claw combo · RMB invincible dash: latches onto the first enemy and drains · Space jump · Shift run · C take off · stand still on a roof to perch  |  Q mist step · V vision · K refuel (debug)',
    actions:[['Strike','Fire'],['Bite','Shield'],['Bomb','KeyR'],['Mist','KeyQ'],['Boost','KeyW'],['Land','KeyE'],['Jump','Space'],['Fly','KeyC'],['Vision','KeyV'],['Tag','KeyT']],
    codes:['KeyW','KeyS','KeyA','KeyD','Space','KeyE','KeyK','KeyV','KeyR','KeyT','KeyQ','KeyC','ShiftLeft','ShiftRight','ControlLeft']
   });
