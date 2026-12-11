@@ -21,7 +21,7 @@ export const VAMPIRE={
   rate:60,maxSteps:3,iterations:3,shear:.35,gravity:14,damping:.985,flutter:6,bodyRadius:.36,bodyBottom:.35,bodyTop:1.85},
  ground:{walkSpeed:7,sprintScale:1.8,jumpSpeed:10,gravity:24,takeoffLift:14,takeoffSpeed:18,landRange:60,quickEscapeLaunch:false},
  defense:{groundDamageTaken:1.35,batDamageTaken:.7,takeoffWindow:.3,takeoffMultiplier:1.6},
- pounce:{cooldown:1.2,range:22,arcHeight:4.5,time:.5,invulnTime:.18,landStagger:.45,landRadius:4,chainWindow:1.2,cost:4,adjacentDistance:2.2,coneCos:.62,isolationRadius:9,tagPriority:.22,woundPriority:.16,isolationPriority:.12,aimScoreScale:8,distanceScoreScale:.012,woundedThreshold:.8,zeroVectorThreshold:.001,fallbackX:0,fallbackZ:-1},
+ pounce:{cooldown:1.2,range:22,arcHeight:4.5,time:.5,invulnTime:.18,landStagger:.45,landRadius:4,chainWindow:1.2,cost:4,adjacentDistance:2.2,coneCos:.62,isolationRadius:9,tagPriority:.22,woundPriority:.16,isolationPriority:.12,aimScoreScale:8,distanceScoreScale:.012,woundedThreshold:.8,zeroVectorThreshold:.001,fallbackX:0,fallbackZ:-1,arcCoefficient:4},
  snowball:{cooldownRefund:1.2,comboExtension:1.1,exposureExtension:2.5,taggedKillPickups:2},
  feel:{finisherHitStop:.085,landingImpactRadius:3.8,landingShakeScale:.35,cameraLean:.055,cameraLeanSharpness:7,cameraLeanRate:60},
  hitStagger:.35,
@@ -715,8 +715,8 @@ export class VampirePlayer extends ManualHeroControls {
   this.claw();
  }
  pounceStep(dt){
-  const h=this.hero,P=VAMPIRE.pounce,p=h.root.position,a=h.pounce;a.age+=dt;const t=T.MathUtils.clamp(a.age/P.time,0,1),smooth=t*t*(3-2*t);
-  p.lerpVectors(a.from,a.to,smooth);p.y+=Math.sin(Math.PI*t)*P.arcHeight;
+  const h=this.hero,P=VAMPIRE.pounce,p=h.root.position,a=h.pounce;a.age+=dt;const t=T.MathUtils.clamp(a.age/P.time,0,1);
+  p.lerpVectors(a.from,a.to,t);p.y+=P.arcCoefficient*P.arcHeight*t*(1-t);
   const invStart=(P.time-P.invulnTime)*.5;h.invuln=a.age>=invStart&&a.age<=invStart+P.invulnTime;
   h.visual.rotation.set(0,Math.atan2(a.to.x-a.from.x,a.to.z-a.from.z),0);
   if(t>=1){p.copy(a.to);h.pounce=null;h.invuln=false;const landing=this.chest();
