@@ -281,10 +281,6 @@ export class VampireFlyer {
   }
  }
  boom(point,radius){const mesh=new T.Mesh(new T.SphereGeometry(1,16,12),this.fx.boomMat);mesh.position.copy(point);mesh.scale.setScalar(.5);this.scene.add(mesh);this.booms.push({mesh,age:0,radius});}
- updateEffects(dt){
-  const F=VAMPIRE,pos=this.root.position;
-  for(const unit of this.getUnits?.()||[]){const alive=!!unit.alive,was=this.aliveState.get(unit);if(was===true&&!alive)this.robotKilled(unit);this.aliveState.set(unit,alive);}
-  // A tagged kill spills additional blood; kills during the chain snowball its timer and refund the pounce.
  robotKilled(unit){
   const tagged=this.tags.get(unit),at=unit.shapes?.[0]?.center;
   if(tagged&&at)for(let i=0;i<VAMPIRE.snowball.taggedKillPickups;i++)this.spawnPickup(new T.Vector3(at.x+(i%2?1:-1)*.6,Math.max(.6,at.y-(unit.shapes[0].half?.y||0)),at.z));
@@ -297,7 +293,10 @@ export class VampireFlyer {
    this.chainCount++;this.lastEvent='chain kill · pounce refunded';
   }
  }
- // Blood Siphon: marked enemies feed the Vampire remotely while he is active.
+ updateEffects(dt){
+  const F=VAMPIRE,pos=this.root.position;
+  for(const unit of this.getUnits?.()||[]){const alive=!!unit.alive,was=this.aliveState.get(unit);if(was===true&&!alive)this.robotKilled(unit);this.aliveState.set(unit,alive);}
+  // Blood Siphon: marked enemies feed the Vampire remotely while he is active.
   // Additional simultaneous links remain useful, but each yields progressively less fuel.
   const S=F.siphon,origin=this.player?.chest?.()||pos.clone().add(new T.Vector3(0,1,0));
   const siphonTargets=[];
