@@ -289,7 +289,7 @@ export class VampireFlyer {
    this.pounceCooldown=Math.max(0,this.pounceCooldown-S.cooldownRefund);
    this.comboTimer=Math.max(this.comboTimer,S.comboExtension);
    this.chainTimer=Math.max(this.chainTimer,S.comboExtension);
-   for(const [other,e] of this.tags)if(other!==unit&&other.alive)e.time+=S.exposureExtension;
+   for(const [other,e] of this.tags)if(other!==unit&&other.alive&&e.exposed)e.time+=S.exposureExtension;
    this.chainCount++;this.lastEvent='chain kill · pounce refunded';
   }
  }
