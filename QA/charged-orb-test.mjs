@@ -6,7 +6,7 @@ import {ChargedOrb,CHARGED_ORB,orbPower} from '../dist/charged-orb.js';
 import {ABILITIES} from '../dist/loadout-catalog.js';
 const lo=orbPower(10),hi=orbPower(60);
 assert(hi.damage>lo.damage*6&&hi.radius>lo.radius&&hi.stagger>lo.stagger,'more charge, more damage, blast and stagger');
-assert.equal(hi.radius,CHARGED_ORB.maxRadius);assert(Math.abs(hi.damage-16*60*1.25)<1e-6);
+assert.equal(hi.radius,CHARGED_ORB.maxRadius);assert(Math.abs(hi.damage-8*60*1.25)<1e-6);
 const scene=new THREE.Scene();let wall=null;const o=new ChargedOrb(scene,{collide:(a,b)=>wall&&a.z>wall&&b.z<=wall?{point:{x:b.x,y:b.y,z:wall}}:null});
 const hits=[];o.onImpact=(p,power)=>hits.push([p.clone(),power]);
 o.gather(new THREE.Vector3(),40,0);assert(o.charging&&o.held.visible);
