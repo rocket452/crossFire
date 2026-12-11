@@ -24,15 +24,16 @@ export class ChargedOrb{
   this.held.scale.setScalar((.25+.75*power.scale)*(1+.08*Math.sin(time*30)));this.light.position.copy(position);this.light.intensity=30+70*power.p;
  }
  cancelGather(){this.charging=false;this.held.visible=false;this.light.intensity=0;this.spent=0;}
- fire(origin,direction,spent){
-  const power=orbPower(spent,this.config);this.cancelGather();this.cooldown=this.config.cooldown;
+ // `speed` and `cooldown` default to the charged orb's; the Snap Orb variant overrides both.
+ fire(origin,direction,spent,{speed=this.config.speed,cooldown=this.config.cooldown}={}){
+  const power=orbPower(spent,this.config);this.cancelGather();this.cooldown=cooldown;
   const n=this.config.trailLength,geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));
   const trail=new THREE.Line(geo,new THREE.LineBasicMaterial({color:'#8fe0ff',transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));trail.frustumCulled=false;this.root.add(trail);
   const body=this.orb.clone(true);body.visible=true;body.scale.setScalar(.4+.9*power.scale);this.root.add(body);
-  this.shots.push({position:origin.clone(),direction:direction.clone().normalize(),power,travel:0,body,trail,points:[origin.clone()]});this.root.visible=true;return power;
+  this.shots.push({position:origin.clone(),direction:direction.clone().normalize(),power,speed,travel:0,body,trail,points:[origin.clone()]});this.root.visible=true;return power;
  }
  step(shot,dt){
-  const c=this.config,dist=Math.min(c.speed*dt,c.range-shot.travel),from=shot.position.clone(),to=from.clone().addScaledVector(shot.direction,dist);
+  const c=this.config,dist=Math.min((shot.speed||c.speed)*dt,c.range-shot.travel),from=shot.position.clone(),to=from.clone().addScaledVector(shot.direction,dist);
   const hit=this.collide?.(from,to);if(hit?.point){shot.position.set(hit.point.x,hit.point.y,hit.point.z);shot.travel+=from.distanceTo(shot.position);return true;}
   shot.position.copy(to);shot.travel+=dist;return shot.travel>=c.range-1e-6;
  }

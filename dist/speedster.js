@@ -394,6 +394,16 @@ export class Speedster {
   const ok=this.active&&!dialog&&mode&&!this.critical.stunned&&this.stunFlash<=0&&!this.dash.active&&!this.thunder.holding,held=ok&&(this.heldFire||this.mouseFire);
   if(!(this.heldFire||this.mouseFire))this.orbDenied=false;
   const hand=()=>this.character?this.character.hand('R'):this.massOrigin();
+  // Snap Orb variant: no charge-up. Click to spend a flat cost and fire at once, at a much higher speed.
+  const L=this.liberation?.loadout;
+  if(L?.is('charged-orb','snap-orb')){
+   const cost=L.param('charged-orb','cost',25);
+   if(held&&!this.orbDenied&&O.cooldown<=0){
+    if(this.energy.amount>=cost-1e-8&&this.energy.spend(cost,{raw:true}))this.fireChargedOrb(cost,hand(),{speed:L.param('charged-orb','speed',420),cooldown:L.param('charged-orb','cooldown',.4)});
+    else{this.orbDenied=true;this.feedback.message('SNAP ORB NEEDS '+cost+' CHARGE');}
+   }
+   return;
+  }
   if(!this.orbHold){
    if(held&&!this.orbDenied&&O.cooldown<=0){if(this.energy.amount>=C.cost-1e-8&&this.energy.spend(C.cost,{raw:true}))this.orbHold={spent:C.cost,time:0};else{this.orbDenied=true;this.feedback.message('CHARGED ORB NEEDS '+C.cost+' CHARGE');}}
    if(!this.orbHold)return;
@@ -408,10 +418,10 @@ export class Speedster {
   if(ok||(this.active&&!dialog&&mode&&!this.critical.stunned&&this.stunFlash<=0&&!this.dash.active)){this.fireChargedOrb(h.spent,hand());}
   else{this.energy.amount=Math.min(100,this.energy.amount+h.spent);this.energy.spent=Math.max(0,this.energy.spent-h.spent);O.cancelGather();}
  }
- fireChargedOrb(spent,from){
+ fireChargedOrb(spent,from,options){
   const O=this.orbShot,far=this.camera.position.clone().addScaledVector(this.camera.getWorldDirection(new THREE.Vector3()),CHARGED_ORB.range),aim=this.traceAim(this.camera.position,far,{allied:true});
   const target=aim?new THREE.Vector3(aim.point.x,aim.point.y,aim.point.z):far,dir=target.sub(from);if(dir.lengthSq()<9)dir.copy(this.aimDirection());
-  const power=O.fire(from,dir,spent);sfx.play('voltBombThrow',{at:from,volume:.9,rate:1.7});juice.recoil(.4+.8*power.p);this.liberation?.cast('charged-orb',power.damage,from);
+  const power=O.fire(from,dir,spent,options);sfx.play('voltBombThrow',{at:from,volume:.9,rate:1.7});juice.recoil(.4+.8*power.p);this.liberation?.cast('charged-orb',power.damage,from);
  }
  orbBlast(center,power){
   sfx.play('voltBombBlast',{at:center,volume:.55+.3*power.p,rate:1.5,priority:true});juice.trauma(.15+.25*power.p,{at:center,range:50,camera:this.camera});scorch.bolt(center);

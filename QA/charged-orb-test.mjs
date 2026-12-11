@@ -21,3 +21,25 @@ const src=fs.readFileSync(new URL('../dist/speedster.js',import.meta.url),'utf8'
 assert(/stepChargedOrb\(dt,dialog\)/.test(src)&&/allows\('charged-orb'\)&&!this\.allows\('lightning-beam'\)/.test(src),'left click only when Lightning Beam is not equipped');
 assert(/this\.onThunderHit\(hit,[^;]*'charged-orb'\)/.test(src),'blast routes hits as charged-orb');
 console.log('charged-orb ok');
+// Snap Orb variant: no charge-up, flat 25 charge, instant, much faster orb.
+{
+ const snap=ABILITIES.find(x=>x.id==='charged-orb').variants.find(x=>x.id==='snap-orb');
+ assert(snap&&snap.params.cost===25&&snap.params.speed>=CHARGED_ORB.speed*2.5&&snap.change.length>40,'catalog: Snap Orb costs 25 and is far faster');
+ const sc=new THREE.Scene(),orb=new ChargedOrb(sc);
+ orb.fire(new THREE.Vector3(),new THREE.Vector3(0,0,-1),25,{speed:snap.params.speed,cooldown:snap.params.cooldown});
+ const shot=orb.shots[0];orb.update(1/60);assert(Math.abs(shot.position.z+snap.params.speed/60)<1e-6,'moves at the variant speed');
+ assert(Math.abs(orb.cooldown-(snap.params.cooldown-1/60))<1e-9,'uses the variant cooldown');
+ const plain=new ChargedOrb(new THREE.Scene());plain.fire(new THREE.Vector3(),new THREE.Vector3(0,0,-1),25);plain.update(1/60);assert(Math.abs(plain.shots[0].position.z+CHARGED_ORB.speed/60)<1e-6,'the charged orb keeps its own speed');
+ // Real stepChargedOrb against a stub hero
+ const src2=fs.readFileSync(new URL('../dist/speedster.js',import.meta.url),'utf8');
+ const body=/ stepChargedOrb\(dt,dialog\)\{[\s\S]*?\n \}\n fireChargedOrb/.exec(src2)[0].replace(/\n fireChargedOrb$/,'').trim();
+ const step=new Function('CHARGED_ORB','return {'+body+'}')(CHARGED_ORB).stepChargedOrb;
+ const fired=[],msgs=[];
+ const hero=amount=>({orbShot:{cooldown:0,update(dt){this.cooldown=Math.max(0,this.cooldown-dt);},gather(){},cancelGather(){}},orbHold:null,orbDenied:false,heldFire:false,mouseFire:true,active:true,critical:{stunned:false},stunFlash:0,dash:{active:false},thunder:{holding:false},
+  energy:{amount,spent:0,spend(n){if(this.amount<n)return false;this.amount-=n;this.spent+=n;return true;}},allows:id=>id==='charged-orb',feedback:{message:m=>msgs.push(m)},character:null,massOrigin:()=>({}),
+  fireChargedOrb(spent,from,opts){fired.push({spent,opts});this.orbShot.cooldown=opts.cooldown;},liberation:{loadout:{is:(a,v)=>a==='charged-orb'&&v==='snap-orb',param:(a,k,d)=>snap.params[k]??d}}});
+ let h=hero(100);step.call(h,1/60,false);assert.equal(fired.length,1,'fires on the very frame of the click, no hold');assert.equal(h.energy.amount,75,'costs a flat 25');assert.equal(fired[0].opts.speed,snap.params.speed);assert.equal(h.orbHold,null,'never enters the charging state');
+ step.call(h,1/60,false);assert.equal(fired.length,1,'respects the cooldown');for(let i=0;i<30;i++)step.call(h,1/60,false);assert(fired.length>=2,'holding keeps firing after the cooldown');
+ fired.length=0;h=hero(20);step.call(h,1/60,false);assert.equal(fired.length,0,'not enough charge: nothing fires');assert(msgs.some(m=>/SNAP ORB NEEDS 25/.test(m)),'and it says why');assert.equal(h.energy.amount,20,'nothing is spent');
+ console.log('snap-orb ok');
+}
