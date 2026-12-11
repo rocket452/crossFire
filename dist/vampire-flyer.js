@@ -5,6 +5,7 @@ import {ManualHeroControls} from './manual-hero-controls.js?v=zoom1';
 import {startFear,canFear,fearDirection} from './enemy-fear.js?v=r206x';
 import {VampireCloak} from './vampire-cloak.js?v=r206x';
 import {HumanoidCharacter,cloneSkinned} from './humanoid-character.js?v=overall-performance-238';
+import {createVampireVisuals} from './vampire-visuals.js?v=visual-overhaul-1';
 
 const F_BOOST=30;
 export const VAMPIRE={
@@ -79,6 +80,7 @@ export class VampireFlyer {
    this.visual.updateMatrixWorld(true);
   }else{const art=placeholder();this.visual=art.group;this.wings=art.wings;this.character={root:art.group,clips:new Map()};}
   this.root.add(this.visual);scene.add(this.root);
+  this.visualFx=createVampireVisuals(this.root);
   // Bat form: the user-supplied static bat mesh (flat, wings along X, head along +Y) laid flat so +Z is forward.
   this.bat=null;
   if(options.batModel){
@@ -314,6 +316,7 @@ export class VampireFlyer {
   if(this.character.update){const clip=this.stagger>0?'Stunned':this.mist?'Roll':this.biting||this.swinging>0?(this.comboIdx%2?'Attack':'AttackLeft'):this.form==='air'?(this.diving?'Roll':'Fall'):this.form==='falling'?'Fall':this.walking?'Run':'Idle';this.character.update(clip,dt,{rate:clip==='Run'?(this.sprinting?1.25:.8):1});}
   this.wings.forEach((w,i)=>{w.rotation.y=(i?1:-1)*(1-spread)*1.2;w.rotation.z=(i?1:-1)*(this.form==='air'&&!this.diving&&!this.gliding?Math.sin(t*9)*.25:0);});
   if(this.cloak){const batNow2=this.form==='air'||!!this.mist,show=this.enabled&&!(this.bat&&batNow2);this.cloak.setVisible(show);if(show){this.root.updateMatrixWorld(true);const p=this.root.position;this.cloak.update(dt,this.player?.surface?this.player.surface(p.x,p.z,p.y):p.y);}}
+  this.visualFx?.update(dt,{active:this.enabled,air:batNow,boost:this.speed>F_BOOST,diving:this.diving,gliding:this.gliding,mist:!!this.mist});
  }
 }
 
