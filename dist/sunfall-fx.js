@@ -3,14 +3,14 @@ import * as THREE from './vendor/three.module.js';
 // white-hot column slams down from the sky: layered additive glow shells, rotating god rays, a pulsing ground disc,
 // expanding shock rings, a white flash sphere, rising motes of light and (for players near the impact) a full-screen
 // white-out that fades. Everything is additive, unlit meshes (no extra lights) and is disposed when the strike ends.
-export const SUNFALL_FX=Object.freeze({height:260,slam:.12,hold:1.15,fade:.7,coreRadius:2.3,glowRadius:5.2,haloRadius:10,rays:14,motes:90,flashSeconds:1.1});
+export const SUNFALL_FX=Object.freeze({height:260,slam:.12,hold:1.15,fade:.7,coreRadius:1.5,glowRadius:4.2,haloRadius:11,laserRadius:.85,flare:70,rays:14,motes:90,flashSeconds:1.1});
 
 const shaft=(color,power,opacity)=>new THREE.ShaderMaterial({
  uniforms:{color:{value:new THREE.Color(color)},opacity:{value:opacity},power:{value:power},time:{value:0},extent:{value:1}},
  transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,toneMapped:false,
  vertexShader:'varying vec3 vN;varying vec3 vV;varying float vY;void main(){vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);vY=uv.y;gl_Position=projectionMatrix*mv;}',
  fragmentShader:'uniform vec3 color;uniform float opacity;uniform float power;uniform float time;uniform float extent;varying vec3 vN;varying vec3 vV;varying float vY;'
-  +'void main(){float f=pow(abs(dot(normalize(vN),normalize(vV))),power);float flick=.9+.1*sin(time*47.+vY*30.)*sin(time*29.);float fade=smoothstep(1.,.55,vY)*smoothstep(0.,.02,vY);gl_FragColor=vec4(color*(1.+f),f*fade*opacity*flick*extent);}'
+  +'void main(){float f=pow(abs(dot(normalize(vN),normalize(vV))),power);float flick=(.9+.1*sin(time*47.+vY*30.)*sin(time*29.))*(.82+.18*sin(vY*90.+time*-140.)*sin(vY*37.+time*-60.));float fade=smoothstep(1.,.55,vY)*smoothstep(0.,.02,vY);gl_FragColor=vec4(color*(1.+f),f*fade*opacity*flick*extent);}'
 });
 const disc=(color,opacity)=>new THREE.ShaderMaterial({
  uniforms:{color:{value:new THREE.Color(color)},opacity:{value:opacity},time:{value:0}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,side:THREE.DoubleSide,
@@ -22,6 +22,11 @@ const ray=color=>new THREE.ShaderMaterial({
  vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:'uniform vec3 color;uniform float opacity;varying vec2 vUv;void main(){float across=1.-abs(vUv.x-.5)*2.;float along=pow(1.-vUv.y,1.4);gl_FragColor=vec4(color,pow(across,2.)*along*opacity);}'
 });
+const streak=color=>new THREE.ShaderMaterial({
+ uniforms:{color:{value:new THREE.Color(color)},opacity:{value:1}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,side:THREE.DoubleSide,
+ vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'uniform vec3 color;uniform float opacity;varying vec2 vUv;void main(){float x=abs(vUv.x-.5)*2.,y=abs(vUv.y-.5)*2.;gl_FragColor=vec4(color*1.3,pow(max(0.,1.-x),3.)*pow(max(0.,1.-y),2.2)*opacity);}'
+});
 const plain=(color,opacity)=>new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,side:THREE.DoubleSide});
 
 export class SunfallFx{
@@ -32,7 +37,7 @@ export class SunfallFx{
   this.discGeo=new THREE.CircleGeometry(1,48);this.discGeo.rotateX(-Math.PI/2);
   this.ringGeo=new THREE.RingGeometry(.9,1,64);this.ringGeo.rotateX(-Math.PI/2);
   this.rayGeo=new THREE.PlaneGeometry(1,1);this.rayGeo.translate(0,.5,0);
-  this.sphereGeo=new THREE.SphereGeometry(1,24,16);
+  this.sphereGeo=new THREE.SphereGeometry(1,24,16);this.flareGeo=new THREE.PlaneGeometry(1,1);
   this.moteGeo=new THREE.BufferGeometry();this.moteGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(F.motes*3),3));
  }
  overlay(){
@@ -58,11 +63,13 @@ export class SunfallFx{
   const F=SUNFALL_FX,k=Math.max(.25,radius/9),g=new THREE.Group();g.position.copy(point);g.frustumCulled=false;
   const s={point:point.clone(),group:g,k,t:0,life,telegraph,follow,hold,mats:[],rays:[],rings:[],seed:Math.random()*10};
   const addShaft=(r,color,power,opacity)=>{const m=shaft(color,power,opacity),mesh=new THREE.Mesh(this.cyl,m);mesh.scale.set(r*k,F.height,r*k);mesh.frustumCulled=false;g.add(mesh);s.mats.push(m);return mesh;};
-  s.core=addShaft(F.coreRadius,'#ffffff',1.2,1.6);s.glow=addShaft(F.glowRadius,'#fff0b0',1.8,1.4);s.halo=addShaft(F.haloRadius,'#ffc84a',2.4,1.1);
+  s.core=addShaft(F.coreRadius,'#ffffff',1.2,1.6);s.glow=addShaft(F.glowRadius,'#fff6d2',1.8,1.4);s.halo=addShaft(F.haloRadius,'#ffdc86',2.4,1.0);
+  s.laser=addShaft(F.laserRadius,'#ffffff',.5,2.4);
   s.disc=new THREE.Mesh(this.discGeo,disc('#ffe9a0',1.2));s.disc.position.y=.12;s.disc.scale.setScalar(radius*1.05);s.disc.frustumCulled=false;g.add(s.disc);s.mats.push(s.disc.material);
   if(!telegraph){
    for(let i=0;i<F.rays;i++){const m=ray(i%2?'#fff4c2':'#ffd36a'),mesh=new THREE.Mesh(this.rayGeo,m);mesh.rotation.y=i/F.rays*Math.PI*2;const tilt=new THREE.Group();tilt.add(mesh);tilt.rotation.y=Math.random()*6;tilt.position.y=.2;mesh.scale.set(4*k,(30+Math.random()*40)*k,1);mesh.rotation.x=0;g.add(tilt);s.rays.push({tilt,mesh,spin:(Math.random()-.5)*1.4,len:mesh.scale.y});s.mats.push(m);}
    for(let i=0;i<3;i++){const m=plain(i?'#ffd36a':'#ffffff',.9),mesh=new THREE.Mesh(this.ringGeo,m);mesh.position.y=.18+i*.02;mesh.frustumCulled=false;g.add(mesh);s.rings.push({mesh,m,delay:i*.1});}
+   s.flares=[0,Math.PI/2].map((a,i)=>{const m=streak(i?'#fff2b8':'#ffffff'),mesh=new THREE.Mesh(this.flareGeo,m);mesh.rotation.y=a;mesh.position.y=1.4*k;mesh.frustumCulled=false;g.add(mesh);s.mats.push(m);return mesh;});
    s.flashSphere=new THREE.Mesh(this.sphereGeo,plain('#ffffff',1));s.flashSphere.frustumCulled=false;g.add(s.flashSphere);
    const geo=this.moteGeo.clone(),pos=geo.getAttribute('position');s.motes=[];
    for(let i=0;i<F.motes;i++){const a=Math.random()*Math.PI*2,r=Math.random()*radius*.55;s.motes.push({a,r,y:Math.random()*30,v:8+Math.random()*26,spin:(Math.random()-.5)*3});pos.setXYZ(i,Math.cos(a)*r,0,Math.sin(a)*r);}
@@ -79,7 +86,7 @@ export class SunfallFx{
    if(s.follow){const p=s.follow();if(p){s.point.copy(p);s.group.position.copy(p);}}
    for(const m of s.mats)if(m.uniforms.time)m.uniforms.time.value=t+s.seed;
    if(s.telegraph){
-    const p=Math.min(1,t/s.life);s.core.scale.set(.07*s.k*(1+p),F.height,.07*s.k*(1+p));s.glow.scale.set(.2*s.k*(1+p*2),F.height,.2*s.k*(1+p*2));s.halo.visible=false;
+    const p=Math.min(1,t/s.life);s.core.scale.set(.07*s.k*(1+p),F.height,.07*s.k*(1+p));s.glow.scale.set(.2*s.k*(1+p*2),F.height,.2*s.k*(1+p*2));s.halo.visible=false;s.laser.scale.set(.03*s.k*(1+p),F.height,.03*s.k*(1+p));s.laser.material.uniforms.extent.value=.3+.5*p;
     s.core.material.uniforms.extent.value=.25+.55*p;s.glow.material.uniforms.extent.value=.12+.3*p;
     s.disc.material.uniforms.opacity.value=.25+.9*p*p;s.disc.scale.setScalar(Math.max(.1,s.disc.scale.x));
     if(t>=s.life)this.remove(s);continue;
@@ -91,6 +98,8 @@ export class SunfallFx{
    s.glow.scale.set(F.glowRadius*s.k*widen,F.height,F.glowRadius*s.k*widen);
    s.halo.scale.set(F.haloRadius*s.k*(.5+.5*ease)*pulse,F.height,F.haloRadius*s.k*(.5+.5*ease)*pulse);
    const strength=fade*(slam<1?.4+.6*ease:1);
+   s.laser.scale.set(F.laserRadius*s.k*widen,F.height,F.laserRadius*s.k*widen);s.laser.material.uniforms.extent.value=strength*(1+.25*Math.sin(t*90));
+   for(const f of s.flares){const w=F.flare*s.k*(.25+.75*ease)*(.9+.1*pulse);f.scale.set(w,4.5*s.k*(1+.3*Math.sin(t*50)),1);f.material.uniforms.opacity.value=fade*(.9+.1*Math.sin(t*70));}
    s.core.material.uniforms.extent.value=strength;s.glow.material.uniforms.extent.value=strength*.9;s.halo.material.uniforms.extent.value=strength*.7;
    s.disc.scale.setScalar(Math.max(.1,(s.k*9)*(1.1+.25*ease)*pulse));s.disc.material.uniforms.opacity.value=1.4*fade;
    for(const r of s.rays){r.tilt.rotation.y+=r.spin*dt;r.mesh.scale.y=r.len*(.5+.5*ease)*(.9+.1*Math.sin(t*20+r.spin*9));r.mesh.material.uniforms.opacity.value=fade*.85;}
@@ -107,5 +116,5 @@ export class SunfallFx{
    if(this.flash===0){this.flashPeak=0;if(this.veil)this.veil.style.opacity='0';}
   }
  }
- dispose(){for(const s of [...this.strikes])this.remove(s);this.flash=0;this.veil?.remove();this.veil=null;this.cyl.dispose();this.discGeo.dispose();this.ringGeo.dispose();this.rayGeo.dispose();this.sphereGeo.dispose();this.moteGeo.dispose();}
+ dispose(){for(const s of [...this.strikes])this.remove(s);this.flash=0;this.veil?.remove();this.veil=null;this.cyl.dispose();this.discGeo.dispose();this.ringGeo.dispose();this.rayGeo.dispose();this.sphereGeo.dispose();this.moteGeo.dispose();this.flareGeo.dispose();}
 }
