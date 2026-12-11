@@ -1,4 +1,6 @@
 const url=new URL(location.href);
+// Feedback box and anonymous play data. Started first (and not awaited) so console errors during loading are captured; does nothing while FEEDBACK_ENDPOINT is empty.
+import('./feedback.js?v=r235x').then(m=>m.initFeedback()).catch(error=>console.warn('Feedback unavailable',error));
 if(url.searchParams.get('scene')==='bastion'){url.searchParams.set('scene','testing');url.searchParams.set('enemy','bastion');history.replaceState(null,'',url);}
 if(url.searchParams.get('scene')==='shuriken'){url.searchParams.set('scene','testing');history.replaceState(null,'',url);}
 if(url.searchParams.get('scene')==='practice'){url.searchParams.set('scene','testing');url.searchParams.set('practice','1');history.replaceState(null,'',url);}

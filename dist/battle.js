@@ -11,7 +11,7 @@ import {VampireFlyer,VampirePlayer,predatorColor} from './vampire-flyer.js?v=r20
 let vampire=null;
 import {RiftPlayer} from './rift-player.js?v=r210x';
 import {VioletPlayer} from './violet-player.js?v=zoom1';
-import {MissionStats,MissionReport} from './mission-report.js?v=r221x';
+import {MissionStats,MissionReport} from './mission-report.js?v=r235x';
 import {DefenseTitle} from './defense-title.js?v=r234x';
 import {kageDashCanFinish} from './kage-attacks.js?v=r234x';
 import {NINJA} from './ninja-motion.js?v=r234x';
@@ -103,8 +103,10 @@ import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSI
 import {MissileExplosions} from './missile-explosions.js?v=neon-missiles-318';
 import {PortalHero} from './portal-hero.js?v=397';
 import {SolaraHero} from './solara-hero.js?v=r210x';
-import {HeroRoster} from './hero-roster.js?v=r206x';
-import {EvacuationBriefing,evacuationTeam} from './evacuation-briefing.js?v=r234x';
+import {HeroRoster,HEROES as ROSTER_HEROES} from './hero-roster.js?v=r206x';
+import {getDifficulty} from './mission-difficulty.js?v=r206x';
+import {telemetry} from './telemetry.js?v=r235x';
+import {EvacuationBriefing,evacuationTeam,MISSIONS as BRIEFING_MISSIONS} from './evacuation-briefing.js?v=r235x';
 import {segmentBoxFraction} from './combat-collision.js?v=r210x';
 import {WalkerSniper,WALKER_SNIPER} from './walker-sniper.js?v=r234x';
 import {RobotEyeBeams} from './robot-eye-beams.js?v=charged-shuriken-130';
@@ -139,7 +141,7 @@ const mission3Mode=new URLSearchParams(location.search).get('scene')==='mission-
 const mission1Mode=liberationMode||defenseMode||mission2Mode||mission3Mode||(new URLSearchParams(location.search).get('scene')||'mission-1')==='mission-1';
 // Mission 1 (the EDF-style city battle): the scene=mission-1 option only, not City Liberation or Wave Defense.
 const armyMission=mission2Mode||mission3Mode||(new URLSearchParams(location.search).get('scene')||'mission-1')==='mission-1';
-const {LoadoutStore}=loadoutMode||armyMission?await import('./loadout-store.js?v=r234x'):{};
+const {LoadoutStore,debugUnlocked}=loadoutMode||armyMission?await import('./loadout-store.js?v=r234x'):{};
 const loadoutStore=loadoutMode?new LoadoutStore():null;
 // Missions: after the hero is chosen, the hero's loadout (saved progress, mission points) is picked and applied in the
 // field through the same wrapper Combat Testing uses.
@@ -255,7 +257,7 @@ const sentinelSlamShake=(p)=>{const near=1-Math.min(1,camera.position.distanceTo
 let loaded=false,paused=false,speed=1,simTime=0,frameClock=0,view='overview',slowSeconds=0;let kit={},layout,physics,soldierCrowd,soldierParts,soldierMotion,humanoidModel,pilot,unitDamage,robot,beamEffect,beamCombat,hero,runner,robotMissiles,arsenal,portalHero,walkerSniper,solara,eyeBeams,mochi,ninja,prism,axo,ember,lux;let projectileSequence=0;let playerMissiles=0,playerHits=0,playerBuildingHits=0,playerUnitHits=0;let lastPlayerDamage=null;const buildingRecords=new Map(),chunkBatches={},tanks=[],helicopters=[],troops=[],projectiles=[],particles=[],tracers=[];let shotsFired=0;const weaponImpacts={shell:0,rocket:0,pulse:0,beam:0,electric:0,plasma:0};
 let rosterPause=false;
 const soloRoster=testingMode||mission1Mode;
-const roster=new HeroRoster({luxAvailable:defenseMode||liberationMode||testingMode||armyMission,vampireAvailable:testingMode||defenseMode||armyMission,maxHeroes:soloRoster?1:3,...(soloRoster?{storage:null}:{}),onOpen:()=>{hero?.player?.exit();portalHero?.player?.exit();lux?.player.exit();vampire?.player.exit();ninja?.exit();runner?.exit();pilot?.exit();rosterPause=paused;paused=true;keys.clear();heightInput=0;},onClose:()=>{paused=rosterPause;$('pause').textContent=paused?'▶':'Ⅱ';$('pause').setAttribute('aria-label',paused?'Resume simulation':'Pause simulation');},onApply:()=>{if(!loaded)return;if(roster.storage&&modelOptions.pendingReload().some(id=>roster.active.includes(id))){location.reload();return;}if(testingMode)$('test-hero').value=roster.active[0];configureHeroes();refreshModelStrips();$('reset').click();if(practiceMode&&deployTestHero){deployTestHero();updateStats();return;}setView(roster.has('ember')?'ember':roster.has('axo')?'axo':roster.has('prism')?'prism':roster.has('mochi')?'mochi':roster.has('rift')?'portal':roster.has('solara')?'solara':roster.has('violet')?'hero':'overview');updateStats();}});roster.bind();
+const roster=new HeroRoster({luxAvailable:defenseMode||liberationMode||testingMode||armyMission,vampireAvailable:testingMode||defenseMode||armyMission,maxHeroes:soloRoster?1:3,...(soloRoster?{storage:null}:{}),onOpen:()=>{hero?.player?.exit();portalHero?.player?.exit();lux?.player.exit();vampire?.player.exit();ninja?.exit();runner?.exit();pilot?.exit();rosterPause=paused;paused=true;keys.clear();heightInput=0;},onClose:()=>{paused=rosterPause;$('pause').textContent=paused?'▶':'Ⅱ';$('pause').setAttribute('aria-label',paused?'Resume simulation':'Pause simulation');},onApply:()=>{telemetry.track('roster_set',{heroes:[...roster.active]});if(!loaded)return;if(roster.storage&&modelOptions.pendingReload().some(id=>roster.active.includes(id))){location.reload();return;}if(testingMode)$('test-hero').value=roster.active[0];configureHeroes();refreshModelStrips();$('reset').click();if(practiceMode&&deployTestHero){deployTestHero();updateStats();return;}setView(roster.has('ember')?'ember':roster.has('axo')?'axo':roster.has('prism')?'prism':roster.has('mochi')?'mochi':roster.has('rift')?'portal':roster.has('solara')?'solara':roster.has('violet')?'hero':'overview');updateStats();}});roster.bind();
 // Model strips: the hero dialog shows the looks of the heroes being picked and the enemies in this scene; the testing
 // panel shows the chosen hero and enemy. Both refill themselves whenever the selection changes.
 const sceneEnemyIds=()=>testingMode?[{ronin:'ronin',pyroclast:'pyroclast'}[$('test-enemy-preset')?.value]].filter(Boolean):liberationMode?['ronin','pyroclast']:mission2Mode?[]:armyMission?['ronin']:[];
@@ -282,7 +284,7 @@ const pauseMenu=armyMission||liberationMode||defenseMode||practiceMode?new Pause
  canOpen:()=>loaded&&!heroGuide?.isOpen&&!runner?.settingsOpen&&!document.querySelector('dialog[open]')&&![...document.querySelectorAll('.skip-hint')].some(el=>el.offsetParent!==null),
  onOpen:()=>{menuLocked=!!document.pointerLockElement;menuPause=paused;paused=true;keys.clear();heightInput=0;document.exitPointerLock?.();$('pause').textContent='▶';$('pause').setAttribute('aria-label','Resume simulation');},
  onClose:({quitting})=>{if(quitting)return;paused=menuPause;$('pause').textContent=paused?'▶':'Ⅱ';$('pause').setAttribute('aria-label',paused?'Resume simulation':'Pause simulation');if(menuLocked)try{renderer.domElement.requestPointerLock?.()?.catch?.(()=>{});}catch{}},
- onQuit:()=>{try{sessionStorage.setItem('crossfire.quietTitle','1');}catch{}const url=new URL(location.href);url.search='';location.assign(url);}
+ onQuit:()=>{feedbackMissionEnd('quit',null);try{sessionStorage.setItem('crossfire.quietTitle','1');}catch{}const url=new URL(location.href);url.search='';location.assign(url);}
 }):null;
 // Enemy looks apply to the running actor; hero looks load with the battle (the strip offers the reload).
 modelOptions.onChange(({id,value,apply})=>{if(apply!=='live')return;const actor=activeRaiders()?.[id];if(id==='ronin')actor?.setModelVariant?.(value);else if(id==='pyroclast')actor?.setModelLook?.(value);});
@@ -359,7 +361,11 @@ function actionBarCooldown(id){
   case 'vclaw':return vampire?.diveCooldown;case 'vbite':return vampire?.lungeCooldown;case 'vmist':return vampire?.mistCooldown;case 'vtag':return vampire?.tagCooldown;default:return 0;}
 }
 function updateActionBar(){const id=actionBarHero();actionBar.update(id,id==='volt'?{value:runner.energy.amount,max:100,surging:!!runner.momentum?.surging}:id==='lux'?{value:lux.energy,max:lux.energyMax}:id==='vampire'?{value:vampire.fuel,max:100}:null,id?actionBarCooldown:null,id?actionBarLoadout(id):null,id==='ninja'?slot=>slot==='shadow-arrival'&&!ninja.kunaiMarks?.ready():null);}let pendingMissionReport=null,heroDamageTracked=false;
-const missionReport=armyMission?new MissionReport({host:document.querySelector('.viewer')||document.body,onContinue:()=>location.reload()}):null;
+// The last mission in the mission list ends with a "you won" screen and survey (final-thanks.js); every other mission goes back to the list.
+const finalMissionScene=BRIEFING_MISSIONS.filter(m=>m.select&&/^mission-\d+$/.test(m.scene||'')).pop()?.scene||'mission-3';
+const finalMissionMode=(new URLSearchParams(location.search).get('scene')||'mission-1')===finalMissionScene;
+let finalVictoryReport=null;
+const missionReport=armyMission?new MissionReport({host:document.querySelector('.viewer')||document.body,onContinue:()=>finalVictoryReport?openFinalThanks():location.reload()}):null;
 function trackHeroDamage(){
  if(heroDamageTracked||!missionStats)return;heroDamageTracked=true;
  for(const h of [runner,ninja,hero,portalHero,lux,vampire,solara,mochi,prism,axo,ember]){
@@ -376,7 +382,7 @@ const DEATH_POINT_FRACTION=.25;
 // Death: the hero ragdolls as the music fades out; after DEATH_SCREEN_DELAY the game pauses and the mission-loss screen appears.
 const DEATH_SCREEN_DELAY=4;
 function heroDeathSequence(){
- bankDeathPoints();keys.clear();
+ bankDeathPoints();feedbackHeroDown();feedbackMissionEnd('defeat',deathReport);keys.clear();
  for(const m of [missionRaiders?.music,missionRaiders?.bastionMusic,missionRaiders?.volcanoMusic])try{m?.stop(DEATH_SCREEN_DELAY-.5);}catch{}
  const h=controlledHero();
  if(h?.knockdown){const yaw=h.root?.rotation?.y||0;try{h.knockdown(new THREE.Vector3(-Math.sin(yaw)*4,3.5,-Math.cos(yaw)*4));if(h.ragdoll?.active)h.ragdoll.stayDown=true;}catch(error){console.warn('Death ragdoll failed',error);}}
@@ -387,11 +393,72 @@ function bankDeathPoints(){
  deathReport=null;
  try{const report=missionStats?.finish(simTime);if(report){const kept=Math.round(report.total*DEATH_POINT_FRACTION);if(kept>0)new LoadoutStore().awardPoints(kept);report.defeat={penalty:1-DEATH_POINT_FRACTION,kept,lost:report.total-kept};deathReport=report;}}catch(error){console.warn('Mission points could not be banked',error);}
 }
-const missionCompleted=()=>{missionHealth?.reset();pendingMissionReport=missionStats?.finish(simTime)||null;};
+const missionCompleted=()=>{missionHealth?.reset();pendingMissionReport=missionStats?.finish(simTime)||null;feedbackMissionEnd('victory',pendingMissionReport);};
 // The report's score is banked as mission points, spent on the City Liberation Loadout screen.
 const missionReportDue=()=>{if(!pendingMissionReport)return;const report=pendingMissionReport;pendingMissionReport=null;
  try{const wallet=new LoadoutStore();report.banked=report.total;report.wallet=wallet.awardPoints(report.total);}catch(error){console.warn('Mission points could not be banked',error);}
- document.exitPointerLock?.();missionReport.show(report);};
+ document.exitPointerLock?.();if(finalMissionMode)finalVictoryReport=report;missionReport.show(report,finalMissionMode?{continueLabel:'Continue'}:undefined);};
+// Final mission won: congratulations, then the survey (only when feedback is set up). Any failure falls back to the mission list.
+function openFinalThanks(){
+ import('./final-thanks.js?v=r235x').then(m=>{
+  const snapshot=feedbackSafe(()=>{const s=telemetry.snapshot(),r=finalVictoryReport;
+   // The mission is over, so the live counters are gone: use the totals from its report.
+   if(r){s.context.stats={kills:r.kills,damageDealt:r.damageDealt,damageTaken:r.damageTaken};s.context.missionSeconds=r.seconds;}
+   return s;})||null;
+  const goBack=()=>location.reload();
+  missionReport.hide();
+  m.showFinalThanks({host:document.querySelector('.viewer')||document.body,snapshot,onDone:goBack,
+   missionName:BRIEFING_MISSIONS.find(x=>x.scene===finalMissionScene)?.name||'',
+   heroes:ROSTER_HEROES.filter(h=>(h.id!=='lux'||roster.luxAvailable)&&(h.id!=='vampire'||roster.vampireAvailable)).map(h=>({id:h.id,name:h.name}))});
+ }).catch(error=>{console.warn('Final screen unavailable',error);location.reload();});
+}
+// Feedback box and anonymous play data (feedback.js, telemetry.js, source/FEEDBACK.md). The context is read when the box opens or an event
+// fires. Every hook is wrapped so a telemetry problem can never reach the game, and all of it is inert while FEEDBACK_ENDPOINT is empty.
+function feedbackSafe(fn){try{return fn();}catch(error){console.warn('Feedback hook failed',error);return undefined;}}
+const feedbackHeroTable=()=>[[lux,'lux'],[vampire,'vampire'],[runner,'volt'],[hero,'violet'],[portalHero,'rift'],[mochi,'mochi'],[ninja,'ninja'],[prism,'prism'],[ember,'ember']];
+const feedbackHeroObject=id=>feedbackHeroTable().find(([,key])=>key===id)?.[0]||null;
+let feedbackMissionHero='';
+function feedbackLoadout(id){
+ const live=feedbackHeroObject(id)?.liberation?.loadout||(testingLoadout?.active&&testingLoadout.heroId===id?testingLoadout.session:null);
+ return live?.describe?.()||null;
+}
+function feedbackContext(){
+ const current=controlledHero(),id=current?feedbackHeroTable().find(([h])=>h===current)?.[1]||'':'';
+ const build=missionRaiders?.build,mission=missionStats?.active?missionStats:null,store=LoadoutStore?new LoadoutStore():null,snapshot=store&&id?store.snapshot(id):null;
+ const select=$('scene-select'),scene=new URLSearchParams(location.search).get('scene')||'mission-1';
+ return{
+  scene,level:select?.selectedOptions?.[0]?.textContent?.trim()||scene,district:'',
+  hero:{id,name:id?ROSTER_HEROES.find(h=>h.id===id)?.name||id:'none (watching)'},roster:[...roster.active],
+  loadout:feedbackLoadout(id||feedbackMissionHero),difficulty:getDifficulty().id,
+  health:missionHealth?.active?{hp:missionHealth.hp,max:missionHealth.maxHP,shield:missionHealth.shield}:build?{hp:build.hp,max:build.maxHP,shield:build.shield}:{},
+  stats:mission?{kills:mission.kills,damageDealt:mission.damageDealt,damageTaken:mission.damageTaken}:{kills:build?.kills},
+  missionSeconds:mission?simTime-mission.startTime:null,
+  points:store?store.points:null,unlocked:snapshot?{variants:snapshot.variants.size,passives:snapshot.passives.size}:null,
+  unlockAll:typeof debugUnlocked==='function'?debugUnlocked():null
+ };
+}
+function feedbackMissionStart(id){feedbackSafe(()=>{
+ feedbackMissionHero=id;const c=feedbackContext();
+ telemetry.startMission({hero:id,loadout:feedbackLoadout(id),difficulty:c.difficulty,roster:c.roster,level:c.level});
+});}
+function feedbackHeroDown(){feedbackSafe(()=>{
+ const c=feedbackContext();
+ telemetry.track('hero_down',{seconds:c.missionSeconds,kills:c.stats.kills,difficulty:c.difficulty,hero:feedbackMissionHero||c.hero.id});
+});}
+// outcome: 'victory' | 'defeat' | 'quit'. `report` is the MissionStats score report when there is one. Only missions with MissionStats (1 to 3) end this way.
+function feedbackMissionEnd(outcome,report){feedbackSafe(()=>{
+ const c=feedbackContext();
+ telemetry.endMission(outcome,{seconds:report?.seconds??c.missionSeconds,kills:report?.kills??c.stats.kills,damageDealt:report?.damageDealt??c.stats.damageDealt,
+  damageTaken:report?.damageTaken??c.stats.damageTaken,score:report?.total,grade:report?.grade,
+  points:outcome==='defeat'?report?.defeat?.kept:outcome==='victory'?report?.total:null,hero:feedbackMissionHero,difficulty:c.difficulty});
+});}
+// While the feedback box is open: pause the simulation and release the pointer, the same way the pause menu does.
+let feedbackPause=false,feedbackLocked=false;
+telemetry.setContext(feedbackContext);
+telemetry.setHooks({
+ onOpen:()=>{feedbackLocked=!!document.pointerLockElement;feedbackPause=paused;paused=true;keys.clear();heightInput=0;document.exitPointerLock?.();$('pause').textContent='▶';$('pause').setAttribute('aria-label','Resume simulation');},
+ onClose:()=>{paused=feedbackPause;$('pause').textContent=paused?'▶':'Ⅱ';$('pause').setAttribute('aria-label',paused?'Resume simulation':'Pause simulation');if(feedbackLocked)try{renderer.domElement.requestPointerLock?.()?.catch?.(()=>{});}catch{}feedbackLocked=false;}
+});
 const loadoutScreen=loadoutMode?new LoadoutScreen({store:loadoutStore,inputMode,heroPicker:true,onDeploy:()=>{}}):null;
 const missionLoadoutScreen=armyMission?new missionLoadoutUiKit.LoadoutScreen({store:new LoadoutStore(),inputMode,onDeploy:()=>{},eyebrow:(mission3Mode?'Mission 3':mission2Mode?'Mission 2':'Mission 1')+' · pre-deployment'}):null;
 const missionLoadoutFx=[]; // mission loadout ring/arc strokes (declared early: the render loop reads it)
@@ -410,6 +477,7 @@ const evacuationBriefing=districtMode||practiceMode?new EvacuationBriefing({
   const startHero=id==='lux'?lux:id==='vampire'?vampire:player;
   if(liberationMode)missionRaiders.start(id,startHero,build);
   if(armyMission){missionRaiders.start(id,startHero);applyMissionLoadout(id,build);missionStats.start(simTime);trackHeroDamage();missionReport.hide();missionHealth.start();for(const a of [runner,ninja,lux,vampire])if(a)a.onLiberationHit=power=>a.active?(heroDowned(a)?false:missionHealth.hit(power)):true;}
+  feedbackMissionStart(id);
   if(mobileDefense)setGameFullscreen(true);
   else startDesktopPlay();
  }

@@ -83,6 +83,7 @@ Three small robots arrive in the existing boulevard lanes with the second civili
 - dist/missile-explosions.js: bounded fire/shockwave/spark/smoke bursts for rocket impacts and harmless shootdowns.
 - dist/physics-grid.js: static spatial hashing for collision broadphase.
 - dist/city-assets/README.md: physics scope, limitations, import/download notes.
+- dist/feedback.js, dist/telemetry.js, dist/feedback-core.js, dist/feedback-config.js: the in-game Feedback box and optional anonymous play data. Inert until `FEEDBACK_ENDPOINT` is set (empty on public main). Setup, what is recorded and how to read it: source/FEEDBACK.md.
 
 Prior project assets remain in version history and their existing local files; the main page now opens the city battle.
 

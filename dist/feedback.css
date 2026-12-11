@@ -1,0 +1,42 @@
+/* Feedback box, play-data notice and the "Send feedback" links (dist/feedback.js). Reuses the pause menu's card look. */
+.feedback-button{position:fixed;right:0;top:56%;transform:translateY(-50%);z-index:1100;display:flex;align-items:center;gap:6px;
+ padding:8px 11px 8px 10px;border:1px solid #64a7b6aa;border-right:0;border-radius:8px 0 0 8px;background:#0d2530e6;color:#cfeff2;
+ font:600 12px 'DM Sans',system-ui,sans-serif;letter-spacing:.3px;cursor:pointer;opacity:.62;transition:opacity .15s ease}
+.feedback-button b{font-weight:600}
+.feedback-button:hover,.feedback-button:focus-visible{opacity:1}
+.feedback-button:focus-visible,.feedback-inline:focus-visible,.feedback-dialog button:focus-visible{outline:2px solid #8cecff;outline-offset:2px}
+@media(max-width:700px),(pointer:coarse){.feedback-button{padding:7px 8px;font-size:11px}.feedback-button b{display:none}}
+
+.feedback-dialog{border:0;padding:0;background:transparent;color:#e8f6f2;max-width:none;max-height:none}
+.feedback-dialog::backdrop{background:#04101ad9}
+.feedback-dialog[open]{position:fixed;inset:0;margin:auto;width:min(94vw,440px);height:max-content;max-height:96dvh;overflow-y:auto;z-index:2100}
+.feedback-card{text-align:left}
+.feedback-card h2{text-align:center}
+.feedback-text{display:block;width:100%;min-height:96px;resize:vertical;padding:10px 12px;border:1px solid #64a7b688;border-radius:6px;background:#06161e;color:#e8f6f2;font:400 16px/1.4 'DM Sans',system-ui,sans-serif}
+.feedback-text::placeholder,.feedback-contact::placeholder{color:#7f9a99}
+.feedback-extras{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 4px}
+.feedback-rating,.feedback-chips{display:flex;flex-wrap:wrap;gap:6px}
+.feedback-rating button,.feedback-chips button{padding:6px 11px;border:1px solid #64a7b666;border-radius:999px;background:#0a1c25;color:#cfe4e2;font:600 12px 'DM Sans',system-ui,sans-serif;cursor:pointer}
+.feedback-rating button[aria-pressed=true],.feedback-chips button[aria-pressed=true]{border-color:#8cecff;background:#195469;color:#e4fbff}
+.feedback-link,.feedback-inline{padding:4px 2px;border:0;background:none;color:#8cecff;font:600 12px 'DM Sans',system-ui,sans-serif;text-decoration:underline;cursor:pointer}
+.feedback-link{display:block;margin:6px 0 0}
+.feedback-contact{display:block;width:100%;margin:6px 0 0;padding:8px 10px;border:1px solid #64a7b688;border-radius:6px;background:#06161e;color:#e8f6f2;font:400 16px 'DM Sans',system-ui,sans-serif}
+.feedback-contact[hidden]{display:none}
+.feedback-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none}
+.feedback-sent-with{margin:12px 0 0;font-size:11px!important;line-height:1.45;color:#8fa8a6!important}
+.feedback-status{min-height:1.4em;margin:6px 0 0;font-size:13px!important;color:#cfeff2!important;text-align:center}
+.feedback-actions{margin-bottom:0}
+.feedback-actions button:disabled{opacity:.6;cursor:default}
+
+/* Links added to existing dialogs: quiet, so they never compete with the dialog's own buttons. */
+.pause-actions .feedback-inline{background:none;border:0;padding:6px;color:#8cecff;font-size:12px}
+.feedback-inline-row{margin:10px 0 0;text-align:center}
+
+.feedback-notice{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1200;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;
+ width:min(94vw,560px);padding:10px 14px;border:1px solid #64a7b688;border-radius:8px;background:#0d2530f2;color:#cfeff2;font:500 12px/1.45 'DM Sans',system-ui,sans-serif;box-shadow:0 10px 30px #0008}
+.feedback-notice p{margin:0;flex:1 1 260px}
+.feedback-notice div{display:flex;gap:8px}
+.feedback-notice button{padding:6px 12px;border:1px solid #64a7b6;border-radius:6px;background:#195469;color:#e4fbff;font:600 12px 'DM Sans',system-ui,sans-serif;cursor:pointer}
+.feedback-notice button[data-notice-off]{background:none}
+.feedback-playdata{cursor:pointer}
+@media(prefers-reduced-motion:reduce){.feedback-button{transition:none}}
