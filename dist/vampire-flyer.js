@@ -297,9 +297,9 @@ export class VampireFlyer {
    const c=unit.shapes?.[0]?.center;
    const rank=siphonRank.get(unit);
    if(rank!==undefined&&c){
-    const tether=this.siphonTethers.get(unit)||new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xff2448,transparent:true,opacity:.78,depthWrite:false,toneMapped:false}));
+    const tether=this.siphonTethers.get(unit)||new T.Line(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(new Float32Array(6),3)),new T.LineBasicMaterial({color:0xff2448,transparent:true,opacity:.78,depthWrite:false,toneMapped:false}));
     if(!this.siphonTethers.has(unit)){this.scene.add(tether);this.siphonTethers.set(unit,tether);}
-    tether.geometry.setFromPoints([origin,new T.Vector3(c.x,c.y,c.z)]);
+    {const pa=tether.geometry.attributes.position;pa.setXYZ(0,origin.x,origin.y,origin.z);pa.setXYZ(1,c.x,c.y,c.z);pa.needsUpdate=true;tether.geometry.computeBoundingSphere();}   // one preallocated buffer, rewritten in place
     tether.material.opacity=.78-.12*Math.min(rank,3);
     this.fuel=Math.min(F.fuel.max,this.fuel+S.fuelPerSec*dt*Math.pow(S.additionalTargetScale,rank));
     if(rank===0&&S.fuelPerSec>0)this.lastEvent='blood siphon +'+(S.fuelPerSec*dt).toFixed(1);
