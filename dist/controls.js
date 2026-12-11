@@ -24,7 +24,7 @@ function load(){let saved={};try{saved=JSON.parse(globalThis.localStorage?.getIt
 function dedupe(b){const used=new Set();for(const r of ROLES){if(used.has(b[r]))b[r]=[DEFAULT_BINDINGS[r],...Object.values(DEFAULT_BINDINGS)].find(c=>!used.has(c))||b[r];used.add(b[r]);}return b;}
 const listeners=new Set();
 export const controls={
- bindings:load(),provider:null,
+ bindings:load(),provider:null,reload:null,
  get(role){return this.bindings[role];},
  label(role){return bindingLabel(this.bindings[role]);},
  signature(){return ROLES.map(r=>this.bindings[r]).join('|');},
@@ -90,7 +90,9 @@ function handleKey(e,down){
  if(e.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;
  const role=roleFor(e.code);
  if(role){e.stopPropagation();e.preventDefault();roleEvent(role,down,e,ctx);return;}
- if(swallowSets(ctx.hero).keys.has(e.code)){e.stopPropagation();e.preventDefault();}
+ // R is Volt's Magazine reload. The old Shock hotkey is gone (Shock is fired from the attack button), so the physical R key is free.
+ if(ctx.hero==='volt'&&e.code==='KeyR'){e.stopPropagation();e.preventDefault();if(down&&!e.repeat)controls.reload?.();return;}
+if(swallowSets(ctx.hero).keys.has(e.code)){e.stopPropagation();e.preventDefault();}
 }
 function releaseKeyRole(code){const role=roleFor(code);if(role&&held[role])roleEvent(role,false,{},{});}
 function handleMouse(e,down){

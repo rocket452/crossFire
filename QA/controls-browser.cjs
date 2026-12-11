@@ -20,6 +20,8 @@ assert.deepEqual(await run(async()=>{await p.mouse.move(50,50);await p.mouse.dow
 assert.deepEqual(await run(async()=>{await p.mouse.down({button:'right'});await p.mouse.up({button:'right'});}),['md0','mu0'],'right click = second basic (bolts, legacy left click)');
 assert.deepEqual(await run(async()=>{await p.keyboard.down('c');await p.keyboard.up('c');}),['md2','mu2'],'C = ultimate (Thunder Punch, legacy right click)');
 assert.deepEqual(await run(async()=>{await p.keyboard.press('r');await p.keyboard.press('v');await p.keyboard.press('z');}),[],'legacy ability keys no longer fire');
+await p.evaluate(()=>{window.reloads=0;controls.reload=()=>{window.reloads++;};});
+assert.deepEqual(await run(async()=>{await p.keyboard.press('r');}),[],'R fires no ability');assert.equal(await p.evaluate(()=>window.reloads),1,'physical R is the Magazine reload');
 assert.deepEqual(await run(async()=>{await p.keyboard.press('w');await p.keyboard.press('Space');}),['kdKeyW','kuKeyW','kdSpace','kuSpace'],'movement keys pass through');
 // Lux: left click stays the sunlance; the second basic is Sunburst on right click; the ultimate is Sunfall (legacy V).
 await p.evaluate(()=>{window.ctx={hero:'lux',basics:['sunlance','sunburst'],ultimate:'sunfall'};});

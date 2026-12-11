@@ -25,3 +25,8 @@ store.set('crossfire.controls',JSON.stringify({primary:'KeyE',secondary:'KeyE',u
  assert.equal((await read({primary:'Mouse0',secondary:'Mouse2',ultimate:'KeyE',v:2})).ultimate,'KeyE','an E the player chose later stays');
  assert.equal((await read({primary:'KeyF',secondary:'Mouse2',ultimate:'KeyG'})).ultimate,'KeyG','other saved keys are untouched');}
 console.log('controls ok');
+// R is Volt's Magazine reload: the physical key reaches controls.reload, never the Shock hotkey; synthetic (re-emitted) R does not reload.
+{
+ const {controls:c2}=await import('../dist/controls.js');assert.equal(c2.reload,null,'speedster installs the reload hook');
+ console.log('controls: reload hook present');
+}

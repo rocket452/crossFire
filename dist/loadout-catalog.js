@@ -42,7 +42,7 @@ const v=(id,name,summary,change,params={})=>({id,name,summary,change,params});
 // kinds: the damage kinds an ability reports, used for mastery and for passives that react to "an attack".
 export const ABILITIES=Object.freeze([
  // ------------------------------------------------------------------ Volt
- {id:'lightning-beam',hero:'volt',slot:'basic',name:'Lightning Bolts',keys:'Hold left click',touch:'Hold Fire',
+ {id:'lightning-beam',hero:'volt',slot:'basic',name:'Lightning Bolts',keys:'Hold attack button (LMB / RMB)',touch:'Hold Fire',
   cost:'About 1.9 charge per bolt (17.5 per second of fire)',cooldown:'None',kinds:['electric'],
   description:'Fires single lightning bolts at your crosshair, about 9 a second, out to 71.5 m. Each bolt is instant. Long shots are inefficient: past 20 m each bolt costs more charge and hits softer, reaching 2.5× the charge for 60% damage at maximum range. Fire while running, jumping, dashing or wall-running: it never slows you. Bolts drain charge, so their damage wanes as your energy runs down.',
   mechanics:['Click for one bolt, hold for a steady stream','Never roots or slows Volt, in any movement state','Charges Ball Lightning orbs it hits'],
@@ -53,7 +53,7 @@ export const ABILITIES=Object.freeze([
    v('storm-surge','Storm Surge','Charge it up, then unload it.','Hold to store charge from your tank (up to 60, about 1.5 s), release to fire it all as a stream of bolts for as long as the store lasts: about 3.4 s from a full store. Each bolt hits 30% harder. You can move the whole time. Long shots burn the store faster.',{max:60,rate:40,min:10,damage:1.3}),
    v('magazine','Magazine','A separate ammo bar. Bolts are free until it is empty.','Bolts fire from their own 60-point ammo bar and cost no charge, at full damage (about 15 bolts, twice as fast as charge would drain). The ammo never refills on its own: it reloads in 1 s when it is completely empty, or when you press R, and every reload is paid for from your main charge (0.5 per ammo point, up to 30). You cannot fire while reloading.',{max:60,reloadSeconds:1,reloadCost:.5,ammoPerCharge:2})
   ]},
- {id:'welding-beam',hero:'volt',slot:'basic',name:'Shock',keys:'Hold R',touch:'Hold Shock',
+ {id:'welding-beam',hero:'volt',slot:'basic',name:'Shock',keys:'Hold attack button (LMB / RMB)',touch:'Hold Shock',
   cost:'Drains 17.5 charge per second',cooldown:'None',kinds:['welding'],
   description:'A 6 m cone of crackling electricity: 600 damage per second to every enemy inside it, and a short stun on contact.',
   mechanics:['Short-range cone (6 m)','Brief stun on each contact','High risk, high reward'],
@@ -62,7 +62,7 @@ export const ABILITIES=Object.freeze([
    v('siphon','Siphon Shock','Drain the target to fuel the beam.','Shock no longer spends charge. Instead it drains energy from what it touches and refunds about 6 charge per second of contact. Shock damage is 70%.',{damage:.7,gain:6,refund:25}),
    v('conductive-weld','Conductive Shock','Charge one target, discharge it from another.','Shock hits Charge the target for 5 s (Shock damage 90%). Shocking a different enemy while one is Charged discharges the first: 240 dmg within 7 m of it. Rewards moving between targets.',{seconds:5,discharge:240,radius:7,damage:.9})
   ]},
- {id:'charged-orb',hidden:true,hero:'volt',slot:'basic',name:'Charged Orb',keys:'Hold left click',touch:'Hold Fire',
+ {id:'charged-orb',hidden:true,hero:'volt',slot:'basic',name:'Charged Orb',keys:'Hold attack button (LMB / RMB)',touch:'Hold Fire',
   cost:'10 to start, then drains 30 charge per second (up to 60)',cooldown:'0.5 s',kinds:['charged-orb'],
   description:'Hold to move charge from your tank into an orb in your hand; release to fire it as a very fast lightning orb. It takes the left-click slot, so it only works while Lightning Bolts is not equipped.',
   mechanics:['8 damage per charge spent, up to 25% more at a full 60','Blast grows from 3 m to 7 m with the charge','Fires at 140 m/s and detonates on the first thing it hits'],
@@ -105,7 +105,7 @@ export const ABILITIES=Object.freeze([
    v('capacitor-fist','Capacitor Fist','Speed, not savings.','Spends at most 50 charge. Thrown while moving at 70%+ of top speed it hits as a full 100-charge punch; otherwise as a 50-charge one.',{spend:50,speed:.7})
   ]},
  // ------------------------------------------------------------------ Kage
- {id:'kunai',hero:'ninja',slot:'basic',name:'Kunai',keys:'Tap left click or F · hold to store',touch:'Tap Kunai · hold to store',
+ {id:'kunai',hero:'ninja',slot:'basic',name:'Kunai',keys:'Tap attack button (LMB / RMB) · hold to store',touch:'Tap Kunai · hold to store',
   cost:'None',cooldown:'1 s',kinds:['kunai'],
   description:'Fast thrown blades (55 dmg each). Hold to store up to three (five with Deep Quiver) and release them as a volley.',
   mechanics:['Store up to 3','Very fast, long range','Places kunai marks'],
@@ -124,7 +124,7 @@ export const ABILITIES=Object.freeze([
    v('wide-shuriken','Wide Shuriken','A bigger blade.','The shuriken is 60% wider, so its hits and its grind reach a much larger area.',{scale:1.6}),
    v('ricochet-star','Ricochet Shuriken','Bounce it through a pack.','On contact the thrown shuriken bounces to the next enemy within 15 m, up to 3 times, losing 25% each bounce. It can\'t be stopped to grind.',{bounces:3,radius:15,falloff:.75})
   ]},
- {id:'shadow-strike',hero:'ninja',slot:'basic',name:'Shadow Strike',keys:'Shift',touch:'Dash',
+ {id:'shadow-strike',hero:'ninja',slot:'basic',name:'Shadow Strike',keys:'Attack button (LMB / RMB)',touch:'Dash',
   cost:'None',cooldown:'6 s (resets on a kill)',kinds:['ninja-dash'],
   description:'A 48 m dash toward the reticle that cuts everything on the path for 320 dmg.',
   mechanics:['Resets when it destroys an enemy or missile','Phases through attacks while dashing','Kage\'s main escape'],
@@ -133,7 +133,7 @@ export const ABILITIES=Object.freeze([
    v('execution','Execution','Finish the wounded.','Deals double damage to enemies below 40% health or staggered (30% more to elites and bosses), 75% to anything else. The cooldown only resets on those executions.',{threshold:.4,bonus:1,elite:.3,normal:.75}),
    v('phantom-step','Phantom Step','Leave a shadow behind.','Leaves a shadow at the starting point for 2.5 s. Street robots within 30 m that were targeting Kage turn on the shadow. Cooldown +1 s.',{seconds:2.5,radius:30,cooldown:1})
   ]},
- {id:'slash',hero:'ninja',slot:'basic',name:'Slash',keys:'R',touch:'Slash',
+ {id:'slash',hero:'ninja',slot:'basic',name:'Slash',keys:'Attack button (LMB / RMB)',touch:'Slash',
   cost:'None',cooldown:'1 s',kinds:['ninja-slash'],
   description:'A 90° sword cut out to 9 m for 440 dmg. Aim down from the air for a Falling Cut.',
   mechanics:['Aimed cone','Falling Cut from above','Short cooldown'],
@@ -143,7 +143,7 @@ export const ABILITIES=Object.freeze([
    v('flurry','Flurry','Hold the key for rapid strikes.','Hold R to keep slashing: a cut every 0.25 s instead of every second, each for 35% damage (154 dmg) in the normal 90° cone.',{cooldown:.25,damage:.35,hold:true})
   ]},
  // ------------------------------------------------------------------ Luxmancer
- {id:'sunlance',hero:'lux',slot:'basic',name:'Sunlance',keys:'Hold left click or F',touch:'Hold Sunlance',
+ {id:'sunlance',hero:'lux',slot:'basic',name:'Sunlance',keys:'Hold attack button (LMB / RMB)',touch:'Hold Sunlance',
   cost:'5 energy',cooldown:'0.85 s between lances',kinds:['lance'],
   description:'Charge 1.5 s, then a heavy solar lance (350 dmg) with a slight drop over long range. Stand still while holding.',
   mechanics:['1.5 s charge, repeats while held','Long range artillery','Stand still to cast'],
@@ -152,7 +152,7 @@ export const ABILITIES=Object.freeze([
    v('piercing-light','Piercing Light','Line them up down the street.','Lances pass through up to 3 enemies, losing 30% damage per enemy. Charge 1.8 s.',{pierce:3,falloff:.7,charge:1.8}),
    v('solar-sweep','Solar Sweep','Paint the street with light.','No charge-up: while held, a lance fires every 0.3 s for 35% damage and 2 energy each, wherever you sweep your aim.',{gap:.3,damage:.35,cost:2})
   ]},
- {id:'sunburst',hero:'lux',slot:'basic',name:'Sunburst',keys:'Hold Q or G',touch:'Hold Sunburst',
+ {id:'sunburst',hero:'lux',slot:'basic',name:'Sunburst',keys:'Hold attack button (LMB / RMB)',touch:'Hold Sunburst',
   cost:'0.5 energy per shot',cooldown:'None',kinds:['spray'],
   description:'A solar machine gun: 19 damage per pellet at a very high rate with a light spread.',
   mechanics:['Hold to fire','Cheap per shot, adds up','Short-range suppression'],
@@ -161,7 +161,7 @@ export const ABILITIES=Object.freeze([
    v('solar-mine','Solar Mine','Seed the ground.','Every 10th pellet that strikes the ground or a wall leaves a solar mine (4 at most, 12 s) that bursts for 140 dmg within 4 m when an enemy comes within 3 m. Pellet damage 85%.',{every:10,max:4,life:12,damage:140,radius:4,trigger:3,pellet:.85}),
    v('nova-impact','Nova Impact','Tighten it into a hammer.','Spread 35%, pellet damage 130%, fire rate 75%. Twelve pellets in a row on the same enemy trigger a 5 m nova for 160 dmg.',{spread:.35,damage:1.3,rate:.75,streak:12,nova:160,radius:5})
   ]},
- {id:'comet',hero:'lux',slot:'basic',name:'Light Volley',keys:'Hold E to lock, release',touch:'Hold Lock volley',
+ {id:'comet',hero:'lux',slot:'basic',name:'Light Volley',keys:'Hold attack button (LMB / RMB) to lock, release',touch:'Hold Lock volley',
   cost:'3 energy per comet',cooldown:'4 s',kinds:['comet'],
   description:'Lock up to 4 enemies (0.35 s each), release to launch homing comets (115 dmg each).',
   mechanics:['Hold to lock, release to fire','Homing','One comet per lock'],
