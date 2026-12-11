@@ -38,7 +38,7 @@ for(const hero of Object.keys(LEGACY)){
   emitted.length=0;
  }
 }
-assert(combos>60,'checked '+combos+' combinations');
+assert(combos>40,'checked '+combos+' combinations');
 // The reported bug: Charged Orb primary + Lightning Bolts secondary used to send left click to both.
 const ctx={hero:'volt',basics:['charged-orb','lightning-beam'],ultimate:'sky-strike'};controls.provider=()=>ctx;
 emitted.length=0;raw('mousedown',{button:0});raw('mouseup',{button:0});raw('mousedown',{button:2});raw('mouseup',{button:2});

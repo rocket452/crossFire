@@ -61,7 +61,7 @@ export const ABILITIES=Object.freeze([
    v('siphon','Siphon Shock','Drain the target to fuel the beam.','Shock no longer spends charge. Instead it drains energy from what it touches and refunds about 6 charge per second of contact. Shock damage is 70%.',{damage:.7,gain:6,refund:25}),
    v('conductive-weld','Conductive Shock','Charge one target, discharge it from another.','Shock hits Charge the target for 5 s (Shock damage 90%). Shocking a different enemy while one is Charged discharges the first: 240 dmg within 7 m of it. Rewards moving between targets.',{seconds:5,discharge:240,radius:7,damage:.9})
   ]},
- {id:'charged-orb',hero:'volt',slot:'basic',name:'Charged Orb',keys:'Hold left click',touch:'Hold Fire',
+ {id:'charged-orb',hidden:true,hero:'volt',slot:'basic',name:'Charged Orb',keys:'Hold left click',touch:'Hold Fire',
   cost:'10 to start, then drains 30 charge per second (up to 60)',cooldown:'0.5 s',kinds:['charged-orb'],
   description:'Hold to move charge from your tank into an orb in your hand; release to fire it as a very fast lightning orb. It takes the left-click slot, so it only works while Lightning Bolts is not equipped.',
   mechanics:['8 damage per charge spent, up to 25% more at a full 60','Blast grows from 3 m to 7 m with the charge','Fires at 140 m/s and detonates on the first thing it hits'],
@@ -233,7 +233,7 @@ export const DEFAULT_LOADOUTS=Object.freeze({
 
 export const abilityById=id=>ABILITIES.find(a=>a.id===id)||null;
 export const passiveById=id=>PASSIVES.find(x=>x.id===id)||null;
-export const heroAbilities=(hero,slot=null)=>ABILITIES.filter(a=>a.hero===hero&&(!slot||a.slot===slot));
+export const heroAbilities=(hero,slot=null)=>ABILITIES.filter(a=>!a.hidden&&a.hero===hero&&(!slot||a.slot===slot));
 export const heroPassives=hero=>PASSIVES.filter(x=>x.hero===hero);
 export const masteryTiers=ability=>MASTERY_TIERS[ability.slot==='ultimate'?'ultimate':'basic'];
 // The ability that reports a damage kind for a hero (ball-lightning-* zaps fold into ball-lightning).
