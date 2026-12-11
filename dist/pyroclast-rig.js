@@ -26,14 +26,21 @@ export class PyroclastRig {
 
  // ---- poses ----------------------------------------------------------------------------------
  hover(c){
-  const t=c.t,br=Math.sin(t*1.6),lv=c.localVel,fwd=clamp(lv.z/13,-1,1),lat=clamp(lv.x/13,-1,1),up=clamp(lv.y/8,-1,1);
+  // Flight pose: he is held up by boot jets, so the body leans into every acceleration, the legs trail and swing against it, the head
+  // stays level and the arms balance like a hovering diver. `localAccel` is the smoothed acceleration in body space (x left, z forward).
+  const t=c.t,br=Math.sin(t*1.6),lv=c.localVel,la=c.localAccel||{x:0,y:0,z:0},th=c.thrust??.6;
+  const fwd=clamp(lv.z/13,-1,1),lat=clamp(lv.x/13,-1,1),up=clamp(lv.y/8,-1,1),af=clamp(la.z/9,-1,1),al=clamp(la.x/9,-1,1),au=clamp(la.y/8,-1,1);
+  const drift=Math.sin(t*1.1),drift2=Math.sin(t*1.1+2.1),tx=-.07+.025*br+fwd*.06+af*.1,tz=-lat*.06-al*.08+.02*Math.sin(t*.9);
   return {
-   pelvis:[0,0,0],torso:[-.07+.025*br+fwd*.05,0,-lat*.06],head:[c.look.pitch*.85,c.look.yaw*.8,0],
-   shoulderL:[.14-fwd*.1+up*.15,0,.5+.04*br+Math.max(0,-lat)*.15],shoulderR:[.14-fwd*.1+up*.15,0,-.5-.04*br-Math.max(0,lat)*.15],
-   elbowL:[-.55-.05*br,0,0],elbowR:[-.55-.05*br,0,0],handL:[-.2,0,.15],handR:[-.2,0,-.15],
-   hipL:[.02+fwd*.35+.05*Math.sin(t*2.1)-up*.1,0,.07-lat*.05],hipR:[.26+fwd*.35+.05*Math.sin(t*2.1+1.3)-up*.1,0,-.06-lat*.05],
-   kneeL:[.28+fwd*.25+Math.max(0,up)*.2,0,0],kneeR:[.78+fwd*.2,0,0],ankleL:[.55,0,0],ankleR:[.42,0,0],
-   curl:{L:.5,R:.5},k:{}
+   pelvis:[0,-al*.05,al*.03],torso:[tx,-al*.05+.02*drift,tz],head:[c.look.pitch*.85-tx*.6,c.look.yaw*.8,-tz*.7],
+   shoulderL:[.14-fwd*.1+up*.15+af*.13+.03*drift,0,.5+.04*br+Math.max(0,-lat)*.15+Math.max(0,al)*.12+au*.06],
+   shoulderR:[.14-fwd*.1+up*.15+af*.13+.03*drift2,0,-.5-.04*br-Math.max(0,lat)*.15-Math.max(0,-al)*.12-au*.06],
+   elbowL:[-.55-.05*br-Math.abs(af)*.12,0,0],elbowR:[-.55-.05*br-Math.abs(af)*.12,0,0],
+   handL:[-.2-th*.18,0,.15],handR:[-.2-th*.18,0,-.15],   // palms tip toward the ground as the thrust rises
+   hipL:[.02+fwd*.35+af*.16+.05*Math.sin(t*2.1)-up*.1,0,.07-lat*.05+al*.05],hipR:[.26+fwd*.35+af*.16+.05*Math.sin(t*2.1+1.3)-up*.1,0,-.06-lat*.05+al*.05],
+   kneeL:[.28+fwd*.25+Math.max(0,up)*.2+.06*drift+Math.abs(af)*.1,0,0],kneeR:[.78+fwd*.2+.06*drift2,0,0],
+   ankleL:[.5+.2*th+au*.08,0,0],ankleR:[.38+.2*th+au*.08,0,0],   // toes point at the jets
+   curl:{L:.5-.14*th,R:.5-.14*th},k:{}
   };
  }
  // Arm presets for a hand on side s ('L' +1, 'R' -1).

@@ -7,8 +7,7 @@ import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=r207x';
 import {glowBillboard} from './lightning-kit.js?v=r207x';
 import {PyroclastRig} from './pyroclast-rig.js?v=459';
 import {applyTexturedPyroclast} from './pyroclast-textured.js?v=2';
-import {createFieryAura} from './pyroclast-aura.js?v=2';
-import {FireTrail} from './pyroclast-trail.js?v=2';
+import {PyroclastJets} from './pyroclast-jets.js?v=r214x';
 import {modelOptions} from './model-options.js?v=1';
 import {sfx} from './sfx.js?v=r234x';
 
@@ -29,10 +28,8 @@ export class Pyroclast {
   this.model=buildPyroclast(config.height);
   // The user-supplied textured body (private asset) replaces the rigid parts when it is loaded.
   if(options.texturedModel)try{applyTexturedPyroclast(this.model,options.texturedModel,config.height);this.setModelLook(modelOptions.get('pyroclast'));}catch(e){console.warn('Pyroclast textured body unavailable:',e.message);}
-  // A faint fiery aura wraps the whole body (replacing the small flames that used to burn under his boots).
-  this.fieryAura=createFieryAura(config.height);this.model.root.add(this.fieryAura.group);
   this.rig=new PyroclastRig(this.model);this.root=this.model.root;this.root.visible=false;scene.add(this.root);
-  this.fx=new PyroclastFX(scene);this.fx.setEnabled(false);this.fireTrail=new FireTrail(scene);this.meteorFX=new MeteorShowerFX(this.fx);
+  this.fx=new PyroclastFX(scene);this.fx.setEnabled(false);this.jets=new PyroclastJets(scene,config.height/5.4);this.meteorFX=new MeteorShowerFX(this.fx);
   this.tornadoPool=Array.from({length:config.tornadoes.count},()=>new FlameTornado(this.fx.group,config.tornadoes));
   // Fireball art pool: hot core, halo and a burning trail.
   this.fireballArt=Array.from({length:config.fireballs.count+1},()=>{
@@ -43,8 +40,9 @@ export class Pyroclast {
   });
   // Charge-up fireball in the hand and a body aura.
   this.charge=this.fireballArt.pop();
-  this.aura=glowBillboard('#ff5a14',3);this.aura.material.uniforms.opacity.value=.5;this.fx.group.add(this.aura);
-  this.headGlow=glowBillboard('#ffb12c',4);this.fx.group.add(this.headGlow);
+  // The body aura and head glow are gone: he flies on boot and hand jets (see pyroclast-jets.js).
+  this.aura=glowBillboard('#ff5a14',3);this.aura.visible=false;this.fx.group.add(this.aura);
+  this.headGlow=glowBillboard('#ffb12c',4);this.headGlow.visible=false;this.fx.group.add(this.headGlow);
   this.meteorArt=Array.from({length:10},()=>{
    const g=new THREE.Group();g.visible=false;this.fx.group.add(g);
    const rock=this.meteorFX.rock(1.9);
@@ -57,7 +55,7 @@ export class Pyroclast {
  // ---- lifecycle --------------------------------------------------------
  reset(){this._aware?.reset();
   this.damage.units=this.damage.units.filter(u=>u.entity!==this);this.combatUnit=null;
-  this.spawned=false;this.mode='inactive';this.root.visible=false;this.fx.clear();this.fx.setEnabled(false);this.fireTrail?.clear();
+  this.spawned=false;this.mode='inactive';this.root.visible=false;this.fx.clear();this.fx.setEnabled(false);this.jets?.clear();
   for(const t of this.tornadoPool)t.root.visible=false;for(const a of [...this.fireballArt,this.charge,...this.meteorArt])a.group.visible=false;
   this.aura.visible=this.headGlow.visible=false;this.meteorFX?.clear();
   this.fireballs=[];this.tornadoes=[];this.meteors=[];this.pendingMeteors=[];this.hitClock=new Map();this.tornadoWarns=[];this.tornadoSpots=null;this.tornadoFocus=null;
@@ -70,7 +68,7 @@ export class Pyroclast {
   this.reset();
   this.root.position.set(position.x,position.y,position.z);this.goal.copy(this.root.position);
   this.combatUnit=this.damage.add(this.id,'robot',this,this.config.health);
-  this.spawned=true;this.mode='flying';this.root.visible=true;this.fx.setEnabled(true);this.aura.visible=this.headGlow.visible=true;
+  this.spawned=true;this.mode='flying';this.root.visible=true;this.fx.setEnabled(true);this.aura.visible=this.headGlow.visible=false;
   this.state={name:'pause',t:0,duration:this.config.openingDelay};this.sync();
  }
  get dead(){return this.mode!=='flying';}
@@ -321,8 +319,9 @@ export class Pyroclast {
   const look=t?center.clone().sub(p):this.velocity.clone();
   const yaw=Math.atan2(look.x,look.z);let d=yaw-this.root.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));this.root.rotation.y+=d*Math.min(1,dt*3);
   const local=this.velocity.clone().applyAxisAngle(UP,-this.root.rotation.y);
-  this.root.rotation.x=THREE.MathUtils.lerp(this.root.rotation.x,THREE.MathUtils.clamp(local.z*.035,-.35,.35),Math.min(1,dt*3));
-  this.root.rotation.z=THREE.MathUtils.lerp(this.root.rotation.z,THREE.MathUtils.clamp(-local.x*.03,-.3,.3),Math.min(1,dt*3));
+  const la=this.jets.accel.clone().applyAxisAngle(UP,-this.root.rotation.y);
+  this.root.rotation.x=THREE.MathUtils.lerp(this.root.rotation.x,THREE.MathUtils.clamp(local.z*.03+la.z*.012,-.35,.35),Math.min(1,dt*3));
+  this.root.rotation.z=THREE.MathUtils.lerp(this.root.rotation.z,THREE.MathUtils.clamp(-local.x*.026-la.x*.012,-.3,.3),Math.min(1,dt*3));
  }
  updateFireballs(dt){
   const c=this.config.fireballs;
@@ -408,7 +407,7 @@ export class Pyroclast {
   const g=this.ground(p.x,p.z);
   if(this.deathTime>=this.config.deathSeconds||p.y<=g+.3){
    this.fx.explosion(p.clone().setY(g),9);this.options.onDeath?.(p.clone().setY(g+1.5),{large:true});
-   this.root.visible=false;this.fireTrail.clear();this.aura.visible=this.headGlow.visible=false;this.mode='dead';this.fx.baseLight=0;
+   this.root.visible=false;this.jets.clear();this.aura.visible=this.headGlow.visible=false;this.mode='dead';this.fx.baseLight=0;
    for(const t of this.tornadoes)t.art.root.visible=false;this.tornadoes=[];
    this.options.onEvent?.('Pyroclast defeated.');
   }
@@ -432,26 +431,26 @@ export class Pyroclast {
   if(tgt){const l=this.root.worldToLocal(tgt.clone());const dy=l.y-c.height*.84,flat=Math.hypot(l.x,l.z)||1;look={pitch:THREE.MathUtils.clamp(Math.atan2(-dy,flat),-.6,.9),yaw:THREE.MathUtils.clamp(Math.atan2(l.x,l.z),-.7,.7)};}
   const localVel=this.velocity.clone().applyAxisAngle(UP,-this.root.rotation.y);
   const fb=c.fireballs,untilNext=s.name==='windup'?s.duration-s.t:s.name==='attack'&&this.fired<fb.count?this.fired*fb.interval-s.t:Infinity;
-  const cloth=this.rig.update(dt,{t,mode:this.ragdoll?'dying':this.mode,state:s,attack:a,stunned:this.stunRemaining>0&&this.mode==='flying',localVel,look,
+  const localAccel=this.jets.accel.clone().applyAxisAngle(UP,-this.root.rotation.y);
+  const cloth=this.rig.update(dt,{t,mode:this.ragdoll?'dying':this.mode,state:s,attack:a,stunned:this.stunRemaining>0&&this.mode==='flying',localVel,localAccel,thrust:this.jets.thrust,look,
    throw:{last:this.lastThrow,next:this.nextHand,untilNext,remaining:a==='fireballs'?fb.count-this.fired:0}});
   if(this.model.textured?.body.visible)this.model.textured.limitLegs();
-  this.model.body.position.y=Math.sin(t*1.7)*c.flight.bob+this.recoil*.28;this.model.body.position.z=this.recoil*.55;
-  this.model.body.rotation.x=-this.recoil*.24;this.model.body.rotation.z=Math.sin(t*.9)*.025;
+  this.model.body.position.y=Math.sin(t*1.7)*c.flight.bob+Math.sin(t*5.3)*.05*this.jets.thrust+this.recoil*.28;this.model.body.position.z=this.recoil*.55;
+  this.model.body.rotation.x=-this.recoil*.24;this.model.body.rotation.z=Math.sin(t*.9)*.025+Math.sin(t*2.9)*.012*this.jets.thrust;
   // Fire: crown flares during attacks, veins and rims burn hotter and the aura flares with them.
   const fury=this.mode==='flying'?(s.name==='windup'||s.name==='attack'?1.25:1):Math.max(0,1-this.deathTime/c.deathSeconds);
   this.model.update(t,{heat:fury*(this.stunRemaining>0?.55:1),flow:cloth.flow,sway:cloth.sway,rim:.8+.4*fury});
   for(const f of this.model.flames){f.material.uniforms.time.value=t;f.material.uniforms.intensity.value=fury;}
-  this.fieryAura.update(t,fury*(this.stunRemaining>0?.55:1),(a==='tornadoes'&&s.name==='windup'?.35:0)+Math.min(.4,this.velocity.length()*.02)+(this.hitFlash||0)*.3);
-  const pulse=.75+.25*Math.sin(t*4);
-  // Aura glows and rising embers.
-  const chest=this.aimPoint(),head=P.head.getWorldPosition(this.tmp);
-  this.aura.position.copy(chest);this.aura.scale.setScalar(c.height*1.25*(.9+.1*pulse));this.aura.material.uniforms.opacity.value=.2*fury;
-  // Fiery trail: starts at his back and streams behind wherever he flies.
-  {const yaw=this.root.rotation.y,back=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)).multiplyScalar(c.height*.14);this.fireTrail.update(dt,chest.clone().add(back),this.velocity.length(),fury,this.mode==='flying');}
-  this.headGlow.position.copy(head).y+=.8;this.headGlow.scale.setScalar(c.height*.7*(.9+.15*Math.sin(t*9)));this.headGlow.material.uniforms.opacity.value=.42*fury;
-  if(this.mode==='flying'){this.fx.kit.spark(head.clone().add(new THREE.Vector3(0,.6,0)),2,1.2,3,{life:.9,size:.09,sizeSpread:.1,gravity:-3,spread:.7});
-   this.fx.kit.spark(this.handPosition('L'),1,.6,1,{life:.6,size:.06,gravity:-2});this.fx.kit.spark(this.handPosition('R'),1,.6,1,{life:.6,size:.06,gravity:-2});
-   const hem=P.cape.localToWorld(new THREE.Vector3((Math.random()-.5)*.8,-1.5,-.2-cloth.flow*.8));this.fx.kit.spark(hem,1,1.2,2,{life:.8,size:.07,sizeSpread:.08,gravity:-2.5});}
+  // Flight jets: boot jets hold him up, hard direction changes fire a short lateral burst (no body aura, no trail ribbon).
+  if(this.mode==='flying'||this.jets.group.visible){
+   this.root.updateMatrixWorld(true);const yaw=this.root.rotation.y,fwd=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),side=new THREE.Vector3(-Math.cos(yaw),0,Math.sin(yaw));
+   const boot=k=>P['ankle'+k].localToWorld(new THREE.Vector3(.06,-.14,0));
+   this.jets.update(dt,t,{flying:this.mode==='flying',stunned:this.stunRemaining>0||!!this.ragdoll,velocity:this.velocity,bootL:boot('L'),bootR:boot('R'),handL:this.handPosition('L'),handR:this.handPosition('R'),
+    pelvis:P.pelvis.getWorldPosition(this.tmp).clone(),fwd,side,spark:(...args)=>this.fx.kit.spark(...args),
+    onBurst:dir=>{const l=dir.clone().applyAxisAngle(UP,-yaw),ax=-l.x,az=-l.z;   // acceleration in body space is opposite the exhaust
+     this.rig.kick('torso',az*3.2,0,-ax*3.2);this.rig.kick('head',-az*1.4,0,0);this.rig.kick('hipL',az*2.6,0,0);this.rig.kick('hipR',az*2.6,0,0);
+     this.rig.kick(l.x>0?'shoulderL':'shoulderR',0,0,(l.x>0?1:-1)*2.4);this.rig.kick('cape',az*-2,0,0);}});
+  }
   // Charge fireball grows in the cocked hand between throws.
   const charging=a==='fireballs'&&(s.name==='windup'||(s.name==='attack'&&this.fired<fb.count));
   this.charge.group.visible=charging&&this.mode==='flying';

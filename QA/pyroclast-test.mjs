@@ -27,8 +27,8 @@ function fixture({protectedHero=false,dt=1/60}={}){
  assert.equal(damage.units.length,1);assert.equal(pyro.combatUnit.health,PYROCLAST.health);
  assert.deepEqual(pyro.combatUnit.shapes.map(s=>s.part),['head','torso','legs']);
  assert(pyro.id.startsWith('evac-raider'),'own projectiles skip the boss');
- assert(pyro.root.visible&&pyro.fx.enabled!==false&&pyro.aura.visible&&pyro.headGlow.visible);
- assert(pyro.model.flames.length>=7,'persistent head/body flames');assert(!pyro.model.parts.jetL&&!pyro.model.parts.jetR,'no boot jets');assert(pyro.fireTrail&&pyro.fireTrail.mesh.visible===false,'fire trail exists and starts empty');assert(pyro.fieryAura&&pyro.fieryAura.shells.length===2&&pyro.model.root.children.includes(pyro.fieryAura.group),'fiery aura wraps the body');assert(pyro.model.capes.length>=3,'burning cape panels');
+ assert(pyro.root.visible&&pyro.fx.enabled!==false&&!pyro.aura.visible&&!pyro.headGlow.visible);
+ assert(pyro.model.flames.length>=7,'persistent head/body flames');assert(!pyro.model.parts.jetL&&!pyro.model.parts.jetR,'no boot jets');assert(pyro.jets&&pyro.jets.boots.length===2&&pyro.jets.bursts.length>=2,'boot jets and lateral burst jets exist');assert(!pyro.fieryAura&&!pyro.fireTrail,'the body aura and fire trail ribbon are gone');assert(pyro.model.capes.length>=3,'burning cape panels');
  assert.equal(PYROCLAST.fireballs.speed,60);assert.equal(pyro.modifyDamage(100,null,'head'),150);assert.equal(pyro.modifyDamage(100,null,'torso'),100);
  const head=pyro.combatUnit.shapes[0].center,legs=pyro.combatUnit.shapes[2].center;assert(head.y>legs.y+1.5,'upright hit boxes');
  console.log('PASS spawn: one boss unit, 3 hit shapes, head ×1.5, persistent flames');
@@ -199,3 +199,11 @@ for(const dt of [1/30,1/60,1/120]){
  assert.equal(pyro.heroPosition(f.heroUnit),f.heroUnit.shapes[0].center,'hero centres are returned as-is');
 }
 console.log('PASS pyroclast accepts plain army-unit centres');
+{
+ // Flight jets: the boots burn while flying, hard direction changes fire lateral bursts, and a stunned boss fires none.
+ const {pyro,step}=fixture();pyro.spawn();step(8);
+ assert(pyro.jets.group.visible&&pyro.jets.boots.every(j=>j.mesh.visible),'boot jets burn while flying');
+ assert(pyro.jets.burstsFired>0,'sharp direction changes fire lateral bursts: '+pyro.jets.burstsFired);
+ const n=pyro.jets.burstsFired;pyro.stun(3);step(1.2);assert.equal(pyro.jets.burstsFired,n,'no bursts while stunned');
+ console.log('PASS Pyroclast flight jets: boot jets, lateral bursts, none while stunned');
+}
