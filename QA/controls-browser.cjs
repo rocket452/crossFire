@@ -19,11 +19,11 @@ await p.evaluate(c=>{window.ctx=c;},volt);
 assert.deepEqual(await run(async()=>{await p.mouse.move(50,50);await p.mouse.down();await p.mouse.up();}),['kdKeyR','kuKeyR'],'left click = first basic (Shock, legacy R)');
 assert.deepEqual(await run(async()=>{await p.mouse.down({button:'right'});await p.mouse.up({button:'right'});}),['md0','mu0'],'right click = second basic (bolts, legacy left click)');
 assert.deepEqual(await run(async()=>{await p.keyboard.down('c');await p.keyboard.up('c');}),['md2','mu2'],'C = ultimate (Thunder Punch, legacy right click)');
-assert.deepEqual(await run(async()=>{await p.keyboard.press('r');await p.keyboard.press('v');await p.keyboard.press('c');}),[],'legacy ability keys no longer fire');
+assert.deepEqual(await run(async()=>{await p.keyboard.press('r');await p.keyboard.press('v');await p.keyboard.press('z');}),[],'legacy ability keys no longer fire');
 assert.deepEqual(await run(async()=>{await p.keyboard.press('w');await p.keyboard.press('Space');}),['kdKeyW','kuKeyW','kdSpace','kuSpace'],'movement keys pass through');
 // Lux: left click stays the sunlance; the second basic is Sunburst on right click; the ultimate is Sunfall (legacy V).
 await p.evaluate(()=>{window.ctx={hero:'lux',basics:['sunlance','sunburst'],ultimate:'sunfall'};});
-assert.deepEqual(await run(async()=>{await p.mouse.down();await p.mouse.up();await p.mouse.down({button:'right'});await p.mouse.up({button:'right'});await p.keyboard.press('e');}),['md0','mu0','kdKeyQ','kuKeyQ','kdKeyV','kuKeyV']);
+assert.deepEqual(await run(async()=>{await p.mouse.down();await p.mouse.up();await p.mouse.down({button:'right'});await p.mouse.up({button:'right'});await p.keyboard.press('c');}),['md0','mu0','kdKeyQ','kuKeyQ','kdKeyV','kuKeyV']);
 // Rebinding: primary -> F, ultimate -> middle mouse.
 await p.evaluate(()=>{controls.set('primary','KeyF');controls.set('ultimate','Mouse1');});
 assert.deepEqual(await run(async()=>{await p.keyboard.press('f');await p.mouse.down({button:'middle'});await p.mouse.up({button:'middle'});}),['md0','mu0','kdKeyV','kuKeyV']);
