@@ -1,5 +1,5 @@
 // Configurable attack controls. The first equipped basic ability is the PRIMARY attack (left click by default), the second is the
-// SECONDARY attack (right click) and the ultimate is bound to E. The player can rebind all three on the Options menu.
+// SECONDARY attack (right click) and the ultimate is bound to C. The player can rebind all three on the Options menu.
 //
 // Heroes still read their own legacy inputs (Volt's Shock is R, Kage's Slash is R, Lux's Sunburst is Q, ...). While the mouse is captured
 // and a hero is playing with a loadout, this module swallows those legacy inputs and the three bound ones, then re-emits the legacy input of
@@ -7,7 +7,7 @@
 const KEY='crossfire.controls';
 export const ROLES=Object.freeze(['primary','secondary','ultimate']);
 export const ROLE_NAMES=Object.freeze({primary:'Primary attack',secondary:'Secondary attack',ultimate:'Ultimate'});
-export const DEFAULT_BINDINGS=Object.freeze({primary:'Mouse0',secondary:'Mouse2',ultimate:'KeyE'});
+export const DEFAULT_BINDINGS=Object.freeze({primary:'Mouse0',secondary:'Mouse2',ultimate:'KeyC'});
 // Movement and menu keys cannot be bound.
 export const RESERVED=Object.freeze(['KeyW','KeyA','KeyS','KeyD','Space','Escape','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter']);
 const MOUSE=['LMB','MMB','RMB','Mouse 4','Mouse 5'];
@@ -18,7 +18,8 @@ export function bindingLabel(code){
  return ({ShiftLeft:'Shift',ShiftRight:'Right Shift',ControlLeft:'Ctrl',AltLeft:'Alt',Backquote:'`',Minus:'-',Equal:'=',BracketLeft:'[',BracketRight:']',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',Backslash:'\\'})[code]||code;
 }
 const valid=c=>typeof c==='string'&&/^(Mouse[0-4]|Key[A-Z]|Digit\d|Shift(Left|Right)|Control(Left|Right)|Alt(Left|Right)|F\d{1,2}|Backquote|Minus|Equal|Bracket(Left|Right)|Semicolon|Quote|Comma|Period|Slash|Backslash)$/.test(c)&&!RESERVED.includes(c);
-function load(){let saved={};try{saved=JSON.parse(globalThis.localStorage?.getItem(KEY)||'{}')||{};}catch{}const out={...DEFAULT_BINDINGS};for(const r of ROLES)if(valid(saved[r]))out[r]=saved[r];return dedupe(out);}
+// Bindings saved before version 2 may hold the old default ultimate (E): treat that as unset so it moves to the new default (C).
+function load(){let saved={};try{saved=JSON.parse(globalThis.localStorage?.getItem(KEY)||'{}')||{};}catch{}if(saved.v!==2&&saved.ultimate==='KeyE')delete saved.ultimate;const out={...DEFAULT_BINDINGS};for(const r of ROLES)if(valid(saved[r]))out[r]=saved[r];return dedupe(out);}
 // Two roles never share an input: a later duplicate falls back to its default (or the first free one).
 function dedupe(b){const used=new Set();for(const r of ROLES){if(used.has(b[r]))b[r]=[DEFAULT_BINDINGS[r],...Object.values(DEFAULT_BINDINGS)].find(c=>!used.has(c))||b[r];used.add(b[r]);}return b;}
 const listeners=new Set();
@@ -34,7 +35,7 @@ export const controls={
   this.bindings[role]=code;this.save();return true;
  },
  reset(){this.bindings={...DEFAULT_BINDINGS};this.save();},
- save(){try{globalThis.localStorage?.setItem(KEY,JSON.stringify(this.bindings));}catch{}for(const f of listeners)f();},
+ save(){try{globalThis.localStorage?.setItem(KEY,JSON.stringify({...this.bindings,v:2}));}catch{}for(const f of listeners)f();},
  onChange(f){listeners.add(f);return()=>listeners.delete(f);},
  // The role that fires an ability in this build: basics in order, then the ultimate.
  roleOf(loadout,id){if(!loadout)return null;const i=(loadout.basics||[]).indexOf(id);if(i===0)return'primary';if(i===1)return'secondary';return loadout.ultimate===id?'ultimate':null;},

@@ -25,7 +25,7 @@ for(const hero of Object.keys(LEGACY)){
   const inputs=[...pair,ult].map(id=>legacyFor(ctx,id));assert(inputs.every(Boolean),label+': every equipped ability has an input');
   for(let i=0;i<inputs.length;i++)for(let j=i+1;j<inputs.length;j++)assert(!same(inputs[i],inputs[j]),label+': '+[...pair,ult][i]+' and '+[...pair,ult][j]+' share an input');
   // pressing each bound input emits exactly its slot's ability input, then releases it
-  const slots=[['mousedown','mouseup',{button:0},pair[0]],['mousedown','mouseup',{button:2},pair[1]],['keydown','keyup',{code:'KeyE',key:'e'},ult]];
+  const slots=[['mousedown','mouseup',{button:0},pair[0]],['mousedown','mouseup',{button:2},pair[1]],['keydown','keyup',{code:'KeyC',key:'c'},ult]];
   for(const [down,up,init,id] of slots){
    if(!id)continue;emitted.length=0;
    const e=raw(down,init);assert(e.stopped&&e.prevented,label+': the raw bound input is swallowed');

@@ -1,4 +1,4 @@
-// Real mouse/keyboard through the interception layer: the first basic fires from left click, the second from right click, the ultimate from E.
+// Real mouse/keyboard through the interception layer: the first basic fires from left click, the second from right click, the ultimate from C.
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),assert=require('assert');
 const html=`<!doctype html><body><canvas id=c width=100 height=100 style="width:100px;height:100px"></canvas><script type=module>
 import {controls} from './controls.js';
@@ -18,7 +18,7 @@ const volt={hero:'volt',basics:['welding-beam','lightning-beam'],ultimate:'thund
 await p.evaluate(c=>{window.ctx=c;},volt);
 assert.deepEqual(await run(async()=>{await p.mouse.move(50,50);await p.mouse.down();await p.mouse.up();}),['kdKeyR','kuKeyR'],'left click = first basic (Shock, legacy R)');
 assert.deepEqual(await run(async()=>{await p.mouse.down({button:'right'});await p.mouse.up({button:'right'});}),['md0','mu0'],'right click = second basic (bolts, legacy left click)');
-assert.deepEqual(await run(async()=>{await p.keyboard.down('e');await p.keyboard.up('e');}),['md2','mu2'],'E = ultimate (Thunder Punch, legacy right click)');
+assert.deepEqual(await run(async()=>{await p.keyboard.down('c');await p.keyboard.up('c');}),['md2','mu2'],'C = ultimate (Thunder Punch, legacy right click)');
 assert.deepEqual(await run(async()=>{await p.keyboard.press('r');await p.keyboard.press('v');await p.keyboard.press('c');}),[],'legacy ability keys no longer fire');
 assert.deepEqual(await run(async()=>{await p.keyboard.press('w');await p.keyboard.press('Space');}),['kdKeyW','kuKeyW','kdSpace','kuSpace'],'movement keys pass through');
 // Lux: left click stays the sunlance; the second basic is Sunburst on right click; the ultimate is Sunfall (legacy V).
