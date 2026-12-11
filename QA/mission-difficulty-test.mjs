@@ -25,3 +25,16 @@ for(const id of ['recon','frontline','overrun','zero-hour'])assert.equal(p(id).p
 assert.equal(p('overrun').pickups.roll('elite'),'large');
 const h=p('zero-hour');h.hp=20;h.pickups.spawn(new THREE.Vector3(),false);h.update(3,new THREE.Vector3(0,0,0));assert.equal(h.hp,20+15,'orb heals the same on every level');
 console.log('PASS Mission difficulty: themed ladder, persistence, damage scaling, identical orbs');
+
+// Enemy counts scale with difficulty (Overrun +25%, Zero Hour +50%), never below the designed count.
+{
+ const {scaledCount,difficultyById}=await import('../dist/mission-difficulty.js');
+ const at=(id,n)=>scaledCount(n,difficultyById(id));
+ assert.deepEqual([at('recon',5),at('frontline',5),at('overrun',5),at('zero-hour',5)],[5,5,6,8],'phase 1 Bruisers 5 / 5 / 6 / 8');
+ assert.deepEqual([at('recon',8),at('frontline',8),at('overrun',8),at('zero-hour',8)],[8,8,10,12],'reinforcement Bruisers 8 / 8 / 10 / 12');
+ assert.deepEqual([at('overrun',4),at('zero-hour',4)],[5,6],'drones');
+ assert.equal(at('zero-hour',2),3,'Dreadnought carrier Bruisers 2 -> 3');
+ assert.equal(at('zero-hour',0),0);
+ assert(difficultyById('zero-hour').enemies<=1.5,'perf guard: never more than +50% enemies');
+ console.log('PASS difficulty enemy counts');
+}

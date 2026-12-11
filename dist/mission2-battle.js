@@ -1,6 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r238x';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r238x';
+import {scaledCount} from './mission-difficulty.js?v=r206x';
 import {Dreadnought} from './dreadnought.js?v=r238x';
 import {MissionMusic} from './mission-music.js?v=r234x';
 import {Mission1Battle} from './mission1-battle.js?v=r238x';
@@ -88,7 +89,7 @@ export class Mission2Battle{
   // copies are taken up front, before the first ship converts the shared materials.
   const model=options.dreadnoughtModel,models=model?MISSION2.ships.map((_,i)=>i===0?model:{...model,scene:model.scene.clone(true)}):[];
   this.ships=model?MISSION2.ships.map((spot,i)=>{
-   const drones=this.energyEffects?Array.from({length:perfTradeoffs.fewerUnits?Math.ceil(MISSION2.bruisers/2):MISSION2.bruisers},(_,k)=>new DreadnoughtBruiser(scene,damage,options,{id:'mission2-carrier-bruiser-'+i+'-'+k,energyEffects:this.energyEffects})):[];
+   const drones=this.energyEffects?Array.from({length:perfTradeoffs.fewerUnits?Math.ceil(scaledCount(MISSION2.bruisers)/2):scaledCount(MISSION2.bruisers)},(_,k)=>new DreadnoughtBruiser(scene,damage,options,{id:'mission2-carrier-bruiser-'+i+'-'+k,energyEffects:this.energyEffects})):[];
    this.carrierDrones.push(...drones);
    const ship=new Dreadnought(scene,damage,models[i],{getTargets:options.getTargets,trace:options.bruiser?.trace,redirect:options.drone?.redirect,visible:options.visible,
     groundHeight:options.groundHeight,rainLanding:options.pyroclastGround,getBuildingBoxes:options.mission2BuildingBoxes||options.titanBuildingBoxes,bounds,drones,

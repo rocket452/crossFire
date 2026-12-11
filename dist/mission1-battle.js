@@ -10,6 +10,7 @@ import {SKITTER} from './skitter-config.js?v=520';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
 import {EVACUATION_LANDING as center} from './evacuation-config.js?v=compact-evac-237';
 import {MissionMusic} from './mission-music.js?v=r234x';
+import {scaledCount} from './mission-difficulty.js?v=r206x';
 import {perfTradeoffs,lodStep} from './perf-tradeoffs.js?v=r207x';
 
 // Mission 1 — an EDF-style city battle. The Siege Walker stands in the middle of the district with Bruisers and
@@ -23,9 +24,15 @@ export const MISSION1=Object.freeze({
  // Breathing room after the Walker force falls before the second force is spawned.
  reinforceDelay:10,
  // Phase 1 enemies, on the 24 m street grid around the Walker at the origin: [x, z] and drones [x, z, altitude].
- bruisers:[[-24,-24],[24,-24],[-24,0],[24,0],[0,-36]],
+ bruisers:[[-24,-24],[24,-24],[-24,0],[24,0],[0,-36],
+  // Extra spots filled only on Overrun / Zero Hour (more Bruisers), so the added ones do not stack on the first five.
+  [-48,-12],[48,-12],[-24,-48],[24,-48]],
+ basicBruisers:5,
  // spread across the street and down the length of the map (was a tight cluster 24-36 m apart; the map is only +-72 m wide)
- drones:[[-58,-24,34],[58,-64,38],[0,-104,44],[-48,-144,40]],
+ drones:[[-58,-24,34],[58,-64,38],[0,-104,44],[-48,-144,40],
+  // Extra drones for Overrun / Zero Hour.
+  [40,-84,36],[-30,-60,42]],
+ basicDrones:4,
  // Phase 2 arrives from the far northern edge of the map (see `corridor`).
  reinforcements:{bruisers:8,drones:4,skitters:0,minDistance:120,maxDistance:250,standoff:16,
   // The march from the north edge is ~460 m, so the Bruisers move at near the Ronin's speed (8 m/s) instead of the 3.2 m/s boulevard march.
@@ -65,9 +72,11 @@ export class Mission1Battle extends MissionEnemyWaves {
  constructor(scene,damage,options){
   // Performance switch 8a (fewer units): about half of each enemy group, read when the mission loads.
   const fewer=perfTradeoffs.fewerUnits,half=n=>fewer?Math.ceil(n/2):n;
-  super(scene,damage,{...options,formationSize:half(MISSION1.bruisers.length),droneCount:half(MISSION1.drones.length),droneBounds:mission1MovementBounds(4)});
+  // Overrun and Zero Hour field more Bruisers and Drones (mission-difficulty.js `enemies`); "fewer units" then halves the result.
+  const nB=Math.min(MISSION1.bruisers.length,scaledCount(MISSION1.basicBruisers)),nD=Math.min(MISSION1.drones.length,scaledCount(MISSION1.basicDrones));
+  super(scene,damage,{...options,formationSize:half(nB),droneCount:half(nD),droneBounds:mission1MovementBounds(4)});
   this.options=options;this.damage=damage;this.scene=scene;this.flow=new Mission1Flow();this.music=new MissionMusic('./audio/hyperchrome-assault.mp3?v=1',{volume:.5});this.bastionMusic=new MissionMusic('./audio/iron-seraph-clash.mp3?v=1',{volume:.55});this.taken=[];
-  const R={...MISSION1.reinforcements,bruisers:half(MISSION1.reinforcements.bruisers),drones:half(MISSION1.reinforcements.drones)};
+  const R={...MISSION1.reinforcements,bruisers:half(scaledCount(MISSION1.reinforcements.bruisers)),drones:half(scaledCount(MISSION1.reinforcements.drones))};
   this.reinforcements=new EvacRaiderSquad(scene,damage,{
    ...options.bruiser,idPrefix:'mission-reinforcement',landing:center,count:R.bruisers,lanes:[-4,4],stopZ:center.z,
    label:'the district edge',getHelicopter:()=>null,getTargets:options.getTargets
