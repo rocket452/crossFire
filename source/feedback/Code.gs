@@ -5,6 +5,7 @@
  * The game POSTs JSON as text/plain (so the browser sends no CORS preflight, which Apps Script does not answer):
  *   {"type":"feedback", ...}  -> one row on the "Feedback" tab
  *   {"type":"events", "events":[...]} -> one row per event on the "Events" tab
+ *   {"type":"survey", "answers":{...}} -> one row on the "Survey" tab (the end-of-game questions after the final mission is won)
  * Every cell is length-capped and neutralised against spreadsheet formula injection before it is written.
  */
 var MAX_BODY = 30000;        // characters; the game sends at most about 20 KB per batch
@@ -15,6 +16,11 @@ var FEEDBACK_COLUMNS = ['Time (UTC)', 'Category', 'Rating', 'Note', 'Contact', '
   'Difficulty', 'Health', 'Max health', 'Kills', 'Damage taken', 'Mission seconds', 'Session seconds', 'Points',
   'Unlocked (variants and passives)', 'Unlock-all on', 'FPS average', 'FPS lowest', 'Console errors', 'Build', 'Browser', 'Viewport',
   'Player', 'Session'];
+// One column per question id in dist/feedback-core.js (SURVEY_QUESTIONS), then the game state at the win. Choices are stored as their ids
+// (too-easy, just-right, too-hard, mission-1, volt, yes, mostly, smooth, some-stutter, definitely, ...).
+var SURVEY_COLUMNS = ['Time (UTC)', 'Change one thing', 'Fun (1-5)', 'Difficulty', 'Favorite mission', 'Favorite hero', 'Knew what to do',
+  'Performance', 'Play more', 'Best moment', 'Contact', 'Hero played', 'Difficulty setting', 'Mission seconds', 'Kills', 'Damage taken',
+  'Points', 'Loadout', 'FPS average', 'FPS lowest', 'Console errors', 'Build', 'Browser', 'Viewport', 'Player', 'Session'];
 var EVENT_COLUMNS = ['Time (UTC)', 'Player', 'Session', 'Event', 'Scene', 'Hero', 'Difficulty', 'Outcome', 'Seconds', 'Build', 'Data (JSON)'];
 
 function doPost(e) {
@@ -28,6 +34,7 @@ function doPost(e) {
     locked = true;
     if (body.type === 'feedback') return reply_(addFeedback_(body));
     if (body.type === 'events') return reply_(addEvents_(body));
+    if (body.type === 'survey') return reply_(addSurvey_(body));
     return reply_('ignored');
   } catch (err) {
     return reply_('error');
@@ -41,10 +48,11 @@ function doGet() {
   return reply_('Crossfire feedback receiver is running.');
 }
 
-// Run this once from the editor: it asks for permission and creates the two tabs with their headings.
+// Run this once from the editor: it asks for permission and creates the three tabs with their headings.
 function setup() {
   tab_('Feedback', FEEDBACK_COLUMNS);
   tab_('Events', EVENT_COLUMNS);
+  tab_('Survey', SURVEY_COLUMNS);
 }
 
 function addFeedback_(b) {
@@ -65,6 +73,24 @@ function addFeedback_(b) {
   ];
   append_('Feedback', FEEDBACK_COLUMNS, [row]);
   if (id) cache.put('fb:' + id, '1', 21600);
+  return 'ok';
+}
+
+function addSurvey_(b) {
+  // Same de-duplication as feedback: a survey that failed to send is retried with the same id and recorded once.
+  var id = text_(b.id, 40);
+  var cache = CacheService.getScriptCache();
+  if (id && cache.get('sv:' + id)) return 'duplicate';
+  var a = b.answers || {};
+  var row = [
+    text_(b.time, 40), text_(a.change, 600), num_(a.fun), text_(a.difficulty, 24), text_(a.favoriteMission, 24), text_(a.favoriteHero, 24),
+    text_(a.clarity, 24), text_(a.performance, 24), text_(a.replay, 24), text_(a.best, 600), text_(b.contact, 120),
+    text_(b.heroName || b.heroId, 60), text_(b.difficulty, 24), num_(b.missionSeconds), num_(b.kills), num_(b.damageTaken),
+    num_(b.points), text_(b.loadoutText, 320), num_(b.fpsAvg), num_(b.fpsMin), text_((b.errors || []).join(' | '), 1600),
+    text_(b.build, 40), text_(b.userAgent, 220), text_(b.viewport, 24), text_(b.playerId, 64), text_(b.sessionId, 64)
+  ];
+  append_('Survey', SURVEY_COLUMNS, [row]);
+  if (id) cache.put('sv:' + id, '1', 21600);
   return 'ok';
 }
 

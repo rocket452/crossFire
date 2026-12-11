@@ -111,6 +111,21 @@ const eventsOf=sent=>sent.filter(s=>s.body.type==='events').flatMap(s=>s.body.ev
  assert.deepEqual(sent.map(s=>s.body.note),['first','second'],'queued notes are resent in order');}
 {const {client}=make();assert.deepEqual(await client.sendFeedback({id:'x',note:'   '},client.snapshot()),{ok:false,reason:'empty'});}
 
+// ---- survey: sent like a note, queued and resent when it fails, recorded once, ids only while play data is on
+{const {client,sent,setFail}=make();client.context=()=>({scene:'mission-3',hero:{id:'volt',name:'Volt Rush'},difficulty:'overrun'});const snap=client.snapshot();
+ setFail(true);let r=await client.sendSurvey({id:'sv1',answers:{change:'Lava is too hard to read',fun:4}},snap);
+ assert.deepEqual({ok:r.ok,reason:r.reason},{ok:false,reason:'network'});assert.equal(client.retry.all().length,1,'a failed survey is queued');assert.equal(client.retry.all()[0].type,'survey');
+ r=await client.sendSurvey({id:'sv1',answers:{change:'Lava is too hard to read',fun:4}},snap);assert.equal(client.retry.all().length,1,'resending replaces the queue entry');
+ setFail(false);assert.equal(await client.retryPending(),1,'the queued survey is resent later');assert.equal(client.retry.all().length,0);
+ r=await client.sendSurvey({id:'sv2',answers:{fun:5}},snap);assert.equal(r.ok,true);
+ const sv=sent.map(s=>s.body).filter(b=>b.type==='survey');assert.deepEqual(sv.map(b=>b.id),['sv1','sv2']);
+ assert.equal(sv[0].heroId,'volt');assert.equal(sv[0].answers.fun,4);assert.match(sv[0].playerId,/^[a-z0-9]{16}$/);assert.equal(sv[0].scene,'mission-3');}
+{const {client,sent}=make();client.setPlayData(false);const r=await client.sendSurvey({id:'sv3',answers:{fun:2}},client.snapshot());
+ assert.equal(r.ok,true,'a survey the tester chose to send still goes when play data is off');
+ const b=sent.map(s=>s.body).find(x=>x.type==='survey');assert.equal(b.playerId,'');assert.equal(b.sessionId,'','but it carries no ids');}
+{const {client}=make({endpoint:''});assert.deepEqual(await client.sendSurvey({id:'x',answers:{fun:3}},client.snapshot()),{ok:false,reason:'off'});}
+{const {client}=make();assert.deepEqual(await client.sendSurvey({id:'x',answers:{}},client.snapshot()),{ok:false,reason:'empty'});}
+
 // ---- feedback from someone who turned play data off carries no ids
 {const {client,sent}=make();client.setPlayData(false);await client.sendFeedback({id:'z',note:'works for me',contact:'me@example.com'},client.snapshot());
  const b=sent[0].body;assert.equal(b.playerId,'');assert.equal(b.sessionId,'','no ids when play data is off');assert.equal(b.contact,'me@example.com','a contact typed on purpose is still sent');}

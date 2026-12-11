@@ -37,7 +37,7 @@ export class MissionReport{
  }
  // `r.defeat` ({penalty:.75,kept,lost}) turns it into the mission-loss report: the same breakdown, then the death penalty and the points kept,
  // with Restart / Quit instead of the victory footer (`onRestart`, `onQuit`).
- show(r,{onRestart,onQuit}={}){
+ show(r,{onRestart,onQuit,continueLabel='Back to missions'}={}){
   this.hide();const lost=!!r.defeat;
   const d=document.createElement('dialog');d.className='evac-briefing mission-report';d.setAttribute('aria-labelledby','mission-report-title');
   const row=(label,value,pts)=>`<tr><th scope="row">${label}</th><td>${value}</td><td>${pts===undefined?'':'+'+pts.toLocaleString()}</td></tr>`;
@@ -54,7 +54,7 @@ export class MissionReport{
    <p class="mission-report-medals" aria-label="Completion time medals">Completion time: ${MISSION_SCORE.medals.map(([name,limit])=>`<span class="mission-medal is-${name}">${name[0].toUpperCase()+name.slice(1)} ≤ ${formatTime(limit)}</span>`).join(' · ')}</p>
    ${lost?`<p class="mission-report-bank"><b>+${r.defeat.kept.toLocaleString()}</b> mission points banked (${Math.round(r.defeat.penalty*100)}% death penalty).</p>`:''}
    ${!lost&&r.wallet!=null?`<p class="mission-report-bank"><b>+${r.banked.toLocaleString()}</b> mission points banked · ${r.wallet.toLocaleString()} total. Spend them to unlock variants and perks on the Hero Loadout screen.</p>`:''}
-   <footer>${lost?'<button type="button" data-restart>Restart mission</button><button type="button" data-quit>Quit to mission select</button>':`<button type="button" data-continue>Back to missions</button>`}</footer></div>`;
+   <footer>${lost?'<button type="button" data-restart>Restart mission</button><button type="button" data-quit>Quit to mission select</button>':`<button type="button" data-continue>${continueLabel}</button>`}</footer></div>`;
   d.addEventListener('cancel',e=>e.preventDefault());
   const on=(sel,fn)=>{const b=d.querySelector(sel);if(b)b.onclick=fn;};on('[data-continue]',()=>this.onContinue?.());on('[data-restart]',()=>(onRestart||this.onContinue)?.());on('[data-quit]',()=>onQuit?.());
   this.host.append(d);this.dialog=d;d.showModal();d.querySelector('h2').focus();

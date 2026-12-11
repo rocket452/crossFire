@@ -10,7 +10,7 @@ import {telemetry,startTelemetry} from './telemetry.js?v=r235x';
 import {CATEGORIES,COOLDOWN_MS,Cooldown,KEYS,LIMITS,NOTICE_TEXT,SENT_WITH_TEXT,makeId} from './feedback-core.js?v=r235x';
 
 const LABELS={bug:'Bug',balance:'Balance',idea:'Idea',other:'Other'};
-const PAUSE_HOSTS='dialog.pause-menu .pause-actions, dialog.options-dialog .pause-actions',BRIEF_HOSTS='dialog.evac-briefing .evac-briefing-inner';
+const PAUSE_HOSTS='dialog.pause-menu .pause-actions, dialog.options-dialog .pause-actions',BRIEF_HOSTS='dialog.evac-briefing:not(.final-thanks) .evac-briefing-inner';
 const readJSON=key=>{try{return JSON.parse(localStorage.getItem(key)||'null');}catch{return null;}};
 const make=(tag,className,html)=>{const e=document.createElement(tag);if(className)e.className=className;if(html!==undefined)e.innerHTML=html;return e;};
 

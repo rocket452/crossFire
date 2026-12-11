@@ -3,13 +3,13 @@
 // Nothing here sends names, emails or IP addresses. A contact is only included when a tester types one on purpose.
 
 export const LIMITS=Object.freeze({
- note:2000,contact:120,field:160,errors:5,errorChars:300,feedbackBytes:10000,
+ note:2000,surveyText:600,contact:120,field:160,errors:5,errorChars:300,feedbackBytes:10000,
  batchEvents:50,batchBytes:20000,sessionEvents:500,errorEvents:10,retryQueue:20
 });
 export const COOLDOWN_MS=10000;
 export const CATEGORIES=Object.freeze(['bug','balance','idea','other']);
 export const RATINGS=Object.freeze(['up','down']);
-export const KEYS=Object.freeze({optOut:'crossfire.playData',player:'crossfire.playerId',queue:'crossfire.feedbackQueue',notice:'crossfire.playData.notice'});
+export const KEYS=Object.freeze({optOut:'crossfire.playData',player:'crossfire.playerId',queue:'crossfire.feedbackQueue',notice:'crossfire.playData.notice',surveyDone:'crossfire.surveyDone'});
 export const NOTICE_TEXT='Anonymous play data (hero, level, how far you get, performance) is collected to improve the game. No names or personal details.';
 export const SENT_WITH_TEXT='Sent with your note: level, hero, loadout, difficulty, game state and browser. Contact details are only included if you add them.';
 
@@ -77,6 +77,45 @@ export function buildFeedbackPayload({id,note,category,rating,contact,context,en
   type:'feedback',v:1,id:clip(id,40),time:new Date(now).toISOString(),
   category:CATEGORIES.includes(category)?category:'',rating:RATINGS.includes(rating)?rating:'',
   note:text,contact:clip(contact,LIMITS.contact),...c,loadoutText:readableLoadout(c.loadout),...cleanEnv(env)
+ };
+ if(JSON.stringify(payload).length>LIMITS.feedbackBytes){payload.errors=[];payload.graphics={};}
+ return payload;
+}
+
+// ---------------------------------------------------------------- end-of-game survey
+// Shown on the "thanks for playing" screen after the final mission is won (final-thanks.js). The first question is the one thing the
+// tester would change. `dynamic:'heroes'` options are supplied by the game when the screen opens. Answers are keyed by `id`; the Sheet's
+// Survey tab has one column per id (source/feedback/Code.gs), so renaming an id means renaming its column.
+const opts=pairs=>pairs.map(([id,label])=>({id,label}));
+export const SURVEY_QUESTIONS=Object.freeze([
+ {id:'change',type:'text',label:'If you could change one thing, what would it be?',placeholder:'The one thing that would make the biggest difference'},
+ {id:'fun',type:'scale',label:'How fun was it overall?',low:'Not fun',high:'Loved it'},
+ {id:'difficulty',type:'choice',label:'How was the difficulty?',options:opts([['too-easy','Too easy'],['just-right','About right'],['too-hard','Too hard']])},
+ {id:'favoriteMission',type:'choice',label:'Favorite mission?',options:opts([['mission-1','1 · City Battle'],['mission-2','2 · Dreadnought Fleet'],['mission-3','3 · Inferno']])},
+ {id:'favoriteHero',type:'choice',label:'Favorite hero?',dynamic:'heroes'},
+ {id:'clarity',type:'choice',label:'Did you always know what to do?',options:opts([['yes','Yes'],['mostly','Mostly'],['no','Not really']])},
+ {id:'performance',type:'choice',label:'How did it run on your device?',options:opts([['smooth','Smooth'],['some-stutter','Some stutter'],['choppy','Choppy']])},
+ {id:'replay',type:'choice',label:'Would you play more?',options:opts([['definitely','Definitely'],['maybe','Maybe'],['no','Probably not']])},
+ {id:'best',type:'text',label:'What was the best moment?',placeholder:'A fight, a hero, a surprise'}
+]);
+const HERO_ID=/^[a-z0-9-]{1,24}$/;
+// Only known questions and valid answers survive: scale 1 to 5, choices from their list (heroes: a short id), text clipped.
+export function cleanSurveyAnswers(raw){
+ const out={},src=raw&&typeof raw==='object'?raw:{};
+ for(const q of SURVEY_QUESTIONS){
+  const v=src[q.id];if(v===undefined||v===null||v==='')continue;
+  if(q.type==='scale'){const n=Math.round(+v);if(n>=1&&n<=5)out[q.id]=n;}
+  else if(q.type==='choice'){const s=String(v);if(q.options?q.options.some(o=>o.id===s):HERO_ID.test(s))out[q.id]=s;}
+  else{const s=clip(v,LIMITS.surveyText,{multiline:true});if(s)out[q.id]=s;}
+ }
+ return out;
+}
+// Same game state and browser details as a feedback note, plus the answers. null when nothing was answered.
+export function buildSurveyPayload({id,answers,contact,context,env,now=Date.now()}={}){
+ const a=cleanSurveyAnswers(answers);if(!Object.keys(a).length)return null;
+ const c=sanitizeContext(context),payload={
+  type:'survey',v:1,id:clip(id,40),time:new Date(now).toISOString(),answers:a,contact:clip(contact,LIMITS.contact),
+  ...c,loadoutText:readableLoadout(c.loadout),...cleanEnv(env)
  };
  if(JSON.stringify(payload).length>LIMITS.feedbackBytes){payload.errors=[];payload.graphics={};}
  return payload;
@@ -257,9 +296,9 @@ export class TelemetryClient{
   return this.flush({beacon:true});
  }
 
- // Feedback notes. The context and env come from snapshot(), taken when the box was opened.
- async sendFeedback(input,snapshot){
-  const payload=buildFeedbackPayload({...input,context:snapshot?.context,env:snapshot?.env,now:this.now()});
+ // Feedback notes and survey answers. The context and env come from snapshot(), taken when the box or screen was opened.
+ // A failed send is kept in the retry queue and resent on a later visit (de-duplicated by id here and in the Sheet script).
+ async deliver(payload){
   if(!payload)return{ok:false,reason:'empty'};
   if(!this.configured)return{ok:false,reason:'off'};
   try{await this.send(this.endpoint,JSON.stringify(payload),{beacon:false});}
@@ -267,6 +306,8 @@ export class TelemetryClient{
   this.retry.remove(payload.id);this.retryPending();
   return{ok:true,payload};
  }
+ sendFeedback(input,snapshot){return this.deliver(buildFeedbackPayload({...input,context:snapshot?.context,env:snapshot?.env,now:this.now()}));}
+ sendSurvey(input,snapshot){return this.deliver(buildSurveyPayload({...input,context:snapshot?.context,env:snapshot?.env,now:this.now()}));}
  // Resend notes that failed earlier, one at a time, stopping at the first failure.
  async retryPending(){
   if(!this.configured)return 0;

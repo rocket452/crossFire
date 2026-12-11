@@ -2,7 +2,7 @@
 // Pure logic from dist/feedback-core.js, so it runs in plain Node. Run: node QA/feedback-test.mjs
 import assert from 'node:assert/strict';
 import {LIMITS,COOLDOWN_MS,CATEGORIES,RATINGS,KEYS,clip,num,stripQuery,cleanLoadout,readableLoadout,sanitizeContext,cleanEnv,
- buildFeedbackPayload,Cooldown,ErrorBuffer,installErrorCapture,FpsSampler,RetryQueue,buildTag,makeId} from '../dist/feedback-core.js';
+ buildFeedbackPayload,SURVEY_QUESTIONS,cleanSurveyAnswers,buildSurveyPayload,Cooldown,ErrorBuffer,installErrorCapture,FpsSampler,RetryQueue,buildTag,makeId} from '../dist/feedback-core.js';
 const memory=()=>{const m={};return{getItem:k=>m[k]??null,setItem:(k,v)=>{m[k]=String(v);},removeItem:k=>{delete m[k];},m};};
 
 // ---- clip / num / stripQuery
@@ -88,8 +88,32 @@ f.frame(200*16.667+100);s=f.stats();assert(s.min<12,'one 100 ms frame drops the 
 f.frame(200*16.667+100+5000);const n=f.n;f.frame(200*16.667+100+5000+16);assert.equal(f.n,n+1,'a gap over a second (hidden tab) is ignored');
 f.reset();f.frame(1e6);assert.equal(f.n,n+1,'reset skips the first frame after a pause');
 
+// ---- end-of-game survey: the one thing to change comes first; only known questions and valid answers get through
+assert.equal(SURVEY_QUESTIONS[0].id,'change','the "one thing you would change" question is first');
+assert.match(SURVEY_QUESTIONS[0].label,/change one thing/);assert.equal(SURVEY_QUESTIONS[0].type,'text');
+assert.equal(new Set(SURVEY_QUESTIONS.map(q=>q.id)).size,SURVEY_QUESTIONS.length,'question ids are unique (each is a Sheet column)');
+assert.deepEqual(SURVEY_QUESTIONS.map(q=>q.id),['change','fun','difficulty','favoriteMission','favoriteHero','clarity','performance','replay','best']);
+for(const q of SURVEY_QUESTIONS)if(q.type==='choice'&&!q.dynamic)assert(q.options.length>=2&&q.options.every(o=>o.id&&o.label),q.id+' has options');
+assert.deepEqual(cleanSurveyAnswers({change:'  Shorter dash cooldown\u0000 ',fun:'5',difficulty:'too-hard',favoriteMission:'mission-3',favoriteHero:'ninja',clarity:'mostly',performance:'smooth',replay:'definitely',best:'The volcano'}),
+ {change:'Shorter dash cooldown',fun:5,difficulty:'too-hard',favoriteMission:'mission-3',favoriteHero:'ninja',clarity:'mostly',performance:'smooth',replay:'definitely',best:'The volcano'});
+assert.deepEqual(cleanSurveyAnswers({fun:9,difficulty:'impossible',favoriteMission:'mission-9',favoriteHero:'<script>',clarity:'',unknown:'x',best:'   '}),{},'out-of-range, unknown, blank and script-like answers are dropped');
+assert.deepEqual(cleanSurveyAnswers({fun:0}),{});assert.deepEqual(cleanSurveyAnswers({fun:1.4}),{fun:1});assert.deepEqual(cleanSurveyAnswers(null),{});assert.deepEqual(cleanSurveyAnswers('x'),{});
+assert.equal(cleanSurveyAnswers({change:'x'.repeat(5000)}).change.length,LIMITS.surveyText,'free text is capped');
+assert.equal(cleanSurveyAnswers({change:'a\nb'}).change,'a\nb','free text keeps its line breaks');
+{const ctx={scene:'mission-3',level:'Mission 3 — Inferno',hero:{id:'ninja',name:'Kage'},difficulty:'frontline',loadout:{hero:'ninja',basics:['kunai'],ultimate:'laser-star'},stats:{kills:41,damageDealt:9000,damageTaken:70},missionSeconds:512.4,points:8100};
+ const env={build:'r235x',playerId:'p'.repeat(16),sessionId:'s1',sessionSeconds:900,fps:{avg:58.26,min:31},errors:['TypeError: x'],userAgent:'UA',viewport:'1100x760'};
+ const payload=buildSurveyPayload({id:'sv1',answers:{change:'More health pickups',fun:4},contact:' me@example.test ',context:ctx,env,now:1_800_000_000_000});
+ assert.equal(payload.type,'survey');assert.equal(payload.id,'sv1');assert.equal(payload.time,'2027-01-15T08:00:00.000Z');
+ assert.deepEqual(payload.answers,{change:'More health pickups',fun:4});assert.equal(payload.contact,'me@example.test');
+ assert.equal(payload.heroId,'ninja');assert.equal(payload.difficulty,'frontline');assert.equal(payload.kills,41);assert.equal(payload.missionSeconds,512,"seconds are rounded like the rest of the payload");
+ assert.match(payload.loadoutText,/kunai/);assert.equal(payload.fpsAvg,58.3);assert.equal(payload.build,'r235x');assert.equal(payload.playerId,'p'.repeat(16));
+ assert(JSON.stringify(payload).length<LIMITS.feedbackBytes);
+ assert.equal(buildSurveyPayload({id:'x',answers:{},context:ctx,env}),null,'nothing answered, nothing to send');
+ assert.equal(buildSurveyPayload({id:'x',answers:{fun:99,best:'  '}}),null,'only invalid answers, nothing to send');
+ const bare=buildSurveyPayload({id:'x',answers:{fun:3}});assert.equal(bare.heroId,'');assert.equal(bare.playerId,'');assert.equal(bare.contact,'','a missing context and env still build a valid payload');}
+
 // ---- build tag and ids
 assert.equal(buildTag(['http://h/x.js','http://h/game-entry.js?v=r235x']),'r235x');assert.equal(buildTag([]),'');assert.equal(buildTag(undefined),'');
 const ids=new Set(Array.from({length:50},()=>makeId()));assert.equal(ids.size,50);assert.match(makeId(),/^[a-z0-9]{12}$/);
 
-console.log('PASS Feedback logic: payload fields and limits, optional extras, cooldown, retry queue, error capture, frame-rate sampler');
+console.log('PASS Feedback logic: payload fields and limits, optional extras, survey answers, cooldown, retry queue, error capture, frame-rate sampler');

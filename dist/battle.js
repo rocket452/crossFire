@@ -11,7 +11,7 @@ import {VampireFlyer,VampirePlayer,predatorColor} from './vampire-flyer.js?v=r20
 let vampire=null;
 import {RiftPlayer} from './rift-player.js?v=r210x';
 import {VioletPlayer} from './violet-player.js?v=zoom1';
-import {MissionStats,MissionReport} from './mission-report.js?v=r221x';
+import {MissionStats,MissionReport} from './mission-report.js?v=r235x';
 import {DefenseTitle} from './defense-title.js?v=r234x';
 import {kageDashCanFinish} from './kage-attacks.js?v=r234x';
 import {NINJA} from './ninja-motion.js?v=r234x';
@@ -106,7 +106,7 @@ import {SolaraHero} from './solara-hero.js?v=r210x';
 import {HeroRoster,HEROES as ROSTER_HEROES} from './hero-roster.js?v=r206x';
 import {getDifficulty} from './mission-difficulty.js?v=r206x';
 import {telemetry} from './telemetry.js?v=r235x';
-import {EvacuationBriefing,evacuationTeam} from './evacuation-briefing.js?v=r235x';
+import {EvacuationBriefing,evacuationTeam,MISSIONS as BRIEFING_MISSIONS} from './evacuation-briefing.js?v=r235x';
 import {segmentBoxFraction} from './combat-collision.js?v=r210x';
 import {WalkerSniper,WALKER_SNIPER} from './walker-sniper.js?v=r234x';
 import {RobotEyeBeams} from './robot-eye-beams.js?v=charged-shuriken-130';
@@ -361,7 +361,11 @@ function actionBarCooldown(id){
   case 'vclaw':return vampire?.diveCooldown;case 'vbite':return vampire?.lungeCooldown;case 'vmist':return vampire?.mistCooldown;case 'vtag':return vampire?.tagCooldown;default:return 0;}
 }
 function updateActionBar(){const id=actionBarHero();actionBar.update(id,id==='volt'?{value:runner.energy.amount,max:100,surging:!!runner.momentum?.surging}:id==='lux'?{value:lux.energy,max:lux.energyMax}:id==='vampire'?{value:vampire.fuel,max:100}:null,id?actionBarCooldown:null,id?actionBarLoadout(id):null,id==='ninja'?slot=>slot==='shadow-arrival'&&!ninja.kunaiMarks?.ready():null);}let pendingMissionReport=null,heroDamageTracked=false;
-const missionReport=armyMission?new MissionReport({host:document.querySelector('.viewer')||document.body,onContinue:()=>location.reload()}):null;
+// The last mission in the mission list ends with a "you won" screen and survey (final-thanks.js); every other mission goes back to the list.
+const finalMissionScene=BRIEFING_MISSIONS.filter(m=>m.select&&/^mission-\d+$/.test(m.scene||'')).pop()?.scene||'mission-3';
+const finalMissionMode=(new URLSearchParams(location.search).get('scene')||'mission-1')===finalMissionScene;
+let finalVictoryReport=null;
+const missionReport=armyMission?new MissionReport({host:document.querySelector('.viewer')||document.body,onContinue:()=>finalVictoryReport?openFinalThanks():location.reload()}):null;
 function trackHeroDamage(){
  if(heroDamageTracked||!missionStats)return;heroDamageTracked=true;
  for(const h of [runner,ninja,hero,portalHero,lux,vampire,solara,mochi,prism,axo,ember]){
@@ -393,7 +397,21 @@ const missionCompleted=()=>{missionHealth?.reset();pendingMissionReport=missionS
 // The report's score is banked as mission points, spent on the City Liberation Loadout screen.
 const missionReportDue=()=>{if(!pendingMissionReport)return;const report=pendingMissionReport;pendingMissionReport=null;
  try{const wallet=new LoadoutStore();report.banked=report.total;report.wallet=wallet.awardPoints(report.total);}catch(error){console.warn('Mission points could not be banked',error);}
- document.exitPointerLock?.();missionReport.show(report);};
+ document.exitPointerLock?.();if(finalMissionMode)finalVictoryReport=report;missionReport.show(report,finalMissionMode?{continueLabel:'Continue'}:undefined);};
+// Final mission won: congratulations, then the survey (only when feedback is set up). Any failure falls back to the mission list.
+function openFinalThanks(){
+ import('./final-thanks.js?v=r235x').then(m=>{
+  const snapshot=feedbackSafe(()=>{const s=telemetry.snapshot(),r=finalVictoryReport;
+   // The mission is over, so the live counters are gone: use the totals from its report.
+   if(r){s.context.stats={kills:r.kills,damageDealt:r.damageDealt,damageTaken:r.damageTaken};s.context.missionSeconds=r.seconds;}
+   return s;})||null;
+  const goBack=()=>location.reload();
+  missionReport.hide();
+  m.showFinalThanks({host:document.querySelector('.viewer')||document.body,snapshot,onDone:goBack,
+   missionName:BRIEFING_MISSIONS.find(x=>x.scene===finalMissionScene)?.name||'',
+   heroes:ROSTER_HEROES.filter(h=>(h.id!=='lux'||roster.luxAvailable)&&(h.id!=='vampire'||roster.vampireAvailable)).map(h=>({id:h.id,name:h.name}))});
+ }).catch(error=>{console.warn('Final screen unavailable',error);location.reload();});
+}
 // Feedback box and anonymous play data (feedback.js, telemetry.js, source/FEEDBACK.md). The context is read when the box opens or an event
 // fires. Every hook is wrapped so a telemetry problem can never reach the game, and all of it is inert while FEEDBACK_ENDPOINT is empty.
 function feedbackSafe(fn){try{return fn();}catch(error){console.warn('Feedback hook failed',error);return undefined;}}

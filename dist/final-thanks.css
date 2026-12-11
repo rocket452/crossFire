@@ -1,0 +1,24 @@
+/* "You won" screen and end-of-game survey (dist/final-thanks.js). Builds on the .evac-briefing dialog look from evacuation-briefing.css. */
+.final-thanks{width:min(40rem,calc(100% - 2rem))}
+/* battle.css styles every <header> as the page header (flex row, fixed height, rule underneath); this one is just a heading. */
+.final-thanks header{display:block;height:auto;min-height:0;padding:0;border:0}
+.final-thanks .final-thanks-lead{font-size:1.1rem}
+.final-thanks-ask{margin:.2rem 0 0;color:#c0d4e9;font-size:.95rem;line-height:1.5}
+.ft-form{display:grid;gap:1.1rem;margin-top:1rem}
+.ft-q{margin:0;padding:0;border:0;min-width:0}
+.ft-q>legend,.ft-label{display:block;padding:0;margin:0 0 .4rem;color:#eaf7ff;font:700 .95rem 'DM Sans',system-ui,sans-serif}
+.ft-first .ft-label{font-size:1.05rem;color:#a4f2ff}
+.ft-chips,.ft-scale{display:flex;flex-wrap:wrap;gap:.4rem}
+.final-thanks .ft-chips button,.final-thanks .ft-scale button{min-height:40px;padding:.4rem .85rem;border:1px solid #55748f;border-radius:999px;background:#172c40;color:#eaf7ff;font:600 .875rem 'DM Sans',system-ui,sans-serif}
+.final-thanks .ft-scale button{min-width:46px;padding:.4rem .5rem}
+.final-thanks .ft-chips button[aria-pressed=true],.final-thanks .ft-scale button[aria-pressed=true]{border-color:#8ceefa;background:#a4f2ff;color:#071c29}
+.ft-scale-ends{display:flex;justify-content:space-between;max-width:16.5rem;margin-top:.3rem;color:#94b4cc;font-size:.75rem}
+.ft-text,.ft-contact{display:block;width:100%;padding:.6rem .75rem;border:1px solid #416483;border-radius:.5rem;background:#0b1522;color:#eaf7ff;font:400 1rem/1.4 'DM Sans',system-ui,sans-serif}
+.ft-text{min-height:3.4rem;resize:vertical}
+.ft-first .ft-text{min-height:5rem}
+.ft-text::placeholder,.ft-contact::placeholder{color:#7f9ab0}
+.ft-contact[hidden]{display:none}
+.final-thanks .ft-link{justify-self:start;min-height:0;padding:.2rem .1rem;border:0;background:none;color:#8cecff;font:600 .8rem 'DM Sans',system-ui,sans-serif;text-decoration:underline}
+.ft-fine{margin:0;color:#8fa8be;font-size:.75rem;line-height:1.45}
+.ft-status{min-height:1.4em;margin:.8rem 0 0;color:#cfeff2;font-size:.9rem;text-align:center}
+.final-thanks footer button:disabled{opacity:.6;cursor:default}
