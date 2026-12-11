@@ -15,6 +15,7 @@ export const VAMPIRE={
  dive:{cost:10,speed:46,turnRate:.6,minDownPitch:-.35,damage:140,radius:7,pullUpTime:.6,pullUpSpeed:20,
   missFuelPenalty:10,missStagger:.9,diveGivesFuel:false,diveFuelGain:12,cooldown:.8},
  transform:{bob:.1,bats:34,batSize:1,batLife:1.3,batYaw:0,particles:36,life:.7,speed:9,spread:1.6,ringRadius:4,batScale:3.2,batHeight:1.1,bankScale:2.2,maxBank:.8},
+ flightAnimation:{cruiseRate:.9,speedRate:.5,climbRate:.55,boostRate:.35,mistRate:1.8,glideHold:.28,diveHold:.08,holdSharpness:10,poseSharpness:7,bobLift:.14,bankSway:.08,flareMax:.35},
  // Cloak: a tiny Verlet cloth (cols x rows particles, one draw call), simulated only while the humanoid form is visible.
  cloak:{enabled:true,cols:7,rows:8,length:1.55,flare:1.6,hemSharpness:7,drape:.22,shoulderScale:1.15,backOffset:.16,color:0x16060b,hemColor:0xc01030,
   rate:60,maxSteps:3,iterations:3,shear:.35,gravity:14,damping:.985,flutter:6,bodyRadius:.36,bodyBottom:.35,bodyTop:1.85},
@@ -219,21 +220,38 @@ export class VampireFlyer {
  // Wing cycle: flap harder to climb or boost, flap slowly when descending, spread and hold in a glide, swept back in a dive/lunge.
  flapBat(dt,on){
   const h=this;if(!on||!h.batMixer||!h.batAction)return;
-  const dur=h.batAction.getClip().duration,F=VAMPIRE.transform;
-  const up=h.heading.y,boost=h.speed>F_BOOST;
-  let rate=1,hold=null;
-  if(h.lunge||h.diving)hold=0;else if(h.gliding)hold=dur*.28;else if(h.mist)rate=1.8;else rate=boost?1.7:up>.25?1.45:1;
-  // The steeper the descent, the shallower the stroke: the wings settle toward the spread rest pose and hold like a glide.
-  const wantW=hold!==null?1:1-T.MathUtils.clamp((-up-.08)/.38,0,1)*.93;h.flapW=T.MathUtils.lerp(h.flapW??1,wantW,1-Math.exp(-5*dt));
-  h.batAction.setEffectiveWeight(h.flapW);rate*=.45+.55*h.flapW;
-  if(hold!==null){const cur=((h.batT%dur)+dur)%dur;h.batT=T.MathUtils.lerp(cur,hold,1-Math.exp(-8*dt));}else h.batT+=dt*rate;
+  const dur=Math.max(.001,h.batAction.getClip().duration),F=VAMPIRE.transform,A=VAMPIRE.flightAnimation;
+  const frameDt=T.MathUtils.clamp(dt,0,.05),up=h.heading.y;
+  const boost=h.speed>F_BOOST,fastDive=!!(h.diving||h.lunge),glide=!!h.gliding||(!fastDive&&up<-.48);
+  // A bat should keep a readable wing rhythm in normal flight. Airspeed and climb
+  // increase the beat frequency; boost adds a sharper, more urgent cadence.
+  const speed01=T.MathUtils.clamp((h.speed-VAMPIRE.flight.minSpeed)/
+   Math.max(1,VAMPIRE.flight.boostSpeed-VAMPIRE.flight.minSpeed),0,1);
+  const climb01=T.MathUtils.clamp(up,0,1);
+  const rate=A.cruiseRate+speed01*A.speedRate+climb01*A.climbRate+(boost?A.boostRate:0);
+  const hold=fastDive?dur*A.diveHold:glide?dur*A.glideHold:null;
+  const targetWeight=fastDive?.92:glide?.96:1;
+  h.flapW=T.MathUtils.lerp(h.flapW??1,targetWeight,1-Math.exp(-A.poseSharpness*frameDt));
+  h.batAction.setEffectiveWeight(h.flapW);
+  if(hold!==null){
+   // Ease into a tucked dive or a broad, nearly motionless glide pose instead
+   // of abruptly snapping the animation clock to a single frame.
+   const cur=((h.batT%dur)+dur)%dur;
+   let delta=hold-cur;delta=Math.atan2(Math.sin(delta/dur*Math.PI*2),Math.cos(delta/dur*Math.PI*2))*dur/(Math.PI*2);
+   h.batT+=delta*(1-Math.exp(-A.holdSharpness*frameDt));
+  }else h.batT+=frameDt*(h.mist?A.mistRate:rate);
   h.batAction.time=((h.batT%dur)+dur)%dur;h.batMixer.update(0);
-  const ph=h.batT/dur*Math.PI*2,amp=hold===null?F.bob*Math.min(1.3,rate)*h.flapW:0;
-  h.bat.position.y=F.batHeight+Math.cos(ph-.5)*amp;
-  h.flareTarget=T.MathUtils.clamp(((h.prevSpeed??h.speed)-h.speed)*.04,0,.35);h.prevSpeed=h.speed;
-  // Faint digital motes shed from the wing tips while boosting, diving or lunging.
-  if(hold!==null&&!h.gliding||boost){
-   h.trailT-=dt;
+  const phase=h.batT/dur*Math.PI*2;
+  const beat=hold===null?Math.sin(phase-.5):0;
+  const lift=hold===null?Math.max(0,beat)*A.bobLift*(.55+speed01*.45):0;
+  h.bat.position.y=F.batHeight+Math.cos(phase-.5)*F.bob*(hold===null?1:0)+lift;
+  // Tiny lateral body sway sells each power stroke without fighting the flight
+  // quaternion/bank controller in orient().
+  h.bat.position.x=Math.sin(phase)*A.bankSway*(hold===null?1:0);
+  h.flareTarget=T.MathUtils.clamp(((h.prevSpeed??h.speed)-h.speed)*.04,0,A.flareMax);h.prevSpeed=h.speed;
+  // Emit wing-tip data streaks only during high-energy movement; glides stay clean.
+  if((fastDive||boost||h.mist)&&!glide){
+   h.trailT-=frameDt;
    if(h.trailT<=0){h.trailT=.035;this.trail();}
   }
  }
