@@ -434,7 +434,8 @@ export class Speedster {
   const c=VOLT_BOMB,origin=center.clone();origin.y+=1.2;
   sfx.play('voltBombBlast',{at:center,volume:1,priority:true});juice.trauma(.35,{at:center,range:60,camera:this.camera});scorch.bolt(center);
   if(this.thunderBlastTargets)for(const hit of this.thunderBlastTargets(origin,radius,null))this.onThunderHit(hit,c.damage*(1-.4*Math.min(1,hit.point.distanceTo(origin)/radius)),c.stagger,null,null,'volt-bomb');
-  if(!this.active)return;   // the electric bomb always backlashes: Volt is stunned for selfStun seconds when it detonates, wherever they stand
+  if(!this.active)return;   // Volt is stunned for selfStun seconds only if he is caught inside his own blast (same sphere that hurts robots)
+  {const p=this.motion.position;if(Math.hypot(p.x-center.x,p.y+.9-origin.y,p.z-center.z)>radius)return;}
   this.overloadMass();this.critical.stun=Math.max(this.critical.stun,c.selfStun);this.feedback.message('BOMB BACKLASH · STUNNED');
  }
  // Sky Strike is called down on Volt's own position: anyone still standing in the column when it lands, Volt included, is hit.

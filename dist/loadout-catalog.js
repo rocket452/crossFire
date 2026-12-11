@@ -83,7 +83,7 @@ export const ABILITIES=Object.freeze([
   description:'Lobs an electrified bomb that arcs up and detonates where it lands: 620 damage and a 2.4 s stagger within 12 m. The backlash stuns Volt for 2 s.',
   mechanics:['Thrown up and slightly forward; the blast circle is marked before it goes off','620 damage at the centre, less toward the 12 m edge','Detonation stuns Volt for 2 s, so throw it away from you'],
   variants:[
-   v('classic-bomb','Electric Bomb','The bomb as it is.','A 12 m blast for 620 damage on a 30 s cooldown. Volt is stunned for 2 s by the backlash.')
+   v('classic-bomb','Electric Bomb','The bomb as it is.','A 12 m blast for 620 damage on a 30 s cooldown. Volt is stunned for 2 s if he is caught inside the blast.')
   ]},
  {id:'sky-strike',hero:'volt',slot:'ultimate',name:'Sky Strike',keys:'Z',touch:'Sky Strike',
   cost:'75 charge',cooldown:'30 s',kinds:['sky-strike'],
