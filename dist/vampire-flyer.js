@@ -39,6 +39,7 @@ export const VAMPIRE={
  bite:{groundDrain:false,stun:.6,range:4.2,dps:34,fuelPerSec:22,maxTime:3.5,tick:.25,interruptOnHit:false},
  // Tag shot (air or ground, costs no fuel so it works while gliding): tagged robots leak blood pickups.
  tag:{requireLineOfSight:false,lockOn:{enabled:true,extraTolerance:6},fear:{enabled:true,speedScale:1.5,duration:15,cooldown:8,debugLine:16},range:160,aimTolerance:2.5,damage:4,duration:8,leakInterval:1.4,pickupFuel:7,pickupLife:12,pickupRadius:3,cooldown:.9},
+ siphon:{range:55,fuelPerSec:2.5,additionalTargetScale:.55,requireLineOfSight:true},
  // Mist step: invulnerable dash that always ends in flight form. A hit absorbed in the first perfectWindow refunds cooldown+fuel.
  mist:{cooldown:6,distance:15,time:.22,invulnTime:.4,perfectWindow:.18,refundFraction:.7,refundFuel:10,exitSpeed:24},
  // Blood bomb ultimate (hold R in air): cost scales with charge when scaleCostWithCharge; chargeSlowsTurn is off by default.
@@ -105,7 +106,7 @@ export class VampireFlyer {
    tagGeo:new T.OctahedronGeometry(.45),tagMat:glow(0xff3050,.9),fearMat:glow(0xffd21a,.95),fleeLine:add(new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3(0,0,1)]),new T.LineBasicMaterial({color:0xffd21a,toneMapped:false,depthTest:false}))),orbGeo:new T.SphereGeometry(.35,10,8),orbMat:glow(0xff4a64,.95)
   };
   this.fx.reticle.rotation.x=-Math.PI/2;this.fx.reticle.renderOrder=20;
-  this.tracerLife=0;this.shards=[];this.upAxis=new T.Vector3(0,1,0);this.fwdAxis=new T.Vector3(0,0,1);this.trailT=0;this.batT=0;this.visDir=null;this.visQ=new T.Quaternion();this.bombs=[];this.booms=[];this.pickups=[];this.tags=new Map();this.tagMarkers=new Map();
+  this.tracerLife=0;this.shards=[];this.upAxis=new T.Vector3(0,1,0);this.fwdAxis=new T.Vector3(0,0,1);this.trailT=0;this.batT=0;this.visDir=null;this.visQ=new T.Quaternion();this.bombs=[];this.booms=[];this.pickups=[];this.tags=new Map();this.tagMarkers=new Map();this.siphonTethers=new Map();
  }
  reset(){
   this.form='ground';this.fuel=VAMPIRE.fuel.start;this.speed=0;this.diving=false;this.pullUp=0;this.stagger=0;this.diveCooldown=0;
@@ -120,7 +121,8 @@ export class VampireFlyer {
   for(const b of this.booms.splice(0))this.scene.remove(b.mesh);
   for(const p of this.pickups.splice(0))this.scene.remove(p.mesh);
   for(const m of this.tagMarkers.values())this.scene.remove(m);
-  this.tags.clear();this.tagMarkers.clear();
+  for(const l of this.siphonTethers.values()){this.scene.remove(l);l.geometry.dispose();l.material.dispose();}
+  this.tags.clear();this.tagMarkers.clear();this.siphonTethers.clear();
   this.fx.charge.visible=this.fx.reticle.visible=this.fx.tracer.visible=false;
  }
  setEnabled(value){this.enabled=value;this.root.visible=value;if(!value){this.player?.exit();this.reset();}}
@@ -274,13 +276,36 @@ export class VampireFlyer {
  boom(point,radius){const mesh=new T.Mesh(new T.SphereGeometry(1,16,12),this.fx.boomMat);mesh.position.copy(point);mesh.scale.setScalar(.5);this.scene.add(mesh);this.booms.push({mesh,age:0,radius});}
  updateEffects(dt){
   const F=VAMPIRE,pos=this.root.position;
-  // Tag leaks and markers.
+  // Blood Siphon: marked enemies feed the Vampire remotely while he is active.
+  // Additional simultaneous links remain useful, but each yields progressively less fuel.
+  const S=F.siphon,origin=this.player?.chest?.()||pos.clone().add(new T.Vector3(0,1,0));
+  const siphonTargets=[];
+  if(this.active)for(const [unit] of this.tags){
+   const c=unit.alive&&unit.shapes?.[0]?.center;if(!c)continue;
+   const point=new T.Vector3(c.x,c.y,c.z),distance=origin.distanceTo(point);
+   if(distance>S.range)continue;
+   if(S.requireLineOfSight&&this.player?.lineOfSight&&!this.player.lineOfSight(origin,point))continue;
+   siphonTargets.push({unit,point,distance});
+  }
+  siphonTargets.sort((a,b)=>a.distance-b.distance);
+  const siphonRank=new Map(siphonTargets.map((entry,index)=>[entry.unit,index]));
   let fleeing=false;
   for(const [unit,e] of this.tags){
    e.time-=dt;e.leak-=dt;
    let marker=this.tagMarkers.get(unit);
-   if(!unit.alive||e.time<=0){this.tags.delete(unit);if(marker){this.scene.remove(marker);this.tagMarkers.delete(unit);}continue;}
+   if(!unit.alive||e.time<=0){this.tags.delete(unit);if(marker){this.scene.remove(marker);this.tagMarkers.delete(unit);}const tether=this.siphonTethers.get(unit);if(tether){this.scene.remove(tether);tether.geometry.dispose();tether.material.dispose();this.siphonTethers.delete(unit);}continue;}
    const c=unit.shapes?.[0]?.center;
+   const rank=siphonRank.get(unit);
+   if(rank!==undefined&&c){
+    const tether=this.siphonTethers.get(unit)||new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xff2448,transparent:true,opacity:.78,depthWrite:false,toneMapped:false}));
+    if(!this.siphonTethers.has(unit)){this.scene.add(tether);this.siphonTethers.set(unit,tether);}
+    tether.geometry.setFromPoints([origin,new T.Vector3(c.x,c.y,c.z)]);
+    tether.material.opacity=.78-.12*Math.min(rank,3);
+    this.fuel=Math.min(F.fuel.max,this.fuel+S.fuelPerSec*dt*Math.pow(S.additionalTargetScale,rank));
+    if(rank===0&&S.fuelPerSec>0)this.lastEvent='blood siphon +'+(S.fuelPerSec*dt).toFixed(1);
+   }else{
+    const tether=this.siphonTethers.get(unit);if(tether){this.scene.remove(tether);tether.geometry.dispose();tether.material.dispose();this.siphonTethers.delete(unit);}
+   }
    if(!marker){marker=new T.Mesh(this.fx.tagGeo,this.fx.tagMat);this.scene.add(marker);this.tagMarkers.set(unit,marker);}
    if(c){marker.position.set(c.x,c.y+(unit.shapes[0].half?.y||1)+1.2,c.z);marker.rotation.y+=dt*3;}
    // Debug: a fleeing enemy gets a yellow marker plus a line along its flee direction (away from the hero).
