@@ -10,7 +10,7 @@ import {SKITTER} from './skitter-config.js?v=520';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
 import {EVACUATION_LANDING as center} from './evacuation-config.js?v=compact-evac-237';
 import {MissionMusic} from './mission-music.js?v=r234x';
-import {scaledCount} from './mission-difficulty.js?v=r206x';
+import {scaledCount} from './mission-difficulty.js?v=r239x';
 import {perfTradeoffs,lodStep} from './perf-tradeoffs.js?v=r207x';
 
 // Mission 1 — an EDF-style city battle. The Siege Walker stands in the middle of the district with Bruisers and
