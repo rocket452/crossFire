@@ -95,7 +95,7 @@ import {MapBackdrop} from './map-backdrop.js?v=b131';
 import {CriticalHitFx} from './critical-hit-fx.js?v=r210x';
 import {addCityBarrier} from './city-barrier.js?v=r210x';
 import {Mission1Battle} from './mission1-battle.js?v=r234x';
-import {MissionHeroHealth} from './mission-hero-health.js?v=r234x';
+import {MissionHeroHealth} from './mission-hero-health.js?v=r235x';
 import {Mission2Battle} from './mission2-battle.js?v=r234x';
 import {Mission3Battle} from './mission3-battle.js?v=r235x';
 import {Mission2Terrain,MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2MovementBounds} from './mission2-map.js?v=r212x';
@@ -120,7 +120,7 @@ import {scorch} from './scorch-marks.js?v=r216x';
 import {PracticeArena} from './practice-arena.js?v=2';
 import {menuMusic} from './menu-music.js?v=r234x';
 import {MissionMusic} from './mission-music.js?v=r234x';
-import {ActionBar} from './action-bar.js?v=r234x';
+import {ActionBar} from './action-bar.js?v=r235x';
 const testingMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='testing';legacySound.set(!testingMode); // the training arena plays only the recorded effects, not the old synthesized cues
 const practiceMode=testingMode&&new URLSearchParams(location.search).has('practice');let testingArena=null,assetCity=null,testingLoadout=null,testingLoadoutUI=null,testingLoadoutScreen=null,practiceArena=null;
 function activeRaiders(){return testingArena||evacuation?.raider||missionRaiders;}
@@ -145,7 +145,7 @@ const {LoadoutStore,debugUnlocked}=loadoutMode||armyMission?await import('./load
 const loadoutStore=loadoutMode?new LoadoutStore():null;
 // Missions: after the hero is chosen, the hero's loadout (saved progress, mission points) is picked and applied in the
 // field through the same wrapper Combat Testing uses.
-const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission?await Promise.all([import('./testing-loadout.js?v=r234x'),import('./loadout-ui.js?v=r234x'),import('./loadout-catalog.js?v=r234x')]):[];
+const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission?await Promise.all([import('./testing-loadout.js?v=r235x'),import('./loadout-ui.js?v=r235x'),import('./loadout-catalog.js?v=r235x')]):[];
 // The two towers on the sightline between the player's start (0, 96) and the Walker (0, 0) that are farthest from the player.
 // B02 and B03 stand directly behind the Walker's street: with them gone a 60 m wide lane runs from the Walker north to the map edge, where the second force arrives.
 const MISSION1_CLEARED_TOWERS=['EVAC-ROUTE-TOWER-1','EVAC-ROUTE-TOWER-2','B02','B03'];
@@ -1594,7 +1594,7 @@ function testingEnemies(){const heroes=new Set([runner,ninja,lux,hero,solara,por
 async function openTestingLoadout(){
  const id=$('test-hero').value;if(!TESTING_LOADOUT_HEROES.includes(id))return;
  if(!testingLoadoutScreen){
-  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=r234x'),import('./loadout-ui.js?v=r234x'),import('./liberation-ui.js?v=r234x')]);
+  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=r235x'),import('./loadout-ui.js?v=r235x'),import('./liberation-ui.js?v=r235x')]);
   testingLoadoutUI=new EffectsUI(viewer,scene,{release(){},resume(){},restart(){}});testingLoadoutUI.reset();
   testingLoadout=new TestingLoadout({enemies:testingEnemies,damage:unitDamage,applyHit:(hit,power,kind)=>damageRobotHit(hit,power,kind,true),
    visible:(a,b)=>!traceImpact(a,b,{sections:physics.chunks,ground:false}),ring:(p,r,c)=>testingLoadoutUI.ring(p,r,c),arc:(a,b,c)=>testingLoadoutUI.arc(a,b,c),
