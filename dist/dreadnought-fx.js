@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {TitanFX} from './titan-fx.js?v=r207x';
+import {TitanFX} from './titan-fx.js?v=r244x';
 import {glowBillboard} from './lightning-kit.js?v=r207x';
 import {buildCyberMissileModel} from './cyber-missile-model.js?v=338';
 import {sfx} from './sfx.js?v=r234x';

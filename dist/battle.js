@@ -7,7 +7,7 @@ const tankFrom=new THREE.Vector3(),heliFrom=new THREE.Vector3(),heliRoute=new TH
 const TANK_SHAPE_HALF={x:1.75,y:1.05,z:2.3},HELI_BODY_HALF={x:1.1,y:1.05,z:2.25},HELI_TAIL_HALF={x:.40,y:.5,z:1.8};
 const EFFECT_KINDS=['smoke','buildingSmoke','flash','spark'],effectCounts={smoke:0,buildingSmoke:0,flash:0,spark:0},damagedUnitScratch=[];
 import {Luxmancer,LuxPlayer} from './luxmancer.js?v=r238x';
-import {VampireFlyer,VampirePlayer,predatorColor} from './vampire-flyer.js?v=r243x';
+import {VampireFlyer,VampirePlayer,predatorColor} from './vampire-flyer.js?v=r244x';
 let vampire=null;
 import {RiftPlayer} from './rift-player.js?v=r210x';
 import {VioletPlayer} from './violet-player.js?v=zoom1';
@@ -56,7 +56,7 @@ import {BuildingSmoke} from './building-smoke.js?v=building-smoke-155';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=argus-sustained-205';
 import {EnemySeparation} from './enemy-separation.js?v=r206x';
 import {HeroEnemyContact} from './hero-enemy-contact.js?v=523';
-import {CombatTesting} from './combat-testing.js?v=r238x';
+import {CombatTesting} from './combat-testing.js?v=r244x';
 import {ActorSilhouettes} from './actor-silhouettes.js?v=r206x';
 import {RAIDER_COMBAT} from './evac-raider.js?v=r238x';
 import {targetedCivilianGroups} from './civilian-targeting.js?v=415';
@@ -96,8 +96,8 @@ import {CriticalHitFx} from './critical-hit-fx.js?v=r210x';
 import {addCityBarrier} from './city-barrier.js?v=r210x';
 import {Mission1Battle} from './mission1-battle.js?v=r239x';
 import {MissionHeroHealth} from './mission-hero-health.js?v=r239x';
-import {Mission2Battle} from './mission2-battle.js?v=r239x';
-import {Mission3Battle} from './mission3-battle.js?v=r239x';
+import {Mission2Battle} from './mission2-battle.js?v=r244x';
+import {Mission3Battle} from './mission3-battle.js?v=r244x';
 import {Mission2Terrain,MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2MovementBounds} from './mission2-map.js?v=r212x';
 import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSILE_UNIT_BLAST_RADIUS} from './robot-missiles.js?v=r234x';
 import {MissileExplosions} from './missile-explosions.js?v=r238x';
@@ -131,7 +131,7 @@ const convoyConfig=convoyMode?await fetch('convoy-config.json?v=argus-sustained-
 // roguelike run progression. liberationMode covers both; loadoutMode switches the progression.
 const loadoutMode=new URLSearchParams(location.search).get('scene')==='city-liberation-loadout';
 const liberationMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='city-liberation'||loadoutMode;
-const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=r238x'):{};
+const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=r244x'):{};
 const {LiberationUI}=liberationMode?await import('./liberation-ui.js?v=r236x'):{};
 const {LoadoutScreen,LoadoutLiberationUI}=loadoutMode?await import('./loadout-ui.js?v=r236x'):{};
 const defenseMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='wave-defense';

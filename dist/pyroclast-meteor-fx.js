@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {flame} from './pyroclast-fx.js?v=r207x';
+import {flame} from './pyroclast-fx.js?v=r244x';
 
 // Meteor shower spectacle for Pyroclast: a burning rift that opens in the sky, target beams over each
 // warning ring, molten rocks with glowing cracks, smoke trails, flying debris and fires left burning in
