@@ -12,8 +12,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const HERO_ORDER=['volt','ninja','lux'];
 
 export class LoadoutScreen{
- // testing: Combat Testing's builder (every variant and passive unlocked, no mastery, only the arena's hero).
- // heroPicker: this screen is also where the hero is chosen (City Liberation); otherwise the hero was chosen before it opened.
+ // testing: Combat Testing's builder (every variant and passive unlocked, no mastery, for the selected arena hero).
+ // heroPicker: this screen also owns hero choice; otherwise the hero was chosen before it opened.
  constructor({store,inputMode,onDeploy,onBack=null,host=document.body,testing=false,heroPicker=false,eyebrow='City Liberation Loadout · pre-deployment'}){
   Object.assign(this,{store,inputMode,onDeploy,onBack,host,testing,heroPicker,eyebrow});this.drafts={};this.notice='';this.stage='build';this.tab='guide';this.rowOpen={};
   this.dialog=document.createElement('dialog');this.dialog.className='loadout-screen'+(testing?' is-testing':'');this.dialog.setAttribute('aria-labelledby','loadout-title');
@@ -34,7 +34,7 @@ export class LoadoutScreen{
  unmountShowcase(){this.showcase?.dispose();}
  close(){this.unmountShowcase();if(this.dialog.open)this.dialog.close();this.dialog.remove();}
  // Back steps out one level: build -> hero selection (inside this screen when it owns hero choice), otherwise to the screen before it.
- back(){if(this.stage==='build'&&this.heroPicker&&!this.testing){if(this.complete())this.store.setLoadout(this.hero,this.draft());this.stage='heroes';this.notice='';this.pendingBuy=null;this.render();return;}this.close();this.onBack?.();}
+ back(){if(this.stage==='build'&&this.heroPicker){if(this.complete())this.store.setLoadout(this.hero,this.draft());this.stage='heroes';this.notice='';this.pendingBuy=null;this.render();return;}this.close();this.onBack?.();}
  draft(hero=this.hero){return this.drafts[hero]??=structuredClone(this.store.loadout(hero));}
  // ---- selection rules (the UI never produces an invalid build; validateLoadout still guards deploy)
  toggleBasic(id){const d=this.draft();this.notice='';
@@ -97,7 +97,7 @@ export class LoadoutScreen{
    basic:{label:'Basic ability',sub:d.basics.map(name).join(' · ')||'Choose '+nb,count:d.basics.length+'/'+nb,done:d.basics.length>=nb},
    ultimate:{label:'Ultimate',sub:d.ultimate?name(d.ultimate):'Choose one',count:(d.ultimate?1:0)+'/'+LOADOUT_SLOTS.ultimates,done:!!d.ultimate},
    passive:{label:'Passives',sub:d.passives.map(pass).join(' · ')||(pn?'Choose one':'None unlocked'),count:d.passives.length+'/'+Math.max(pn,d.passives.length||pn),done:d.passives.length>=pn}};}
- backLabel(){return this.testing?'✕ Cancel':this.stage==='build'?(this.heroPicker?'← Hero selection':'← Back'):'← Back';}
+ backLabel(){return this.testing?(this.heroPicker&&this.stage==='build'?'← Hero selection':'✕ Cancel'):this.stage==='build'?(this.heroPicker?'← Hero selection':'← Back'):'← Back';}
  render(){
   const hero=HEROES[this.hero];this.dialog.style.setProperty('--hero-accent',hero.color);
   const points=this.canBuy()?`<p class="loadout-points" title="Earned from mission reports. Spend them to unlock variants and passive perks."><b>${this.store.points.toLocaleString()}</b><span>mission points</span></p>`:'<span></span>';

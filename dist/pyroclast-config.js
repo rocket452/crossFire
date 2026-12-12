@@ -7,12 +7,12 @@ export const PYROCLAST=Object.freeze({
  cycle:['fireballs','tornadoes','meteors'],
  pauseSeconds:2.2,
  openingDelay:2.5,
- fireballs:{windup:1.1,gather:{rate:55,radius:2.2,life:.5},count:3,interval:.42,speed:60,radius:2,blastRadius:6.5,power:1,life:5,lead:.6,homing:0,fuse:1.5,dropGravity:32,recover:.8},
- tornadoes:{windup:1.1,count:3,speed:6.5,turn:1.6,radius:4.6,height:24,spawnRadius:17,life:15,redirectSeconds:2,chaseChance:.8,hitInterval:.5,lift:9,recover:.6},
- meteors:{windup:1.3,count:16,spawnSeconds:3.4,telegraph:1.7,fall:.85,spread:15,radius:4,startHeight:70,recover:1,riftHeight:58,riftRadius:16,
+ fireballs:{windup:1.1,gather:{rate:55,radius:2.2,life:.5},count:3,interval:.42,speed:60,radius:2,blastRadius:6.5,power:1,buildingPower:6,life:5,lead:.6,homing:0,fuse:1.5,dropGravity:32,recover:.8},
+ tornadoes:{windup:1.1,count:3,speed:6.5,turn:1.6,radius:4.6,height:24,spawnRadius:17,life:15,redirectSeconds:2,chaseChance:.8,hitInterval:.5,buildingPower:1.6,buildingInterval:.75,lift:9,recover:.6},
+ meteors:{windup:1.3,count:16,spawnSeconds:3.4,telegraph:1.7,fall:.85,spread:15,radius:4,startHeight:70,recover:1,riftHeight:58,riftRadius:16,buildingPower:8,
   pumpPeriod:.42,gatherSeconds:3.5,slamSeconds:.3,
   // Fist-pump volley, then both hands rise and gather before the arms come down on the oversized finale (double the old size).
-  finale:{radius:22.5,fall:2.2,scale:7.2,power:2,trackSpeed:4,lockSeconds:.6}},
+  finale:{radius:22.5,fall:2.2,scale:7.2,power:2,trackSpeed:4,lockSeconds:.6,buildingPower:18}},
  stunScale:.5,
  overheat:{seconds:4,descendSpeed:14,smokeRate:16},   // after the final meteor: sinks near the ground, stunned and smoking
  // A hit makes him flinch and flash red at most once per flinchCooldown seconds; a Thunder Punch at or above minCharge (0..1)

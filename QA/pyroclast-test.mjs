@@ -4,19 +4,20 @@ let seed=12345;Math.random=()=>((seed=Math.imul(seed^seed>>>15,2246822507)+10139
 const root=new URL('../dist/',import.meta.url).href;
 const T=await import(root+'vendor/three.module.js');
 const {UnitDamage}=await import(root+'combat-collision.js');
+const {DestructionWorld}=await import(root+'destruction.js?v=r211x');
 const {PYROCLAST}=await import(root+'pyroclast-config.js?v=461');
 const {Pyroclast}=await import(root+'pyroclast.js?v=r235x');
 
 function fixture({protectedHero=false,dt=1/60}={}){
- const scene=new T.Scene(),events=[],impacts=[],deaths=[];let pyro;
+ const scene=new T.Scene(),events=[],impacts=[],worldImpacts=[],deaths=[];let pyro;
  const damage=new UnitDamage(u=>{if(u.entity===pyro)pyro.destroy();});
  const hero={hits:0,knock:[],motion:{velocity:{x:0,z:0},applyKnockback(v){hero.knock.push(v.clone());}},
   isDamageProtected:()=>protectedHero,receiveEyeHit(){hero.hits++;return true;},active:true};
  const heroUnit={id:'volt',kind:'hero',alive:true,entity:hero,shapes:[{center:new T.Vector3(0,1.48,10),half:{x:.55,y:1,z:.55}}]};
  pyro=new Pyroclast(scene,damage,{getTargets:()=>[heroUnit],trace:()=>null,visible:()=>true,rainLanding:(x,z)=>new T.Vector3(x,0,z),
-  onImpact:(p,r)=>impacts.push(r),onDeath:(p,o)=>deaths.push(o),onEvent:e=>events.push(e)});
+  onImpact:(p,r,hit,power)=>{impacts.push(r);worldImpacts.push({radius:r,power});},onDeath:(p,o)=>deaths.push(o),onEvent:e=>events.push(e)});
  const step=s=>{for(let i=0;i<Math.round(s/dt);i++)pyro.update(dt);};
- return {scene,damage,pyro,hero,heroUnit,events,impacts,deaths,step};
+ return {scene,damage,pyro,hero,heroUnit,events,impacts,worldImpacts,deaths,step};
 }
 
 // Spawn registers one boss unit with head/torso/leg hit shapes and lights the fire FX.
@@ -32,6 +33,15 @@ function fixture({protectedHero=false,dt=1/60}={}){
  assert.equal(PYROCLAST.fireballs.speed,60);assert.equal(pyro.modifyDamage(100,null,'head'),150);assert.equal(pyro.modifyDamage(100,null,'torso'),100);
  const head=pyro.combatUnit.shapes[0].center,legs=pyro.combatUnit.shapes[2].center;assert(head.y>legs.y+1.5,'upright hit boxes');
  console.log('PASS spawn: one boss unit, 3 hit shapes, head ×1.5, persistent flames');
+}
+
+// A fireball impact applies its configured power to real building-section health.
+{
+ const f=fixture(),world=new DestructionWorld(),section=world.addChunk({building:'pyroclast-test',type:'wall',floor:0,x:0,y:12,z:0,size:[2.5,2.72,.32]});
+ f.pyro.options.onImpact=(point,radius,hit,power)=>world.impact(point,power,radius,hit?.section||null,{source:'pyroclast'});
+ f.pyro.spawn();f.pyro.explodeFireball({art:{group:{visible:true}}},new T.Vector3(0,12,0),{section});
+ assert.equal(section.hp,0,'fireball damage reaches and destroys a building section');
+ assert.equal(section.scorch,.72,'the hit leaves the destruction system scorch response');
 }
 
 // A full cycle flies above ground and runs fireballs → tornadoes → meteors at any frame rate.
@@ -56,6 +66,10 @@ for(const dt of [1/30,1/60,1/120]){
  assert(minClear>=3,'stays airborne: clearance '+minClear.toFixed(2));
  assert(s.heroHits>0&&hero.hits>0,'attacks hurt the hero');assert(lifted,'tornado throws the hero upward');
  assert(f.impacts.length>=s.fireballs,'fireballs and meteors break the world');
+ assert(f.worldImpacts.some(i=>i.power===PYROCLAST.fireballs.buildingPower),'fireballs carry configured building-impact power');
+ assert(f.worldImpacts.some(i=>i.power===PYROCLAST.tornadoes.buildingPower),'tornadoes periodically damage nearby buildings');
+ assert(f.worldImpacts.some(i=>i.power===PYROCLAST.meteors.buildingPower),'meteors damage nearby buildings');
+ assert(f.worldImpacts.some(i=>i.power===PYROCLAST.meteors.finale.buildingPower),'the finale meteor has stronger building damage');
  assert.equal(pyro.meteors.length,0);assert.equal(pyro.fx.decals.filter(d=>d.kind==='warn').length,0,'warning rings removed after impact');
  console.log('PASS cycle @'+Math.round(1/dt)+'fps:',JSON.stringify(s),'min clearance',minClear.toFixed(1));
 }
@@ -78,6 +92,7 @@ for(const dt of [1/30,1/60,1/120]){
  assert.equal(c.life,15,'tornadoes last twice as long');assert.equal(c.redirectSeconds,2);assert.equal(c.chaseChance,.8);
  {const t=pyro.tornadoes[0],first=t.nextRoll;let seq=[.9,.25];const rnd=Math.random;Math.random=()=>seq.length?seq.shift():.5;t.age=t.nextRoll;pyro.update(1/60);Math.random=rnd;
   assert.equal(t.chase,false,'a roll above the chase chance drifts in a random direction');assert(Math.abs(t.randomHeading-.25*Math.PI*2)<1e-6);assert(Math.abs(t.nextRoll-(first+2))<1e-9,'next course change is 2 s later');}
+ assert(f.worldImpacts.some(i=>i.power===c.buildingPower),'tornadoes apply periodic world impacts');
  console.log('PASS tornado warnings, ring spawn around hero at',dist.map(d=>d.toFixed(1)).join(','),'→',after.map(d=>d.toFixed(1)).join(','));
 }
 

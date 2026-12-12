@@ -68,16 +68,16 @@ assert(PYROCLAST.duel===undefined,'the base config has no duel: Combat Testing a
 
 // ---- inside the real Pyroclast ----
 function fixture({dt=1/60,boxes=[],config={...PYROCLAST,duel:DUEL}}={}){
- const scene=new T.Scene(),events=[];let pyro;
+ const scene=new T.Scene(),events=[],buildingImpacts=[];let pyro;
  const damage=new UnitDamage(u=>{if(u.entity===pyro)pyro.destroy();});
  const hero={hits:0,powers:[],motion:{velocity:{x:0,z:0},applyKnockback(){}},isDamageProtected:()=>false,receiveEyeHit(p,power){hero.hits++;hero.powers.push(power);return true;},active:true};
  const heroUnit={id:'volt',kind:'hero',alive:true,entity:hero,shapes:[{center:new T.Vector3(0,1.48,10),half:{x:.55,y:1,z:.55}}]};
- pyro=new Pyroclast(scene,damage,{getTargets:()=>[heroUnit],trace:()=>null,visible:()=>true,rainLanding:(x,z)=>new T.Vector3(x,0,z),getBuildingBoxes:()=>boxes,heroPowerScale:10,onImpact(){},onDeath(){},onEvent:e=>events.push(e)},config);
+ pyro=new Pyroclast(scene,damage,{getTargets:()=>[heroUnit],trace:()=>null,visible:()=>true,rainLanding:(x,z)=>new T.Vector3(x,0,z),getBuildingBoxes:()=>boxes,heroPowerScale:10,onImpact:(point,radius,hit,power)=>buildingImpacts.push(power),onDeath(){},onEvent:e=>events.push(e)},config);
  const step=(s,each)=>{for(let i=0;i<Math.round(s/dt);i++){each?.(i);pyro.update(dt);}};
  // keep the hero a fixed offset from him, on the +z side, so "close" stays close
  const pin=(offset=4)=>()=>heroUnit.shapes[0].center.set(pyro.root.position.x,1.48,pyro.root.position.z+offset);
  const hit=amount=>{pyro.combatUnit.health-=amount;};
- return {scene,damage,pyro,hero,heroUnit,events,step,pin,hit,dt};
+ return {scene,damage,pyro,hero,heroUnit,events,buildingImpacts,step,pin,hit,dt};
 }
 const hdist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 
@@ -129,6 +129,7 @@ const hdist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
  const away=new T.Vector3(startPos.x-hero0.x,0,startPos.z-hero0.z).normalize(),moved=new T.Vector3(end.x-startPos.x,0,end.z-startPos.z).normalize();
  assert(away.dot(moved)>.5,'he went away from the hero: '+away.dot(moved).toFixed(2));
  assert(d.patches.length>=8,'a fire trail on the ground: '+d.patches.length);assert(d.patches.every(p=>p.y===0),'on the ground');
+ assert(f.buildingImpacts.filter(power=>power===DUEL.dash.trailBuildingPower).length>=8,'Flare Dash patches impact nearby buildings');
  assert.equal(pyro.stats.dashes,1);
  // The reaction time: the tell comes before the dash by about the reaction time.
  near(DUEL.dash.reaction,.33,.05);
