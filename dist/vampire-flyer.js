@@ -13,7 +13,7 @@ export const VAMPIRE={
  flight:{throttleSpeed:29,strafeSpeed:16,strafeAccel:7,climbSpeed:13,energy:9,cruiseSpeed:22,boostSpeed:34,minSpeed:14,accel:18,turnRate:1.7,boostTurnRate:1.1,maxClimb:.75,ceiling:120,groundClearance:1.4},
  glide:{speed:15,sinkPitch:-.28,turnRate:1.2},
  dive:{cost:10,speed:46,turnRate:.6,minDownPitch:-.35,damage:140,radius:7,pullUpTime:.6,pullUpSpeed:20,
-  missFuelPenalty:10,missStagger:.9,diveGivesFuel:false,diveFuelGain:12,cooldown:.8},
+  missFuelPenalty:10,missStagger:.9,diveGivesFuel:true,diveFuelGain:22,cooldown:.8},
  transform:{bob:.1,bats:34,batSize:1,batLife:1.3,batYaw:0,particles:36,life:.7,speed:9,spread:1.6,ringRadius:4,batScale:3.2,batHeight:1.1,bankScale:2.2,maxBank:.8},
  flightAnimation:{cruiseRate:.9,speedRate:.5,climbRate:.55,boostRate:.35,mistRate:1.8,glideHold:.28,diveHold:.08,holdSharpness:10,poseSharpness:7,bobLift:.14,bankSway:.08,flareMax:.35,wingFlex:.12,wingFlexRate:1.4,pitchAnticipation:.16,rollAnticipation:.1},
  // Cloak: a tiny Verlet cloth (cols x rows particles, one draw call), simulated only while the humanoid form is visible.
@@ -39,15 +39,15 @@ export const VAMPIRE={
  // Drain bite: hold on the ground, rooted; drains the nearest robot in front into blood fuel.
  // Bite while flying: a fast lunge forward. Hitting a robot transforms him and latches on to drain it; hitting the ground only transforms him.
  groundDash:{speed:80,duration:.3,cooldown:1.5,stepLen:1.5},
- lunge:{cost:8,speed:142.5,bossDrain:2,bossBackflip:.6,turnRate:.45,duration:.8,cooldown:1.5,contact:2.2,latchMin:.8,landOnBuildings:true},
+ lunge:{cost:8,speed:142.5,bossDrain:1.5,bossBiteMult:2.2,bossTick:.2,bossBackflip:.6,turnRate:.45,duration:.8,cooldown:1.5,contact:2.2,latchMin:.8,landOnBuildings:true},
  bite:{groundDrain:false,stun:.6,range:4.2,dps:34,fuelPerSec:22,maxTime:3.5,tick:.25,interruptOnHit:false},
  // Tag shot (air or ground, costs no fuel so it works while gliding): tagged robots leak blood pickups.
  tag:{requireLineOfSight:false,lockOn:{enabled:true,extraTolerance:6},fear:{enabled:true,speedScale:1.5,duration:15,cooldown:8,debugLine:16},range:160,aimTolerance:2.5,damage:4,duration:8,leakInterval:1.4,pickupFuel:7,pickupLife:12,pickupRadius:3,cooldown:.9},
  siphon:{range:55,fuelPerSec:2.5,additionalTargetScale:.55,requireLineOfSight:true},
  // Mist step: a short evasive dash that preserves the current form. A perfectly timed dodge refunds cooldown and fuel.
- mist:{cost:5,cooldown:6,distance:12,time:.16,invulnTime:.2,perfectWindow:.12,refundFraction:.7,refundFuel:10,exitSpeed:24},
+ mist:{cost:5,cooldown:4.5,distance:12,time:.16,invulnTime:.2,perfectWindow:.12,refundFraction:.7,refundFuel:10,exitSpeed:24},
  // Blood bomb ultimate (hold R in air): cost scales with charge when scaleCostWithCharge; chargeSlowsTurn is off by default.
- bomb:{scaleCostWithCharge:true,flatCost:50,minCost:25,maxCost:70,chargeTime:2.2,minRadius:7,maxRadius:20,minDamage:160,maxDamage:420,speed:75,maxRange:220,chargeSlowsTurn:false,chargeTurnScale:.5}
+ bomb:{scaleCostWithCharge:true,flatCost:50,minCost:25,maxCost:70,chargeTime:1.8,minRadius:7,maxRadius:20,minDamage:160,maxDamage:420,speed:75,maxRange:220,chargeSlowsTurn:false,chargeTurnScale:.5}
 };
 
 // Predator-vision outline colour for a health fraction: green → yellow → red, pulsing near death.
@@ -143,7 +143,7 @@ export class VampireFlyer {
   }
  }
  get predatorVision(){return this.perched||this.visionToggle;}
- damageTakenMultiplier(){const D=VAMPIRE.defense;return (this.form==='air'?D.batDamageTaken:this.form==='ground'?D.groundDamageTaken:1)*(this.takeoffVulnerability>0?D.takeoffMultiplier:1);}
+ damageTakenMultiplier(){const D=VAMPIRE.defense,mode=this.latched?.entity?.isBoss?D.batDamageTaken:this.form==='air'?D.batDamageTaken:this.form==='ground'?D.groundDamageTaken:1;return mode*(this.takeoffVulnerability>0?D.takeoffMultiplier:1);}
  get gliding(){return this.form==='air'&&this.fuel<=0;}
  spendFuel(n){this.fuel=T.MathUtils.clamp(this.fuel-n,0,VAMPIRE.fuel.max);}
  // Damage robots near point; returns number of units hit.
@@ -347,8 +347,9 @@ export class VampireFlyer {
    const floor=this.player?.surface(b.mesh.position.x,b.mesh.position.z,b.mesh.position.y+1)??0;
    const reached=b.target&&b.mesh.position.distanceTo(b.target)<F.bomb.speed*dt*.75;
    const contact=this.robots().some(u=>{const n=this.nearestShape(u,b.mesh.position);return n&&n.dist<=1.5;});
-   if(b.mesh.position.y<=floor+.4||reached||contact){
-    const p=b.mesh.position.clone();p.y=floor+.4;this.scene.remove(b.mesh);this.bombs.splice(i,1);
+   const hitGround=b.mesh.position.y<=floor+.4;
+   if(hitGround||reached||contact){
+    const p=b.mesh.position.clone();if(hitGround&&!contact)p.y=floor+.4;this.scene.remove(b.mesh);this.bombs.splice(i,1);
     const hits=this.blast(p,b.radius,b.damage,'vampire-bomb');this.boom(p,b.radius);this.shake?.(2);this.lastEvent=`blood bomb hit ${hits} (r${b.radius.toFixed(0)})`;
    }
   }
@@ -771,8 +772,9 @@ export class VampirePlayer extends ManualHeroControls {
    if(boss&&n&&h.biting&&h.latchAge>=VAMPIRE.lunge.bossDrain)return this.backflipOff(n);
    if(!n||!h.biting||acted)return this.unlatch();
    h.biteTime+=dt;h.visual.rotation.set(0,Math.atan2(n.point.x-h.root.position.x,n.point.z-h.root.position.z),0);
-   h.fuel=Math.min(VAMPIRE.fuel.max,h.fuel+B.fuelPerSec*dt);h.biteTick+=dt;
-   if(h.biteTick>=B.tick){h.biteTick-=B.tick;h.strike(u,B.dps*B.tick,'vampire-bite',n.point,{stun:!boss});h.stats.bite++;}
+   const tick=boss?(VAMPIRE.lunge.bossTick||B.tick):B.tick,mult=boss?(VAMPIRE.lunge.bossBiteMult||1):1;
+   h.fuel=Math.min(VAMPIRE.fuel.max,h.fuel+B.fuelPerSec*mult*dt);h.biteTick+=dt;
+   if(h.biteTick>=tick){h.biteTick-=tick;h.strike(u,B.dps*tick*mult,'vampire-bite',n.point,{stun:!boss});h.onBiteHeal?.(boss?2.5:1.5);h.stats.bite++;}
    return;
   }
   const want=VAMPIRE.bite.groundDrain&&h.form==='ground'&&this.keys.has('Shield')&&h.stagger<=0&&h.swingLock<=0&&h.fuel<VAMPIRE.fuel.max+1;
@@ -785,7 +787,7 @@ export class VampirePlayer extends ManualHeroControls {
   h.biting=true;h.biteTime+=dt;h.biteTarget=best.unit;h.visual.rotation.set(0,Math.atan2(best.point.x-origin.x,best.point.z-origin.z),0);
   h.fuel=Math.min(VAMPIRE.fuel.max,h.fuel+B.fuelPerSec*dt);
   h.biteTick+=dt;
-  if(h.biteTick>=B.tick){h.biteTick-=B.tick;h.strike(best.unit,B.dps*B.tick,'vampire-bite',best.point);h.stats.bite++;}
+  if(h.biteTick>=B.tick){h.biteTick-=B.tick;h.strike(best.unit,B.dps*B.tick,'vampire-bite',best.point);h.onBiteHeal?.(1.5);h.stats.bite++;}
   if(h.biteTime>=B.maxTime){h.biting=false;h.biteTime=0;h.biteLocked=true;h.lastEvent='bite finished';}
  }
  // --- tag shot (RMB in the air / T): works with zero fuel; tagged robots leak blood pickups.
@@ -832,7 +834,8 @@ export class VampirePlayer extends ManualHeroControls {
  // --- mist step (Shift): short invulnerable dash that preserves the current movement form.
  startMist(){
   const h=this.hero,M=VAMPIRE.mist;
-  if(h.mistCooldown>0||h.mist||h.diving||h.biting||h.fuel<M.cost){return;}
+  if(h.mistCooldown>0||h.mist||h.diving||(h.biting&&!h.latched)||h.fuel<M.cost){return;}
+  if(h.latched){h.latched=null;h.latchKeys=null;h.biting=false;h.form='air';}
   h.spendFuel(M.cost);
   const k=this.keys,f=Number(k.has('KeyW'))-Number(k.has('KeyS'))+this.stick.value.y,r=Number(k.has('KeyD'))-Number(k.has('KeyA'))+this.stick.value.x;
   const dir=(f||r)?new T.Vector3(Math.sin(this.yaw)*f-Math.cos(this.yaw)*r,0,Math.cos(this.yaw)*f+Math.sin(this.yaw)*r).normalize():this.aimDirection();
@@ -884,7 +887,11 @@ export class VampirePlayer extends ManualHeroControls {
  // Ground point the reticle sits on: where the crosshair ray (from the chest along the camera aim) first meets a surface.
  bombTarget(){
   const h=this.hero,B=VAMPIRE.bomb,o=this.chest(),d=this.aimDirection(),p=new T.Vector3();
-  for(let t=2;t<=B.maxRange;t+=2){p.copy(o).addScaledVector(d,t);const floor=this.surface(p.x,p.z,p.y+2);if(p.y<=floor+.2)return new T.Vector3(p.x,floor+.15,p.z);}
+  for(let t=2;t<=B.maxRange;t+=2){
+   p.copy(o).addScaledVector(d,t);
+   for(const u of h.robots()){const n=h.nearestShape(u,p);if(n&&n.dist<=4.5)return n.point;}
+   const floor=this.surface(p.x,p.z,p.y+2);if(p.y<=floor+.2)return new T.Vector3(p.x,floor+.15,p.z);
+  }
   p.copy(o).addScaledVector(d,B.maxRange);return new T.Vector3(p.x,this.surface(p.x,p.z,p.y)+.15,p.z);
  }
  refreshHud(){

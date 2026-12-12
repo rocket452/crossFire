@@ -27,21 +27,35 @@ export const MISSION3=Object.freeze({
   zipSeconds:.5,
   zipLerp:14,
   hoverAboveCrater:10,
-  eruptionSeconds:10,
-  resumeSeconds:1.2,
+  eruptionSeconds:12,
+  eruptionShotInterval:3.2,
+  volcanoBreakKills:4,
+  spawnKillResource:16,
+  resumeSeconds:1.0,
   volcanoHeight:38,
-  // The volcano is staged: the ground cracks and booms, then the mountain climbs slowly out of it.
-  volcanoRumbleSeconds:4.5,
-  volcanoRiseSeconds:9,
-  volcanoSinkSeconds:3.2,
+  // The volcano is staged: the ground cracks and booms, then the mountain climbs into eruption.
+  volcanoRumbleSeconds:2.5,
+  volcanoRiseSeconds:5.5,
+  volcanoSinkSeconds:2.2,
   volcanoEruptAtRaise:.6,
   volcanoBalls:10,
-  volcanoBallInterval:.62,
+  volcanoBallInterval:.48,
   maxLavaSpawns:8,
+  phase3MaxLavaSpawns:6,
   reportDelay:8,
   lineDescend:"Like what I've done with the place?",
   lineRumble:'Feel the earth break!',
-  lineErupt:'Take THIS!!'
+  lineErupt:'Shatter my magma core if you dare!',
+  linePhase3:'Enough games — BURN!'
+});
+const MISSION3_PYROCLAST=Object.freeze({
+  pauseSeconds:1.5,
+  tornadoRecoverPause:.45,
+  flight:{...PYROCLAST.flight,minAltitude:4.5,maxAltitude:11.5,orbitMin:15,orbitMax:24,retargetSeconds:2.8},
+  fireballs:{...PYROCLAST.fireballs,blastRadius:3.8,lead:.28,dropGravity:28,recover:.55},
+  tornadoes:{...PYROCLAST.tornadoes,recover:.4},
+  meteors:{...PYROCLAST.meteors,recover:.65},
+  overheat:{...PYROCLAST.overheat,seconds:3.5}
 });
 
 const _crater=new THREE.Vector3();
@@ -98,9 +112,10 @@ export class Mission3Battle {
       getBuildingBoxes:options.skitterBuildingBoxes||options.titanBuildingBoxes,
       heroPowerScale:MISSION3.heroPowerScale,
       onImpact:options.onPyroclastImpact,
+      onMeteorLand:(point,finale)=>this.onMeteorLand(point,finale),
       onDeath:(point,spec)=>{options.onPyroclastDeath?.(point,spec);this.complete();},
       onEvent:message=>this.onEvent(message)
-    },{...PYROCLAST,bounds:this.bounds,spawn:{x:this.center.x,y:MISSION3.spawnHeight,z:this.center.z},duel:DUEL});   // the duel kit: Heat, burnout, Flare Dash
+    },{...PYROCLAST,...MISSION3_PYROCLAST,bounds:this.bounds,spawn:{x:this.center.x,y:MISSION3.spawnHeight,z:this.center.z},duel:DUEL});   // the duel kit: Heat, burnout, Flare Dash
     this.heatHud=new PyroclastHeatHud();
     this.fire=new CityFire(scene,options.buildings||[]);
     this.rubble=new RubbleField(scene,options.mission3Rubble||[]);
@@ -130,6 +145,12 @@ export class Mission3Battle {
     this.timer=0;
     this.volcanoTriggered=false;
     this.eruptionAnnounced=false;
+    this.volcanoInterrupted=false;
+    this.shatterApplied=false;
+    this.phase3=false;
+    this.eruptionKills=0;
+    this.eruptionShotClock=0;
+    this.phase3SpawnCredits=0;
     this.pyro?.reset();
     this.intro?.stop();
     this.heatHud?.hide();
@@ -187,8 +208,9 @@ export class Mission3Battle {
         this.phase='battle';
       }
     }else if(this.phase==='battle'){
+      if(this.volcanoInterrupted&&!this.shatterApplied){this.shatterApplied=true;this.pyro.duel?.startBurnout();this.pyro.beginBurnout();this.onEvent('Volcanic core shattered — Pyroclast crashes into Burnout!');}
       const unit=this.pyro.combatUnit;
-      if(!this.volcanoTriggered&&unit?.alive&&!this.pyro.ragdoll&&unit.health<=unit.maxHealth*MISSION3.halfHealth)this.beginVolcano();
+      if(!this.volcanoTriggered&&unit?.alive&&!this.pyro.ragdoll&&!this.pyro.duel?.burnedOut&&unit.health<=unit.maxHealth*MISSION3.halfHealth)this.beginVolcano();
     }else if(this.phase==='zip'){
       this.timer+=dt;
       const k=1-Math.exp(-MISSION3.zipLerp*dt);
@@ -207,8 +229,13 @@ export class Mission3Battle {
     }else if(this.phase==='eruption'){
       if(!this.eruptionAnnounced&&this.volcano.erupting){
         this.eruptionAnnounced=true;
+        this.eruptionShotClock=MISSION3.eruptionShotInterval;
         this.line(MISSION3.lineErupt);
-        this.onEvent('The volcano erupts — lava is falling across the city!');
+        this.onEvent('Destroy 4 Lava Spawns to shatter the eruption!');
+      }
+      if(this.volcano.erupting&&this.pyro.combatUnit?.alive&&!this.pyro.ragdoll){
+        this.eruptionShotClock-=dt;
+        if(this.eruptionShotClock<=0){this.eruptionShotClock=MISSION3.eruptionShotInterval;this.pyro.launchFireball();}
       }
       // He rides the growing mountain: the crater climbs to meet him while the lava fountain builds underneath.
       const crater=this.volcano.craterWorld(_crater);
@@ -221,7 +248,7 @@ export class Mission3Battle {
       this.pyro.sync();
     }else if(this.phase==='resume'){
       this.timer+=dt;
-      if(this.timer>=MISSION3.resumeSeconds)this.phase='battle';
+      if(this.timer>=MISSION3.resumeSeconds){this.phase='battle';this.pyro.setEnraged(true);if(this.volcanoInterrupted&&!this.shatterApplied){this.shatterApplied=true;this.pyro.duel?.startBurnout();this.pyro.beginBurnout();this.onEvent('Volcanic core shattered — Pyroclast crashes into Burnout!');}}
     }
     this.volcano.update(dt,time);
     for(const spawn of this.lavaSpawns)spawn.update(dt,time,hero);
@@ -238,13 +265,35 @@ export class Mission3Battle {
     this.onEvent('Pyroclast is rising above the city centre!');
   }
 
-  endVolcano() {
+  endVolcano({interrupted=false}={}) {
     if(this.result)return;
     if(this.volcanoMusic){this.volcanoMusic.stop(2);this.music?.play();}
+    this.phase3=true;
+    this.volcanoInterrupted=this.volcanoInterrupted||!!interrupted;
+    this.pyro.setEnraged(true);
     this.pause(MISSION3.resumeSeconds);
     this.phase='resume';
     this.timer=0;
-    this.onEvent('The volcano sinks. Pyroclast is back on the attack!');
+    this.line(MISSION3.linePhase3);
+    this.onEvent(this.volcanoInterrupted?'The volcano shatters! Pyroclast enters Inferno Phase!':'The volcano sinks. Pyroclast enters Inferno Phase!');
+  }
+  onMeteorLand(point,finale) {
+    if(!this.phase3||this.result)return;
+    if(finale){this.phase3SpawnCredits=2;}
+    if(this.phase3SpawnCredits<=0)return;
+    const alive=this.lavaSpawns.filter(spawn=>!spawn.dead).length;
+    if(alive>=MISSION3.phase3MaxLavaSpawns)return;
+    if(finale||Math.random()<.2){
+      this.phase3SpawnCredits--;
+      this.onLavaImpact(point);
+    }
+  }
+  rewardSpawnKill() {
+    const hero=this.playerUnit()?.entity||this.hero;
+    if(!hero)return;
+    if(hero.energy&&typeof hero.energy.amount==='number')hero.energy.amount=Math.min(100,hero.energy.amount+MISSION3.spawnKillResource);
+    else if(typeof hero.fuel==='number')hero.fuel=Math.min(100,hero.fuel+MISSION3.spawnKillResource);
+    else if(typeof hero.energy==='number')hero.energy=Math.min(100,hero.energy+MISSION3.spawnKillResource);
   }
 
   onLavaImpact(point) {
@@ -285,7 +334,20 @@ export class Mission3Battle {
   disable(unit) {
     if(this.pyro.combatUnit===unit){this.pyro.destroy();return true;}
     const index=this.lavaSpawns.findIndex(spawn=>spawn.combatUnit===unit);
-    if(index>=0){this.lavaSpawns[index].destroy();this.lavaSpawns.splice(index,1);return true;}
+    if(index>=0){
+      this.lavaSpawns[index].destroy();this.lavaSpawns.splice(index,1);
+      this.rewardSpawnKill();
+      if(this.phase==='eruption'&&this.volcano.erupting){
+        this.eruptionKills++;
+        if(this.eruptionKills>=MISSION3.volcanoBreakKills){
+          this.volcanoInterrupted=true;
+          this.volcano.interrupt();
+        }else{
+          this.onEvent(`Volcanic anchor shattered (${this.eruptionKills}/${MISSION3.volcanoBreakKills})!`);
+        }
+      }
+      return true;
+    }
     return false;
   }
 

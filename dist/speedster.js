@@ -11,7 +11,7 @@ import {LightningBoltFX} from './lightning-bolt-fx.js?v=r236x';
 import {boltRangeFactor} from './volt-bolt-range.js?v=r224x';
 // Volt's basic attack is a stream of single lightning bolts (about 9 a second), not a held beam. Each bolt is one instant hit worth
 // `damageSeconds` of the old beam (about 90% of its damage per second) and costs the same charge, so it never roots Volt.
-export const BOLT={interval:.11,damageSeconds:.1,pose:.16,moveScale:.5};   // moveScale: run speed multiplier while holding fire (not applied to dashes)
+export const BOLT={interval:.11,damageSeconds:.1,pose:.16,moveScale:.75};   // moveScale: run speed multiplier while holding fire (not applied to dashes)
 import {VOLT_CRITICAL_MASS_ENABLED,VOLT_OVERLOAD_ENABLED,VOLT_RESCUE_DASH_ENABLED} from './hero-ability-config.js?v=434';
 import {pitchHeroBoom,heroViewDirection,LookFilter} from './hero-camera.js?v=524';
 import {stepAttackMovement} from './runner-attack-stop.js?v=beam-slide-370';

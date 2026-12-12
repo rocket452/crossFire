@@ -106,12 +106,12 @@ const hdist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
  const y0=pyro.root.position.y;let burned=false;
  for(let i=0;i<10&&!burned;i++){f.hit(500);f.step(.1);burned=pyro.duel.burnedOut;}
  assert(burned,'enough hits burn him out');assert.equal(pyro.attack,null,'the attack was interrupted');assert(events.some(e=>/burned out/i.test(e)),'the player is told: '+events.join(' | '));
- near(pyro.modifyDamage(100,null,'torso'),130,1e-9,'burned out: x1.3');near(pyro.modifyDamage(100,null,'head'),195,1e-9);
+ near(pyro.modifyDamage(100,null,'torso'),150,1e-9,'burned out: x1.5');near(pyro.modifyDamage(100,null,'head'),225,1e-9);
  const attacks=pyro.stats.attacks;f.step(2.4);assert.equal(pyro.stats.attacks,attacks,'no attacks while burned out');assert(pyro.root.position.y<y0,'he sinks while burned out: '+y0.toFixed(1)+' -> '+pyro.root.position.y.toFixed(1));
  assert(pyro.diagnostics().duel.burnedOut);
  f.step(1.2);assert(!pyro.duel.burnedOut,'the window is a few seconds, not forever');assert(events.some(e=>/reignited/i.test(e)));assert.equal(pyro.modifyDamage(100,null,'torso'),100);
  const before=pyro.stats.attacks;f.step(10);assert(pyro.stats.attacks>before,'he fights again afterwards');
- console.log('PASS burnout: interrupts, 3 s window with bonus damage, then reignites');
+ console.log('PASS burnout: interrupts, 3.5 s window with bonus damage, then reignites');
 }
 
 // Flare Dash: pressure from close range -> a tell, then 20 m away, a fire trail, a cooldown.
