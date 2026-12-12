@@ -93,7 +93,39 @@ export function loadLavaMonster(){
   return lavaMonster;
 }
 
-// The city is already burning when Mission 3 starts: crossed flame cones on every block plus drifting smoke.
+function makeFireTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128; canvas.height = 192;
+  const ctx = canvas.getContext('2d');
+  const flame = new Path2D();
+  flame.moveTo(64, 190); flame.bezierCurveTo(17, 143, 44, 118, 36, 84);
+  flame.bezierCurveTo(59, 101, 49, 48, 82, 7); flame.bezierCurveTo(78, 55, 119, 71, 98, 119);
+  flame.bezierCurveTo(123, 145, 99, 177, 64, 190); flame.closePath();
+  const gradient = ctx.createLinearGradient(0, 190, 0, 8);
+  gradient.addColorStop(0, 'rgba(255,255,220,1)');
+  gradient.addColorStop(.2, 'rgba(255,221,82,.98)');
+  gradient.addColorStop(.56, 'rgba(255,102,16,.88)');
+  gradient.addColorStop(1, 'rgba(220,28,0,0)');
+  ctx.fillStyle = gradient; ctx.fill(flame);
+  const glow = ctx.createRadialGradient(64, 146, 4, 64, 146, 67);
+  glow.addColorStop(0, 'rgba(255,177,35,.42)'); glow.addColorStop(1, 'rgba(255,65,0,0)');
+  ctx.globalCompositeOperation = 'destination-over'; ctx.fillStyle = glow; ctx.fillRect(0, 70, 128, 122);
+  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function makeSmokeTexture() {
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  for (const [x, y, radius, alpha] of [[48, 77, 39, .31], [76, 56, 42, .25], [61, 32, 31, .19]]) {
+    const g = ctx.createRadialGradient(x, y, 2, x, y, radius);
+    g.addColorStop(0, `rgba(24,20,19,${alpha})`); g.addColorStop(1, 'rgba(24,20,19,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  }
+  return new THREE.CanvasTexture(canvas);
+}
+
+// Mission 3 starts with the city already burning. Crossed instanced billboards keep the flames readable from every camera angle.
 export class CityFire {
   constructor(scene, buildings = []) {
     this.scene = scene;
@@ -102,41 +134,74 @@ export class CityFire {
     scene.add(this.group);
     this.flames = [];
     this.smoke = [];
-    const flameGeometry = new THREE.ConeGeometry(1, 1, 7, 1, true);
-    const smokeGeometry = new THREE.ConeGeometry(.55, 1, 6, 1, true);
+    this.embers = [];
+    const flameTexture = makeFireTexture(), smokeTexture = makeSmokeTexture();
+    const plane = new THREE.PlaneGeometry(1, 1);
+    const fireMaterial = new THREE.MeshBasicMaterial({ map: flameTexture, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false });
+    const smokeMaterial = new THREE.MeshBasicMaterial({ map: smokeTexture, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending, toneMapped: false });
+    const fireCount = buildings.length * 3, smokeCount = buildings.length * 3, emberCount = buildings.length * 2;
+    this.fireLayers = [new THREE.InstancedMesh(plane, fireMaterial, fireCount), new THREE.InstancedMesh(plane, fireMaterial, fireCount)];
+    this.fireCores = [new THREE.InstancedMesh(plane, fireMaterial, fireCount), new THREE.InstancedMesh(plane, fireMaterial, fireCount)];
+    this.smokeLayers = [new THREE.InstancedMesh(plane, smokeMaterial, smokeCount), new THREE.InstancedMesh(plane, smokeMaterial, smokeCount)];
+    this.emberLayers = [new THREE.InstancedMesh(plane, fireMaterial, emberCount), new THREE.InstancedMesh(plane, fireMaterial, emberCount)];
+    for (const mesh of [...this.fireLayers, ...this.fireCores, ...this.smokeLayers, ...this.emberLayers]) { mesh.count = 0; mesh.frustumCulled = false; this.group.add(mesh); }
+    this.dummy = new THREE.Object3D();
     for (const [i, building] of buildings.entries()) {
       const footprint = Math.max(6, building.footprint ?? 10);
       const height = Math.max(12, (building.floors ?? 8) * 3);
-      for (let k = 0; k < 2; k++) {
-        const mesh = new THREE.Mesh(flameGeometry, new THREE.MeshBasicMaterial({
-          color: k ? '#ffb02e' : '#ff4d12', transparent: true, opacity: .5, depthWrite: false,
-          blending: THREE.AdditiveBlending, side: THREE.DoubleSide
-        }));
-        mesh.position.set(building.x + (k ? .35 : -.3) * footprint, height * (.35 + .2 * k), building.z + (k ? -.3 : .35) * footprint);
-        this.group.add(mesh);
-        this.flames.push({ mesh, baseY: mesh.position.y, phase: i * 1.7 + k * 2.3, width: 2.2 + Math.min(4, footprint * .18), height: 6 + Math.min(10, height * .25) });
+      for (let k = 0; k < 3; k++) {
+        const angle = i * 1.73 + k * 2.1;
+        const x = building.x + Math.cos(angle) * footprint * .34, z = building.z + Math.sin(angle) * footprint * .34;
+        const baseY = height * (.38 + (k % 2) * .18), width = 2.4 + Math.min(4, footprint * .18) * (k === 1 ? 1.2 : .82);
+        const flameHeight = 7 + Math.min(11, height * .28) * (k === 1 ? 1.12 : .78);
+        this.flames.push({ x, z, baseY, phase: i * 1.7 + k * 2.3, width, height: flameHeight });
       }
-      const smoke = new THREE.Mesh(smokeGeometry, new THREE.MeshBasicMaterial({ color: '#161616', transparent: true, opacity: .32, depthWrite: false, side: THREE.DoubleSide }));
-      smoke.position.set(building.x, height * .75, building.z);
-      this.group.add(smoke);
-      this.smoke.push({ mesh: smoke, baseY: height * .75, phase: i, scale: footprint * .5 });
+      for (let k = 0; k < 3; k++) this.smoke.push({ x: building.x + Math.cos(i + k * 2.1) * footprint * .12, z: building.z + Math.sin(i + k * 2.1) * footprint * .12, baseY: height * (.58 + k * .085), phase: i * 1.4 + k * 2.3, scale: footprint * (.58 + k * .09), height: height * .34 });
+      for (let k = 0; k < 2; k++) this.embers.push({ x: building.x + Math.cos(i * 1.7 + k * 2.7) * footprint * .2, z: building.z + Math.sin(i * 1.7 + k * 2.7) * footprint * .2, baseY: height * (.42 + k * .12), phase: i * 1.91 + k * 2.8, height: 5 + (i + k) % 5, size: .75 + (i + k) % 3 * .22 });
     }
+    for (const mesh of [...this.fireLayers, ...this.fireCores]) mesh.count = this.flames.length;
+    for (const mesh of this.smokeLayers) mesh.count = this.smoke.length;
+    for (const mesh of this.emberLayers) mesh.count = this.embers.length;
   }
 
   update(dt, time) {
-    for (const flame of this.flames) {
+    for (let i = 0; i < this.flames.length; i++) {
+      const flame = this.flames[i];
       const flicker = .75 + .25 * Math.sin(time * 9 + flame.phase) + .12 * Math.sin(time * 23 + flame.phase * 2);
-      const sy = flame.height * (.7 + .3 * flicker);
-      flame.mesh.scale.set(flame.width * flicker, sy, flame.width * flicker);
-      flame.mesh.position.y = flame.baseY + sy / 2;
-      flame.mesh.rotation.y = time * .6 + flame.phase;
-      flame.mesh.material.opacity = .3 + .25 * flicker;
+      const sway = Math.sin(time * 3.7 + flame.phase) * flame.width * .12;
+      for (let side = 0; side < 2; side++) {
+        const angle = side * Math.PI / 2 + Math.sin(time * 2 + flame.phase) * .12;
+        const place = (mesh, scale, lift) => {
+          this.dummy.position.set(flame.x + sway, flame.baseY + flame.height * .5 + lift, flame.z - sway * .35);
+          this.dummy.rotation.set(0, angle, 0); this.dummy.scale.set(flame.width * scale * flicker, flame.height * scale * (.94 + .06 * flicker), 1);
+          this.dummy.updateMatrix(); mesh.setMatrixAt(i, this.dummy.matrix);
+        };
+        place(this.fireLayers[side], 1, 0); place(this.fireCores[side], .43, -flame.height * .04);
+      }
     }
-    for (const puff of this.smoke) {
-      puff.mesh.rotation.y = -time * .15 + puff.phase;
-      puff.mesh.position.y = puff.baseY + Math.sin(time * .5 + puff.phase) * 1.5;
-      puff.mesh.scale.setScalar(puff.scale * (1 + Math.sin(time * .4 + puff.phase) * .12));
+    for (let i = 0; i < this.embers.length; i++) {
+      const ember = this.embers[i], cycle = (time * .72 + (ember.phase % 3) / 3) % 1;
+      const drift = Math.sin(time * 2.5 + ember.phase) * (1 + cycle * 2);
+      for (let side = 0; side < 2; side++) {
+        this.dummy.position.set(ember.x + drift, ember.baseY + cycle * ember.height, ember.z - drift * .35);
+        this.dummy.rotation.set(0, side * Math.PI / 2 + ember.phase, 0);
+        const size = ember.size * (.22 + (1 - cycle) * .78);
+        this.dummy.scale.set(size, size * 1.7, 1); this.dummy.updateMatrix();
+        this.emberLayers[side].setMatrixAt(i, this.dummy.matrix);
+      }
     }
+    for (let i = 0; i < this.smoke.length; i++) {
+      const puff = this.smoke[i], cycle = (time * .12 + (puff.phase % 6) / 6) % 1;
+      const drift = Math.sin(time * .36 + puff.phase) * puff.scale * .14;
+      for (let side = 0; side < 2; side++) {
+        this.dummy.position.set(puff.x + drift, puff.baseY + cycle * puff.height, puff.z - drift * .4);
+        this.dummy.rotation.set(0, side * Math.PI / 2 + puff.phase, 0);
+        const size = puff.scale * (.8 + cycle * .7);
+        this.dummy.scale.set(size, size * (1.15 + cycle * .45), 1); this.dummy.updateMatrix();
+        this.smokeLayers[side].setMatrixAt(i, this.dummy.matrix);
+      }
+    }
+    for (const mesh of [...this.fireLayers, ...this.fireCores, ...this.smokeLayers, ...this.emberLayers]) mesh.instanceMatrix.needsUpdate = true;
   }
 
   setEnabled(enabled) { this.group.visible = enabled; }

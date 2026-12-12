@@ -9,6 +9,9 @@ for(const [type,base] of [['wall',4],['slab',6],['column',10]]){
  // A hit exceeding the old health survives with the new 30% increase.
  world.damageChunk(c,base*1.1,{source:'siege-walker'});assert(c.hp>0);assert(c.scorch>.24);
 }
+const pyroclastChunk=world.addChunk(spec('wall',40));
+world.damageChunk(pyroclastChunk,1,{source:'pyroclast'});
+assert.equal(pyroclastChunk.hp,pyroclastChunk.maxHp-1,'Pyroclast damage is not reduced like ordinary building damage');
 world.reset();assert(world.chunks.every(c=>c.hp===c.maxHp&&c.scorch===0));
 // Keep this fixture below the whole-building 75% release threshold.
 for(let i=0;i<3;i++)world.addChunk({...spec('wall',100+i*5),building:world.chunks[0].building});
@@ -21,4 +24,4 @@ world.reset();const neighbor=world.addChunk(spec('wall',2));
 world.impact(at,1,2,null);assert(c.hp<c.maxHp&&neighbor.hp<neighbor.maxHp);assert(c.scorch>0&&neighbor.scorch>0);assert.equal(c.state,'intact');
 const expected=5.2-.1*(1-2/(2+2.72*.25+.1));assert(Math.abs(neighbor.hp-expected)<1e-9,'splash retains distance falloff');
 world.reset();assert(world.chunks.every(c=>c.hp===c.maxHp&&c.scorch===0));
-console.log('PASS 90% non-robot reduction, full robot damage, +30% health for every section, nonlethal direct/splash damage, progressive persistent scorch, no double damage, debris re-hit and reset');
+console.log('PASS 90% ordinary non-robot reduction, full robot and Pyroclast damage, +30% health for every section, nonlethal direct/splash damage, progressive persistent scorch, no double damage, debris re-hit and reset');
