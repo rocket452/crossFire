@@ -174,9 +174,9 @@ export class LoadoutScreen{
   return `<article class="loadout-opt${chosen?' is-chosen':''}${open?' is-open':''}${unlocked?'':' is-locked'}${fresh?' is-new':''}"><button type="button" class="loadout-opt-head" data-open="passive:${x.id}" aria-expanded="${open}"><strong>${esc(x.name)}</strong>${fresh?'<em>New</em>':''}${chosen?'<i>Equipped</i>':''}${unlocked?'':'<i class="lock">Locked</i>'}</button>${body}</article>`;}
  // The hero's controls as keycaps with a short label (the full wording is in the tooltip).
  guideHtml(g){if(!g?.controls?.length)return `<div class="loadout-guide"><p class="loadout-empty">${esc(g?.tips?.[0]||'This hero acts on its own.')}</p></div>`;
-  // Ability keys follow the build: the first basic is the Primary attack, the second the Secondary attack, plus the ultimate key.
+  // Ability keys follow the build: Kage's Shadow Strike stays on Shift; the other basics use Primary/Secondary, plus the ultimate key.
   const DROP={ninja:['Shift','F','G','R'],volt:['Left-click','Right-click','C'],lux:['Hold left-click','Q','Hold right-click','Hold E','V']}[this.hero]||[],d=this.draft();
-  const bound=[['primary',d.basics?.[0]],['secondary',d.basics?.[1]],['ultimate',d.ultimate]].filter(([,id])=>id&&abilityById(id)).map(([r,id])=>[controls.label(r),abilityById(id).name+': '+abilityById(id).description]);
+  const bound=[...(d.basics||[]),d.ultimate].filter(id=>id&&abilityById(id)).map(id=>[controls.labelOf(d,id)||controls.label(controls.roleOf(d,id)||'ultimate'),abilityById(id).name+': '+abilityById(id).description]);
   g={...g,controls:[...g.controls.filter(([k])=>!DROP.includes(k)),...bound]};
   const short=t=>{const s=String(t).split(/[:(]| · /)[0].trim();return s.length>46?s.slice(0,44).replace(/\s+\S*$/,'')+'…':s;};
   return `<div class="loadout-guide"><div class="loadout-controls">${g.controls.map(([k,t])=>`<div title="${esc(t)}"><span class="keys">${k.split(' ').map(x=>x==='/'?'<em>or</em>':`<kbd>${esc(x)}</kbd>`).join('')}</span><span>${esc(short(t))}</span></div>`).join('')}</div>${g.tips.length?`<ul class="loadout-tips">${g.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}</div>`;}

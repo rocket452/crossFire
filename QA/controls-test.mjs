@@ -7,6 +7,12 @@ assert.deepEqual(['Mouse0','Mouse2','KeyE','ShiftLeft','Digit4','KeyQ'].map(bind
 const loadout={basics:['welding-beam','lightning-beam'],ultimate:'ball-lightning'};
 assert.equal(controls.roleOf(loadout,'welding-beam'),'primary');assert.equal(controls.roleOf(loadout,'lightning-beam'),'secondary');assert.equal(controls.roleOf(loadout,'ball-lightning'),'ultimate');assert.equal(controls.roleOf(loadout,'sky-strike'),null);
 assert.equal(controls.labelOf(loadout,'welding-beam'),'LMB');
+const kage={basics:['shadow-strike','slash','kunai'],ultimate:'laser-star'};
+assert.equal(controls.roleOf(kage,'shadow-strike'),'shadow-strike','Shadow Strike has the fixed Shift role');
+assert.equal(controls.labelOf(kage,'shadow-strike'),'Shift');
+assert.equal(controls.roleOf(kage,'slash'),'primary','basics after Shadow Strike follow Primary');
+assert.equal(controls.roleOf(kage,'kunai'),'secondary','remaining basics follow Secondary');
+assert(!controls.set('primary','ShiftLeft')&&!controls.set('secondary','ShiftRight'),'fixed Kage Shift binding is reserved');
 assert(controls.set('ultimate','KeyF'));assert.equal(controls.label('ultimate'),'F');assert.equal(JSON.parse(store.get('crossfire.controls')).ultimate,'KeyF','saved');
 assert(controls.set('primary','Mouse2'));assert.deepEqual([controls.bindings.primary,controls.bindings.secondary],['Mouse2','Mouse0'],'binding a used input swaps the two roles');
 assert(!controls.set('primary','KeyW')&&!controls.set('primary','Space')&&!controls.set('primary','Escape'),'movement and menu keys are reserved');

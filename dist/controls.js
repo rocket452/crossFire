@@ -9,7 +9,7 @@ export const ROLES=Object.freeze(['primary','secondary','ultimate']);
 export const ROLE_NAMES=Object.freeze({primary:'Primary attack',secondary:'Secondary attack',ultimate:'Ultimate'});
 export const DEFAULT_BINDINGS=Object.freeze({primary:'Mouse0',secondary:'Mouse2',ultimate:'KeyC'});
 // Movement and menu keys cannot be bound.
-export const RESERVED=Object.freeze(['KeyW','KeyA','KeyS','KeyD','Space','Escape','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter']);
+export const RESERVED=Object.freeze(['KeyW','KeyA','KeyS','KeyD','Space','Escape','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','ShiftLeft','ShiftRight']);
 const MOUSE=['LMB','MMB','RMB','Mouse 4','Mouse 5'];
 export function bindingLabel(code){
  if(/^Mouse\d$/.test(code))return MOUSE[+code.slice(5)]||code;
@@ -38,8 +38,8 @@ export const controls={
  save(){try{globalThis.localStorage?.setItem(KEY,JSON.stringify({...this.bindings,v:2}));}catch{}for(const f of listeners)f();},
  onChange(f){listeners.add(f);return()=>listeners.delete(f);},
  // The role that fires an ability in this build: basics in order, then the ultimate.
- roleOf(loadout,id){if(!loadout)return null;const i=(loadout.basics||[]).indexOf(id);if(i===0)return'primary';if(i===1)return'secondary';return loadout.ultimate===id?'ultimate':null;},
- labelOf(loadout,id){const r=this.roleOf(loadout,id);return r?this.label(r):null;}
+ roleOf(loadout,id){if(!loadout)return null;if(id==='shadow-strike'&&(loadout.basics||[]).includes(id))return'shadow-strike';const basics=(loadout.basics||[]).filter(x=>x!=='shadow-strike'),i=basics.indexOf(id);if(i===0)return'primary';if(i===1)return'secondary';return loadout.ultimate===id?'ultimate':null;},
+ labelOf(loadout,id){if(id==='shadow-strike'&&(loadout.basics||[]).includes(id))return'Shift';const r=this.roleOf(loadout,id);return r?this.label(r):null;}
 };
 // The input each ability reads when no loadout remaps it: a mouse button, or a key (e.key / e.code).
 const K=(key,code)=>({key,code});
@@ -78,23 +78,24 @@ function roleEvent(role,down,e,ctx){
  if(down){
   const current=held[role];
   if(current){if(current.code&&e.repeat)emit(current,true,true);return;}
-  const id={primary:ctx.basics?.[0],secondary:ctx.basics?.[1],ultimate:ctx.ultimate}[role],legacy=legacyFor(ctx,id);
+  const basics=(ctx.basics||[]).filter(id=>id!=='shadow-strike');
+  const id=role==='shadow-strike'?'shadow-strike':{primary:basics[0],secondary:basics[1],ultimate:ctx.ultimate}[role],legacy=legacyFor(ctx,id);
   if(!legacy)return;held[role]=legacy;emit(legacy,true,false);
  }else if(held[role]){const legacy=held[role];held[role]=null;emit(legacy,false);}
 }
 function releaseAll(){for(const r of Object.keys(held))if(held[r]){const l=held[r];held[r]=null;emit(l,false);}}
-function roleFor(code){return ROLES.find(r=>controls.bindings[r]===code)||null;}
+function roleFor(code,ctx){if(ctx?.hero==='ninja'&&(ctx.basics||[]).includes('shadow-strike')&&(code==='ShiftLeft'||code==='ShiftRight'))return'shadow-strike';return ROLES.find(r=>controls.bindings[r]===code)||null;}
 function handleKey(e,down){
  if(e.__xf)return;
  const ctx=context();if(!ctx){if(!down)releaseKeyRole(e.code);return;}
  if(e.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;
- const role=roleFor(e.code);
+ const role=roleFor(e.code,ctx);
  if(role){e.stopPropagation();e.preventDefault();roleEvent(role,down,e,ctx);return;}
  // R is Volt's Magazine reload. The old Shock hotkey is gone (Shock is fired from the attack button), so the physical R key is free.
  if(ctx.hero==='volt'&&e.code==='KeyR'){e.stopPropagation();e.preventDefault();if(down&&!e.repeat)controls.reload?.();return;}
 if(swallowSets(ctx.hero).keys.has(e.code)){e.stopPropagation();e.preventDefault();}
 }
-function releaseKeyRole(code){const role=roleFor(code);if(role&&held[role])roleEvent(role,false,{},{});}
+function releaseKeyRole(code){const role=(code==='ShiftLeft'||code==='ShiftRight')&&held['shadow-strike']?'shadow-strike':roleFor(code);if(role&&held[role])roleEvent(role,false,{},{});}
 function handleMouse(e,down){
  if(e.__xf)return;
  const ctx=context();if(!ctx){if(!down){const role=roleFor('Mouse'+e.button);if(role&&held[role])roleEvent(role,false,e,{});}return;}

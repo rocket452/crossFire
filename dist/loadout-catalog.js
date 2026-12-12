@@ -125,7 +125,7 @@ export const ABILITIES=Object.freeze([
    v('wide-shuriken','Wide Shuriken','A bigger blade.','The shuriken is 60% wider, so its hits and its grind reach a much larger area.',{scale:1.6}),
    v('ricochet-star','Ricochet Shuriken','Bounce it through a pack.','On contact the thrown shuriken bounces to the next enemy within 15 m, up to 3 times, losing 25% each bounce. It can\'t be stopped to grind.',{bounces:3,radius:15,falloff:.75})
   ]},
- {id:'shadow-strike',hero:'ninja',slot:'basic',name:'Shadow Strike',keys:'Attack button (LMB / RMB)',touch:'Dash',
+ {id:'shadow-strike',hero:'ninja',slot:'basic',name:'Shadow Strike',keys:'Shift',touch:'Dash',
   cost:'None',cooldown:'6 s (resets on a kill)',kinds:['ninja-dash'],
   description:'A 48 m dash toward the reticle that cuts everything on the path for 320 dmg.',
   mechanics:['Resets when it destroys an enemy or missile','Phases through attacks while dashing','Kage\'s main escape'],

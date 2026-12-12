@@ -30,6 +30,10 @@ assert.deepEqual(await run(async()=>{await p.mouse.down();await p.mouse.up();awa
 await p.evaluate(()=>{controls.set('primary','KeyF');controls.set('ultimate','Mouse1');});
 assert.deepEqual(await run(async()=>{await p.keyboard.press('f');await p.mouse.down({button:'middle'});await p.mouse.up({button:'middle'});}),['md0','mu0','kdKeyV','kuKeyV']);
 assert.deepEqual(await run(async()=>{await p.mouse.down();await p.mouse.up();}),[],'an unbound legacy input (left click) no longer fires the sunlance');
+// Kage: Shadow Strike is fixed to Shift; the remaining basics follow Primary / Secondary.
+await p.evaluate(()=>{controls.reset();window.ctx={hero:'ninja',basics:['shadow-strike','slash','kunai'],ultimate:'laser-star'};});
+assert.deepEqual(await run(async()=>{await p.keyboard.press('Shift');await p.mouse.down();await p.mouse.up();await p.mouse.down({button:'right'});await p.mouse.up({button:'right'});}),['kdShiftLeft','kuShiftLeft','kdKeyR','kuKeyR','md0','mu0'],'Kage Shadow Strike uses Shift and other basics use Primary / Secondary');
+assert.deepEqual(await run(async()=>{await p.keyboard.press('r');await p.keyboard.press('f');}),[],'legacy R and F do not fire Kage abilities outside their remapped bindings');
 // Not captured / no loadout: nothing is remapped.
 await p.evaluate(()=>{controls.reset();window.ctx=null;});
 assert.deepEqual(await run(async()=>{await p.keyboard.press('r');await p.mouse.down();await p.mouse.up();}),['kdKeyR','kuKeyR','md0','mu0'],'without a loadout the legacy inputs work');
