@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r119x';
-import {PYROCLAST} from './pyroclast-config.js?v=r248x';
+import {PYROCLAST} from './pyroclast-config.js?v=r251x';
 import {buildPyroclast} from './pyroclast-model.js?v=r249x';
 import {PyroclastFX,FlameTornado,flame,meteorTail,fireballTail,FIRE} from './pyroclast-fx.js?v=r244x';
 import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=r244x';
@@ -67,7 +67,7 @@ export class Pyroclast {
   this.aura.visible=this.headGlow.visible=false;this.meteorFX?.clear();
   this.fireballs=[];this.tornadoes=[];this.meteors=[];this.pendingMeteors=[];this.hitClock=new Map();this.tornadoWarns=[];this.tornadoSpots=null;this.tornadoFocus=null;
   this.velocity=new THREE.Vector3();this.goal=new THREE.Vector3();this.time=0;this.retarget=0;this.orbitAngle=Math.random()*Math.PI*2;
-  this.state={name:'idle',t:0,duration:0};this.cycleIndex=0;this.goalSpot=null;this.goalClock=0;this.stunRemaining=0;this.deathTime=0;
+  this.state={name:'idle',t:0,duration:0};this.cycleIndex=0;this.goalSpot=null;this.goalClock=0;this.stunRemaining=0;this.overheatLeft=0;this.deathTime=0;
   this.stats={fireballs:0,tornadoes:0,meteors:0,heroHits:0,explosions:0,attacks:0};this.target=null;
   this.nextHand='R';this.lastThrow=null;this.prevHealth=null;this.flinchClock=0;this.recoil=0;this.reigniteClock=0;this.rig?.reset();
   this.clearTrail();this.duel?.reset();this.duelHealth=null;
@@ -82,6 +82,8 @@ export class Pyroclast {
  get dead(){return this.mode!=='flying';}
  recordHit(){}
  noticeDamageFrom(){}
+ // After the final meteor he spends himself: he sinks to just above the street, stunned and smoking, for overheat.seconds.
+ overheat(){const o=this.config.overheat;this.overheatLeft=o.seconds;this.stunRemaining=Math.max(this.stunRemaining,o.seconds);this.stats.overheats=(this.stats.overheats||0)+1;this.options.onEvent?.('Pyroclast has overheated!');}
  stun(seconds){this.stunRemaining=Math.max(this.stunRemaining,seconds*this.config.stunScale);}
  modifyDamage(power,point,part){return (part==='head'?power*1.5:power)*(this.duel?.damageScale()??1);}   // burned out: he takes extra
  aimPoint(){return this.model.parts.torso.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,.4*this.model.scale,0));}
@@ -257,7 +259,7 @@ export class Pyroclast {
   else if(this.mode==='flying'){
    if(this.ragdoll){this.updateRagdoll(dt);if(this.duel&&this.duelActive)this.duelDamage();}else{
    if(this.duel)this.stepDuel(dt);
-   const stunned=this.stunRemaining>0||!!this.duel?.burnedOut;this.stunRemaining=Math.max(0,this.stunRemaining-dt);
+   const stunned=this.stunRemaining>0||!!this.duel?.burnedOut;this.stunRemaining=Math.max(0,this.stunRemaining-dt);if(this.overheatLeft>0){this.overheatLeft=Math.max(0,this.overheatLeft-dt);this.overheatSmoke(dt);}
    this.retarget-=dt;if(this.retarget<=0||!this.target?.alive){this.target=this.pickTarget();this.retarget=c.flight.retargetSeconds;}
    if(!stunned&&!this.duel?.dash)this.updateBrain(dt);
    this.updateFlight(dt,stunned);}
@@ -412,7 +414,7 @@ export class Pyroclast {
    if(s.t>=s.duration){this.state={name:'recover',t:0,duration:c[this.attack].recover};}
    return;
   }
-  if(s.name==='recover'&&s.t>=s.duration){this.attack=null;this.state={name:'pause',t:0,duration:c.pauseSeconds};}
+  if(s.name==='recover'&&s.t>=s.duration){const wasMeteors=this.attack==='meteors';this.attack=null;this.state={name:'pause',t:0,duration:c.pauseSeconds};if(wasMeteors&&c.overheat)this.overheat();}
  }
  // Hover over open street with a clear view of the target, near the drifting orbit angle.
  chooseSpot(center){
@@ -431,6 +433,11 @@ export class Pyroclast {
  attackDuration(){const c=this.config;return this.attack==='fireballs'?c.fireballs.count*c.fireballs.interval+.2:this.attack==='meteors'?c.meteors.spawnSeconds+c.meteors.gatherSeconds+c.meteors.slamSeconds+.3:.5;}
  pumpSpark(hand){const p=this.handPosition(hand);this.fx.kit.glow?.(p,{size:1.4,life:.28,grow:1.6,color:FIRE.hot,peak:.9});this.fx.kit.spark(p,16,4,1.2,{life:.45,size:.14,sizeSpread:.1,gravity:-2,spread:.3});this.rig.kick('torso',-.8,0,0);}
  finaleSlam(){const a=this.handPosition('L'),b=this.handPosition('R');_vA.copy(a).add(b).multiplyScalar(.5);this.fx.kit.glow?.(_vA,{size:6,life:.5,grow:2,color:FIRE.hot,peak:1});this.fx.kit.spark(_vA,40,9,2,{life:.8,size:.2,sizeSpread:.15,gravity:6,spread:.6});this.rig.kick('torso',4.2,0,0);}
+ overheatSmoke(dt){
+  const m=this.meteorFX;if(!m?.puffSmoke)return;const o=this.config.overheat,p=this.root.position;
+  if(Math.random()<dt*o.smokeRate){_vA.set(p.x+(Math.random()-.5)*1.4,p.y+this.config.height*(.3+Math.random()*.7),p.z+(Math.random()-.5)*1.4);_vB.set((Math.random()-.5)*.8,1.8+Math.random(),(Math.random()-.5)*.8);m.puffSmoke(_vA,1.6+Math.random(),2.2+Math.random(),_vB,{peak:.5,grow:2.4});}
+  if(Math.random()<dt*10){_vA.set(p.x,p.y+this.config.height*.5,p.z);this.fx.kit.spark?.(_vA,2,2.5,.6,{life:.5,size:.1,gravity:-2,spread:1});}
+ }
  updateFlight(dt,stunned){
   const f=this.config.flight,p=this.root.position,t=this.target;
   const center=t?this.heroPosition(t):new THREE.Vector3(0,0,60);
@@ -442,7 +449,7 @@ export class Pyroclast {
   const spot=this.goalSpot||center;this.goal.set(spot.x,(spot.ground??this.ground(center.x,center.z))+altitude,spot.z);
   const b=this.config.bounds||ARENA_BOUNDS;this.goal.x=THREE.MathUtils.clamp(this.goal.x,b.minX,b.maxX);this.goal.z=THREE.MathUtils.clamp(this.goal.z,b.minZ,b.maxZ);
   const want=this.goal.clone().sub(p);const dist=want.length();
-  want.setLength(Math.min(f.maxSpeed*(holding?.35:1),dist*1.2));if(stunned)want.set(0,-1.5,0);else this.steer(want);
+  want.setLength(Math.min(f.maxSpeed*(holding?.35:1),dist*1.2));if(stunned)want.set(0,this.overheatLeft>0?-this.config.overheat.descendSpeed:-1.5,0);else this.steer(want);
   const dv=want.sub(this.velocity),step=f.acceleration*dt;if(dv.length()>step)dv.setLength(step);this.velocity.add(dv);
   if(this.duel?.dash){const v=this.duel.dash.velocity;this.velocity.set(v.x,0,v.z);}   // Flare Dash: the burst replaces the steering
   p.addScaledVector(this.velocity,dt);

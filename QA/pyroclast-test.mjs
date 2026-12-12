@@ -132,6 +132,20 @@ for(const dt of [1/30,1/60,1/120]){
  console.log('PASS finale meteor mild tracking and lock, crept',moved.toFixed(2),'m in 1 s');
 }
 
+// Overheat: after the final meteor attack he sinks to just above the street, stunned and smoking, for 4 s, then flies again.
+{
+ const f=fixture(),{pyro}=f;pyro.spawn();pyro.state={name:'pause',t:0,duration:0};pyro.beginAttack('meteors');
+ let guard=0;while(!(pyro.state.name==='pause'&&pyro.attack===null)&&guard++<20*60)f.step(1/60);
+ assert.equal(pyro.stats.overheats,1,'overheats after the meteor attack');
+ assert(Math.abs(pyro.stunRemaining-PYROCLAST.overheat.seconds)<.1,'stunned for 4 s');
+ const y0=pyro.root.position.y;f.step(3);
+ const floor=pyro.street(pyro.root.position.x,pyro.root.position.z);
+ assert(pyro.root.position.y<y0&&pyro.root.position.y-floor<3.6,'floats close to the ground');
+ assert(pyro.meteorFX.smoke.some(s=>s.mesh.visible),'smoke while overheated');
+ f.step(1.3);assert.equal(pyro.stunRemaining,0);assert.equal(pyro.overheatLeft,0);
+ console.log('PASS overheat after the final meteor: descend, stunned and smoking 4 s');
+}
+
 // Meteor spectacle: sky rift, target beams, meteors falling out of the rift, a giant finale, debris and crater fires.
 {
  const f=fixture(),{pyro,heroUnit}=f;pyro.spawn();const c=PYROCLAST.meteors,FX=pyro.meteorFX,hero=heroUnit.shapes[0].center;
