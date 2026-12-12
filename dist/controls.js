@@ -100,6 +100,8 @@ function handleMouse(e,down){
  if(e.__xf)return;
  const ctx=context();if(!ctx){if(!down){const role=roleFor('Mouse'+e.button);if(role&&held[role])roleEvent(role,false,e,{});}return;}
  const role=roleFor('Mouse'+e.button);
+ // A click that began before pointer lock engaged was never remapped, so its release must reach the hero's own handler or the button stays stuck down.
+ if(role&&!down&&!held[role]){roleEvent(role,false,e,ctx);return;}
  if(role){e.stopPropagation();e.preventDefault();roleEvent(role,down,e,ctx);return;}
  if(swallowSets(ctx.hero).mouse.has(e.button)){e.stopPropagation();e.preventDefault();}
 }
