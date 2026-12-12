@@ -1,8 +1,8 @@
 import * as THREE from './vendor/three.module.js';
-import {Pyroclast} from './pyroclast.js?v=r246x';
+import {Pyroclast} from './pyroclast.js?v=r247x';
 import {DUEL} from './pyroclast-duel.js?v=r237x';
 import {PyroclastHeatHud} from './pyroclast-heat-hud.js?v=r237x';
-import {PYROCLAST} from './pyroclast-config.js?v=r246x';
+import {PYROCLAST} from './pyroclast-config.js?v=r247x';
 import {Mission1Battle} from './mission1-battle.js?v=r245x';
 import {MissionMusic} from './mission-music.js?v=r245x';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
@@ -46,6 +46,36 @@ export const MISSION3=Object.freeze({
 
 const _crater=new THREE.Vector3();
 
+// Opening shot: the camera drops in front of Pyroclast and pushes in on him as he descends. Enter skips it; the descent itself is scripted and unaffected.
+export class Mission3Intro {
+  constructor({getTarget,getHero}){Object.assign(this,{getTarget,getHero});this.active=false;this.time=0;this.eye=new THREE.Vector3();this.look=new THREE.Vector3();}
+  start(){this.active=true;this.time=0;this.showHint();}
+  stop(){this.active=false;this.hideHint();}
+  skip(){if(!this.active)return false;this.stop();return true;}
+  // Browser-only; tests run without a DOM.
+  showHint(){
+    if(typeof document==='undefined'||typeof document.createElement!=='function'||typeof window==='undefined'||typeof window.addEventListener!=='function'||this.hint)return;
+    const host=document.getElementById?.('viewport')||document.body;
+    this.hint=document.createElement('div');this.hint.className='skip-hint skip-hint-float';this.hint.innerHTML='Press <kbd>Enter</kbd> to skip';host.append(this.hint);
+    this.onKey=e=>{if(e.code!=='Enter'&&e.code!=='NumpadEnter')return;e.preventDefault();e.stopImmediatePropagation();this.skip();};
+    window.addEventListener('keydown',this.onKey,true);
+  }
+  hideHint(){if(this.hint){this.hint.remove();this.hint=null;}if(this.onKey){window.removeEventListener('keydown',this.onKey,true);this.onKey=null;}}
+  update(dt){if(this.active)this.time+=dt;if(this.active&&this.time>=MISSION3.descendSeconds)this.stop();}
+  // Camera pose for time t (also used by tests): wide and high above him, orbiting in and down to a close shot of his face.
+  pose(t){
+    const root=this.getTarget(),k=Math.min(1,Math.max(0,t/MISSION3.descendSeconds)),e=k*k*(3-2*k);
+    const target=root.position.clone().add(new THREE.Vector3(0,3.2,0)),yaw=root.rotation?.y??0;
+    const toHero=this.getHero?.();let face=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+    if(toHero){const d=toHero.clone().sub(root.position);d.y=0;if(d.lengthSq()>1)face=d.normalize();}
+    const angle=THREE.MathUtils.lerp(.75,-.12,e),dist=THREE.MathUtils.lerp(34,8.5,e),lift=THREE.MathUtils.lerp(9,.6,e);
+    const dir=face.clone().applyAxisAngle(new THREE.Vector3(0,1,0),angle);
+    const eye=target.clone().addScaledVector(dir,dist);eye.y+=lift;
+    return {eye,look:target.clone().add(new THREE.Vector3(0,THREE.MathUtils.lerp(0,.5,e),0))};
+  }
+  frame(camera){const {eye,look}=this.pose(this.time);camera.position.copy(eye);camera.lookAt(look);}
+}
+
 export class Mission3Battle {
   constructor(scene, damage, options) {
     Object.assign(this, {scene, damage, options, onEvent:options.onEvent||(()=>{})});
@@ -84,6 +114,7 @@ export class Mission3Battle {
       onEruptionEnd:()=>this.endVolcano(),
       onRumble:options.onVolcanoRumble,onBoom:options.onVolcanoBoom
     });
+    this.intro=new Mission3Intro({getTarget:()=>this.pyro.root,getHero:()=>this.heroPosition()});
     this.reset();
   }
 
@@ -100,6 +131,7 @@ export class Mission3Battle {
     this.volcanoTriggered=false;
     this.eruptionAnnounced=false;
     this.pyro?.reset();
+    this.intro?.stop();
     this.heatHud?.hide();
     this.volcano?.reset();
     for(const spawn of this.lavaSpawns)spawn.destroy();
@@ -126,12 +158,13 @@ export class Mission3Battle {
     this.pause(1e9);
     this.phase='descend';
     this.timer=0;
+    this.intro.start();
     this.onEvent('The city is burning. Something is descending from the sky.');
     return true;
   }
 
   update(dt, time) {
-    this.time=time;
+    this.time=time;this.intro?.update(dt);
     if(this.phase==='waiting'){this.stepDialogue(dt);return;}
     this.fire.update(dt,time);
     this.rubble.update(dt,time);
