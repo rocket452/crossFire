@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r119x';
-import {PYROCLAST} from './pyroclast-config.js?v=r247x';
+import {PYROCLAST} from './pyroclast-config.js?v=r248x';
 import {buildPyroclast} from './pyroclast-model.js?v=r244x';
 import {PyroclastFX,FlameTornado,flame,meteorTail,fireballTail,FIRE} from './pyroclast-fx.js?v=r244x';
 import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=r244x';
@@ -226,6 +226,14 @@ export class Pyroclast {
    this.fx.decal('shock',start,c.radius*1.1,.5);
   });
  }
+ // Mild tracking: until just before the rock appears, the finale's landing ring creeps toward its hero (then locks, so a moving hero can still step out).
+ trackFinale(m,dt){
+  const F=this.config.meteors.finale,u=m.target;
+  if(!u?.alive||!u.shapes?.length||m.age>=m.telegraph-F.lockSeconds)return;
+  const p=this.heroPosition(u),dx=p.x-m.landing.x,dz=p.z-m.landing.z,d=Math.hypot(dx,dz);if(d<1e-4)return;
+  const step=Math.min(d,F.trackSpeed*dt);m.landing.x=THREE.MathUtils.clamp(m.landing.x+dx/d*step,-110,110);m.landing.z=THREE.MathUtils.clamp(m.landing.z+dz/d*step,-110,110);m.landing.y=this.ground(m.landing.x,m.landing.z);
+  m.warn.mesh.position.set(m.landing.x,m.landing.y+.09,m.landing.z);if(m.beam)m.beam.mesh.position.copy(m.landing);
+ }
  spawnMeteor(index,finale=false){
   const c=this.config.meteors,F=c.finale,list=this.targets();
   const focus=list.find(u=>u===this.target)||list[index%Math.max(1,list.length)];
@@ -239,7 +247,7 @@ export class Pyroclast {
   const warn=this.fx.decal('warn',landing,radius,telegraph+fall+.1);
   const beam=this.meteorFX.beam(landing,radius);
   const start=this.meteorFX.rift.visible?this.meteorFX.riftPoint(finale?.1:.6):landing.clone().add(new THREE.Vector3(0,c.startHeight,0));
-  this.meteors.push({landing,warn,beam,start,age:0,art:null,radius,telegraph,fall,scale,finale,power:finale?F.power:1});this.stats.meteors++;
+  this.meteors.push({landing,warn,beam,start,age:0,art:null,target:focus,radius,telegraph,fall,scale,finale,power:finale?F.power:1});this.stats.meteors++;
  }
  // ---- update -----------------------------------------------------------
  update(dt,time=0){
@@ -501,7 +509,7 @@ export class Pyroclast {
  updateMeteors(dt){
   const c=this.config.meteors;
   for(const m of [...this.meteors]){
-   m.age+=dt;const warnT=Math.min(1,m.age/m.telegraph);m.warn.mesh.material.uniforms.progress.value=warnT;this.meteorFX.setBeam(m.beam,warnT);
+   m.age+=dt;if(m.finale)this.trackFinale(m,dt);const warnT=Math.min(1,m.age/m.telegraph);m.warn.mesh.material.uniforms.progress.value=warnT;this.meteorFX.setBeam(m.beam,warnT);
    if(m.age>=m.telegraph&&!m.art){m.art=this.meteorArt.find(a=>!a.group.visible)||null;
     if(m.art){m.art.group.visible=true;m.art.group.scale.setScalar(m.scale);this.fx.kit.glow(m.start,{size:8*m.scale,life:.35,grow:1,color:FIRE.hot,peak:.8});}}
    if(m.art){

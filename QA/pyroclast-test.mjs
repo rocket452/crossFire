@@ -39,8 +39,8 @@ for(const dt of [1/30,1/60,1/120]){
  const f=fixture({dt}),{pyro,hero,step}=f;pyro.spawn();
  let minClear=Infinity,sawWarn=0,warnBeforeImpact=true,maxTornadoes=0,lifted=false;
  const seen=new Set();
- for(let i=0;i<Math.round(26/dt);i++){
-  pyro.update(dt);seen.add(pyro.attack);
+ for(let i=0;i<Math.round(40/dt);i++){
+  if(pyro.stats.attacks>3)break;pyro.update(dt);seen.add(pyro.attack);
   const p=pyro.root.position;minClear=Math.min(minClear,p.y-pyro.ground(p.x,p.z));
   maxTornadoes=Math.max(maxTornadoes,pyro.tornadoes.length);
   const warns=pyro.fx.decals.filter(d=>d.kind==='warn').length;sawWarn=Math.max(sawWarn,warns);
@@ -75,7 +75,7 @@ for(const dt of [1/30,1/60,1/120]){
  {const rnd=Math.random;Math.random=()=>0;for(const t of pyro.tornadoes)t.nextRoll=0;for(let i=0;i<120;i++)pyro.update(1/60);Math.random=rnd;}   // every funnel rolls 'chase'
  const after=pyro.tornadoes.map(t=>Math.hypot(t.position.x-hero.x,t.position.z-hero.z));
  assert(after.every((d,i)=>d<dist[i]-5),'tornadoes close in on the hero: '+after.map(d=>d.toFixed(1)));
- assert.equal(c.life,15,'tornadoes last twice as long');assert.equal(c.redirectSeconds,2);assert.equal(c.chaseChance,.5);
+ assert.equal(c.life,15,'tornadoes last twice as long');assert.equal(c.redirectSeconds,2);assert.equal(c.chaseChance,.8);
  {const t=pyro.tornadoes[0],first=t.nextRoll;let seq=[.9,.25];const rnd=Math.random;Math.random=()=>seq.length?seq.shift():.5;t.age=t.nextRoll;pyro.update(1/60);Math.random=rnd;
   assert.equal(t.chase,false,'a roll above the chase chance drifts in a random direction');assert(Math.abs(t.randomHeading-.25*Math.PI*2)<1e-6);assert(Math.abs(t.nextRoll-(first+2))<1e-9,'next course change is 2 s later');}
  console.log('PASS tornado warnings, ring spawn around hero at',dist.map(d=>d.toFixed(1)).join(','),'→',after.map(d=>d.toFixed(1)).join(','));
@@ -116,6 +116,20 @@ for(const dt of [1/30,1/60,1/120]){
  assert(c.rig.flow>.7&&c.model.parts.cape.rotation.x>.4,'cape streams back at speed');
  assert(pyro.model.root.children.length&&pyro.model.trims.length>10&&pyro.model.capes.length===3);
  console.log('PASS rig: hands',hands.slice(0,3).join(''),'poses',JSON.stringify(Object.fromEntries(Object.entries(seen).map(([a,b])=>[a,+b.toFixed(2)]))));
+}
+
+// The finale meteor tracks its hero mildly: the landing ring creeps toward them at trackSpeed, then locks just before the rock appears.
+{
+ const f=fixture(),{pyro,heroUnit}=f;pyro.spawn();const F=PYROCLAST.meteors.finale,center=heroUnit.shapes[0].center;
+ pyro.target=heroUnit;pyro.spawnMeteor(0,true);const m=pyro.meteors.find(x=>x.finale);assert(m,'finale spawned');
+ const start=m.landing.clone();center.set(start.x+30,5,start.z);
+ const run=(sec)=>{for(let i=0;i<Math.round(sec*60);i++)pyro.updateMeteors(1/60);};
+ run(1);const moved=m.landing.distanceTo(start);
+ assert(moved>F.trackSpeed*.9&&moved<F.trackSpeed*1.1,'creeps at the mild tracking speed: '+moved.toFixed(2));
+ assert(Math.abs(m.warn.mesh.position.x-m.landing.x)<1e-6&&Math.abs(m.beam.mesh.position.x-m.landing.x)<1e-6,'ring and beam follow the landing point');
+ run(m.telegraph-F.lockSeconds-1+.05);const locked=m.landing.clone();center.set(locked.x+30,5,locked.z);run(.4);
+ assert(m.landing.distanceTo(locked)<1e-6,'locks before the rock appears');
+ console.log('PASS finale meteor mild tracking and lock, crept',moved.toFixed(2),'m in 1 s');
 }
 
 // Meteor spectacle: sky rift, target beams, meteors falling out of the rift, a giant finale, debris and crater fires.
