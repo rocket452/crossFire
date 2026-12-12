@@ -81,16 +81,14 @@ for(const dt of [1/30,1/60,1/120]){
  console.log('PASS tornado warnings, ring spawn around hero at',dist.map(d=>d.toFixed(1)).join(','),'→',after.map(d=>d.toFixed(1)).join(','));
 }
 
-// Fireballs home gently and fuse on a near miss, so a hero leaping 20m+ through the air still gets a burst beside them.
+// Fireballs do not track: they fly the straight line they were thrown along (horizontal heading never changes), whatever the hero does.
 {
- const f=fixture(),{pyro,heroUnit}=f;pyro.spawn();const c=PYROCLAST.fireballs,bursts=[];
- const orig=pyro.explodeFireball.bind(pyro);pyro.explodeFireball=(fb,point,hit)=>{bursts.push({life:fb.life,miss:point.distanceTo(heroUnit.shapes[0].center)});return orig(fb,point,hit);};
- const center=heroUnit.shapes[0].center;let t=0;
- for(let i=0;i<Math.round(9/(1/60));i++){t+=1/60;center.set(Math.sin(t*.9)*24,6+Math.abs(Math.sin(t*1.3))*20,20+Math.cos(t*.9)*12);f.hero.motion.velocity={x:Math.cos(t*.9)*21.6,z:-Math.sin(t*.9)*10.8};pyro.update(1/60);}
- assert.equal(bursts.length,c.count,'every fireball burst');
- assert(bursts.every(b=>b.life>0),'no fireball expired in mid-air: '+JSON.stringify(bursts));
- const miss=JSON.stringify(bursts.map(b=>+b.miss.toFixed(1)));assert(bursts.every(b=>b.miss<c.blastRadius*c.fuse),'every burst is a hit or a near miss: '+miss);assert(bursts.some(b=>b.miss<c.blastRadius),'a burst catches the hero in the blast: '+miss);
- console.log('PASS homing/proximity fuse vs leaping hero, miss distances',bursts.map(b=>+b.miss.toFixed(1)).join(','));
+ const f=fixture(),{pyro,heroUnit}=f;pyro.spawn();const c=PYROCLAST.fireballs;assert.equal(c.homing,0,'homing is off');
+ const center=heroUnit.shapes[0].center,heading=new Map();let t=0,drift=0,seen=0;
+ for(let i=0;i<Math.round(9/(1/60));i++){t+=1/60;center.set(Math.sin(t*.9)*24,6+Math.abs(Math.sin(t*1.3))*20,20+Math.cos(t*.9)*12);f.hero.motion.velocity={x:Math.cos(t*.9)*21.6,z:-Math.sin(t*.9)*10.8};pyro.update(1/60);
+  for(const fb of pyro.fireballs){const h=Math.atan2(fb.velocity.x,fb.velocity.z);if(!heading.has(fb))heading.set(fb,h);else{seen++;drift=Math.max(drift,Math.abs(Math.atan2(Math.sin(h-heading.get(fb)),Math.cos(h-heading.get(fb)))));}}}
+ assert(seen>20,'fireballs were observed in flight');assert(drift<1e-6,'fireballs hold their heading, no tracking: '+drift);
+ console.log('PASS fireballs fly straight, no tracking, max heading drift',drift.toExponential(1));
 }
 
 // Animation rig: alternating-hand volley, readable attack poses, stun slump, flinch and streaming cloth.
