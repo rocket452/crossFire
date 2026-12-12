@@ -6,12 +6,20 @@ import {readTexturedBody,placeJoint,stretchJoint,bindTexturedBody,texturedMateri
 // swung to its T-pose, and PyroclastRig then drives it exactly as it drove the rigid parts. The rigid parts, cloth and
 // crown flames hide (the mesh has its own coat and flame hair); the drifting flame flecks stay. The boot jets are gone (the aura replaces them).
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+// Flame hair is 30% smaller: everything above the crown line of the head is scaled about that point (continuous at the line).
+export const HAIR_SCALE=.7,HAIR_LINE=.14;
+function shrinkHair(mesh,head){
+ const pos=mesh.geometry.attributes.position,ax=head.x,ay=head.y+HAIR_LINE,az=head.z;
+ for(let i=0;i<pos.count;i++){const y=pos.getY(i);if(y<=ay)continue;pos.setXYZ(i,ax+(pos.getX(i)-ax)*HAIR_SCALE,ay+(y-ay)*HAIR_SCALE,az+(pos.getZ(i)-az)*HAIR_SCALE);}
+ pos.needsUpdate=true;mesh.geometry.computeBoundingSphere();mesh.geometry.computeBoundingBox();
+}
 const SIDES=['L','R'];
 // Hit shapes for the new proportions (design units, see Pyroclast.syncShapes): [part, joint, offset, half size].
 const HIT=[['head','head',[0,.3,0],[.26,.33,.26]],['torso','torso',[0,.17,0],[.25,.2,.18]],['legs','pelvis',[0,-.5,0],[.2,.55,.16]]];
 
 export function applyTexturedPyroclast(model,gltf,height){
  const {mesh,joints}=readTexturedBody(gltf),P=model.parts,root=model.root;
+ if(joints.head)shrinkHair(mesh,joints.head);
  const need=['pelvis','torso','head',...SIDES.flatMap(s=>['shoulder','elbow','hand','hip','knee','ankle'].map(j=>j+s))];
  const missing=need.filter(j=>!joints[j]||!P[j]);if(missing.length)throw Error('Textured Pyroclast is missing '+missing.join(', '));
  root.updateWorldMatrix(true,true);

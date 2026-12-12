@@ -1,12 +1,12 @@
 import * as THREE from './vendor/three.module.js';
 import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r119x';
 import {PYROCLAST} from './pyroclast-config.js?v=r248x';
-import {buildPyroclast} from './pyroclast-model.js?v=r244x';
+import {buildPyroclast} from './pyroclast-model.js?v=r249x';
 import {PyroclastFX,FlameTornado,flame,meteorTail,fireballTail,FIRE} from './pyroclast-fx.js?v=r244x';
 import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=r244x';
 import {glowBillboard} from './lightning-kit.js?v=r207x';
 import {PyroclastRig} from './pyroclast-rig.js?v=r246x';
-import {applyTexturedPyroclast} from './pyroclast-textured.js?v=2';
+import {applyTexturedPyroclast} from './pyroclast-textured.js?v=r249x';
 import {PyroclastJets} from './pyroclast-jets.js?v=r244x';
 import {modelOptions} from './model-options.js?v=1';
 import {sfx} from './sfx.js?v=r245x';
