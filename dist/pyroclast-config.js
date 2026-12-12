@@ -8,7 +8,7 @@ export const PYROCLAST=Object.freeze({
  pauseSeconds:2.2,
  openingDelay:2.5,
  fireballs:{windup:1.1,count:3,interval:.42,speed:60,radius:2,blastRadius:6.5,power:1,life:5,lead:.6,homing:1.4,fuse:1.5,dropGravity:32,recover:.8},
- tornadoes:{windup:1.1,count:3,speed:6.5,turn:1.6,radius:4.6,height:24,spawnRadius:17,life:7.5,hitInterval:.5,lift:9,recover:.6},
+ tornadoes:{windup:1.1,count:3,speed:6.5,turn:1.6,radius:4.6,height:24,spawnRadius:17,life:15,redirectSeconds:2,chaseChance:.5,hitInterval:.5,lift:9,recover:.6},
  meteors:{windup:1.3,count:16,spawnSeconds:3.4,telegraph:1.7,fall:.85,spread:15,radius:4,startHeight:70,recover:1,riftHeight:58,riftRadius:16,
   pumpPeriod:.42,gatherSeconds:1.5,slamSeconds:.3,
   // Fist-pump volley, then both hands rise and gather before the arms come down on the oversized finale (double the old size).

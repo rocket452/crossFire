@@ -1,11 +1,11 @@
 import * as THREE from './vendor/three.module.js';
 import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r119x';
-import {PYROCLAST} from './pyroclast-config.js?v=462';
+import {PYROCLAST} from './pyroclast-config.js?v=r246x';
 import {buildPyroclast} from './pyroclast-model.js?v=r244x';
 import {PyroclastFX,FlameTornado,flame,meteorTail,fireballTail,FIRE} from './pyroclast-fx.js?v=r244x';
 import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=r244x';
 import {glowBillboard} from './lightning-kit.js?v=r207x';
-import {PyroclastRig} from './pyroclast-rig.js?v=r244x';
+import {PyroclastRig} from './pyroclast-rig.js?v=r246x';
 import {applyTexturedPyroclast} from './pyroclast-textured.js?v=2';
 import {PyroclastJets} from './pyroclast-jets.js?v=r244x';
 import {modelOptions} from './model-options.js?v=1';
@@ -480,8 +480,10 @@ export class Pyroclast {
   for(const t of [...this.tornadoes]){
    t.age+=dt;const life=t.age/c.life;if(t.age>=c.life){t.art.root.visible=false;this.tornadoes.splice(this.tornadoes.indexOf(t),1);continue;}
    // Steer toward the assigned hero with a lazy wander so they sweep the street.
+   // Every few seconds each funnel rolls a new course: half the time it hunts its hero, otherwise it drifts off in a random direction.
+   if(t.nextRoll===undefined||t.age>=t.nextRoll){t.nextRoll=(t.nextRoll??0)+c.redirectSeconds;t.chase=Math.random()<c.chaseChance;t.randomHeading=Math.random()*Math.PI*2;}
    const goal=t.target?.alive&&t.target.shapes?.length?this.heroPosition(t.target):this.root.position;
-   const want=Math.atan2(goal.x-t.position.x,goal.z-t.position.z)+Math.sin(this.time*.9+t.wander)*.7;
+   const want=t.chase?Math.atan2(goal.x-t.position.x,goal.z-t.position.z)+Math.sin(this.time*.9+t.wander)*.35:t.randomHeading;
    let d=want-t.heading;d=Math.atan2(Math.sin(d),Math.cos(d));t.heading+=THREE.MathUtils.clamp(d,-c.turn*dt,c.turn*dt);
    t.position.x=THREE.MathUtils.clamp(t.position.x+Math.sin(t.heading)*c.speed*dt,-112,112);
    t.position.z=THREE.MathUtils.clamp(t.position.z+Math.cos(t.heading)*c.speed*dt,-112,112);
