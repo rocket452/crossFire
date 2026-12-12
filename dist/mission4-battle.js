@@ -14,7 +14,7 @@ import {cloneSkinned} from './humanoid-character.js?v=overall-performance-238';
 export const MISSION4=Object.freeze({
  prepSeconds:4,
  defendSeconds:150,                                // the rocket lifts off when this runs out
- mireguards:{pool:15,size:3,first:6,gap:22,gapMin:12,gapShrink:1.5,cap:9,minRadius:140,maxRadius:175,walkSpeed:4.4,standoff:16,recycle:10},
+ mireguards:{aggro:90,rocketRange:.5,pool:15,size:3,first:6,gap:22,gapMin:12,gapShrink:1.5,cap:9,minRadius:140,maxRadius:175,walkSpeed:4.4,standoff:16,recycle:10},
  skitters:{pool:6,first:18,gap:12,gapMin:6.5,gapShrink:.6,cap:4,edgeInset:6,health:.8,recycle:6},
  titans:{count:4,ring:34,telegraph:2.5,health:2600,heroPowerScale:10,speedScale:1},
  victoryDelay:5
@@ -36,7 +36,8 @@ export class Mission4Battle {
   this.energy=new RaiderEnergyEffects(scene);
   const common={...options.bruiser,getBuildings:()=>options.buildings||[],isMireguardPathClear:options.roninPathClear,isPathClear:options.roninPathClear||(()=>true),energyEffects:this.energy,onEvent:()=>{},bounds};
   this.mireguards=Array.from({length:K.mireguards.pool},(_,i)=>{
-   const unit=new Mireguard(scene,damage,{...common,id:'mission4-mireguard-'+i,config:{walkSpeed:K.mireguards.walkSpeed},getTargets:origin=>this.targets(origin,Infinity,unit)});
+   const unit=new Mireguard(scene,damage,{...common,id:'mission4-mireguard-'+i,config:{walkSpeed:K.mireguards.walkSpeed},getTargets:origin=>this.mireguardTargets(origin,unit)});
+   unit.sensesHero=()=>true;   // awareness is just the aggro radius, not the front-facing vision cone
    unit.arena={movementBounds:{...bounds},dashBounds:{...bounds}};   // Mireguard otherwise clamps to the +-112 m Combat Testing arena
    return unit;
   });
@@ -91,6 +92,28 @@ export class Mission4Battle {
   });
   return heroes.length?heroes:[this.relay];
  }
+
+ // Mireguards: a hero inside the aggro radius is attacked; otherwise the rocket, but only from half their usual weapon range.
+ mireguardTargets(origin,unit){
+  const K=MISSION4.mireguards,heroes=this.getTargets().filter(u=>{
+   const point=u.shapes[0]?.center;
+   return u.alive&&!u.dashPhased&&point&&origin.distanceTo(point)<=K.aggro&&this.options.visible(origin,point);
+  });
+  if(heroes.length)return heroes;
+  const point=this.relay.shapes[0]?.center;
+  return this.relay.alive&&point&&origin.distanceTo(point)<=unit.config.range*K.rocketRange&&this.options.visible(origin,point)?[this.relay]:[];
+ }
+ // With nothing in sight a Mireguard just marches on its stand-off spot beside the rocket.
+ marchToRocket(unit,dt){
+  if(unit.dead||unit.targetVisible||unit.lastSeen||unit.stunRemaining>0||!unit.objective)return;
+  const goal=unit.objective(),legs=Number(unit.legWorking('left'))+Number(unit.legWorking('right'));
+  if(!legs)return;
+  const speed=legs===2?unit.config.walkSpeed:unit.config.crippledSpeed;
+  if(unit.moveToward(goal,speed,dt)){
+   const yaw=Math.atan2(goal.x-unit.root.position.x,goal.z-unit.root.position.z),d=Math.atan2(Math.sin(yaw-unit.root.rotation.y),Math.cos(yaw-unit.root.rotation.y)),max=unit.config.turnRate*dt;
+   unit.root.rotation.y+=Math.max(-max,Math.min(max,d));
+  }
+ }
  walkerTargets(){return [];}
  // The HUD (battle.js defenseStatus) reads this instead of the wave labels.
  hud(){
@@ -133,7 +156,6 @@ export class Mission4Battle {
    const stop=centre.clone().add(new THREE.Vector3(Math.sin(bearing+(i-1)*.7),0,Math.cos(bearing+(i-1)*.7)).multiplyScalar(K.standoff));stop.y=.1;
    this.diedAt.delete(unit);
    unit.objective=()=>stop;unit.spawnPosition={x:p.x,y:.1,z:p.z};unit.reset();unit.spawn();unit.root.rotation.y=heading;unit.cooldown=2+i*.4;
-   unit.getTargets=origin=>this.targets(origin,Infinity,unit);
   });
   this.packs++;
   this.onEvent(this.packs===1?'Mireguards approaching the rocket!':'Another Mireguard pack is inbound.');
@@ -220,7 +242,7 @@ export class Mission4Battle {
    }
   }
   const bolts=[];
-  for(const a of this.pool){if(!a.spawned)continue;a.update(dt,time);bolts.push(...(a.bolts||[]));}
+  for(const a of this.pool){if(!a.spawned)continue;a.update(dt,time);if(a.type==='mireguard')this.marchToRocket(a,dt);bolts.push(...(a.bolts||[]));}
   this.energy.update(dt,bolts);
   for(const t of this.titans)if(t.spawned)t.update(dt,time);
   this.options.status(this);

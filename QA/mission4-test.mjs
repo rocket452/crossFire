@@ -48,6 +48,22 @@ assert(Math.max(...bearings)-Math.min(...bearings)<1,'the pack arrives together'
 const before=mire().map(m=>flat(m.root.position,centre));step(5);
 const after=mire().map(m=>flat(m.root.position,centre));
 assert(after.every((d,i)=>d<before[i]-5),'Mireguards head for the rocket: '+before.map(d=>d.toFixed(0))+' -> '+after.map(d=>d.toFixed(0)));
+// Rocket range is halved; a nearby player (even one behind a walker) draws fire first.
+{
+ const u=mire()[0],R=u.config.range*MISSION4.mireguards.rocketRange,rp=mission.relay.shapes[0].center;
+ const at=d=>new THREE.Vector3(rp.x+d,rp.y,rp.z);
+ const home0=heroUnit.shapes[0].center.clone();heroUnit.shapes[0].center.set(rp.x+500,1.5,rp.z+500);
+ const far=mission.mireguardTargets(at(R+10),u),near=mission.mireguardTargets(at(R-10),u);
+ assert(far.length===0,'rocket is out of reach beyond half range');assert(near[0]===mission.relay,'rocket is in reach inside half range');
+ const home=home0;
+ heroUnit.shapes[0].center.copy(u.root.position).add(new THREE.Vector3(0,1.5,-30));   // behind the walker, well inside aggro
+ const seen=mission.mireguardTargets(u.model.point('head'),u);
+ assert(seen[0]===heroUnit,'a nearby player is attacked even from behind');
+ step(1.5);assert(u.target===heroUnit,'the Mireguard locks onto the player');
+ heroUnit.shapes[0].center.copy(u.root.position).add(new THREE.Vector3(0,1.5,MISSION4.mireguards.aggro+30));
+ assert.equal(mission.mireguardTargets(u.model.point('head'),u).filter(x=>x===heroUnit).length,0,'a distant player is ignored');
+ heroUnit.shapes[0].center.copy(home);
+}
 // Different packs come from different angles.
 const seen=new Set([Math.round(bearings[0]*4)]);
 for(let i=0;i<6;i++){for(const m of mire())m.destroy();const old=new Set(mire());step(MISSION4.mireguards.gap+2);for(const m of mire())if(!old.has(m)&&m.age<MISSION4.mireguards.gap+3){seen.add(Math.round(Math.atan2(m.root.position.x-centre.x,m.root.position.z-centre.z)*4));}}
