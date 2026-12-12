@@ -132,6 +132,19 @@ for(const dt of [1/30,1/60,1/120]){
  console.log('PASS finale meteor mild tracking and lock, crept',moved.toFixed(2),'m in 1 s');
 }
 
+// Fireball combo: embers gather into his hands during the windup, before the first throw, and clear afterwards.
+{
+ const f=fixture(),{pyro}=f;pyro.spawn();pyro.state={name:'pause',t:0,duration:0};pyro.beginAttack('fireballs');
+ f.step(.7);
+ const live=pyro.motes.filter(m=>m.on&&m.mesh.visible);
+ assert(pyro.state.name==='windup'&&pyro.stats.fireballs===0,'still winding up');
+ assert(live.length>=8,'embers are gathering during the windup: '+live.length);
+ const m=live.sort((a,b)=>b.age-a.age)[0],d0=m.mesh.position.distanceTo(pyro.handPosition(m.hand)),age0=m.age;f.step(.1);
+ assert(!m.on||m.age<=age0||m.mesh.position.distanceTo(pyro.handPosition(m.hand))<d0,'embers move toward the hands');
+ f.step(3);assert(pyro.motes.every(m=>!m.on),'embers gone once the combo is thrown');
+ console.log('PASS fireball combo: fire gathers at the hands during the windup');
+}
+
 // Overheat: after the final meteor attack he sinks to just above the street, stunned and smoking, for 4 s, then flies again.
 {
  const f=fixture(),{pyro}=f;pyro.spawn();pyro.state={name:'pause',t:0,duration:0};pyro.beginAttack('meteors');

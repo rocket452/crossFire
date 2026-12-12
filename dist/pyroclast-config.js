@@ -7,7 +7,7 @@ export const PYROCLAST=Object.freeze({
  cycle:['fireballs','tornadoes','meteors'],
  pauseSeconds:2.2,
  openingDelay:2.5,
- fireballs:{windup:1.1,count:3,interval:.42,speed:60,radius:2,blastRadius:6.5,power:1,life:5,lead:.6,homing:0,fuse:1.5,dropGravity:32,recover:.8},
+ fireballs:{windup:1.1,gather:{rate:55,radius:2.2,life:.5},count:3,interval:.42,speed:60,radius:2,blastRadius:6.5,power:1,life:5,lead:.6,homing:0,fuse:1.5,dropGravity:32,recover:.8},
  tornadoes:{windup:1.1,count:3,speed:6.5,turn:1.6,radius:4.6,height:24,spawnRadius:17,life:15,redirectSeconds:2,chaseChance:.8,hitInterval:.5,lift:9,recover:.6},
  meteors:{windup:1.3,count:16,spawnSeconds:3.4,telegraph:1.7,fall:.85,spread:15,radius:4,startHeight:70,recover:1,riftHeight:58,riftRadius:16,
   pumpPeriod:.42,gatherSeconds:3.5,slamSeconds:.3,

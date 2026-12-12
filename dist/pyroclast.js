@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r119x';
-import {PYROCLAST} from './pyroclast-config.js?v=r252x';
+import {PYROCLAST} from './pyroclast-config.js?v=r253x';
 import {buildPyroclast} from './pyroclast-model.js?v=r249x';
 import {PyroclastFX,FlameTornado,flame,meteorTail,fireballTail,FIRE} from './pyroclast-fx.js?v=r244x';
 import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=r244x';
@@ -12,6 +12,7 @@ import {modelOptions} from './model-options.js?v=1';
 import {sfx} from './sfx.js?v=r245x';
 import {PyroclastDuel} from './pyroclast-duel.js?v=r237x';
 
+const moteGeometry=new THREE.SphereGeometry(1,6,4);
 const UP=new THREE.Vector3(0,1,0),_vA=new THREE.Vector3(),_vB=new THREE.Vector3(),_vC=new THREE.Vector3();
 // Horizontal clearance kept from building footprints while flying (he is ~4.5 m wide with the cape spread).
 const FLIGHT_RADIUS=2.2;
@@ -45,6 +46,8 @@ export class Pyroclast {
   });
   // Charge-up fireball in the hand and a body aura.
   this.charge=this.fireballArt.pop();this.charge.tail.visible=false;
+  // Embers that stream into his hands while he gathers fire for the fireball combo.
+  this.motes=Array.from({length:90},()=>{const m=new THREE.Mesh(moteGeometry,new THREE.MeshBasicMaterial({color:0xff8a2a,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));m.visible=false;m.frustumCulled=false;scene.add(m);return {mesh:m,age:0,life:1,from:new THREE.Vector3(),hand:'L',on:false};});this.moteCursor=0;
   // The body aura and head glow are gone: he flies on boot and hand jets (see pyroclast-jets.js).
   this.aura=glowBillboard('#ff5a14',3);this.aura.visible=false;this.fx.group.add(this.aura);
   this.headGlow=glowBillboard('#ffb12c',4);this.headGlow.visible=false;this.fx.group.add(this.headGlow);
@@ -64,7 +67,7 @@ export class Pyroclast {
   this.damage.units=this.damage.units.filter(u=>u.entity!==this);this.combatUnit=null;
   this.spawned=false;this.mode='inactive';this.root.visible=false;this.fx.clear();this.fx.setEnabled(false);this.jets?.clear();
   for(const t of this.tornadoPool)t.root.visible=false;for(const a of [...this.fireballArt,this.charge,...this.meteorArt])a.group.visible=false;
-  this.aura.visible=this.headGlow.visible=false;this.meteorFX?.clear();
+  this.aura.visible=this.headGlow.visible=false;this.meteorFX?.clear();this.hideMotes();
   this.fireballs=[];this.tornadoes=[];this.meteors=[];this.pendingMeteors=[];this.hitClock=new Map();this.tornadoWarns=[];this.tornadoSpots=null;this.tornadoFocus=null;
   this.velocity=new THREE.Vector3();this.goal=new THREE.Vector3();this.time=0;this.retarget=0;this.orbitAngle=Math.random()*Math.PI*2;
   this.state={name:'idle',t:0,duration:0};this.cycleIndex=0;this.goalSpot=null;this.goalClock=0;this.stunRemaining=0;this.overheatLeft=0;this.deathTime=0;
@@ -83,6 +86,13 @@ export class Pyroclast {
  recordHit(){}
  noticeDamageFrom(){}
  // After the final meteor he spends himself: he sinks to just above the street, stunned and smoking, for overheat.seconds.
+ hideMotes(){for(const m of this.motes||[]){m.on=false;m.mesh.visible=false;}}
+ // Fire gathering at both hands: embers spawn in a ring around each hand and spiral in, quickening as the windup ends.
+ updateMotes(dt,gather,k){
+  const M=this.config.fireballs.gather;
+  if(gather&&this.mode==='flying'){for(const hk of ['L','R']){if(Math.random()<dt*M.rate*(.4+.6*k)){const m=this.motes[this.moteCursor];this.moteCursor=(this.moteCursor+1)%this.motes.length;const a=Math.random()*Math.PI*2,e=(Math.random()-.3)*1.1,r=M.radius*(.6+.5*Math.random());m.from.set(Math.cos(a)*Math.cos(e),Math.sin(e),Math.sin(a)*Math.cos(e)).multiplyScalar(r);m.hand=hk;m.age=0;m.life=M.life*(.7+.5*Math.random());m.on=true;m.mesh.visible=true;}}}
+  for(const m of this.motes){if(!m.on)continue;m.age+=dt;const u=m.age/m.life;if(u>=1||this.mode!=='flying'){m.on=false;m.mesh.visible=false;continue;}const e=u*u,hp=this.handPosition(m.hand);m.mesh.position.copy(hp).addScaledVector(m.from,1-e);m.mesh.scale.setScalar(.13*(1-.6*u));m.mesh.material.opacity=.9*Math.min(1,u*6)*(1-.3*u);}
+ }
  overheat(){const o=this.config.overheat;this.overheatLeft=o.seconds;this.stunRemaining=Math.max(this.stunRemaining,o.seconds);this.stats.overheats=(this.stats.overheats||0)+1;this.options.onEvent?.('Pyroclast has overheated!');}
  stun(seconds){this.stunRemaining=Math.max(this.stunRemaining,seconds*this.config.stunScale);}
  modifyDamage(power,point,part){return (part==='head'?power*1.5:power)*(this.duel?.damageScale()??1);}   // burned out: he takes extra
@@ -91,7 +101,7 @@ export class Pyroclast {
   if(this.mode!=='flying')return;
   this.mode='dying';this.deathTime=0;this.state={name:'dying',t:0,duration:this.config.deathSeconds};
   if(this.combatUnit){this.combatUnit.alive=false;this.combatUnit.shapes=[];}
-  this.charge.group.visible=false;this.clearTornadoWarnings();
+  this.charge.group.visible=false;this.clearTornadoWarnings();this.hideMotes();
   this.options.onEvent?.('Pyroclast is falling!');
  }
  // ---- hit shapes -------------------------------------------------------
@@ -614,6 +624,7 @@ export class Pyroclast {
   const mt=c.meteors,gathering=a==='meteors'&&s.name==='attack'&&s.t>=mt.spawnSeconds&&s.t<mt.spawnSeconds+mt.gatherSeconds+.05;
   if(a==='meteors'&&s.name==='attack'&&s.t<mt.spawnSeconds&&this.mode==='flying'){const hk=Math.floor(s.t/mt.pumpPeriod)%2?'R':'L',u=(s.t/mt.pumpPeriod)%1;if(u<.6&&Math.random()<dt*50)this.fx.kit.spark(this.handPosition(hk),1,2,1.6,{life:.3,size:.1,gravity:-2,spread:.15});}
   const charging=a==='fireballs'&&(s.name==='windup'||(s.name==='attack'&&this.fired<fb.count));
+  this.updateMotes(dt,a==='fireballs'&&s.name==='windup',a==='fireballs'&&s.name==='windup'?Math.min(1,s.t/s.duration):0);
   this.charge.group.visible=(charging||gathering)&&this.mode==='flying';
   if(gathering&&this.charge.group.visible){const g=ease(Math.min(1,(s.t-mt.spawnSeconds)/mt.gatherSeconds));_vA.copy(this.handPosition('L')).add(this.handPosition('R')).multiplyScalar(.5);_vA.y+=.7*g;this.charge.group.position.copy(_vA);this.charge.group.scale.setScalar(.25+1.3*g);if(this.charge.orb){this.charge.orb.rotation.x+=dt*9;this.charge.orb.rotation.y+=dt*13;}this.charge.halo.material.uniforms.opacity.value=.65+.35*Math.sin(t*24)*g;if(Math.random()<dt*60*g)this.fx.kit.spark(_vA,2,2.6,-1.5,{life:.4,size:.1,gravity:-1,spread:1.8});for(const fl of this.charge.flames)fl.material.uniforms.time.value=t;}
   if(this.charge.group.visible&&!gathering){
