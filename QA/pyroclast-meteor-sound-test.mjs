@@ -25,7 +25,7 @@ assert(bytes.length>150000,'the supplied 5.6 s clip is present');
 
 // 3. Only the closing meteor plays it, at the moment it lands.
 const meteor=(finale)=>({
- landing:new T.Vector3(4,0,-6),age:99,art:null,radius:finale?15:4,telegraph:1.55,fall:1.1,scale:finale?4.8:1,finale,power:finale?2:1,
+ landing:new T.Vector3(4,0,-6),age:99,art:null,radius:finale?22.5:4,telegraph:1.55,fall:2.2,scale:finale?7.2:1,finale,power:finale?2:1,
  warn:{mesh:{material:{uniforms:{progress:{value:0}}}},mesh2:null},beam:{},
 });
 const base={

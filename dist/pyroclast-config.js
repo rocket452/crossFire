@@ -12,7 +12,7 @@ export const PYROCLAST=Object.freeze({
  meteors:{windup:1.3,count:16,spawnSeconds:3.4,telegraph:1.7,fall:.85,spread:15,radius:4,startHeight:70,recover:1,riftHeight:58,riftRadius:16,
   pumpPeriod:.42,gatherSeconds:3.5,slamSeconds:.3,
   // Fist-pump volley, then both hands rise and gather before the arms come down on the oversized finale (double the old size).
-  finale:{radius:15,fall:1.1,scale:4.8,power:2,trackSpeed:4,lockSeconds:.6}},
+  finale:{radius:22.5,fall:2.2,scale:7.2,power:2,trackSpeed:4,lockSeconds:.6}},
  stunScale:.5,
  overheat:{seconds:4,descendSpeed:14,smokeRate:16},   // after the final meteor: sinks near the ground, stunned and smoking
  // A hit makes him flinch and flash red at most once per flinchCooldown seconds; a Thunder Punch at or above minCharge (0..1)
