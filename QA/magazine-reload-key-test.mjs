@@ -10,3 +10,6 @@ assert(/ctx\.hero==='volt'&&e\.code==='KeyR'/.test(controls)&&/controls\.reload\
 // The reload branch comes before R is added to the held keys (which would fire Shock).
 assert(speedster.indexOf("k==='r'&&this.usesAmmoBar()")<speedster.indexOf("this.keys.add(k);if(k==='f'"));
 console.log('PASS R reloads the Magazine / Sidearm instead of firing Shock');
+// The bolt slow must cover sprinting too: Shift uses motion.boostSpeed, not runSpeed.
+assert(/this\.motion\.boostSpeed=this\.baseBoostSpeed\*slow/.test(speedster)&&/this\.motion\.runSpeed=this\.baseRunSpeed\*this\.momentum\.speedScale\*slow/.test(speedster));
+console.log('PASS firing bolts slows both run and sprint speed');
