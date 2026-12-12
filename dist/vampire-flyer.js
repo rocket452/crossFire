@@ -19,7 +19,7 @@ export const VAMPIRE={
  // Cloak: a tiny Verlet cloth (cols x rows particles, one draw call), simulated only while the humanoid form is visible.
  cloak:{enabled:true,cols:7,rows:8,length:1.55,flare:1.6,hemSharpness:7,drape:.22,shoulderScale:1.15,backOffset:.16,color:0x16060b,hemColor:0xc01030,
   rate:60,maxSteps:3,iterations:3,shear:.35,gravity:14,damping:.985,flutter:6,bodyRadius:.36,bodyBottom:.35,bodyTop:1.85},
- ground:{walkSpeed:7,sprintScale:1.8,jumpSpeed:10,gravity:24,takeoffLift:14,takeoffSpeed:18,landRange:60,quickEscapeLaunch:false},
+ ground:{walkSpeed:21,sprintScale:1.8,jumpSpeed:10,gravity:24,takeoffLift:14,takeoffSpeed:18,landRange:60,quickEscapeLaunch:false},
  defense:{groundDamageTaken:1.35,batDamageTaken:.7,takeoffWindow:.3,takeoffMultiplier:1.6},
  pounce:{cooldown:1.2,range:22,arcHeight:4.5,time:.5,invulnTime:.18,landStagger:.45,landRadius:4,chainWindow:1.2,cost:4,adjacentDistance:2.2,coneCos:.62,isolationRadius:9,tagPriority:.22,woundPriority:.16,isolationPriority:.12,aimScoreScale:8,distanceScoreScale:.012,woundedThreshold:.8,zeroVectorThreshold:.001,fallbackX:0,fallbackZ:-1,arcCoefficient:4},
  snowball:{cooldownRefund:1.2,comboExtension:1.1,exposureExtension:2.5,taggedKillPickups:2},
