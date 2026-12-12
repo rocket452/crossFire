@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r119x';
-import {PYROCLAST} from './pyroclast-config.js?v=462';
+import {PYROCLAST} from './pyroclast-config.js?v=463';
 import {buildPyroclast} from './pyroclast-model.js?v=r244x';
 import {PyroclastFX,FlameTornado,flame,meteorTail,fireballTail,FIRE} from './pyroclast-fx.js?v=r244x';
 import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=r244x';
@@ -165,7 +165,7 @@ export class Pyroclast {
   }
   return hits;
  }
- impactWorld(point,radius,hit){this.options.onImpact?.(point,radius,hit||null);}
+ impactWorld(point,radius,hit,power=26){this.options.onImpact?.(point,radius,hit||null,power);}
  // ---- attacks ----------------------------------------------------------
  beginAttack(name){
   const c=this.config[name];this.stats.attacks++;this.attack=name;this.state={name:'windup',t:0,duration:c.windup};this.duel?.spend(name);
@@ -192,7 +192,7 @@ export class Pyroclast {
  }
  explodeFireball(f,point,hit){
   const c=this.config.fireballs;this.fx.explosion(point,c.blastRadius*.75,{ground:true,groundY:this.ground(point.x,point.z)});this.stats.explosions++;
-  this.hurtHeroes(point,c.blastRadius,c.power,{knock:14,lift:7});this.impactWorld(point,c.blastRadius*.6,hit);
+  this.hurtHeroes(point,c.blastRadius,c.power,{knock:14,lift:7});this.impactWorld(point,c.blastRadius*.6,hit,c.buildingPower);
   f.art.group.visible=false;
  }
  // Ring of spots around the hero, nudged off rooftops onto the same street level.
@@ -221,7 +221,7 @@ export class Pyroclast {
    const art=this.tornadoPool[i];if(!art)return;
    const goal=focus?this.heroPosition(focus):this.root.position,heading=Math.atan2(goal.x-start.x,goal.z-start.z);
    art.root.visible=true;art.root.position.copy(start);art.root.scale.setScalar(.2);
-   this.tornadoes.push({art,position:start.clone(),heading,target:focus,age:0,wander:Math.random()*6});this.stats.tornadoes++;
+   this.tornadoes.push({art,position:start.clone(),heading,target:focus,age:0,wander:Math.random()*6,buildingClock:0});this.stats.tornadoes++;
    this.fx.explosion(_vB.set(start.x,start.y+1,start.z),c.radius*1.25,{scorch:false,groundY:start.y});
    this.fx.decal('shock',start,c.radius*1.1,.5);
   });
@@ -239,7 +239,7 @@ export class Pyroclast {
   const warn=this.fx.decal('warn',landing,radius,telegraph+fall+.1);
   const beam=this.meteorFX.beam(landing,radius);
   const start=this.meteorFX.rift.visible?this.meteorFX.riftPoint(finale?.1:.6):landing.clone().add(new THREE.Vector3(0,c.startHeight,0));
-  this.meteors.push({landing,warn,beam,start,age:0,art:null,radius,telegraph,fall,scale,finale,power:finale?F.power:1});this.stats.meteors++;
+  this.meteors.push({landing,warn,beam,start,age:0,art:null,radius,telegraph,fall,scale,finale,power:finale?F.power:1,buildingPower:finale?F.buildingPower:c.buildingPower});this.stats.meteors++;
  }
  // ---- update -----------------------------------------------------------
  update(dt,time=0){
@@ -351,6 +351,7 @@ export class Pyroclast {
   for(const at of d.patchesDue()){
    const y=this.ground(at.x,at.z),patch=d.addPatch(at.x,y,at.z),c=d.t.dash;
    patch.decal=this.fx.decal('scorch',_vB.set(at.x,y,at.z),c.trailRadius*1.05,c.trailSeconds+.6);
+   this.impactWorld(_vB,c.trailRadius,null,c.trailBuildingPower);
    _vB.set(at.x,y+.4,at.z);this.fx.kit.glow(_vB,{size:c.trailRadius*1.9,life:.55,grow:.85,color:FIRE.orange,peak:.68});this.fx.puff(_vB,c.trailRadius*1.15,.62,2.8);
   }
   if(r.burnout)this.beginBurnout();
@@ -483,6 +484,8 @@ export class Pyroclast {
    t.position.x=THREE.MathUtils.clamp(t.position.x+Math.sin(t.heading)*c.speed*dt,-112,112);
    t.position.z=THREE.MathUtils.clamp(t.position.z+Math.cos(t.heading)*c.speed*dt,-112,112);
    t.position.y=this.ground(t.position.x,t.position.z);
+   t.buildingClock-=dt;
+   if(t.buildingClock<=0){t.buildingClock=c.buildingInterval;this.impactWorld(t.position,c.radius*.8,null,c.buildingPower);}
    const intensity=Math.min(1,t.age/.6)*Math.min(1,(c.life-t.age)/.8);
    t.art.root.position.copy(t.position);t.art.root.scale.setScalar(.25+.75*Math.min(1,t.age/.6));t.art.update(dt,this.time,intensity);
    this.fx.kit.spark(t.position.clone().add(new THREE.Vector3((Math.random()-.5)*c.radius*2,.3,(Math.random()-.5)*c.radius*2)),2,2.5,9,{life:.9,size:.12,sizeSpread:.14,gravity:-2});
@@ -519,7 +522,7 @@ export class Pyroclast {
      // The supplied impact clip belongs to the arrival of the last, oversized meteor, so it lands with the blast.
      sfx.play('pyroclastMeteorFinale',{at:m.landing,volume:1,priority:true});}
     this.hurtHeroes(m.landing.clone().add(new THREE.Vector3(0,1,0)),m.radius,m.power,{knock:m.finale?20:12,lift:m.finale?13:9});
-    this.impactWorld(m.landing,m.radius*.8,null);
+    this.impactWorld(m.landing,m.radius*.8,null,m.buildingPower);
     if(m.art)m.art.group.visible=false;this.fx.removeDecal(m.warn);this.meteorFX.releaseBeam(m.beam);this.meteors.splice(this.meteors.indexOf(m),1);
    }
   }

@@ -20,7 +20,7 @@ export const DUEL=Object.freeze({
   distance:20,seconds:.28,cooldown:5,reaction:.33,   // metres; how long it takes; seconds between dashes; his reaction time (the tell)
   pressureFraction:.03,pressureWindow:2,            // dash when he lost this share of his max health, with the memory fading over this many seconds
   closeRange:9,closeSeconds:1,                      // ... or the hero stayed this close for this long
-  trailSpacing:2.5,trailSeconds:3,trailRadius:2.2,trailPower:.5,trailInterval:.5,trailKnock:3,trailLift:4
+  trailSpacing:2.5,trailSeconds:3,trailRadius:2.2,trailPower:.5,trailBuildingPower:1.2,trailInterval:.5,trailKnock:3,trailLift:4
  })
 });
 
