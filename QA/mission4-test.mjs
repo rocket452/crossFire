@@ -1,0 +1,82 @@
+// Mission 4 — Last Lift: Mireguard packs of three from random angles, edge-spawned Skitters that hunt the player, the rocket
+// lifting off when the timer runs out, then four TITAN-06 units beaming down around the middle of the map.
+// Run: node QA/mission4-test.mjs
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {registerHooks} from 'node:module';
+registerHooks({resolve(name,ctx,next){return name==='three'?{url:new URL('../dist/vendor/three.module.js',import.meta.url).href,shortCircuit:true}:next(name,ctx);}});
+const THREE=await import('../dist/vendor/three.module.js');
+const {GLTFLoader}=await import('../dist/vendor/GLTFLoader.js');
+const {UnitDamage,traceImpact}=await import('../dist/combat-collision.js');
+const {Mission4Battle,MISSION4}=await import('../dist/mission4-battle.js');
+const {RELAY,WAVE_DEFENSE_BOUNDS}=await import('../dist/wave-defense.js');
+const {EVAC_ROCKET}=await import('../dist/defense-rocket.js');
+
+const file=fs.readFileSync(new URL('../dist/city-assets/forge-mecha/titan-06-starfox.glb',import.meta.url));
+const g=await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.length),'');
+const titanModel={scene:g.scene,animations:g.animations};
+
+const scene=new THREE.Scene();
+const heroEntity={receiveEyeHit(){},motion:{velocity:new THREE.Vector3(),applyKnockback(){}}};
+const heroUnit={id:'volt',kind:'hero',alive:true,entity:heroEntity,shapes:[{center:new THREE.Vector3(RELAY.x+20,1.5,RELAY.z+30),half:{x:.5,y:1,z:.5}}]};
+let mission,result=null;
+const damage=new UnitDamage(unit=>mission.disable(unit));
+const trace=(a,b,owner,radius)=>traceImpact(a,b,{targets:[mission.relay],radius});
+mission=new Mission4Battle(scene,damage,{
+ buildings:[],walker:{root:new THREE.Group(),combatUnit:{shapes:[]},reset(){this.dead=false;},applyWalkPose(){},shapes(){return[];}},
+ visible:()=>true,finalBossDefeated:()=>true,status(){},finish:won=>{result=won;},startArsenal(){},getTargets:()=>[heroUnit],onEvent(){},
+ bruiser:{visible:()=>true,trace,isPathClear:()=>true},drone:{physics:{},visible:()=>true,trace,roof:()=>null,redirect:()=>null,audio:()=>null,particle(){},burst(){},onWreck(){},onRemoveSmoke(){},cameraImpact(){},onRoundHit(){}},
+ roninPathClear:()=>true,groundHeight:()=>0,titanModel,skitterBuildingBoxes:()=>[],titanBuildingBoxes:()=>[]
+});
+let t=0,heal=true;const step=s=>{for(let i=0;i<Math.round(s*30);i++){if(heal&&mission.relay.alive)mission.relay.health=mission.relay.maxHealth;mission.update(1/30,t+=1/30);mission.syncWrecks();}};
+const mire=()=>mission.mireguards.filter(m=>m.spawned&&!m.dead);
+const skit=()=>mission.skitters.filter(s=>s.spawned&&!s.dead);
+const centre=new THREE.Vector3(RELAY.x,0,RELAY.z);
+const flat=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
+
+assert.equal(mission.titans.length,4,'four titan bodies');
+assert.equal(new Set(mission.titans.map(x=>x.root)).size,4);
+assert(mission.titans[0].model.scene!==mission.titans[1].model.scene,'each titan has its own skinned clone');
+step(MISSION4.prepSeconds-.5);assert.equal(mire().length,0,'nothing spawns during prep');
+// Packs of three, from random angles, walking toward the rocket.
+step(MISSION4.mireguards.first-MISSION4.prepSeconds+1);
+assert.equal(mission.stage,'defend');
+assert.equal(mire().length,3,'first pack is three Mireguards');
+const bearings=[];
+for(const m of mire()){const d=flat(m.root.position,centre);assert(d>100&&d<MISSION4.mireguards.maxRadius+15,'pack spawns far out: '+d.toFixed(0));bearings.push(Math.atan2(m.root.position.x-centre.x,m.root.position.z-centre.z));}
+assert(Math.max(...bearings)-Math.min(...bearings)<1,'the pack arrives together');
+const before=mire().map(m=>flat(m.root.position,centre));step(5);
+const after=mire().map(m=>flat(m.root.position,centre));
+assert(after.every((d,i)=>d<before[i]-5),'Mireguards head for the rocket: '+before.map(d=>d.toFixed(0))+' -> '+after.map(d=>d.toFixed(0)));
+// Different packs come from different angles.
+const seen=new Set([Math.round(bearings[0]*4)]);
+for(let i=0;i<6;i++){for(const m of mire())m.destroy();const old=new Set(mire());step(MISSION4.mireguards.gap+2);for(const m of mire())if(!old.has(m)&&m.age<MISSION4.mireguards.gap+3){seen.add(Math.round(Math.atan2(m.root.position.x-centre.x,m.root.position.z-centre.z)*4));}}
+assert(seen.size>=3,'packs use varied angles: '+[...seen]);
+assert(mire().length<=MISSION4.mireguards.cap+3,'pack count stays bounded');
+// Skitters spawn on the map edge and hunt the player.
+assert(skit().length>=1,'skitters are out');
+for(const s of skit())assert(Math.min(s.root.position.x-WAVE_DEFENSE_BOUNDS.minX,WAVE_DEFENSE_BOUNDS.maxX-s.root.position.x,s.root.position.z-WAVE_DEFENSE_BOUNDS.minZ,WAVE_DEFENSE_BOUNDS.maxZ-s.root.position.z)<60||s.spawned,'skitter came from an edge');
+assert(skit().every(s=>s.target===heroUnit),'skitters target the player');
+assert(skit().length<=MISSION4.skitters.cap);
+// Timer runs out: the rocket lifts off, then four Titans beam down spread around the centre.
+for(const m of [...mission.mireguards,...mission.skitters]){if(m.spawned&&!m.dead)m.destroy();}
+mission.defendLeft=1;step(2);
+assert.equal(mission.stage,'launching');assert(mission.hud().text.includes('Thrusters')||mission.hud().text.includes('Liftoff'));
+for(let i=0;i<EVAC_ROCKET.launchSeconds*30&&mission.stage==='launching';i++)step(1/30);
+step(.2);assert.equal(mission.stage,'titans');assert.equal(mission.rocket.root.visible,false);assert(mission.warnGroup.visible,'beam-down markers show');
+assert(mission.titans.every(x=>!x.spawned),'titans have not landed yet');
+step(MISSION4.titans.telegraph+.5);
+assert.equal(mission.stage,'fight');
+assert(mission.titans.every(x=>x.spawned&&!x.dead),'all four titans are in');
+const spots=mission.titans.map(x=>x.root.position);
+for(const p of spots)assert(flat(p,centre)<MISSION4.titans.ring+5,'titans land in the middle of the map');
+for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)assert(flat(spots[i],spots[j])>25,'titans are spread out');
+assert(!mission.warnGroup.visible);
+assert.equal(result,null);
+for(const x of mission.titans)x.destroy();
+step(8+MISSION4.victoryDelay);
+assert.equal(result,true,'killing all four titans wins the mission');
+// Losing the rocket during the defence ends it.
+heal=false;mission.reset();result=null;t=0;mission.relay.alive=false;mission.relay.health=0;step(MISSION4.prepSeconds+1);
+assert.equal(result,false,'losing the rocket loses the mission');
+console.log('PASS mission 4: mireguard packs, edge skitters, liftoff, four titans, win and lose');

@@ -98,6 +98,7 @@ import {Mission1Battle} from './mission1-battle.js?v=r245x';
 import {MissionHeroHealth} from './mission-hero-health.js?v=r250x';
 import {Mission2Battle} from './mission2-battle.js?v=r245x';
 import {Mission3Battle} from './mission3-battle.js?v=r254x';
+import {Mission4Battle} from './mission4-battle.js?v=r255x';
 import {Mission2Terrain,MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2MovementBounds} from './mission2-map.js?v=r212x';
 import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSILE_UNIT_BLAST_RADIUS} from './robot-missiles.js?v=r245x';
 import {MissileExplosions} from './missile-explosions.js?v=r238x';
@@ -105,8 +106,8 @@ import {PortalHero} from './portal-hero.js?v=397';
 import {SolaraHero} from './solara-hero.js?v=r210x';
 import {HeroRoster,HEROES as ROSTER_HEROES} from './hero-roster.js?v=r206x';
 import {getDifficulty} from './mission-difficulty.js?v=r239x';
-import {telemetry} from './telemetry.js?v=r236x';
-import {EvacuationBriefing,evacuationTeam,MISSIONS as BRIEFING_MISSIONS} from './evacuation-briefing.js?v=r254x';
+import {telemetry} from './telemetry.js?v=r255x';
+import {EvacuationBriefing,evacuationTeam,MISSIONS as BRIEFING_MISSIONS} from './evacuation-briefing.js?v=r255x';
 import {segmentBoxFraction} from './combat-collision.js?v=r210x';
 import {WalkerSniper,WALKER_SNIPER} from './walker-sniper.js?v=r245x';
 import {RobotEyeBeams} from './robot-eye-beams.js?v=charged-shuriken-130';
@@ -134,7 +135,8 @@ const liberationMode=(new URLSearchParams(location.search).get('scene')||'missio
 const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=r254x'):{};
 const {LiberationUI}=liberationMode?await import('./liberation-ui.js?v=r250x'):{};
 const {LoadoutScreen,LoadoutLiberationUI}=loadoutMode?await import('./loadout-ui.js?v=r254x'):{};
-const defenseMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='wave-defense';
+const mission4Mode=new URLSearchParams(location.search).get('scene')==='mission-4';   // Mission 4 reuses the wave-defense map and rocket
+const defenseMode=mission4Mode||(new URLSearchParams(location.search).get('scene')||'mission-1')==='wave-defense';
 // Mission 2 (the Dreadnought fleet at the city's northern edge) runs on Mission 1's army-battle setup with its own map.
 const mission2Mode=new URLSearchParams(location.search).get('scene')==='mission-2';
 const mission3Mode=new URLSearchParams(location.search).get('scene')==='mission-3';
@@ -400,7 +402,7 @@ const missionReportDue=()=>{if(!pendingMissionReport)return;const report=pending
  document.exitPointerLock?.();if(finalMissionMode)finalVictoryReport=report;missionReport.show(report,finalMissionMode?{continueLabel:'Continue'}:undefined);};
 // Final mission won: congratulations, then the survey (only when feedback is set up). Any failure falls back to the mission list.
 function openFinalThanks(){
- import('./final-thanks.js?v=r236x').then(m=>{
+ import('./final-thanks.js?v=r255x').then(m=>{
   const snapshot=feedbackSafe(()=>{const s=telemetry.snapshot(),r=finalVictoryReport;
    // The mission is over, so the live counters are gone: use the totals from its report.
    if(r){s.context.stats={kills:r.kills,damageDealt:r.damageDealt,damageTaken:r.damageTaken};s.context.missionSeconds=r.seconds;}
@@ -773,19 +775,21 @@ function openDefenseUpgrade(mission){
 function defenseStatus(mission){
  const hud=$('defense-hud'),timer=$('defense-countdown');
  hud.hidden=false;
+ const custom=mission.hud?.();
  const state=mission.phase==='waiting'?'Preparing':mission.phase==='launching'?(mission.launchElapsed<EVAC_ROCKET.ignition?'Thrusters igniting':'Liftoff'):'Wave '+mission.wave+' / 3';
- const text=mission.phase==='reinforcements'
+ const text=custom?custom.text:mission.phase==='reinforcements'
   ?'ROCKET CLEAR · '+(mission.victoryRemaining!==null?'BASTION DEFEATED':evacuationReinforcement?.adapter.enabled?'DEFEAT THE BASTION':'BASTION INBOUND')
   :'EVAC ROCKET · '+Math.ceil(100*mission.relay.health/mission.relay.maxHealth)+'% · '+state;
  if(hud.textContent!==text)hud.textContent=text;
- timer.hidden=mission.ended||mission.remaining<=0;
- const countdown=mission.nextWaveLabel+' in '+Math.ceil(mission.remaining)+'s';
+ timer.hidden=mission.ended||(custom?!custom.countdown:mission.remaining<=0);
+ const countdown=custom?custom.countdown:mission.nextWaveLabel+' in '+Math.ceil(mission.remaining)+'s';
  if(timer.textContent!==countdown)timer.textContent=countdown;
  const bossHUD=document.querySelector('.boss-health-hud');
  const bastion=evacuationReinforcement?.adapter.enabled;
  const walkerPresent=mission.wave===3&&!mission.walker.dead&&mission.walker.root.visible;
  document.querySelector('.robot-readout').hidden=!walkerPresent;
  bossHUD.hidden=mission.phase==='reinforcements'?!bastion:!walkerPresent;
+ if(custom){bossHUD.hidden=true;document.querySelector('.robot-readout').hidden=true;}
  const bossLabel=bastion?'THE BASTION':'SIEGE WALKER · WEAPONS';
  if(bossHUD.querySelector('b').textContent!==bossLabel)bossHUD.querySelector('b').textContent=bossLabel;
  if(mission.upgradePending&&!defenseUpgradePanel)openDefenseUpgrade(mission);
@@ -1304,7 +1308,7 @@ async function initialize(){try{const [g,data,infantryModel,infantryMotion,cockp
  const mochiTexturedModel=await new GLTFLoader().loadAsync('city-assets/licensed-characters/mochi-model.glb?v=1').catch(()=>null);
  const [roninTexturedModel,pyroclastTexturedModel]=await Promise.all([testingMode||liberationMode||armyMission?new GLTFLoader().loadAsync('city-assets/licensed-characters/ronin-model.glb?v=1').catch(()=>null):null,
   testingMode||liberationMode?new GLTFLoader().loadAsync('city-assets/licensed-characters/pyroclast-model.glb?v=1').catch(()=>null):null]);
- const vanguardModel=testingMode||liberationMode||armyMission?await new GLTFLoader().loadAsync('city-assets/forge-mecha/vanguard-07-starfox.glb?v=500').catch(error=>{console.warn('VANGUARD-07 unavailable; the Astra Ronin keeps its original look.',error);return null;}):null;const dreadnoughtModel=testingMode||liberationMode||mission2Mode?await new GLTFLoader().loadAsync('city-assets/quaternius/imperial-dreadnought.glb?v=501').catch(error=>{console.warn('DREADNOUGHT unavailable; its preset is disabled.',error);document.querySelector('#test-enemy-preset option[value=dreadnought]')?.remove();return null;}):null;const titanModel=testingMode||liberationMode?await import('./forge-mecha.js?v=487').then(m=>m.loadForgeMecha(new GLTFLoader(),'titan-06')).catch(error=>{console.warn('TITAN-06 unavailable; its preset is disabled.',error);return null;}):null;extract(g);if(cyberpunkCity){const [cityModel,cityManifest]=await Promise.all([new GLTFLoader().loadAsync(ASSET_CITY.modelUrl),fetch(ASSET_CITY.manifestUrl).then(r=>{if(!r.ok)throw Error('City asset manifest unavailable');return r.json();})]);assetCity=new AssetCity(cityModel,cityManifest);}layout=testingMode?{...data,buildings:COMBAT_ARENA.buildings.map((position,i)=>({...data.buildings[i],id:'TEST-'+i,...position,floors:position.floors??12}))}:districtMode?{...data,buildings:assetCity.fitEvacuationBuildings(defenseMode?waveDefenseBuildings(mission1CityBuildings(data.buildings)):(mission1Mode?(armyMission?(list=>{const all=mission1CityBuildings(list).concat(mission1LaneBuildings()).filter(t=>!MISSION1_CLEARED_TOWERS.includes(t.id)&&insideMission1Map(t));return mission2Mode?mission2CityBuildings(all):all;}):mission1CityBuildings):evacuationCityBuildings)(data.buildings))}:data;
+ const vanguardModel=testingMode||liberationMode||armyMission?await new GLTFLoader().loadAsync('city-assets/forge-mecha/vanguard-07-starfox.glb?v=500').catch(error=>{console.warn('VANGUARD-07 unavailable; the Astra Ronin keeps its original look.',error);return null;}):null;const dreadnoughtModel=testingMode||liberationMode||mission2Mode?await new GLTFLoader().loadAsync('city-assets/quaternius/imperial-dreadnought.glb?v=501').catch(error=>{console.warn('DREADNOUGHT unavailable; its preset is disabled.',error);document.querySelector('#test-enemy-preset option[value=dreadnought]')?.remove();return null;}):null;const titanModel=testingMode||liberationMode||mission4Mode?await import('./forge-mecha.js?v=487').then(m=>m.loadForgeMecha(new GLTFLoader(),'titan-06')).catch(error=>{console.warn('TITAN-06 unavailable; its preset is disabled.',error);return null;}):null;extract(g);if(cyberpunkCity){const [cityModel,cityManifest]=await Promise.all([new GLTFLoader().loadAsync(ASSET_CITY.modelUrl),fetch(ASSET_CITY.manifestUrl).then(r=>{if(!r.ok)throw Error('City asset manifest unavailable');return r.json();})]);assetCity=new AssetCity(cityModel,cityManifest);}layout=testingMode?{...data,buildings:COMBAT_ARENA.buildings.map((position,i)=>({...data.buildings[i],id:'TEST-'+i,...position,floors:position.floors??12}))}:districtMode?{...data,buildings:assetCity.fitEvacuationBuildings(defenseMode?waveDefenseBuildings(mission1CityBuildings(data.buildings)):(mission1Mode?(armyMission?(list=>{const all=mission1CityBuildings(list).concat(mission1LaneBuildings()).filter(t=>!MISSION1_CLEARED_TOWERS.includes(t.id)&&insideMission1Map(t));return mission2Mode?mission2CityBuildings(all):all;}):mission1CityBuildings):evacuationCityBuildings)(data.buildings))}:data;
 // Mission 3 starts in a burning street: the buildings right in front of the hero are cleared and left as burning rubble.
 if(mission3Mode){const start=MISSION1_HERO_START,zone={halfWidth:45,ahead:85,minBehind:5},kept=[],cleared=[];for(const b of layout.buildings){const dz=start.z-b.z,inFront=dz>=zone.minBehind&&dz<=zone.ahead&&Math.abs(b.x-start.x)<=zone.halfWidth;(inFront?cleared:kept).push(b);}layout={...layout,buildings:kept};mission3ClearedBuildings=cleared;}
 soldierParts=infantryModel;soldierMotion=infantryMotion;humanoidModel=humanoid;// Rainbow Star and Cinder Fang share the humanoid body now that the female model is not deployed.
@@ -1365,7 +1369,7 @@ const bruiserOptions={spiderModel,isRooftopHero,onDebris:spec=>physics.addWreck(
    getTargets:()=>[...raiderHeroTargets(),...evacuation.civilians.map(c=>c.unit)]
   });
  }else{
-  const WaveController=liberationMode?CityLiberation:defenseMode?WaveDefense:mission3Mode?Mission3Battle:mission2Mode?Mission2Battle:armyMission?Mission1Battle:MissionEnemyWaves;
+  const WaveController=liberationMode?CityLiberation:defenseMode?(mission4Mode?Mission4Battle:WaveDefense):mission3Mode?Mission3Battle:mission2Mode?Mission2Battle:armyMission?Mission1Battle:MissionEnemyWaves;
   const ui=liberationMode?new (loadoutMode?LoadoutLiberationUI:LiberationUI)(viewer,scene,{
    changeLoadout:()=>resetDistrict(),
    release:()=>{runner.keys.clear();runner.mouseFire=runner.heldFire=false;ninja.keys.clear();ninja.heldLaser=ninja.heldFire=ninja.heldShuriken=false;lux?.player.keys.clear();keys.clear();if(document.pointerLockElement)document.exitPointerLock();},
@@ -1549,8 +1553,8 @@ if(liberationMode){
 }
 if(mission1Mode){
  $('hero-select-title').textContent='Choose your hero.';
- document.querySelector('.hero-select-header p:last-child').textContent='Select one hero for '+(defenseMode?'Wave Defense.':mission3Mode?'Mission 3.':mission2Mode?'Mission 2.':'Mission 1.');
- document.querySelector('.hero-select-footer>div>span').textContent='Deploying restarts '+(defenseMode?'Wave Defense.':mission3Mode?'Mission 3.':mission2Mode?'Mission 2.':'Mission 1.');
+ document.querySelector('.hero-select-header p:last-child').textContent='Select one hero for '+(mission4Mode?'Mission 4.':defenseMode?'Wave Defense.':mission3Mode?'Mission 3.':mission2Mode?'Mission 2.':'Mission 1.');
+ document.querySelector('.hero-select-footer>div>span').textContent='Deploying restarts '+(mission4Mode?'Mission 4.':defenseMode?'Wave Defense.':mission3Mode?'Mission 3.':mission2Mode?'Mission 2.':'Mission 1.');
  $('deploy-heroes').textContent='Deploy hero';
 }
 

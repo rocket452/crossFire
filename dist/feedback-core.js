@@ -91,7 +91,7 @@ export const SURVEY_QUESTIONS=Object.freeze([
  {id:'change',type:'text',label:'If you could change one thing, what would it be?',placeholder:'The one thing that would make the biggest difference'},
  {id:'fun',type:'scale',label:'How fun was it overall?',low:'Not fun',high:'Loved it'},
  {id:'difficulty',type:'choice',label:'How was the difficulty?',options:opts([['too-easy','Too easy'],['just-right','About right'],['too-hard','Too hard']])},
- {id:'favoriteMission',type:'choice',label:'Favorite mission?',options:opts([['mission-1','1 · City Battle'],['mission-2','2 · Dreadnought Fleet'],['mission-3','3 · Inferno']])},
+ {id:'favoriteMission',type:'choice',label:'Favorite mission?',options:opts([['mission-1','1 · City Battle'],['mission-2','2 · Dreadnought Fleet'],['mission-3','3 · Inferno'],['mission-4','4 · Last Lift']])},
  {id:'favoriteHero',type:'choice',label:'Favorite hero?',dynamic:'heroes'},
  {id:'clarity',type:'choice',label:'Did you always know what to do?',options:opts([['yes','Yes'],['mostly','Mostly'],['no','Not really']])},
  {id:'performance',type:'choice',label:'How did it run on your device?',options:opts([['smooth','Smooth'],['some-stutter','Some stutter'],['choppy','Choppy']])},

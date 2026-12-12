@@ -2,7 +2,7 @@ import {VOLT_CRITICAL_MASS_ENABLED,VOLT_OVERLOAD_ENABLED,VOLT_RESCUE_DASH_ENABLE
 import {SOLAR_CONFIG} from './lux-solar.js?v=r207x';
 import {HEROES} from './hero-roster.js?v=r206x';
 import {DIFFICULTIES,getDifficulty,setDifficulty} from './mission-difficulty.js?v=r239x';
-import {telemetry} from './telemetry.js?v=r236x';
+import {telemetry} from './telemetry.js?v=r255x';
 import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=r250x';
 import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=433';
 
@@ -91,6 +91,7 @@ export const MISSIONS=[
  {id:'city-battle',name:'Mission 1 — City Battle',icon:'⚔',color:'#58b8ff',blurb:'Join the allied force against a Siege Walker, Bruisers and Combat Drones, then the Astra Ronin and the Bastion.',scene:'mission-1',select:true},
  {id:'dreadnought-fleet',name:'Mission 2 — Dreadnought Fleet',icon:'✈',color:'#ff5fa8',blurb:'Hold the open ground at the city\u2019s edge and bring down four Dreadnought battleships before they reach the city.',scene:'mission-2',select:true},
  {id:'inferno',name:'Mission 3 — Inferno',icon:'🔥',color:'#ff6b3d',blurb:'The city is burning. Pyroclast descends to finish it off \u2014 and at half health he raises a volcano that rains lava across the map.',scene:'mission-3',select:true},
+ {id:'last-lift',name:'Mission 4 — Last Lift',icon:'🚀',color:'#ffd24a',blurb:'Hold the evacuation rocket against packs of Mireguards and hunting Skitters until it lifts off \u2014 then four TITAN-06 units beam down to finish the fight.',scene:'mission-4',select:true},
 ];
 
 export function evacuationTeam(lead,current){
