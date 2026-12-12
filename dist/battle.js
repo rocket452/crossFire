@@ -7,7 +7,7 @@ const tankFrom=new THREE.Vector3(),heliFrom=new THREE.Vector3(),heliRoute=new TH
 const TANK_SHAPE_HALF={x:1.75,y:1.05,z:2.3},HELI_BODY_HALF={x:1.1,y:1.05,z:2.25},HELI_TAIL_HALF={x:.40,y:.5,z:1.8};
 const EFFECT_KINDS=['smoke','buildingSmoke','flash','spark'],effectCounts={smoke:0,buildingSmoke:0,flash:0,spark:0},damagedUnitScratch=[];
 import {Luxmancer,LuxPlayer} from './luxmancer.js?v=r238x';
-import {VampireFlyer,VampirePlayer,predatorColor} from './vampire-flyer.js?v=r242x';
+import {VampireFlyer,VampirePlayer,predatorColor} from './vampire-flyer.js?v=r243x';
 let vampire=null;
 import {RiftPlayer} from './rift-player.js?v=r210x';
 import {VioletPlayer} from './violet-player.js?v=zoom1';
