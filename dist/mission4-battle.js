@@ -14,7 +14,7 @@ import {cloneSkinned} from './humanoid-character.js?v=overall-performance-238';
 export const MISSION4=Object.freeze({
  prepSeconds:4,
  defendSeconds:150,                                // the rocket lifts off when this runs out
- mireguards:{aggro:90,rocketRange:.5,pool:15,size:3,first:6,gap:22,gapMin:12,gapShrink:1.5,cap:9,minRadius:140,maxRadius:175,walkSpeed:4.4,standoff:16,recycle:10},
+ mireguards:{headFlinchCooldown:4,aggro:90,rocketRange:.5,pool:15,size:3,first:6,gap:22,gapMin:12,gapShrink:1.5,cap:9,minRadius:140,maxRadius:175,walkSpeed:4.4,standoff:16,recycle:10},
  skitters:{pool:6,first:18,gap:12,gapMin:6.5,gapShrink:.6,cap:4,edgeInset:6,health:.8,recycle:6},
  titans:{count:4,ring:34,telegraph:2.5,health:2600,heroPowerScale:10,speedScale:1},
  victoryDelay:5
@@ -36,7 +36,7 @@ export class Mission4Battle {
   this.energy=new RaiderEnergyEffects(scene);
   const common={...options.bruiser,getBuildings:()=>options.buildings||[],isMireguardPathClear:options.roninPathClear,isPathClear:options.roninPathClear||(()=>true),energyEffects:this.energy,onEvent:()=>{},bounds};
   this.mireguards=Array.from({length:K.mireguards.pool},(_,i)=>{
-   const unit=new Mireguard(scene,damage,{...common,id:'mission4-mireguard-'+i,config:{walkSpeed:K.mireguards.walkSpeed},getTargets:origin=>this.mireguardTargets(origin,unit)});
+   const unit=new Mireguard(scene,damage,{...common,id:'mission4-mireguard-'+i,config:{walkSpeed:K.mireguards.walkSpeed,flinchDamage:Infinity,headFlinchCooldown:K.mireguards.headFlinchCooldown},getTargets:origin=>this.mireguardTargets(origin,unit)});
    unit.sensesHero=()=>true;   // awareness is just the aggro radius, not the front-facing vision cone
    unit.arena={movementBounds:{...bounds},dashBounds:{...bounds}};   // Mireguard otherwise clamps to the +-112 m Combat Testing arena
    return unit;

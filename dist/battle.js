@@ -98,7 +98,7 @@ import {Mission1Battle} from './mission1-battle.js?v=r245x';
 import {MissionHeroHealth} from './mission-hero-health.js?v=r250x';
 import {Mission2Battle} from './mission2-battle.js?v=r245x';
 import {Mission3Battle} from './mission3-battle.js?v=r254x';
-import {Mission4Battle} from './mission4-battle.js?v=r256x';
+import {Mission4Battle} from './mission4-battle.js?v=r257x';
 import {Mission2Terrain,MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2MovementBounds} from './mission2-map.js?v=r212x';
 import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSILE_UNIT_BLAST_RADIUS} from './robot-missiles.js?v=r245x';
 import {MissileExplosions} from './missile-explosions.js?v=r238x';
@@ -143,11 +143,11 @@ const mission3Mode=new URLSearchParams(location.search).get('scene')==='mission-
 const mission1Mode=liberationMode||defenseMode||mission2Mode||mission3Mode||(new URLSearchParams(location.search).get('scene')||'mission-1')==='mission-1';
 // Mission 1 (the EDF-style city battle): the scene=mission-1 option only, not City Liberation or Wave Defense.
 const armyMission=mission2Mode||mission3Mode||(new URLSearchParams(location.search).get('scene')||'mission-1')==='mission-1';
-const {LoadoutStore,debugUnlocked}=loadoutMode||armyMission?await import('./loadout-store.js?v=r250x'):{};
+const {LoadoutStore,debugUnlocked}=loadoutMode||armyMission||mission4Mode?await import('./loadout-store.js?v=r250x'):{};
 const loadoutStore=loadoutMode?new LoadoutStore():null;
 // Missions: after the hero is chosen, the hero's loadout (saved progress, mission points) is picked and applied in the
 // field through the same wrapper Combat Testing uses.
-const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission?await Promise.all([import('./testing-loadout.js?v=r250x'),import('./loadout-ui.js?v=r254x'),import('./loadout-catalog.js?v=r250x')]):[];
+const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission||mission4Mode?await Promise.all([import('./testing-loadout.js?v=r250x'),import('./loadout-ui.js?v=r254x'),import('./loadout-catalog.js?v=r250x')]):[];
 // The two towers on the sightline between the player's start (0, 96) and the Walker (0, 0) that are farthest from the player.
 // B02 and B03 stand directly behind the Walker's street: with them gone a 60 m wide lane runs from the Walker north to the map edge, where the second force arrives.
 const MISSION1_CLEARED_TOWERS=['EVAC-ROUTE-TOWER-1','EVAC-ROUTE-TOWER-2','B02','B03'];
@@ -462,9 +462,9 @@ telemetry.setHooks({
  onClose:()=>{paused=feedbackPause;$('pause').textContent=paused?'▶':'Ⅱ';$('pause').setAttribute('aria-label',paused?'Resume simulation':'Pause simulation');if(feedbackLocked)try{renderer.domElement.requestPointerLock?.()?.catch?.(()=>{});}catch{}feedbackLocked=false;}
 });
 const loadoutScreen=loadoutMode?new LoadoutScreen({store:loadoutStore,inputMode,heroPicker:true,onDeploy:()=>{}}):null;
-const missionLoadoutScreen=armyMission?new missionLoadoutUiKit.LoadoutScreen({store:new LoadoutStore(),inputMode,onDeploy:()=>{},eyebrow:(mission3Mode?'Mission 3':mission2Mode?'Mission 2':'Mission 1')+' · pre-deployment'}):null;
+const missionLoadoutScreen=armyMission||mission4Mode?new missionLoadoutUiKit.LoadoutScreen({store:new LoadoutStore(),inputMode,onDeploy:()=>{},eyebrow:(mission4Mode?'Mission 4':mission3Mode?'Mission 3':mission2Mode?'Mission 2':'Mission 1')+' · pre-deployment'}):null;
 const missionLoadoutFx=[]; // mission loadout ring/arc strokes (declared early: the render loop reads it)
-const missionLoadoutHeroes=armyMission?Object.keys(missionCatalog.HEROES):[];
+const missionLoadoutHeroes=armyMission||mission4Mode?Object.keys(missionCatalog.HEROES):[];
 const evacuationBriefing=districtMode||practiceMode?new EvacuationBriefing({
  inputMode,defenseMode,liberationMode,armyMission,mission3Mode,practice:practiceMode,combatOnly:mission1Mode,loadout:loadoutScreen,heroLoadout:missionLoadoutScreen,hasLoadout:id=>missionLoadoutHeroes.includes(id),
  onStart:(id,build)=>{
@@ -479,6 +479,7 @@ const evacuationBriefing=districtMode||practiceMode?new EvacuationBriefing({
   const startHero=id==='lux'?lux:id==='vampire'?vampire:player;
   if(liberationMode)missionRaiders.start(id,startHero,build);
   if(armyMission){missionRaiders.start(id,startHero);applyMissionLoadout(id,build);missionStats.start(simTime);trackHeroDamage();missionReport.hide();missionHealth.start();for(const a of [runner,ninja,lux,vampire])if(a)a.onLiberationHit=power=>a.active?(heroDowned(a)?false:missionHealth.hit(power)):true;}
+  if(mission4Mode)applyMissionLoadout(id,build);
   feedbackMissionStart(id);
   if(mobileDefense)setGameFullscreen(true);
   else startDesktopPlay();
@@ -1622,7 +1623,7 @@ function startUltimateCooldowns(id,sec=30){
 function applyMissionLoadout(id,build){
  if(!build){testingLoadout?.clear();return;}
  if(!testingLoadout){
-  testingLoadout=new missionLoadoutKit.TestingLoadout({enemies:()=>testingEnemies().filter(u=>!['tank','infantry','helicopter'].includes(u.kind)),damage:unitDamage,applyHit:(hit,power,kind)=>damageRobotHit(hit,power,kind,true),
+  testingLoadout=new missionLoadoutKit.TestingLoadout({enemies:()=>testingEnemies().filter(u=>!['tank','infantry','helicopter'].includes(u.kind)&&u!==missionRaiders?.relay),damage:unitDamage,applyHit:(hit,power,kind)=>damageRobotHit(hit,power,kind,true),
    visible:(a,b)=>!traceImpact(a,b,{sections:physics.chunks,ground:false}),ring:(p,r,c)=>missionLoadoutRing(p,r,c),arc:(a,b,c)=>missionLoadoutArc(a,b,c),
    sound:(a,b)=>runner.feedback.electricalCue(runner.preferences.sound,a,b,.024)});
  }

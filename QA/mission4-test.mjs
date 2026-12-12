@@ -64,6 +64,16 @@ assert(after.every((d,i)=>d<before[i]-5),'Mireguards head for the rocket: '+befo
  assert.equal(mission.mireguardTargets(u.model.point('head'),u).filter(x=>x===heroUnit).length,0,'a distant player is ignored');
  heroUnit.shapes[0].center.copy(home);
 }
+// Flinch: headshots only, on a cooldown; body hits never flinch; a stun (Shock) works even during the cooldown.
+{
+ const u=mire()[1];u.flinch=0;u.flinchCooldown=0;u.headFlinchCooldown=0;u.stunRemaining=0;
+ u.modifyDamage(400,u.root.position,'torso');u.modifyDamage(400,u.root.position,'right-upper-arm');
+ assert(u.flinch<=0&&!u.reaction,'body hits do not flinch');
+ u.modifyDamage(10,u.root.position,'head');assert(u.flinch>0&&u.headFlinchCooldown>=MISSION4.mireguards.headFlinchCooldown-1e-6,'a headshot flinches and starts the cooldown');
+ u.flinch=0;u.reaction=null;u.modifyDamage(10,u.root.position,'head');assert(u.flinch<=0,'a second headshot inside the cooldown does not flinch');
+ u.stun(1.5);assert(u.stunRemaining>=1.5&&u.mode==='stunned','a stun lands during the cooldown');
+ u.stunRemaining=0;
+}
 // Different packs come from different angles.
 const seen=new Set([Math.round(bearings[0]*4)]);
 for(let i=0;i<6;i++){for(const m of mire())m.destroy();const old=new Set(mire());step(MISSION4.mireguards.gap+2);for(const m of mire())if(!old.has(m)&&m.age<MISSION4.mireguards.gap+3){seen.add(Math.round(Math.atan2(m.root.position.x-centre.x,m.root.position.z-centre.z)*4));}}
