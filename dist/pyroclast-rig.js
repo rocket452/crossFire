@@ -161,21 +161,24 @@ export class PyroclastRig {
      p['hip'+k]=[.02,0,sd*.03];p['knee'+k]=[.25-.12*w,0,0];p['ankle'+k]=[.62+.22*w,0,0];}
     p.torso=[-.07-.24*w,0,0];p.head=[pitch*(1-w)-.62*w,0,0];p.k={arms:9,torso:9};
    }else if(s.name==='attack'){
-    // Conductor: smooth alternating raised fist and sweeping meteor-directing palm.
-    const slot=s.t/.85,phase=Math.floor(slot)%2,localU=ease(clamp((slot%1)*3.2,0,1)),blend=phase?localU:1-localU;
-    const armL=PyroclastRig.arm('raise',1,pitch),pointL=PyroclastRig.arm('point',1,pitch);
-    const armR=PyroclastRig.arm('raise',-1,pitch),pointR=PyroclastRig.arm('point',-1,pitch);
-    const sweep=Math.sin(t*3.2)*.14;
-    for(let i=0;i<3;i++){
-     p.shoulderL[i]=pointL.sh[i]*(1-blend)+armL.sh[i]*blend;p.elbowL[i]=pointL.el[i]*(1-blend)+armL.el[i]*blend;p.handL[i]=pointL.hd[i]*(1-blend)+armL.hd[i]*blend;
-     p.shoulderR[i]=armR.sh[i]*(1-blend)+pointR.sh[i]*blend;p.elbowR[i]=armR.el[i]*(1-blend)+pointR.el[i]*blend;p.handR[i]=armR.hd[i]*(1-blend)+pointR.hd[i]*blend;
+    // Fist pumps: the hands alternate, each driving up from the guard at the chest and dropping back; a meteor pair leaves at each apex.
+    // After the volley both hands rise together above the head, gather and tremble, then the arms slam down to release the finale.
+    const M=c.meteors,gatherAt=M.spawnSeconds,slamAt=gatherAt+M.gatherSeconds;
+    if(s.t>=gatherAt){
+     const g=ease(clamp((s.t-gatherAt)/.45,0,1)),slam=ease(clamp((s.t-slamAt)/M.slamSeconds,0,1)),shake=Math.sin(t*38)*.035*g*(1-slam);
+     for(const k of ['L','R']){const sd=SIDE[k];
+      p['shoulder'+k]=[-3.0*g*(1-slam)+(-.4+pitch*.3)*slam+shake,0,sd*(.5-.4*g)*(1-slam)+sd*.14*slam];
+      p['elbow'+k]=[-.15*(1-slam)-.35*slam,0,0];p['hand'+k]=[-.4*(1-slam)-.9*slam,0,sd*-.2*g*(1-slam)];p.curl[k]=.95;
+      p['hip'+k]=[.05,0,sd*.04];p['knee'+k]=[.2+.15*slam,0,0];p['ankle'+k]=[.75,0,0];}
+     p.torso=[-.18*g*(1-slam)+.5*slam,0,0];p.head=[-.55*g*(1-slam)+.3*slam+pitch*.3,0,0];p.k={arms:slam>0?34:14,torso:slam>0?28:12};
+    }else{
+     const slot=s.t/M.pumpPeriod,phase=Math.floor(slot)%2,u=slot%1;
+     const amt=u<.45?ease(u/.45):1-ease((u-.45)/.55);
+     for(const k of ['L','R']){this.setArm(p,k,'guard',pitch,1);if((k==='L')===(phase===0))this.setArm(p,k,'raise',pitch,amt);}
+     for(const k of ['L','R']){const sd=SIDE[k];p['hip'+k]=[.05+.04*Math.sin(t*2+sd),0,sd*.04];p['knee'+k]=[.2,0,0];p['ankle'+k]=[.75,0,0];}
+     const lean=phase?amt:-amt;
+     p.torso=[-.05-.08*amt,lean*.14,0];p.head=[pitch*.9-.12*amt,c.look.yaw*.8,0];p.k={arms:26,torso:16};
     }
-    p.shoulderL[0]+=blend*.12*Math.sin(t*9);p.shoulderR[0]+=(1-blend)*.12*Math.sin(t*9);
-    p.shoulderL[1]+=(1-blend)*sweep;p.shoulderR[1]+=blend*sweep;
-    p.curl.L=pointL.curl*(1-blend)+armL.curl*blend;p.curl.R=armR.curl*(1-blend)+pointR.curl*blend;
-    for(const k of ['L','R']){const sd=SIDE[k];p['hip'+k]=[.05+.04*Math.sin(t*2+sd),0,sd*.04];p['knee'+k]=[.2,0,0];p['ankle'+k]=[.75,0,0];}
-    const turn=blend*2-1;
-    p.torso=[-.05,turn*.2,0];p.head=[pitch*.9,c.look.yaw*.8-turn*.15,0];p.k={arms:17,torso:13};
    }else if(s.name==='recover'){
     const u=1-ease(Math.min(1,s.t/s.duration));
     for(const k of ['L','R'])this.setArm(p,k,'guard',pitch,u*.65);

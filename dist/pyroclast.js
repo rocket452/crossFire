@@ -169,7 +169,7 @@ export class Pyroclast {
  // ---- attacks ----------------------------------------------------------
  beginAttack(name){
   const c=this.config[name];this.stats.attacks++;this.attack=name;this.state={name:'windup',t:0,duration:c.windup};this.duel?.spend(name);
-  if(name==='meteors'){this.meteorQueue=[];for(let i=0;i<c.count;i++)this.meteorQueue.push(i*c.spawnSeconds/c.count);this.finaleSpawned=false;
+  if(name==='meteors'){this.meteorQueue=[];{const pumps=Math.max(1,Math.round(c.spawnSeconds/c.pumpPeriod)),per=Math.max(1,Math.round(c.count/pumps));for(let i=0;i<c.count;i++)this.meteorQueue.push(Math.min(pumps-1,Math.floor(i/per))*c.pumpPeriod+c.pumpPeriod*.45);}this.finaleSpawned=false;this.finaleSlammed=false;this.pumpSparked=-1;
    // A burning rift tears open high above the target area; every meteor falls out of it.
    const focus=this.target||this.pickTarget(),hero=focus?this.heroPosition(focus):this.root.position;
    const center=hero.clone().lerp(this.root.position,.35);center.y=this.ground(hero.x,hero.z)+c.riftHeight;this.meteorFX.openRift(center,c.riftRadius);}
@@ -234,7 +234,7 @@ export class Pyroclast {
   const spread=finale?0:index<3?2.5:c.spread,a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*spread;
   const x=THREE.MathUtils.clamp(base.x+Math.cos(a)*r,-110,110),z=THREE.MathUtils.clamp(base.z+Math.sin(a)*r,-110,110);
   const landing=new THREE.Vector3(x,this.ground(x,z),z);
-  const radius=finale?F.radius:c.radius,telegraph=finale?F.telegraph:c.telegraph,fall=finale?F.fall:c.fall;
+  const radius=finale?F.radius:c.radius,telegraph=finale?c.gatherSeconds+.05:c.telegraph,fall=finale?F.fall:c.fall;
   const scale=finale?F.scale:index<3?1.25:.8+Math.random()*.35;
   const warn=this.fx.decal('warn',landing,radius,telegraph+fall+.1);
   const beam=this.meteorFX.beam(landing,radius);
@@ -398,8 +398,9 @@ export class Pyroclast {
   if(s.name==='windup'&&s.t>=s.duration){this.state={name:'attack',t:0,duration:this.attackDuration()};if(this.attack==='tornadoes')this.spawnTornadoes();return;}
   if(s.name==='attack'){
    if(this.attack==='fireballs'){const f=c.fireballs;while(this.fired<f.count&&s.t>=this.fired*f.interval){this.launchFireball();this.fired++;}}
-   if(this.attack==='meteors'){while(this.meteorQueue.length&&s.t>=this.meteorQueue[0]){this.meteorQueue.shift();this.spawnMeteor(this.fired++);}
-    if(!this.meteorQueue.length&&!this.finaleSpawned&&s.t>=c.meteors.spawnSeconds){this.finaleSpawned=true;this.spawnMeteor(this.fired++,true);}}
+   if(this.attack==='meteors'){while(this.meteorQueue.length&&s.t>=this.meteorQueue[0]){const pump=Math.round((this.meteorQueue.shift()-c.meteors.pumpPeriod*.45)/c.meteors.pumpPeriod);if(pump!==this.pumpSparked){this.pumpSparked=pump;this.pumpSpark(pump%2?'R':'L');}this.spawnMeteor(this.fired++);}
+    if(!this.meteorQueue.length&&!this.finaleSpawned&&s.t>=c.meteors.spawnSeconds){this.finaleSpawned=true;this.spawnMeteor(this.fired++,true);}
+    if(this.finaleSpawned&&!this.finaleSlammed&&s.t>=c.meteors.spawnSeconds+c.meteors.gatherSeconds){this.finaleSlammed=true;this.finaleSlam();}}
    if(s.t>=s.duration){this.state={name:'recover',t:0,duration:c[this.attack].recover};}
    return;
   }
@@ -419,7 +420,9 @@ export class Pyroclast {
   if(best)this.orbitAngle=best.angle;
   return best;
  }
- attackDuration(){const c=this.config;return this.attack==='fireballs'?c.fireballs.count*c.fireballs.interval+.2:this.attack==='meteors'?c.meteors.spawnSeconds+.2:.5;}
+ attackDuration(){const c=this.config;return this.attack==='fireballs'?c.fireballs.count*c.fireballs.interval+.2:this.attack==='meteors'?c.meteors.spawnSeconds+c.meteors.gatherSeconds+c.meteors.slamSeconds+.3:.5;}
+ pumpSpark(hand){const p=this.handPosition(hand);this.fx.kit.glow?.(p,{size:1.4,life:.28,grow:1.6,color:FIRE.hot,peak:.9});this.fx.kit.spark(p,16,4,1.2,{life:.45,size:.14,sizeSpread:.1,gravity:-2,spread:.3});this.rig.kick('torso',-.8,0,0);}
+ finaleSlam(){const a=this.handPosition('L'),b=this.handPosition('R');_vA.copy(a).add(b).multiplyScalar(.5);this.fx.kit.glow?.(_vA,{size:6,life:.5,grow:2,color:FIRE.hot,peak:1});this.fx.kit.spark(_vA,40,9,2,{life:.8,size:.2,sizeSpread:.15,gravity:6,spread:.6});this.rig.kick('torso',4.2,0,0);}
  updateFlight(dt,stunned){
   const f=this.config.flight,p=this.root.position,t=this.target;
   const center=t?this.heroPosition(t):new THREE.Vector3(0,0,60);
@@ -564,7 +567,7 @@ export class Pyroclast {
   const dashPending=this.mode==='flying'?(this.duel?.pending??0):0;
   const dashLocalDir=dashing?_vC.set(this.duel.dash.dir.x,0,this.duel.dash.dir.z).applyAxisAngle(UP,-this.root.rotation.y):null;
   const reignite=this.mode==='flying'?this.reigniteClock/.55:0;
-  const cloth=this.rig.update(dt,{t,mode:this.ragdoll?'dying':this.mode,state:s,attack:a,stunned:(this.stunRemaining>0||burnedOut)&&this.mode==='flying',
+  const cloth=this.rig.update(dt,{t,meteors:c.meteors,mode:this.ragdoll?'dying':this.mode,state:s,attack:a,stunned:(this.stunRemaining>0||burnedOut)&&this.mode==='flying',
    burnedOut,dashing,dashPending,dashLocalDir,reignite,localVel,localAccel,thrust:this.jets.thrust,look,
    throw:{last:this.lastThrow,next:this.nextHand,untilNext,remaining:a==='fireballs'?fb.count-this.fired:0}});
   if(this.model.textured?.body.visible)this.model.textured.limitLegs();
@@ -591,9 +594,12 @@ export class Pyroclast {
      this.rig.kick(l.x>0?'shoulderL':'shoulderR',0,0,(l.x>0?1:-1)*2.4);this.rig.kick('cape',az*-2,0,0);}});
   }
   // Charge fireball grows in the cocked hand between throws with coalescing ember sparks.
+  const mt=c.meteors,gathering=a==='meteors'&&s.name==='attack'&&s.t>=mt.spawnSeconds&&s.t<mt.spawnSeconds+mt.gatherSeconds+.05;
+  if(a==='meteors'&&s.name==='attack'&&s.t<mt.spawnSeconds&&this.mode==='flying'){const hk=Math.floor(s.t/mt.pumpPeriod)%2?'R':'L',u=(s.t/mt.pumpPeriod)%1;if(u<.6&&Math.random()<dt*50)this.fx.kit.spark(this.handPosition(hk),1,2,1.6,{life:.3,size:.1,gravity:-2,spread:.15});}
   const charging=a==='fireballs'&&(s.name==='windup'||(s.name==='attack'&&this.fired<fb.count));
-  this.charge.group.visible=charging&&this.mode==='flying';
-  if(this.charge.group.visible){
+  this.charge.group.visible=(charging||gathering)&&this.mode==='flying';
+  if(gathering&&this.charge.group.visible){const g=ease(Math.min(1,(s.t-mt.spawnSeconds)/mt.gatherSeconds));_vA.copy(this.handPosition('L')).add(this.handPosition('R')).multiplyScalar(.5);_vA.y+=.7*g;this.charge.group.position.copy(_vA);this.charge.group.scale.setScalar(.25+1.3*g);if(this.charge.orb){this.charge.orb.rotation.x+=dt*9;this.charge.orb.rotation.y+=dt*13;}this.charge.halo.material.uniforms.opacity.value=.65+.35*Math.sin(t*24)*g;if(Math.random()<dt*60*g)this.fx.kit.spark(_vA,2,2.6,-1.5,{life:.4,size:.1,gravity:-1,spread:1.8});for(const fl of this.charge.flames)fl.material.uniforms.time.value=t;}
+  if(this.charge.group.visible&&!gathering){
    const grow=s.name==='windup'?ease(Math.min(1,s.t/s.duration)):.35+.55*Math.min(1,(t-(this.lastThrow?.time??t))/fb.interval);
    const handPos=this.handPosition(this.nextHand);
    this.charge.group.position.copy(handPos);this.charge.group.scale.setScalar(.18+.42*grow);

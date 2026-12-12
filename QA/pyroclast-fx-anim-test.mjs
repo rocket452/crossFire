@@ -64,14 +64,16 @@ test('PyroclastRig produces distinct finite poses for dash, dashPending, burnedO
  }
 });
 
-test('PyroclastRig meteor conductor smoothly alternates hands without discontinuities', () => {
+test('PyroclastRig meteor fist pumps alternate hands, gather above the head, then slam without discontinuities', () => {
  const model=buildPyroclast(PYROCLAST.height);
  const rig=new PyroclastRig(model);
  let prevL=null,maxStep=0;
- for(let i=0;i<120;i++){
+ let peakGather=0,slamDrop=0,prevX=null;
+const M=PYROCLAST.meteors,total=M.spawnSeconds+M.gatherSeconds+M.slamSeconds+.3;
+for(let i=0;i<Math.round(total*60);i++){
   const t=i/60;
   rig.update(1/60,{
-   t,mode:'flying',state:{name:'attack',t,duration:4},attack:'meteors',stunned:false,
+   t,mode:'flying',state:{name:'attack',t,duration:total},attack:'meteors',meteors:M,stunned:false,
    burnedOut:false,dashing:false,dashPending:0,dashLocalDir:null,reignite:0,
    localVel:new THREE.Vector3(),localAccel:new THREE.Vector3(),thrust:.6,
    look:{pitch:.2,yaw:0},throw:{last:null,next:'R',untilNext:Infinity,remaining:0},
@@ -79,8 +81,12 @@ test('PyroclastRig meteor conductor smoothly alternates hands without discontinu
   const curL=model.parts.shoulderL.rotation.x;
   if(prevL!==null)maxStep=Math.max(maxStep,Math.abs(curL-prevL));
   prevL=curL;
+  if(t>M.spawnSeconds+M.gatherSeconds-.1&&t<M.spawnSeconds+M.gatherSeconds)peakGather=Math.min(peakGather,curL);
+  if(t>M.spawnSeconds+M.gatherSeconds+M.slamSeconds+.15)slamDrop=Math.max(slamDrop,curL);
  }
- assert(maxStep<.35,`smooth conductor transition max step=${maxStep.toFixed(3)}`);
+ assert(maxStep<.35,`smooth pump transition max step=${maxStep.toFixed(3)}`);
+ assert(peakGather<-2.3,`both arms are raised overhead while gathering (${peakGather.toFixed(2)})`);
+ assert(slamDrop>-1.4,`arms come down after the slam (${slamDrop.toFixed(2)})`);
 });
 
 test('PyroclastJets drives overdrive on dash and sputter on burnout', () => {
