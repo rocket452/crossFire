@@ -10,7 +10,7 @@ import {applyTexturedPyroclast} from './pyroclast-textured.js?v=r249x';
 import {PyroclastJets} from './pyroclast-jets.js?v=r244x';
 import {modelOptions} from './model-options.js?v=1';
 import {sfx} from './sfx.js?v=r260x';
-import {PyroclastDuel} from './pyroclast-duel.js?v=r254x';
+import {PyroclastDuel} from './pyroclast-duel.js?v=r261x';
 
 const moteGeometry=new THREE.SphereGeometry(1,6,4);
 const UP=new THREE.Vector3(0,1,0),_vA=new THREE.Vector3(),_vB=new THREE.Vector3(),_vC=new THREE.Vector3();
