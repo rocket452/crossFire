@@ -9,7 +9,7 @@ import {PyroclastRig} from './pyroclast-rig.js?v=r244x';
 import {applyTexturedPyroclast} from './pyroclast-textured.js?v=2';
 import {PyroclastJets} from './pyroclast-jets.js?v=r244x';
 import {modelOptions} from './model-options.js?v=1';
-import {sfx} from './sfx.js?v=r234x';
+import {sfx} from './sfx.js?v=r245x';
 import {PyroclastDuel} from './pyroclast-duel.js?v=r237x';
 
 const UP=new THREE.Vector3(0,1,0),_vA=new THREE.Vector3(),_vB=new THREE.Vector3(),_vC=new THREE.Vector3();

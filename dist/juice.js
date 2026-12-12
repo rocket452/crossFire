@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=r234x';
+import {sfx} from './sfx.js?v=r245x';
 // Combat feel ("juice") in one place: trauma camera shake, directional kick, recoil, charge FOV squeeze, per-hit freeze
 // frames, hit-confirm audio layers and sound ducking. Everything is driven by a few config tables so it can be tuned
 // without touching gameplay code. Camera offsets are applied just before the frame renders and removed right after, so

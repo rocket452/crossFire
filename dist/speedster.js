@@ -1,12 +1,12 @@
 import {ThunderPunch,THUNDER_PUNCH} from './thunder-punch.js?v=blast1';
-import {HoldSound} from './hold-sound.js?v=r234x';
+import {HoldSound} from './hold-sound.js?v=r245x';
 import {ThunderPunchFX} from './thunder-punch-fx.js?v=r207x';
 import {VoltOvercharge} from './volt-overcharge.js?v=520';
 const SKY_STRIKE_SELF_STUN=1.5;
 import {VoltBomb,VOLT_BOMB} from './volt-bomb.js?v=r218x';
 import {ChargedOrb,CHARGED_ORB} from './charged-orb.js?v=r229x';
-import {debugShootWhileMoving} from './loadout-store.js?v=r236x';
-import {controls} from './controls.js?v=r234x';
+import {debugShootWhileMoving} from './loadout-store.js?v=r245x';
+import {controls} from './controls.js?v=r245x';
 import {LightningBoltFX} from './lightning-bolt-fx.js?v=r236x';
 import {boltRangeFactor} from './volt-bolt-range.js?v=r224x';
 // Volt's basic attack is a stream of single lightning bolts (about 9 a second), not a held beam. Each bolt is one instant hit worth
@@ -39,11 +39,11 @@ import {RunnerCharge} from './runner-charge.js?v=instant-lightning-63';
 import {RunnerDash,DASH} from './runner-dash.js?v=r210x';
 import {TouchStick} from './touch-stick.js?v=twin-stick-22';
 import {selectRunnerAim} from './runner-aim.js?v=bst1';
-import {RunnerFeedback} from './runner-feedback.js?v=r234x';
+import {RunnerFeedback} from './runner-feedback.js?v=r245x';
 import {HumanoidCharacter} from './humanoid-character.js?v=kage-armor-323';
-import {juice} from './juice.js?v=r234x';
+import {juice} from './juice.js?v=r245x';
 import {scorch} from './scorch-marks.js?v=r238x';
-import {sfx} from './sfx.js?v=r234x';
+import {sfx} from './sfx.js?v=r245x';
 export const WALL_ZOOM_OUT=.2;
 // Lightning beam damage is +30% over the tuned base.
 export const VOLT_BEAM_DAMAGE_BONUS=1.3;
