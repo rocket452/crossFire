@@ -1,0 +1,12 @@
+// R reloads Volt's Magazine/Sidearm: the speedster's own key handler must turn R into a reload (not Shock) whenever an ammo-bar
+// variant is equipped, and the controls layer must route R to controls.reload. Run: node QA/magazine-reload-key-test.mjs
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const speedster=fs.readFileSync(new URL('../dist/speedster.js',import.meta.url),'utf8');
+const controls=fs.readFileSync(new URL('../dist/controls.js',import.meta.url),'utf8');
+assert(/if\(k==='r'&&this\.usesAmmoBar\(\)\)\{if\(!e\.repeat&&!this\.isPaused\(\)\)this\.reloadPending=true;return;\}/.test(speedster),'speedster maps R to a reload for ammo-bar variants');
+assert(/controls\.reload=\(\)=>\{if\(this\.active&&this\.usesAmmoBar\(\)&&!this\.isPaused\(\)\)this\.reloadPending=true;\}/.test(speedster));
+assert(/ctx\.hero==='volt'&&e\.code==='KeyR'/.test(controls)&&/controls\.reload\?\.\(\)/.test(controls));
+// The reload branch comes before R is added to the held keys (which would fire Shock).
+assert(speedster.indexOf("k==='r'&&this.usesAmmoBar()")<speedster.indexOf("this.keys.add(k);if(k==='f'"));
+console.log('PASS R reloads the Magazine / Sidearm instead of firing Shock');
