@@ -760,6 +760,19 @@ export class Volcano {
     this.pendingEruption = seconds;
     if (this.raise >= this.eruptAtRaise || this.stage === 'idle') this.beginEruption();
   }
+  interrupt() {
+    if (!this.erupting) return false;
+    this.erupting = false;
+    this.pendingEruption = 0;
+    this.stage = 'sinking';
+    this.sinkClock = 0;
+    this.sinkFrom = this.raise;
+    this.spawnRing(this.baseRadius * .6, this.baseRadius * 1.5, 1.6, '#ff8a3c', .5);
+    this.spawnDust(7);
+    this.onBoom?.(this.center.clone(), .9);
+    this.onEruptionEnd({ interrupted: true });
+    return true;
+  }
 
   beginEruption() {
     if (this.erupting) return;

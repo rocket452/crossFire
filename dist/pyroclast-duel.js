@@ -10,9 +10,9 @@
 // Only Mission 3 turns this on (pass `duel` in the Pyroclast config); Combat Testing and City Liberation keep the original cycle.
 export const DUEL=Object.freeze({
  heat:Object.freeze({
-  max:100,start:100,regen:5,          // Heat per second, always on (paused during burnout)
-  heatPerDamage:.04,maxDrainPerHit:15,   // a hit for 100 damage takes 4 Heat off; one hit never takes more than 15
-  restart:40,burnoutSeconds:3,burnoutDamage:1.3,   // Heat after a burnout; how long it lasts; damage taken meanwhile (x1.3)
+  max:100,start:100,regen:4,regenPauseSeconds:1.0, // Heat per second (briefly paused after taking damage or during burnout)
+  heatPerDamage:.055,maxDrainPerHit:15,  // a hit for 100 damage takes 5.5 Heat off; one hit never takes more than 15
+  restart:40,burnoutSeconds:3.5,burnoutDamage:1.5, // Heat after a burnout; how long it lasts; damage taken meanwhile (x1.5)
   restSeconds:.6,                      // when he cannot afford any attack he waits this long and tries again
   costs:Object.freeze({fireballs:20,tornadoes:25,meteors:40,dash:15})
  }),
@@ -27,7 +27,7 @@ export const DUEL=Object.freeze({
 export class PyroclastDuel{
  constructor(tuning=DUEL){this.t=tuning;this.reset();}
  reset(){
-  this.heat=this.t.heat.start;this.burnout=0;this.dash=null;this.dashCooldown=0;this.pending=0;this.pressure=0;this.closeTime=0;this.burnAfterDash=false;
+  this.heat=this.t.heat.start;this.burnout=0;this.regenPause=0;this.enraged=false;this.dash=null;this.dashCooldown=0;this.pending=0;this.pressure=0;this.closeTime=0;this.burnAfterDash=false;
   this.patches=[];this.patchSequence=0;this.stats={dashes:0,burnouts:0,rests:0,drained:0};
  }
  get burnedOut(){return this.burnout>0;}
@@ -50,6 +50,7 @@ export class PyroclastDuel{
   if(!(amount>0))return false;
   this.pressure+=amount/maxHealth;
   if(this.burnedOut)return false;
+  this.regenPause=Math.max(this.regenPause,this.t.heat.regenPauseSeconds||0);
   const h=this.t.heat,drain=Math.min(h.maxDrainPerHit,amount*h.heatPerDamage);this.heat=Math.max(0,this.heat-drain);this.stats.drained+=drain;
   if(this.heat<=1e-9){this.startBurnout();return true;}
   return false;
@@ -60,10 +61,10 @@ export class PyroclastDuel{
  // `distance` is how far the hero is. Returns {burnoutEnded}.
  step(dt,{distance=Infinity}={}){
   const out={burnoutEnded:false};
-  this.dashCooldown=Math.max(0,this.dashCooldown-dt);this.pressure*=Math.exp(-dt/this.t.dash.pressureWindow);
+  this.dashCooldown=Math.max(0,this.dashCooldown-dt);this.regenPause=Math.max(0,this.regenPause-dt);this.pressure*=Math.exp(-dt/this.t.dash.pressureWindow);
   this.closeTime=distance<this.t.dash.closeRange?this.closeTime+dt:0;
   if(this.burnedOut){this.burnout-=dt;if(this.burnout<=0){this.endBurnout();out.burnoutEnded=true;}}
-  else this.heat=Math.min(this.t.heat.max,this.heat+this.t.heat.regen*dt);
+  else if(this.regenPause<=0)this.heat=Math.min(this.t.heat.max,this.heat+this.t.heat.regen*(this.enraged?1.2:1)*dt);
   return out;
  }
  // ---- Flare Dash ----
@@ -76,7 +77,7 @@ export class PyroclastDuel{
  beginDash(from,dir){
   const d=this.t.dash,cost=Math.min(this.heat,this.cost('dash'));this.heat-=cost;if(this.heat<=1e-9){this.heat=0;this.burnAfterDash=true;}
   this.dash={t:0,duration:d.seconds,distance:d.distance,from:{x:from.x,y:from.y,z:from.z},dir:{x:dir.x,y:0,z:dir.z},velocity:{x:0,y:0,z:0},laid:-d.trailSpacing,travelled:0};
-  this.dashCooldown=d.cooldown;this.pressure*=.35;this.closeTime=0;this.stats.dashes++;return this.dash;
+  this.dashCooldown=d.cooldown*(this.enraged?.75:1);this.pressure*=.35;this.closeTime=0;this.stats.dashes++;return this.dash;
  }
  // The dash was cut short (a Thunder Punch knocked him out of it, or the mission took over). Empty-tank dashes still burn him out.
  cancelDash(){if(!this.dash)return;this.dash=null;if(this.burnAfterDash){this.burnAfterDash=false;this.startBurnout();}}
