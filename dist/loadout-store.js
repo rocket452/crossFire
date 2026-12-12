@@ -1,4 +1,4 @@
-import {HEROES,ABILITIES,PASSIVES,DEFAULT_LOADOUTS,STARTER_PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,abilityById,passiveById,heroAbilities,heroPassives,masteryTiers} from './loadout-catalog.js?v=r245x';
+import {HEROES,ABILITIES,PASSIVES,DEFAULT_LOADOUTS,STARTER_PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,abilityById,passiveById,heroAbilities,heroPassives,masteryTiers} from './loadout-catalog.js?v=r250x';
 // Persistent City Liberation Loadout progression: selected loadouts, per-ability mastery and per-hero mission stats.
 // Stored under its own key, separate from City Liberation's run (which keeps nothing between missions).
 export const LOADOUT_STORAGE_KEY='crossfire.cityLiberationLoadout';
@@ -20,7 +20,7 @@ export const DEBUG_UNLOCK_ALL=true;
 // Owner's standing instruction: the game is always in debug mode until further notice, so ?release / crossfire.release are ignored.
 // Set DEBUG_ALWAYS (or DEBUG_UNLOCK_ALL) to false when public testing starts.
 export const DEBUG_ALWAYS=true;
-//  - "Volt Rush: shoot while moving" (default ON): his lightning bolts never plant him, dash-cut or slow him. OFF restores the
+//  - "Volt Rush: shoot while moving" (default ON): his lightning bolts never plant him or dash-cut him, but halve his run speed while firing (BOLT.moveScale). OFF restores the
 //    old rule where holding fire stops him (as the beam did).
 export const DEBUG_DEFAULTS=Object.freeze({unlockAll:true,invincible:false,shootWhileMoving:true});
 const DEBUG_KEY='crossfire.debug';
