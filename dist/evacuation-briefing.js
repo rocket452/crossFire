@@ -87,6 +87,7 @@ if(KAGE_BOMB_ABILITIES_ENABLED)training.ninja.controls.push(['Explosive bomb / p
 // Mission mode's mission list. `scene` is the URL scene a mission runs in (none = this scene).
 export const MISSIONS=[
  {id:'practice-arena',name:'Practice Arena (Do This First!)',icon:'⌗',color:'#7dffc4',blurb:'A digital simulation space: flat grid ground, monolith towers, endless health. Spawn bruisers, drones and floating orb targets to train against.',scene:'practice',select:true},
+ ...(debugAvailable()?[{id:'combat-testing',name:'Combat Testing',icon:'⚙',color:'#c78cff',blurb:'Open the existing combat testing map to choose one hero and configure enemies.',scene:'testing'}]:[]),
  {id:'city-battle',name:'Mission 1 — City Battle',icon:'⚔',color:'#58b8ff',blurb:'Join the allied force against a Siege Walker, Bruisers and Combat Drones, then the Astra Ronin and the Bastion.',scene:'mission-1',select:true},
  {id:'dreadnought-fleet',name:'Mission 2 — Dreadnought Fleet',icon:'✈',color:'#ff5fa8',blurb:'Hold the open ground at the city\u2019s edge and bring down four Dreadnought battleships before they reach the city.',scene:'mission-2',select:true},
  {id:'inferno',name:'Mission 3 — Inferno',icon:'🔥',color:'#ff6b3d',blurb:'The city is burning. Pyroclast descends to finish it off \u2014 and at half health he raises a volcano that rains lava across the map.',scene:'mission-3',select:true},
