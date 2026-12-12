@@ -19,28 +19,39 @@ void main(){vUv=vec2(position.x+.5,position.y);
  vec3 world=center+right*position.x*sc.x+up*position.y*sc.y;vNear=smoothstep(1.2,3.5,distance(cameraPosition,world));
  gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}`;
 const celFlameFragment=`uniform float time;uniform float seed;uniform float intensity;uniform float speed;uniform float tongues;varying vec2 vUv;varying float vNear;
-float tongue(float x,float c,float w,float h){return h*pow(max(0.,1.-abs(x-c)/w),1.9);}
+float tongue(float x,float c,float w,float h){return h*pow(max(0.,1.-abs(x-c)/w),1.85);}
 float inside(vec2 p,float s){
  p=(p-vec2(0.,.26))/s+vec2(0.,.26);
- float t=time*speed;
- float x=p.x-(sin(t*1.9+seed+p.y*3.)*.05+sin(t*3.3+seed*2.)*.025)*p.y-.09*max(0.,p.y-.45)*max(0.,p.y-.45)*sign(p.x+.001)*-1.;
- float top=.4+tongue(x,0.,.3,.6*(.9+.1*sin(t*4.1+seed)));
- if(tongues>.5){top=max(top,.4+tongue(x,-.24,.2,.44*(.82+.18*sin(t*5.3+seed*1.3))));top=max(top,.4+tongue(x,.25,.19,.4*(.82+.18*sin(t*4.7+seed*.7))));
-  top=max(top,.36+tongue(x,-.4,.12,.26*(.75+.25*sin(t*6.+seed))));top=max(top,.36+tongue(x,.41,.12,.24*(.75+.25*sin(t*5.6+seed*2.1))));}
- float bowl=length(vec2(x/.45,(p.y-.28)/.28));
- float upper=step(.28,p.y)*step(p.y,top)*step(abs(x),.45*(1.-smoothstep(.3,1.,p.y)*.35));
+ float t=time*speed*(.88+.22*clamp(intensity,.3,1.5));
+ float curl=sin(t*2.1+seed+p.y*3.4)*.055+sin(t*3.7+seed*2.1-p.y*2.2)*.028;
+ float x=p.x-curl*p.y-.09*max(0.,p.y-.45)*max(0.,p.y-.45)*sign(p.x+.001)*-1.;
+ float top=.4+tongue(x,0.,.3,.6*(.88+.12*sin(t*4.1+seed)));
+ if(tongues>.5){top=max(top,.4+tongue(x,-.22,.21,.47*(.82+.18*sin(t*5.3+seed*1.3))));top=max(top,.4+tongue(x,.23,.2,.43*(.82+.18*sin(t*4.7+seed*.7))));
+  top=max(top,.36+tongue(x,-.41,.14,.35*(.76+.24*sin(t*6.+seed))));top=max(top,.36+tongue(x,.42,.14,.33*(.76+.24*sin(t*5.6+seed*2.1))));}
+ float bowl=length(vec2(x/.48,(p.y-.28)/.28));
+ float upper=step(.28,p.y)*step(p.y,top)*step(abs(x),.48*(1.-smoothstep(.3,1.,p.y)*.32));
  return max(step(bowl,1.),upper);}
 void main(){
  vec2 p=vec2(vUv.x-.5,vUv.y);
- float a=inside(p,1.);if(a<.5||vNear<.02)discard;
- vec3 c=vec3(.93,.27,.09);
- if(inside(p,.8)>.5)c=vec3(1.,.54,.11);
- if(inside(p,.6)>.5)c=vec3(1.,.8,.23);
- if(inside(p,.38)>.5)c=vec3(1.,.95,.65);
- gl_FragColor=vec4(c*(.75+.35*intensity),vNear);}`;
+ float heatScale=clamp(.62+.38*intensity,.42,1.28);
+ vec2 hp=vec2(p.x/mix(.88,1.06,clamp(intensity-.3,0.,1.)),p.y/heatScale);
+ float a=inside(hp,1.);
+ // Breaking cel spark dot rising above the flame tip when fiery (only outside main silhouette).
+ float spT=fract(time*.55*speed+seed*.37);
+ vec2 spPos=vec2(sin(seed*7.+spT*5.)*.18,.82+spT*.36);
+ float spR=length((p-spPos)*vec2(1.4,1.));
+ float spark=(1.-a)*step(.5,tongues)*step(.45,intensity)*step(spR,.032*(1.-spT));
+ if((a<.5&&spark<.5)||vNear<.02)discard;
+ vec3 outer=mix(vec3(.65,.12,.04),vec3(.96,.29,.08),clamp(intensity,.25,1.));
+ vec3 c=outer;
+ if(inside(hp,.8)>.5)c=mix(vec3(.88,.32,.07),vec3(1.,.56,.11),clamp(intensity,.3,1.));
+ if(inside(hp,.6)>.5)c=vec3(1.,.82,.24);
+ if(inside(hp,.38)>.5&&intensity>.5)c=vec3(1.,.96,.68);
+ if(spark>.5)c=vec3(1.,.92,.48);
+ gl_FragColor=vec4(c*(.68+.38*intensity),vNear);}`;
 export function celFlameMaterial({seed=Math.random()*10,speed=1,intensity=1,tongues=1}={}){
  return new THREE.ShaderMaterial({uniforms:{time:{value:0},seed:{value:seed},intensity:{value:intensity},speed:{value:speed},tongues:{value:tongues}},
-  vertexShader:celFlameVertex,fragmentShader:celFlameFragment,transparent:true,toneMapped:false,side:THREE.DoubleSide});
+  vertexShader:celFlameVertex,fragmentShader:celFlameFragment,transparent:true,depthWrite:tongues>.5,blending:tongues>.5?THREE.NormalBlending:THREE.AdditiveBlending,toneMapped:false,side:THREE.DoubleSide});
 }
 const flamePlane=new THREE.PlaneGeometry(1,1,1,1).translate(0,.5,0);
 export function celFlame(width,height,options){const m=new THREE.Mesh(flamePlane,celFlameMaterial(options));m.scale.set(width,height,1);m.frustumCulled=false;m.renderOrder=6;return m;}
@@ -49,10 +60,12 @@ export function celFlame(width,height,options){const m=new THREE.Mesh(flamePlane
 function sharedUniforms(){return {time:{value:0},heat:{value:1},rim:{value:1},flow:{value:0},sway:{value:0}};}
 function solid(color,{rough=.62,metal=.15,rim=0,side=THREE.FrontSide},U){
  const m=new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal,flatShading:true,side});
- if(rim){m.onBeforeCompile=sh=>{sh.uniforms.rimK={value:rim};sh.uniforms.rimHeat=U.rim;
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float rimK;uniform float rimHeat;')
+ if(rim){m.onBeforeCompile=sh=>{sh.uniforms.rimK={value:rim};sh.uniforms.rimHeat=U.rim;sh.uniforms.rimTime=U.time;
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float rimK;uniform float rimHeat;uniform float rimTime;')
    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-   {float f=pow(1.-saturate(abs(dot(normal,normalize(vViewPosition)))),2.4);totalEmissiveRadiance+=vec3(1.,.42,.1)*f*rimK*rimHeat;}`);};
+   {float f=pow(1.-saturate(abs(dot(normal,normalize(vViewPosition)))),2.3);
+    float pulse=.86+.14*sin(rimTime*4.2+vViewPosition.y*2.4);
+    totalEmissiveRadiance+=mix(vec3(1.,.34,.06),vec3(1.,.62,.16),f)*f*rimK*rimHeat*pulse;}`);};
   m.customProgramCacheKey=()=>'pyroclast-rim';}
  return m;
 }
@@ -61,7 +74,7 @@ function solid(color,{rough=.62,metal=.15,rim=0,side=THREE.FrontSide},U){
 // glowing flame layer that rides the same displacement (for the cape's back emblem).
 function clothMaterial(U,{length,halfW,wrap=0,flare=.3,stream=1,teeth=7,teethDepth=.12,band=.15,side=0,emblem=null}){
  const m=new THREE.MeshStandardMaterial({color:emblem||PALETTE.red,roughness:.85,metalness:0,side:THREE.DoubleSide,flatShading:true});
- if(emblem){m.emissive=new THREE.Color(emblem);m.emissiveIntensity=1.1;m.toneMapped=false;}
+ if(emblem){m.emissive=new THREE.Color(emblem);m.emissiveIntensity=1.15;m.toneMapped=false;}
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{time:U.time,heat:U.heat,flow:U.flow,sway:U.sway,clothLen:{value:length},halfW:{value:halfW},wrap:{value:wrap},flare:{value:flare},stream:{value:stream},
    teeth:{value:teeth},teethDepth:{value:teethDepth},band:{value:band},sideFlame:{value:side}});
   const pars='uniform float time;uniform float heat;uniform float flow;uniform float sway;uniform float clothLen;uniform float halfW;uniform float wrap;uniform float flare;uniform float stream;uniform float teeth;uniform float teethDepth;uniform float band;uniform float sideFlame;varying vec2 vCloth;';
@@ -69,34 +82,49 @@ function clothMaterial(U,{length,halfW,wrap=0,flare=.3,stream=1,teeth=7,teethDep
    {float t=clamp(-transformed.y/clothLen,0.,1.);vec3 p=transformed;vCloth=vec2(p.x,t);
     p.z+=p.x*p.x*wrap*(1.-smoothstep(0.,.3,t));
     p.x*=1.+flare*t;
-    float w1=sin(p.y*4.6-time*5.2+p.x*3.7),w2=sin(p.y*9.1-time*8.4-p.x*6.3);
-    p.z+=(w1*(.03+.06*flow)+w2*.015)*t*1.5*stream;
+    float spd=1.+.45*flow;
+    float w1=sin(p.y*4.6-time*5.2*spd+p.x*3.7),w2=sin(p.y*9.1-time*8.4*spd-p.x*6.3);
+    p.z+=(w1*(.03+.065*flow)+w2*.018)*t*1.5*stream;
     p.z-=t*t*(.15+1.1*flow)*clothLen*.55*stream;
     p.y+=t*t*.45*flow*clothLen*.35*stream;
     p.x+=sway*t*t*.35*clothLen*stream+sin(time*1.7+p.y*2.)*.015*t;
     transformed=p;}`);
-  if(emblem)return;
+  if(emblem){
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+pars)
+    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n    totalEmissiveRadiance*=(.75+.45*heat)*(1.+.12*sin(time*6.-vCloth.y*8.));');
+   return;
+  }
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+pars+`
    float tri(float v){return abs(fract(v)-.5)*2.;}
    float hsh(float n){return fract(sin(n*127.1)*43758.5453);}`)
    .replace('#include <color_fragment>',`#include <color_fragment>
     float xn=vCloth.x/halfW,t=vCloth.y,ph=xn*teeth*.5+.25;
     float idx=floor(ph+.5),size=.65+.35*hsh(idx+3.);
-    float tw=sin(time*3.+idx*1.7)*.02;
+    float tw=sin(time*(3.+flow*2.5)+idx*1.7)*.024;
     // Hem: jagged flame teeth. The teeth are solid fire and tongues lick up between them.
     float hem=1.-teethDepth*size*(1.-tri(ph+tw));
-    float lick=tri(ph+.5+sin(time*2.2+idx)*.04);
-    float fireTop=1.-teethDepth*size-band*(.35+.65*lick*lick)*(.85+.15*sin(time*6.5+xn*7.+idx));
+    float lick=tri(ph+.5+sin(time*(2.2+flow*1.5)+idx)*.045);
+    float bandScale=clamp(.6+.4*heat,.4,1.35);
+    float fireTop=1.-teethDepth*size-band*bandScale*(.35+.65*lick*lick)*(.85+.15*sin(time*6.5+xn*7.+idx));
     if(t>hem)discard;
     float u=(t-fireTop)/max(1e-3,hem-fireTop);
     float sideU=-1.;
-    if(sideFlame!=0.){float sd=halfW-vCloth.x*sideFlame;float sb=mix(.0,.05,smoothstep(.25,.95,t))*(.75+.25*tri(t*8.+time*.4));
+    if(sideFlame!=0.){float sd=halfW-vCloth.x*sideFlame;float sb=mix(.0,.055*bandScale,smoothstep(.25,.95,t))*(.75+.25*tri(t*8.+time*.4));
      float st=sb*.35*(1.-tri(t*8.+.25+sin(time*2.6+t*5.)*.05));if(sd<st)discard;if(sd<sb)sideU=1.-(sd-st)/max(1e-3,sb-st);}
     float fu=max(u,sideU);
     vec3 fire=vec3(0.);
-    if(fu>0.){fire=fu>.66?vec3(1.,.86,.28):fu>.3?vec3(1.,.56,.12):vec3(.9,.27,.08);diffuseColor.rgb=vec3(0.);}
-    else{float fold=.8+.2*cos(vCloth.x*40.+t*3.);diffuseColor.rgb*=fold*mix(1.,.62,t);}`)
-   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n    totalEmissiveRadiance+=fire*(.85+.3*heat);');};
+    if(fu>0.){
+     vec3 hotCol=heat<.45?vec3(.95,.42,.08):vec3(1.,.9,.36);
+     vec3 midCol=heat<.45?vec3(.7,.18,.04):vec3(1.,.58,.12);
+     vec3 baseCol=heat<.45?vec3(.32,.07,.03):vec3(.92,.28,.08);
+     fire=fu>.66?hotCol:fu>.3?midCol:baseCol;diffuseColor.rgb=vec3(0.);
+    }else{
+     float fold=.78+.22*cos(vCloth.x*40.+t*3.);
+     float emberGlow=smoothstep(fireTop-.09,fireTop,t)*(.45+.55*sin(xn*19.+time*5.))*clamp(heat,.15,1.2);
+     diffuseColor.rgb*=fold*mix(1.,.58,t);
+     fire=vec3(.75,.16,.03)*emberGlow*.35;
+    }`)
+   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n    totalEmissiveRadiance+=fire*(.78+.4*heat);');};
  m.customProgramCacheKey=()=>emblem?'pyroclast-cloth-emblem':'pyroclast-cloth';return m;
 }
 
@@ -283,10 +311,12 @@ export function buildPyroclast(height=4.4){
  const yellow=new THREE.Color(PALETTE.yellow),orange=new THREE.Color(PALETTE.orange),eye=new THREE.Color('#ffe760'),tmp=new THREE.Color();
  const update=(time,{heat=1,flow=0,sway=0,rim=1}={})=>{
   U.time.value=time;U.heat.value=heat;U.flow.value=flow;U.sway.value=sway;U.rim.value=rim;
-  const pulse=.82+.18*Math.sin(time*3.2);
-  M.trim.color.copy(orange).multiplyScalar(.85+.3*pulse*heat);M.yellow.color.copy(yellow).multiplyScalar(.9+.2*pulse*heat);M.eye.color.copy(eye).multiplyScalar(.95+.15*Math.sin(time*5.1));
-  for(const f of flecks){const a=time*(.9+f.phase*.1)+f.phase,r=f.radius,y=f.height+((time*.35+f.phase*.2)%1)*.3;
-   f.mesh.position.set(Math.cos(a)*r,y,Math.sin(a)*r*.7-.05);const life=(time*.35+f.phase*.2)%1;f.mesh.scale.set(.07*(1-life*.6),.1*(1-life*.6),1);}
+  const pulse=.82+.18*Math.sin(time*3.2+flow*2.);
+  const emberDim=Math.max(.35,Math.min(1.4,heat));
+  M.trim.color.copy(orange).multiplyScalar(.82+.34*pulse*emberDim);M.yellow.color.copy(yellow).multiplyScalar(.85+.26*pulse*emberDim);M.eye.color.copy(eye).multiplyScalar(.85+.25*Math.sin(time*5.1)*Math.min(1.2,emberDim+.25));
+  const fleckSpeed=.35+.2*Math.max(0,heat-.5)+.25*flow,fleckScale=.65+.4*Math.min(1.3,heat);
+  for(const f of flecks){const a=time*(.9+f.phase*.12+flow*.4)+f.phase,r=f.radius*(1+.15*flow),life=(time*fleckSpeed+f.phase*.2)%1,y=f.height+life*(.3+.14*heat);
+   f.mesh.position.set(Math.cos(a)*r,y,Math.sin(a)*r*.7-.05-flow*.08);f.mesh.scale.set(.07*(1-life*.6)*fleckScale,.1*(1-life*.6)*fleckScale,1);}
  };
  // Hit flash: the standard materials glow red for f in 0..1 (the textured body has its own, see pyroclast-textured.js).
  const flash=f=>{for(const m of Object.values(M)){if(m.isMeshStandardMaterial)m.emissive.setRGB(f*.75,f*.06,f*.03);}};

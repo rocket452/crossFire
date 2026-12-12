@@ -2,7 +2,7 @@ import * as THREE from './vendor/three.module.js';
 import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r119x';
 import {PYROCLAST} from './pyroclast-config.js?v=462';
 import {buildPyroclast} from './pyroclast-model.js?v=559';
-import {PyroclastFX,FlameTornado,flame,meteorTail,FIRE} from './pyroclast-fx.js?v=r207x';
+import {PyroclastFX,FlameTornado,flame,meteorTail,fireballTail,FIRE} from './pyroclast-fx.js?v=r207x';
 import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=r207x';
 import {glowBillboard} from './lightning-kit.js?v=r207x';
 import {PyroclastRig} from './pyroclast-rig.js?v=r235x';
@@ -12,7 +12,7 @@ import {modelOptions} from './model-options.js?v=1';
 import {sfx} from './sfx.js?v=r234x';
 import {PyroclastDuel} from './pyroclast-duel.js?v=r237x';
 
-const UP=new THREE.Vector3(0,1,0);
+const UP=new THREE.Vector3(0,1,0),_vA=new THREE.Vector3(),_vB=new THREE.Vector3(),_vC=new THREE.Vector3();
 // Horizontal clearance kept from building footprints while flying (he is ~4.5 m wide with the cape spread).
 const FLIGHT_RADIUS=2.2;
 const ease=t=>t*t*(3-2*t);
@@ -32,15 +32,19 @@ export class Pyroclast {
   this.rig=new PyroclastRig(this.model);this.root=this.model.root;this.root.visible=false;scene.add(this.root);
   this.fx=new PyroclastFX(scene);this.fx.setEnabled(false);this.jets=new PyroclastJets(scene,config.height/5.4);this.meteorFX=new MeteorShowerFX(this.fx);
   this.tornadoPool=Array.from({length:config.tornadoes.count},()=>new FlameTornado(this.fx.group,config.tornadoes));
-  // Fireball art pool: hot core, halo and a burning trail.
+  // Fireball art pool: hot spinning magma orb, halo, flames, and a blazing tail.
+  this.fireballCoreGeo=new THREE.IcosahedronGeometry(config.fireballs.radius*.52,1);
+  this.fireballCoreMat=new THREE.MeshBasicMaterial({color:FIRE.hot});
   this.fireballArt=Array.from({length:config.fireballs.count+1},()=>{
    const g=new THREE.Group();g.visible=false;this.fx.group.add(g);
-   const halo=glowBillboard(FIRE.orange,6),core=glowBillboard(FIRE.hot,8);halo.scale.setScalar(config.fireballs.radius*4.2);core.scale.setScalar(config.fireballs.radius*1.9);
-   const flames=[0,1,2,3].map(i=>{const f=flame(config.fireballs.radius*2.2,config.fireballs.radius*2.6,{speed:6});f.position.set((i%2-.5)*.6,-config.fireballs.radius*.9,(i>>1)-.5);g.add(f);return f;});
-   g.add(halo,core);return {group:g,halo,core,flames};
+   const halo=glowBillboard(FIRE.orange,6),core=glowBillboard(FIRE.hot,8);halo.scale.setScalar(config.fireballs.radius*4.4);core.scale.setScalar(config.fireballs.radius*2.05);
+   const orb=new THREE.Mesh(this.fireballCoreGeo,this.fireballCoreMat);
+   const tail=fireballTail(config.fireballs.radius*4.2,config.fireballs.radius*.78);
+   const flames=[0,1,2,3].map(i=>{const f=flame(config.fireballs.radius*2.2,config.fireballs.radius*2.6,{speed:6.5});f.position.set((i%2-.5)*.6,-config.fireballs.radius*.9,(i>>1)-.5);g.add(f);return f;});
+   g.add(orb,tail,halo,core);return {group:g,orb,tail,halo,core,flames};
   });
   // Charge-up fireball in the hand and a body aura.
-  this.charge=this.fireballArt.pop();
+  this.charge=this.fireballArt.pop();this.charge.tail.visible=false;
   // The body aura and head glow are gone: he flies on boot and hand jets (see pyroclast-jets.js).
   this.aura=glowBillboard('#ff5a14',3);this.aura.visible=false;this.fx.group.add(this.aura);
   this.headGlow=glowBillboard('#ffb12c',4);this.headGlow.visible=false;this.fx.group.add(this.headGlow);
@@ -65,7 +69,7 @@ export class Pyroclast {
   this.velocity=new THREE.Vector3();this.goal=new THREE.Vector3();this.time=0;this.retarget=0;this.orbitAngle=Math.random()*Math.PI*2;
   this.state={name:'idle',t:0,duration:0};this.cycleIndex=0;this.goalSpot=null;this.goalClock=0;this.stunRemaining=0;this.deathTime=0;
   this.stats={fireballs:0,tornadoes:0,meteors:0,heroHits:0,explosions:0,attacks:0};this.target=null;
-  this.nextHand='R';this.lastThrow=null;this.prevHealth=null;this.flinchClock=0;this.recoil=0;this.rig?.reset();
+  this.nextHand='R';this.lastThrow=null;this.prevHealth=null;this.flinchClock=0;this.recoil=0;this.reigniteClock=0;this.rig?.reset();
   this.clearTrail();this.duel?.reset();this.duelHealth=null;
  }
  spawn(position=this.config.spawn){
@@ -180,7 +184,8 @@ export class Pyroclast {
   const art=this.fireballArt.find(a=>!a.group.visible);if(!art)return;
   art.group.visible=true;art.group.position.copy(from);
   this.fireballs.push({art,target:t,position:from.clone(),velocity:to.sub(from).normalize().multiplyScalar(c.speed),life:c.life,closest:Infinity});
-  this.stats.fireballs++;this.fx.kit.glow(from,{size:4,life:.25,grow:1,color:FIRE.hot});this.fx.flash(from,.6);
+  this.stats.fireballs++;this.fx.kit.glow(from,{size:4.4,life:.26,grow:1.15,color:FIRE.hot,peak:.9});this.fx.flash(from,.65);
+  this.fx.kit.spark?.(from,14,7,1.5,{life:.38,size:.12,sizeSpread:.14,gravity:3});
   // The supplied fireball clip is thrown with the projectile and pans with the hand that releases it.
   sfx.play('pyroclastFireball',{at:from,volume:hand==='R'?.9:.8});
   this.lastThrow={hand,time:this.time};this.nextHand=hand==='R'?'L':'R';this.rig.kick('torso',-2.2,0,0);this.rig.kick('pelvis',-1.2,0,0);
@@ -209,13 +214,16 @@ export class Pyroclast {
  clearTornadoWarnings(){for(const w of this.tornadoWarns||[])if(this.fx.decals.includes(w))this.fx.removeDecal(w);this.tornadoWarns=[];}
  spawnTornadoes(){
   const c=this.config.tornadoes,spots=this.tornadoSpots?.length?this.tornadoSpots:this.planTornadoSpots(),focus=this.tornadoFocus?.alive?this.tornadoFocus:this.pickTarget();
-  this.clearTornadoWarnings();this.tornadoSpots=null;this.rig.kick('torso',4,0,0);this.fx.flash(this.root.position.clone().setY(this.root.position.y+2),.7);
+  this.clearTornadoWarnings();this.tornadoSpots=null;this.rig.kick('torso',4.2,0,0);
+  _vA.set(this.root.position.x,this.root.position.y+2,this.root.position.z);
+  this.fx.flash(_vA,.75);this.fx.kit.glow(_vA,{size:6.5,life:.32,grow:1.4,color:FIRE.orange,peak:.75});
   spots.forEach((start,i)=>{
    const art=this.tornadoPool[i];if(!art)return;
    const goal=focus?this.heroPosition(focus):this.root.position,heading=Math.atan2(goal.x-start.x,goal.z-start.z);
    art.root.visible=true;art.root.position.copy(start);art.root.scale.setScalar(.2);
    this.tornadoes.push({art,position:start.clone(),heading,target:focus,age:0,wander:Math.random()*6});this.stats.tornadoes++;
-   this.fx.explosion(start.clone().add(new THREE.Vector3(0,1,0)),c.radius*1.2,{scorch:false,groundY:start.y});
+   this.fx.explosion(_vB.set(start.x,start.y+1,start.z),c.radius*1.25,{scorch:false,groundY:start.y});
+   this.fx.decal('shock',start,c.radius*1.1,.5);
   });
  }
  spawnMeteor(index,finale=false){
@@ -282,7 +290,9 @@ export class Pyroclast {
   this.duelDamage();
   const t=this.target?.alive&&this.target.shapes?.length?this.heroPosition(this.target):null;
   if(d.step(dt,{distance:t?Math.hypot(t.x-this.root.position.x,t.z-this.root.position.z):Infinity}).burnoutEnded){
-   this.state={name:'pause',t:0,duration:this.config.pauseSeconds*.5};this.fx.flash(this.root.position.clone().setY(this.root.position.y+this.config.height*.5),.6);
+   this.state={name:'pause',t:0,duration:this.config.pauseSeconds*.5};this.reigniteClock=.55;
+   _vA.set(this.root.position.x,this.root.position.y+this.config.height*.5,this.root.position.z);
+   this.fx.flash(_vA,.85);this.fx.explosion(_vA,3.8,{ground:false});this.rig.kick('torso',-3.4,0,0);
    this.options.onEvent?.('Pyroclast has reignited!');
   }
   if(d.dash){this.stepDash(dt);return;}
@@ -291,10 +301,13 @@ export class Pyroclast {
   if(!calm){d.pending=0;return;}
   if(d.pending>0){
    d.pending-=dt;
+   if(Math.random()<dt*28){_vA.set(this.root.position.x,this.root.position.y+this.config.height*.45,this.root.position.z);this.fx.kit.spark(_vA,2,3.5,.5,{life:.25,size:.12,gravity:-4,spread:1.1});}
    if(d.pending<=0){d.pending=0;const plan=this.planDash(t);if(plan)this.beginDash(plan);else d.dashCooldown=1;}
   }else if(d.wantsDash()){
    d.pending=d.t.dash.reaction;   // the tell: a flare and a lean back before he goes, so a sharp player can see it coming
-   this.fx.flash(this.root.position.clone().setY(this.root.position.y+this.config.height*.5),.45);this.rig.kick('torso',-2.4,0,0);
+   _vA.set(this.root.position.x,this.root.position.y+this.config.height*.5,this.root.position.z);
+   this.fx.flash(_vA,.55);this.fx.kit.glow(_vA,{size:4.2,life:.32,grow:.9,color:FIRE.yellow,peak:.75});
+   this.fx.kit.spark(_vA,12,4,1,{life:.32,size:.12,gravity:-3,spread:.9});this.rig.kick('torso',-2.4,0,0);
   }
  }
  // Damage taken pressures him and drains Heat; draining the last of it is a burnout.
@@ -323,17 +336,22 @@ export class Pyroclast {
  }
  beginDash(dir){
   const d=this.duel;d.beginDash(this.root.position,dir);this.stats.dashes=(this.stats.dashes||0)+1;
-  this.fx.flash(this.root.position.clone().setY(this.root.position.y+this.config.height*.5),.9);
-  this.fx.kit.spark(this.root.position.clone().setY(this.root.position.y+1),22,7,2,{life:.5,size:.16,sizeSpread:.18,gravity:-2});
-  this.rig.kick('torso',3.2,0,0);
+  _vA.set(this.root.position.x,this.root.position.y+this.config.height*.5,this.root.position.z);
+  this.fx.flash(_vA,.95);this.fx.kit.glow(_vA,{size:6,life:.32,grow:1.6,color:FIRE.hot,peak:.9});
+  this.fx.kit.spark(_vB.set(this.root.position.x,this.root.position.y+1.2,this.root.position.z),26,8.5,2,{life:.52,size:.16,sizeSpread:.18,gravity:-2});
+  this.fx.puff(_vA,2.8,.45,2.2);
+  this.rig.kick('torso',3.4,0,0);
  }
  stepDash(dt){
   const d=this.duel,r=d.stepDash(dt);
+  _vA.set(this.root.position.x,this.root.position.y+this.config.height*.45,this.root.position.z);
+  this.fx.kit.spark(_vA,3,5.5,.8,{life:.38,size:.16,sizeSpread:.14,gravity:-1,spread:.7});
+  if(Math.random()<.55)this.fx.puff(_vA,2.1,.32,1.6);
   // Lay the fire trail on the ground under the path, as far as he has flown.
   for(const at of d.patchesDue()){
    const y=this.ground(at.x,at.z),patch=d.addPatch(at.x,y,at.z),c=d.t.dash;
-   patch.decal=this.fx.decal('scorch',new THREE.Vector3(at.x,y,at.z),c.trailRadius*1.05,c.trailSeconds+.6);
-   const spot=new THREE.Vector3(at.x,y+.4,at.z);this.fx.kit.glow(spot,{size:c.trailRadius*1.8,life:.5,grow:.8,color:FIRE.orange,peak:.6});this.fx.puff(spot,c.trailRadius*1.1,.6,2.5);
+   patch.decal=this.fx.decal('scorch',_vB.set(at.x,y,at.z),c.trailRadius*1.05,c.trailSeconds+.6);
+   _vB.set(at.x,y+.4,at.z);this.fx.kit.glow(_vB,{size:c.trailRadius*1.9,life:.55,grow:.85,color:FIRE.orange,peak:.68});this.fx.puff(_vB,c.trailRadius*1.15,.62,2.8);
   }
   if(r.burnout)this.beginBurnout();
  }
@@ -341,8 +359,10 @@ export class Pyroclast {
  beginBurnout(){
   this.attack=null;this.clearTornadoWarnings();this.tornadoSpots=null;this.meteorQueue=[];this.finaleSpawned=true;
   this.state={name:'pause',t:0,duration:1e9};this.stats.burnouts=(this.stats.burnouts||0)+1;
-  this.fx.flash(this.root.position.clone().setY(this.root.position.y+this.config.height*.5),.9);this.rig.flinch(1.4);this.hitFlash=1;
-  this.fx.kit.spark(this.aimPoint(),30,2,3,{life:.8,size:.14,gravity:3,spread:1.4});
+  _vA.set(this.root.position.x,this.root.position.y+this.config.height*.5,this.root.position.z);
+  this.fx.flash(_vA,.9);this.rig.flinch(1.4);this.hitFlash=1;
+  this.fx.kit.spark(this.aimPoint(),34,3,2,{life:.85,size:.14,gravity:8,spread:1.5});
+  this.meteorFX?.puffSmoke?.(_vA,3.2,1.4,_vB.set(0,2.2,0),{peak:.6,grow:2.2,dark:.8});
   this.options.onEvent?.('Pyroclast has burned out — hit him now!');
  }
  // Fire patches left by the dash hurt a hero standing in them (once per interval however many overlap) and burn out after a few seconds.
@@ -366,7 +386,15 @@ export class Pyroclast {
    if(pick){this.cycleIndex+=pick.advance;this.beginAttack(pick.name);}else this.state={name:'pause',t:0,duration:this.duel.t.heat.restSeconds};
    return;
   }
-  if(s.name==='windup'&&this.attack==='tornadoes')for(const w of this.tornadoWarns||[])w.mesh.material.uniforms.progress.value=Math.min(1,s.t/s.duration);
+  if(s.name==='windup'&&this.attack==='tornadoes'){
+   const prog=Math.min(1,s.t/s.duration);
+   for(const w of this.tornadoWarns||[])w.mesh.material.uniforms.progress.value=prog;
+   for(const spot of this.tornadoSpots||[])if(Math.random()<dt*16*(.4+prog)){
+    const a=this.time*5+spot.x,rad=c.tornadoes.radius*.75;
+    _vA.set(spot.x+Math.cos(a)*rad,spot.y+.25,spot.z+Math.sin(a)*rad);
+    this.fx.kit.spark(_vA,1,1.6,5.5,{life:.55,size:.11,sizeSpread:.1,gravity:-3});
+   }
+  }
   if(s.name==='windup'&&s.t>=s.duration){this.state={name:'attack',t:0,duration:this.attackDuration()};if(this.attack==='tornadoes')this.spawnTornadoes();return;}
   if(s.name==='attack'){
    if(this.attack==='fireballs'){const f=c.fireballs;while(this.fired<f.count&&s.t>=this.fired*f.interval){this.launchFireball();this.fired++;}}
@@ -437,9 +465,11 @@ export class Pyroclast {
    if(!point&&tc&&f.closest<c.blastRadius*c.fuse&&tc.distanceTo(f.position)>f.closest+.05)point=f.position.clone();
    if(point||f.life<=0){this.explodeFireball(f,point||f.position,hit);this.fireballs.splice(this.fireballs.indexOf(f),1);continue;}
    f.art.group.position.copy(f.position);
+   if(f.art.orb){f.art.orb.rotation.x+=dt*11;f.art.orb.rotation.y+=dt*8;}
+   if(f.art.tail){_vA.copy(f.velocity).normalize().negate();f.art.tail.quaternion.setFromUnitVectors(UP,_vA);f.art.tail.material.uniforms.time.value=this.time;}
    for(const fl of f.art.flames)fl.material.uniforms.time.value=this.time;
-   this.fx.kit.spark(f.position,3,3,.5,{life:.5,size:.14,sizeSpread:.16,gravity:2});
-   if(Math.random()<.5)this.fx.puff(f.position.clone().addScaledVector(f.velocity,-.03),c.radius*1.3,.4,1.5);
+   this.fx.kit.spark(f.position,4,3.5,.6,{life:.52,size:.15,sizeSpread:.16,gravity:2});
+   if(Math.random()<.55)this.fx.puff(_vA.copy(f.position).addScaledVector(f.velocity,-.03),c.radius*1.35,.4,1.6);
   }
  }
  updateTornadoes(dt){
@@ -483,7 +513,9 @@ export class Pyroclast {
     const g=m.landing.y;
     this.fx.explosion(m.landing,m.radius*1.25,{groundY:g});this.stats.explosions++;
     this.meteorFX.impact(m.landing,m.radius,g);
-    if(m.finale){this.fx.explosion(m.landing.clone().add(new THREE.Vector3(0,3,0)),m.radius*1.6,{ground:false});this.fx.decal('shock',m.landing,m.radius*.9,.7);
+    if(m.finale){this.fx.explosion(m.landing.clone().add(new THREE.Vector3(0,3,0)),m.radius*1.65,{ground:false});this.fx.decal('shock',m.landing,m.radius*1.05,.75);
+     this.fx.kit.glow?.(m.landing,{size:m.radius*3,life:.55,grow:1.4,color:FIRE.hot,peak:1});
+     this.fx.kit.spark?.(m.landing,48,14,10,{life:1.1,size:.22,sizeSpread:.2,gravity:10,spread:m.radius*.5});
      // The supplied impact clip belongs to the arrival of the last, oversized meteor, so it lands with the blast.
      sfx.play('pyroclastMeteorFinale',{at:m.landing,volume:1,priority:true});}
     this.hurtHeroes(m.landing.clone().add(new THREE.Vector3(0,1,0)),m.radius,m.power,{knock:m.finale?20:12,lift:m.finale?13:9});
@@ -511,7 +543,7 @@ export class Pyroclast {
  animate(dt){
   const P=this.model.parts,s=this.state,t=this.time,a=this.attack,c=this.config;
   // Flinch when damage lands (throttled so sustained fire reads as a stagger, not a seizure).
-  const hp=this.combatUnit?.health;this.flinchClock-=dt;this.hitFlash=Math.max(0,(this.hitFlash||0)-dt*3.2);this.recoil=Math.max(0,(this.recoil||0)-dt*3.4);
+  const hp=this.combatUnit?.health;this.flinchClock-=dt;this.hitFlash=Math.max(0,(this.hitFlash||0)-dt*3.2);this.recoil=Math.max(0,(this.recoil||0)-dt*3.4);this.reigniteClock=Math.max(0,(this.reigniteClock||0)-dt);
   // Damage flashes him red and makes him flinch, but not again until the flinch cooldown has run out.
   if(this.prevHealth!==null&&hp<this.prevHealth&&this.mode==='flying'&&this.flinchClock<=0){
    const hit=this.prevHealth-hp;
@@ -523,36 +555,54 @@ export class Pyroclast {
   this.prevHealth=hp??null;
   // Where the hero is, relative to the head, in body space (root already yaws to face them).
   let look={pitch:.25,yaw:0};const tgt=this.target?.alive&&this.target.shapes?.length?this.heroPosition(this.target):null;
-  if(tgt){const l=this.root.worldToLocal(tgt.clone());const dy=l.y-c.height*.84,flat=Math.hypot(l.x,l.z)||1;look={pitch:THREE.MathUtils.clamp(Math.atan2(-dy,flat),-.6,.9),yaw:THREE.MathUtils.clamp(Math.atan2(l.x,l.z),-.7,.7)};}
-  const localVel=this.velocity.clone().applyAxisAngle(UP,-this.root.rotation.y);
+  if(tgt){const l=this.root.worldToLocal(_vA.copy(tgt));const dy=l.y-c.height*.84,flat=Math.hypot(l.x,l.z)||1;look={pitch:THREE.MathUtils.clamp(Math.atan2(-dy,flat),-.6,.9),yaw:THREE.MathUtils.clamp(Math.atan2(l.x,l.z),-.7,.7)};}
+  const localVel=_vA.copy(this.velocity).applyAxisAngle(UP,-this.root.rotation.y);
   const fb=c.fireballs,untilNext=s.name==='windup'?s.duration-s.t:s.name==='attack'&&this.fired<fb.count?this.fired*fb.interval-s.t:Infinity;
-  const localAccel=this.jets.accel.clone().applyAxisAngle(UP,-this.root.rotation.y);
-  const cloth=this.rig.update(dt,{t,mode:this.ragdoll?'dying':this.mode,state:s,attack:a,stunned:(this.stunRemaining>0||!!this.duel?.burnedOut)&&this.mode==='flying',localVel,localAccel,thrust:this.jets.thrust,look,
+  const localAccel=_vB.copy(this.jets.accel).applyAxisAngle(UP,-this.root.rotation.y);
+  const burnedOut=!!this.duel?.burnedOut&&this.mode==='flying';
+  const dashing=!!this.duel?.dash&&this.mode==='flying';
+  const dashPending=this.mode==='flying'?(this.duel?.pending??0):0;
+  const dashLocalDir=dashing?_vC.set(this.duel.dash.dir.x,0,this.duel.dash.dir.z).applyAxisAngle(UP,-this.root.rotation.y):null;
+  const reignite=this.mode==='flying'?this.reigniteClock/.55:0;
+  const cloth=this.rig.update(dt,{t,mode:this.ragdoll?'dying':this.mode,state:s,attack:a,stunned:(this.stunRemaining>0||burnedOut)&&this.mode==='flying',
+   burnedOut,dashing,dashPending,dashLocalDir,reignite,localVel,localAccel,thrust:this.jets.thrust,look,
    throw:{last:this.lastThrow,next:this.nextHand,untilNext,remaining:a==='fireballs'?fb.count-this.fired:0}});
   if(this.model.textured?.body.visible)this.model.textured.limitLegs();
   this.model.body.position.y=Math.sin(t*1.7)*c.flight.bob+Math.sin(t*5.3)*.05*this.jets.thrust+this.recoil*.28;this.model.body.position.z=this.recoil*.55;
   this.model.body.rotation.x=-this.recoil*.24;this.model.body.rotation.z=Math.sin(t*.9)*.025+Math.sin(t*2.9)*.012*this.jets.thrust;
-  // Fire: crown flares during attacks, veins and rims burn hotter and the aura flares with them.
-  const fury=this.mode==='flying'?(s.name==='windup'||s.name==='attack'?1.25:1):Math.max(0,1-this.deathTime/c.deathSeconds);
-  this.model.update(t,{heat:fury*(this.duel?.burnedOut?.3:this.stunRemaining>0?.55:1),flow:cloth.flow,sway:cloth.sway,rim:.8+.4*fury});
-  for(const f of this.model.flames){f.material.uniforms.time.value=t;f.material.uniforms.intensity.value=fury;}
+  // Fire: crown flares during attacks, Flare Dash, and reignition; dims to smoldering embers when burned out.
+  const activeAttack=s.name==='windup'||s.name==='attack';
+  const fury=this.mode==='flying'?(dashing||reignite>0?1.45:dashPending>0?1.3:activeAttack?1.28:1):Math.max(0,1-this.deathTime/c.deathSeconds);
+  const heatLevel=fury*(burnedOut?.28:this.stunRemaining>0?.52:1);
+  this.model.update(t,{heat:heatLevel,flow:cloth.flow,sway:cloth.sway,rim:(.8+.4*fury)*(burnedOut?.4:1)});
+  for(const f of this.model.flames){f.material.uniforms.time.value=t;f.material.uniforms.intensity.value=heatLevel;}
+  if(burnedOut&&Math.random()<dt*16){
+   _vA.set(this.root.position.x+(Math.random()-.5)*1.2,this.root.position.y+c.height*.45,this.root.position.z+(Math.random()-.5)*1.2);
+   this.fx.kit.spark(_vA,1,1.2,-1,{life:.45,size:.09,gravity:10});
+  }
   // Flight jets: boot jets hold him up, hard direction changes fire a short lateral burst (no body aura, no trail ribbon).
   if(this.mode==='flying'||this.jets.group.visible){
    this.root.updateMatrixWorld(true);const yaw=this.root.rotation.y,fwd=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),side=new THREE.Vector3(-Math.cos(yaw),0,Math.sin(yaw));
    const boot=k=>P['ankle'+k].localToWorld(new THREE.Vector3(.06,-.14,0));
-   this.jets.update(dt,t,{flying:this.mode==='flying',stunned:this.stunRemaining>0||!!this.duel?.burnedOut||!!this.ragdoll,velocity:this.velocity,bootL:boot('L'),bootR:boot('R'),handL:this.handPosition('L'),handR:this.handPosition('R'),
+   this.jets.update(dt,t,{flying:this.mode==='flying',stunned:this.stunRemaining>0||!!this.ragdoll,burnedOut,dashing,fury:heatLevel,velocity:this.velocity,bootL:boot('L'),bootR:boot('R'),handL:this.handPosition('L'),handR:this.handPosition('R'),
     pelvis:P.pelvis.getWorldPosition(this.tmp).clone(),fwd,side,spark:(...args)=>this.fx.kit.spark(...args),
     onBurst:dir=>{const l=dir.clone().applyAxisAngle(UP,-yaw),ax=-l.x,az=-l.z;   // acceleration in body space is opposite the exhaust
      this.rig.kick('torso',az*3.2,0,-ax*3.2);this.rig.kick('head',-az*1.4,0,0);this.rig.kick('hipL',az*2.6,0,0);this.rig.kick('hipR',az*2.6,0,0);
      this.rig.kick(l.x>0?'shoulderL':'shoulderR',0,0,(l.x>0?1:-1)*2.4);this.rig.kick('cape',az*-2,0,0);}});
   }
-  // Charge fireball grows in the cocked hand between throws.
+  // Charge fireball grows in the cocked hand between throws with coalescing ember sparks.
   const charging=a==='fireballs'&&(s.name==='windup'||(s.name==='attack'&&this.fired<fb.count));
   this.charge.group.visible=charging&&this.mode==='flying';
   if(this.charge.group.visible){
    const grow=s.name==='windup'?ease(Math.min(1,s.t/s.duration)):.35+.55*Math.min(1,(t-(this.lastThrow?.time??t))/fb.interval);
-   this.charge.group.position.copy(this.handPosition(this.nextHand));this.charge.group.scale.setScalar(.18+.42*grow);for(const fl of this.charge.flames)fl.material.uniforms.time.value=t;}
-  for(const art of this.fireballArt)if(art.group.visible)art.halo.material.uniforms.opacity.value=.9;
+   const handPos=this.handPosition(this.nextHand);
+   this.charge.group.position.copy(handPos);this.charge.group.scale.setScalar(.18+.42*grow);
+   if(this.charge.orb){this.charge.orb.rotation.x+=dt*9;this.charge.orb.rotation.y+=dt*13;}
+   this.charge.halo.material.uniforms.opacity.value=.65+.35*Math.sin(t*24)*grow;
+   if(Math.random()<dt*22*(.4+grow))this.fx.kit.spark(handPos,1,2.2,.4,{life:.24,size:.09,gravity:-2,spread:.55});
+   for(const fl of this.charge.flames)fl.material.uniforms.time.value=t;
+  }
+  for(const art of this.fireballArt)if(art.group.visible)art.halo.material.uniforms.opacity.value=.92;
  }
  diagnostics(){
   return {spawned:this.spawned,mode:this.mode,state:this.state.name,attack:this.attack||null,health:this.combatUnit?.health??0,maxHealth:this.config.health,
