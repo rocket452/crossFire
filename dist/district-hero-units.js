@@ -1,0 +1,3 @@
+import * as THREE from './vendor/three.module.js';
+// Hero targets for the mission raiders (kept from the old evacuation scene).
+export function districtHeroUnits(heroTargets,heroes){for(let i=0;i<heroes.length;i++){const h=heroes[i];let target=heroTargets.get(i);if(!target){target={id:'hero-target-'+i,kind:'hero',alive:false,entity:h,shapes:[]};heroTargets.set(i,target);}target.dashPhased=!!(h?.dash?.active||h?.motion?.dash);target.alive=!!h?.enabled;const up=h?.bodyUp||new THREE.Vector3(0,1,0);target.shapes=target.alive?[{center:h.root.position.clone().addScaledVector(up,1.4),half:{x:.5,y:1,z:.5},rotation:h.root.quaternion.clone()}]:[];}return [...heroTargets.values()].filter(u=>u.alive&&!u.dashPhased&&u.shapes.length);}

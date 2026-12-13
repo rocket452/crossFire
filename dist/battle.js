@@ -39,6 +39,7 @@ import {ShadowFocus} from './shadow-focus.js?v=475';
 import {EffectLightPool} from './effect-light-pool.js?v=r207x';
 import {skipHiddenRootMatrices} from './scene-matrix-update.js?v=475';
 import {ARCOLOGY} from './liberation-arcology.js?v=488';
+import {districtHeroUnits} from './district-hero-units.js?v=r297x';
 import {EvacuationBastionCinematic} from './evacuation-bastion-cinematic.js?v=r260x';
 import {EvacuationBastionReinforcement} from './evacuation-bastion-reinforcement.js?v=face1';
 import {BastionTesting} from './bastion-testing.js?v=r260x';
