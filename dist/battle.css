@@ -319,3 +319,6 @@ dialog.pause-menu .pause-actions{position:sticky;bottom:0;z-index:2;padding:10px
 .controls-options small{opacity:.65;font-size:11.5px;line-height:1.4}
 
 .minimap-boss-dot{fill:#ff2a3d;stroke:#ffd5d8;stroke-width:1.4;animation:minimap-boss-flash .6s steps(1,end) infinite}.minimap-marker.boss .minimap-boss-ring{fill:#ff2a3d33;stroke:#ff6470;stroke-width:1.6;animation:minimap-boss-flash-ring .6s steps(1,end) infinite}@keyframes minimap-boss-flash{0%,100%{fill:#ff2a3d}50%{fill:#ffe7e9}}@keyframes minimap-boss-flash-ring{0%,100%{opacity:1}50%{opacity:.25}}@media(prefers-reduced-motion:reduce){.minimap-boss-dot,.minimap-marker.boss .minimap-boss-ring{animation:none}}
+
+#runner-keys{display:flex;align-items:center;gap:5px;padding:0 8px;font-size:11px;font-weight:700;letter-spacing:.04em;color:#d6faff;white-space:nowrap}#runner-keys kbd{font:inherit;font-size:10px;padding:2px 5px;margin-left:4px;border:1px solid #8fd8ea99;border-radius:3px;background:#0b1c26;color:#fff}#runner-keys kbd:first-child{margin-left:0}
+@media(pointer:fine){#runner-fullscreen{display:none!important}}@media(pointer:coarse){#runner-keys{display:none}}
