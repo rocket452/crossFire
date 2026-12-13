@@ -379,12 +379,21 @@ export class Speedster {
  // While reloading the magazine cannot fire; with no charge left the reload stalls.
  magazineState(){const L=this.liberation.loadout,max=L.param('lightning-beam','max',60);return this.mag||(this.mag={ammo:max,max,reloading:false});}
  drainMagazine(cost){const M=this.magazineState(),k=this.liberation.loadout.param('lightning-beam','ammoPerCharge',2);const take=Math.min(M.ammo,cost*k);M.ammo-=take;if(M.ammo<=1e-8)M.ammo=0;if(cost*k-take>1e-9)this.energy.drainBeam((cost*k-take)/k);}   // ammo drains ammoPerCharge times as fast as charge would
+ // Reload recharge effect: arcs of lightning are pulled in from the air around Volt into his chest, faster as the magazine fills.
+ reloadArcs(dt){
+  if(!this.root||!this.fx)return;
+  this.reloadArcClock=(this.reloadArcClock||0)-dt;if(this.reloadArcClock>0)return;this.reloadArcClock=.045;
+  const M=this.mag,fill=M?M.ammo/M.max:0,p=this.root.position,chest=new THREE.Vector3(p.x,p.y+1.2,p.z);
+  for(let i=0;i<2;i++){const a=Math.random()*Math.PI*2,r=1.1+Math.random()*.9,from=new THREE.Vector3(p.x+Math.cos(a)*r,p.y+.2+Math.random()*2,p.z+Math.sin(a)*r);
+   this.fx.addArc(from,chest.clone().add(new THREE.Vector3((Math.random()-.5)*.3,(Math.random()-.5)*.4,(Math.random()-.5)*.3)),this.time,.14+fill*.08,.03,.2);}
+ }
  stepMagazine(dt,requested){
   const L=this.liberation.loadout,M=this.magazineState(),P=(k,d)=>L.param('lightning-beam',k,d),always=P('reloadAlways',false);M.max=P('max',60);if(M.ammo>M.max)M.ammo=M.max;
   const reload=this.reloadPending;this.reloadPending=false;
   if(this.critical.stunned){M.reloading=false;return null;}
   if(!M.reloading&&(M.ammo<=1e-8||(reload&&M.ammo<M.max-1e-8))&&(always||this.energy.amount>1e-8))M.reloading=true;
   if(M.reloading){
+   this.reloadArcs(dt);
    const cost=P('reloadCost',.5),want=Math.min(M.max-M.ammo,M.max/P('reloadSeconds',1)*dt),afford=always?want:Math.min(want,this.energy.amount/cost),gain=Math.max(0,afford);
    if(gain>0){const paid=Math.min(this.energy.amount,gain*cost);this.energy.amount=Math.max(0,this.energy.amount-paid);this.energy.spent+=paid;M.ammo=Math.min(M.max,M.ammo+gain);}
    if(M.ammo>=M.max-1e-8){M.ammo=M.max;M.reloading=false;}else if(gain<=1e-9)M.reloading=false;   // out of charge: the reload stalls
