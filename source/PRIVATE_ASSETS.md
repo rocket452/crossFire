@@ -222,6 +222,32 @@ the licensed humanoid rig like Kage's textured model, using the `mochi` landmark
 animation data, so it stays in the ignored `dist/city-assets/licensed-characters/` directory and ships only with the
 private Site build. `dist/battle.js` loads it for Mochi and falls back to the colored humanoid body when it is missing.
 
+## Mission 3 Lava Spawn
+
+The user-supplied `lavamonster.glb` is a static, textured 32,444-vertex mesh with no skin or animation clips. Keep it
+at `dist/city-assets/licensed-robots/lava-monster.glb` in the ignored private runtime directory; never commit or push
+the GLB to public GitHub. `dist/mission3-volcano.js` builds normalized vertex weights and a 27-joint procedural rig
+when the asset loads, then animates its idle, stalking, hit, and fireball-throw poses. Fireballs launch from weighted
+hand attachments. Public checkouts continue to use the glowing-orb fallback.
+
+Run `node QA/mission3-lava-spawn-test.mjs` to check rig behavior. When the private GLB is present, the same test also
+checks deformation of its real weighted vertices and both hand attachments.
+
+### Rolling magma-ball material
+
+The user supplied `Magma+Material.zip`, containing `Magma Material.blend`. Keep the source package outside the public
+repository. Bake its procedural emission and bump into a private sphere GLB with Blender 5.3:
+
+```sh
+blender --background --python source/build_magma_material.py -- --blend "/private/Magma Material.blend" \
+  --out dist/city-assets/licensed-robots/magma-ball-material.glb
+```
+
+The generated GLB embeds its emissive and tangent-normal maps in the ignored `dist/city-assets/licensed-robots/`
+directory. `dist/mission3-volcano.js` uses it for the Lava Spawn's rolling magma balls; public checkouts retain the
+existing fallback. Never commit or push the source blend or generated GLB to public GitHub. Run
+`node QA/mission3-lava-spawn-test.mjs` to validate the private baked material alongside the rolling-ball behavior.
+
 ## Vampire Flyer textured model
 
 The user supplied a static, textured, hooded and caped GLB (33k vertices, three textures, Z-up node rotation) for the
