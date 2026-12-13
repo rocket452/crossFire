@@ -1,4 +1,4 @@
-// Mission 3: Pyroclast's Heat under his health bar, so a duel player can see when he is running dry and when he has burned out.
+// Mission 3: Pyroclast's Heat under his health bar, so a duel player can see the Heat their hits are building and when it overloads him (a burnout).
 // It adds one row inside the existing boss health HUD (the .boss-health-hud element in index.html) and styles itself, so it needs
 // no CSS file. Nothing here runs unless the Pyroclast duel kit does.
 export class PyroclastHeatHud{
@@ -14,12 +14,12 @@ export class PyroclastHeatHud{
  // `duel` is a PyroclastDuel (fraction, burnedOut, burnout).
  update(duel){
   const row=this.ensure();if(!row||!duel)return;
-  const out=duel.burnedOut,pct=Math.round(duel.fraction*100),low=!out&&pct<25;
+  const out=duel.burnedOut,pct=Math.round(duel.fraction*100),low=!out&&pct>=75;   // `low` now means close to overheating
   const key=out+':'+pct+':'+low;if(key===this.last)return;this.last=key;
   const bar=row.lastChild.firstChild,label=row.firstChild.lastChild;
   bar.style.width=(out?100:pct)+'%';bar.style.background=out?'#5aa9ff':low?'#ff3b1f':'#ff7a2a';
-  label.textContent=out?'BURNED OUT · HIT HIM':pct+'%';label.style.color=out?'#9bd0ff':low?'#ff9d8a':'';
-  row.setAttribute('aria-valuenow',String(out?0:pct));row.setAttribute('aria-valuetext',out?'Burned out':pct+' percent');
+  label.textContent=out?'OVERHEATED · HIT HIM':pct+'%';label.style.color=out?'#9bd0ff':low?'#ff9d8a':'';
+  row.setAttribute('aria-valuenow',String(out?100:pct));row.setAttribute('aria-valuetext',out?'Overheated':pct+' percent');
   row.firstChild.style.fontWeight=out?'700':'';
  }
  hide(){if(this.row)this.row.remove();this.row=null;this.last='';}

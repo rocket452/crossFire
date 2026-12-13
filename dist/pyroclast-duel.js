@@ -11,7 +11,8 @@
 export const DUEL=Object.freeze({
  heat:Object.freeze({
   max:100,start:100,regen:4,regenPauseSeconds:1.0, // Heat per second (briefly paused after taking damage or during burnout)
-  heatPerDamage:.055,maxDrainPerHit:15,  // a hit for 100 damage takes 5.5 Heat off; one hit never takes more than 15
+  heatPerDamage:.055,maxDrainPerHit:15,  // a hit for 100 damage BUILDS 5.5 Heat; one hit never adds more than 15. Full Heat is a burnout.
+  cool:3,restartHeat:30,                 // Heat bleeds off this fast (per second, once he has not been hit for a moment); where it restarts after a burnout
   restart:40,burnoutSeconds:3.5,burnoutDamage:1.5, // Heat after a burnout; how long it lasts; damage taken meanwhile (x1.5)
   restSeconds:.6,                      // when he cannot afford any attack he waits this long and tries again
   costs:Object.freeze({fireballs:20,tornadoes:25,meteors:40,dash:15})
@@ -27,11 +28,12 @@ export const DUEL=Object.freeze({
 export class PyroclastDuel{
  constructor(tuning=DUEL){this.t=tuning;this.reset();}
  reset(){
-  this.heat=this.t.heat.start;this.burnout=0;this.regenPause=0;this.enraged=false;this.dash=null;this.dashCooldown=0;this.pending=0;this.pressure=0;this.closeTime=0;this.burnAfterDash=false;
+  this.heat=this.t.heat.start;this.built=0;this.burnout=0;this.regenPause=0;this.enraged=false;this.dash=null;this.dashCooldown=0;this.pending=0;this.pressure=0;this.closeTime=0;this.burnAfterDash=false;
   this.patches=[];this.patchSequence=0;this.stats={dashes:0,burnouts:0,rests:0,drained:0};
  }
  get burnedOut(){return this.burnout>0;}
- get fraction(){return this.heat/this.t.heat.max;}
+ // Heat shown on the HUD is the Heat the hero has built up with hits (0 to max); his attack fuel (this.heat) is separate and only paces his attacks.
+ get fraction(){return this.built/this.t.heat.max;}
  // Damage taken while burned out.
  damageScale(){return this.burnedOut?this.t.heat.burnoutDamage:1;}
  // ---- attacks ----
@@ -51,12 +53,12 @@ export class PyroclastDuel{
   this.pressure+=amount/maxHealth;
   if(this.burnedOut)return false;
   this.regenPause=Math.max(this.regenPause,this.t.heat.regenPauseSeconds||0);
-  const h=this.t.heat,drain=Math.min(h.maxDrainPerHit,amount*h.heatPerDamage);this.heat=Math.max(0,this.heat-drain);this.stats.drained+=drain;
-  if(this.heat<=1e-9){this.startBurnout();return true;}
+  const h=this.t.heat,gain=Math.min(h.maxDrainPerHit,amount*h.heatPerDamage);this.built=Math.min(h.max,this.built+gain);this.stats.drained+=gain;
+  if(this.built>=h.max-1e-9){this.startBurnout();return true;}
   return false;
  }
- startBurnout(){this.heat=0;this.burnout=this.t.heat.burnoutSeconds;this.dash=null;this.pending=0;this.burnAfterDash=false;this.stats.burnouts++;}
- endBurnout(){this.burnout=0;this.heat=this.t.heat.restart;}
+ startBurnout(){this.heat=0;this.built=this.t.heat.max;this.burnout=this.t.heat.burnoutSeconds;this.dash=null;this.pending=0;this.burnAfterDash=false;this.stats.burnouts++;}
+ endBurnout(){this.burnout=0;this.heat=this.t.heat.restart;this.built=this.t.heat.restartHeat;}
  // ---- time ----
  // `distance` is how far the hero is. Returns {burnoutEnded}.
  step(dt,{distance=Infinity}={}){
@@ -64,7 +66,7 @@ export class PyroclastDuel{
   this.dashCooldown=Math.max(0,this.dashCooldown-dt);this.regenPause=Math.max(0,this.regenPause-dt);this.pressure*=Math.exp(-dt/this.t.dash.pressureWindow);
   this.closeTime=distance<this.t.dash.closeRange?this.closeTime+dt:0;
   if(this.burnedOut){this.burnout-=dt;if(this.burnout<=0){this.endBurnout();out.burnoutEnded=true;}}
-  else if(this.regenPause<=0)this.heat=Math.min(this.t.heat.max,this.heat+this.t.heat.regen*(this.enraged?1.2:1)*dt);
+  else if(this.regenPause<=0){this.heat=Math.min(this.t.heat.max,this.heat+this.t.heat.regen*(this.enraged?1.2:1)*dt);this.built=Math.max(0,this.built-this.t.heat.cool*dt);}
   return out;
  }
  // ---- Flare Dash ----

@@ -20,14 +20,13 @@ const { VampireFlyer, VampirePlayer, VAMPIRE } = await import(root + 'vampire-fl
 // 1. PyroclastDuel regen pause + burnout bonus damage
 {
   const d = new PyroclastDuel();
-  d.heat = 50;
   d.hurt(200, 9800);
-  const afterHit = d.heat;
-  assert(afterHit < 50, 'hurt drains Heat');
+  const afterHit = d.built;
+  assert(afterHit > 0, 'hurt builds Heat');
   for (let i = 0; i < 30; i++) d.step(1 / 60);
-  assert.equal(d.heat, afterHit, 'Heat regen pauses briefly after taking a hit');
+  assert.equal(d.built, afterHit, 'Heat stays put briefly after taking a hit');
   for (let i = 0; i < 90; i++) d.step(1 / 60);
-  assert(d.heat > afterHit, 'Heat regen resumes once the pause expires');
+  assert(d.built < afterHit, 'Heat cools once the pause expires');
   assert.equal(DUEL.heat.burnoutDamage, 1.5);
   assert.equal(DUEL.heat.burnoutSeconds, 3.5);
   console.log('PASS duel regen pause + burnout x1.5 / 3.5s');

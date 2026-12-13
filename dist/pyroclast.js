@@ -10,7 +10,7 @@ import {applyTexturedPyroclast} from './pyroclast-textured.js?v=r249x';
 import {PyroclastJets} from './pyroclast-jets.js?v=r244x';
 import {modelOptions} from './model-options.js?v=1';
 import {sfx} from './sfx.js?v=r260x';
-import {PyroclastDuel} from './pyroclast-duel.js?v=r261x';
+import {PyroclastDuel} from './pyroclast-duel.js?v=r279x';
 
 const moteGeometry=new THREE.SphereGeometry(1,6,4);
 const UP=new THREE.Vector3(0,1,0),_vA=new THREE.Vector3(),_vB=new THREE.Vector3(),_vC=new THREE.Vector3();
@@ -334,7 +334,7 @@ export class Pyroclast {
    this.fx.kit.spark(_vA,12,4,1,{life:.32,size:.12,gravity:-3,spread:.9});this.rig.kick('torso',-2.4,0,0);
   }
  }
- // Damage taken pressures him and drains Heat; draining the last of it is a burnout.
+ // Damage taken pressures him and builds Heat; filling it is a burnout.
  duelDamage(){
   const cu=this.combatUnit;if(!cu)return;
   if(this.duelHealth!=null&&cu.health<this.duelHealth&&this.duel.hurt(this.duelHealth-cu.health,this.config.health))this.beginBurnout();
