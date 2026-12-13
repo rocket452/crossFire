@@ -107,7 +107,7 @@ import {SolaraHero} from './solara-hero.js?v=r210x';
 import {HeroRoster,HEROES as ROSTER_HEROES} from './hero-roster.js?v=r206x';
 import {getDifficulty} from './mission-difficulty.js?v=r239x';
 import {telemetry} from './telemetry.js?v=r255x';
-import {EvacuationBriefing,evacuationTeam,MISSIONS as BRIEFING_MISSIONS} from './evacuation-briefing.js?v=r290x';
+import {EvacuationBriefing,evacuationTeam,MISSIONS as BRIEFING_MISSIONS} from './evacuation-briefing.js?v=r291x';
 import {segmentBoxFraction} from './combat-collision.js?v=r210x';
 import {WalkerSniper,WALKER_SNIPER} from './walker-sniper.js?v=r260x';
 import {RobotEyeBeams} from './robot-eye-beams.js?v=charged-shuriken-130';
@@ -345,9 +345,11 @@ window.addEventListener('keydown',event=>{
  if(!event.repeat)setGameFullscreen(false);
 },true);
 // Browsers may reserve the first Escape for pointer lock and omit the page's key event.
+// Entering fullscreen (or deploying a hero) makes the browser drop pointer lock; that is not the player pressing Esc, so it must not open the pause menu.
+let pauseGraceUntil=0;document.addEventListener('fullscreenchange',()=>{pauseGraceUntil=performance.now()+1200;});
 document.addEventListener('pointerlockchange',()=>{
  const locked=document.pointerLockElement===renderer.domElement;
- if(wasGamePointerLocked&&!locked&&inputMode.desktop&&gameIsFullscreen()&&document.hasFocus()
+ if(wasGamePointerLocked&&!locked&&performance.now()>pauseGraceUntil&&inputMode.desktop&&gameIsFullscreen()&&document.hasFocus()
   &&controlledHero()&&!runner?.settingsOpen&&!document.querySelector('dialog[open]')){if(pauseMenu)pauseMenu.open();else setGameFullscreen(false);}
  wasGamePointerLocked=locked;
 });
@@ -473,7 +475,7 @@ function takeRestart(){try{const raw=sessionStorage.getItem('crossfire.restart')
 const evacuationBriefing=districtMode||practiceMode?new EvacuationBriefing({
  inputMode,defenseMode,liberationMode,armyMission,mission3Mode,practice:practiceMode,combatOnly:mission1Mode,loadout:loadoutScreen,heroLoadout:missionLoadoutScreen,hasLoadout:id=>missionLoadoutHeroes.includes(id),
  onStart:(id,build)=>{
-  lastMissionStart={id,build};menuMusic.stop(1.2);MissionMusic.stopMenu(1.2);openingTitle?.finish();
+  lastMissionStart={id,build};pauseGraceUntil=performance.now()+1500;menuMusic.stop(1.2);MissionMusic.stopMenu(1.2);openingTitle?.finish();
   if(practiceMode){const pick=$('test-hero');if(pick){pick.value=id;pick.dispatchEvent(new Event('change'));}$('test-play').click();return;}
   roster.apply(mission1Mode?[id]:evacuationTeam(id,roster.active),{persist:false});
   setView('overview');
