@@ -136,12 +136,12 @@ export const ABILITIES=Object.freeze([
   ]},
  {id:'slash',hero:'ninja',slot:'basic',name:'Slash',keys:'Attack button (LMB / RMB)',touch:'Slash',
   cost:'None',cooldown:'1 s',kinds:['ninja-slash'],
-  description:'A 90° sword cut out to 9 m for 308 dmg. Aim down from the air for a Falling Cut.',
+  description:'A 90° sword cut out to 9 m for 440 dmg. Aim down from the air for a Falling Cut.',
   mechanics:['Aimed cone','Falling Cut from above','Short cooldown'],
   variants:[
-   v('slash','Wide Sweep','The classic cut.','A 90° sword cut out to 9 m for 308 dmg. Aim down from the air for a Falling Cut.'),
+   v('slash','Wide Sweep','The classic cut.','A 90° sword cut out to 9 m for 440 dmg. Aim down from the air for a Falling Cut.'),
    v('thrust','Piercing Thrust','A narrow stab, not a sweep.','The sword thrusts in a 14° line out to 12 m instead of a 90° cut out to 9 m, for 200% damage (880 dmg). Aim down from the air for a Falling Cut.',{cone:14,range:12,damage:2}),
-   v('flurry','Flurry','Hold the key for rapid strikes.','Hold R to keep slashing: a cut every 0.25 s instead of every second, each for 35% damage (108 dmg) in the normal 90° cone.',{cooldown:.25,damage:.35,hold:true})
+   v('flurry','Flurry','Hold the key for rapid strikes.','Hold R to keep slashing: a cut every 0.25 s instead of every second, each for 35% damage (154 dmg) in the normal 90° cone.',{cooldown:.25,damage:.35,hold:true})
   ]},
  // ------------------------------------------------------------------ Luxmancer
  {id:'sunlance',hero:'lux',slot:'basic',name:'Sunlance',keys:'Hold attack button (LMB / RMB)',touch:'Hold Sunlance',
