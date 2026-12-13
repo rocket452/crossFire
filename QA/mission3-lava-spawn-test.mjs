@@ -20,3 +20,13 @@ assert(Math.abs(spawn.root.rotation.y-Math.PI/2)<1e-9);
 spawn.recordHit();spawn.update(.01,1.1,{x:10,y:0,z:0});assert(spawn.root.scale.x>1&&spawn.root.scale.x<1.2,'hit flash pulses gently on the model');
 spawn.destroy();assert.equal(spawn.dead,true);
 console.log('PASS lava spawn placeholder, model swap, hit box and flash');
+{ // Magma balls: twice the old 0.34 radius, rolling along the ground toward the player, tumbling, scorching heroes they pass through.
+ const hits=[],sc=new T.Scene(),s2=new LavaSpawn(sc,{add:()=>({alive:true})},{id:'m',position:{x:0,y:0,z:0},getTargets:()=>[],hurtHeroes:(p,r,d)=>hits.push([p.clone(),r,d])});
+ s2.throwFireball({x:20,y:0,z:0});const b=s2.fireballs[0];
+ assert(b.mesh.geometry.parameters.radius>=.68-1e-9,'magma ball is twice the old fireball radius');
+ const y0=b.mesh.position.y,r0=b.mesh.quaternion.clone();for(let i=0;i<30;i++)s2.update(1/60,i/60,{x:20,y:0,z:0});
+ assert(b.mesh.position.x>5&&Math.abs(b.mesh.position.y-y0)<.2,'it rolls along the ground, not through the air');
+ assert(b.mesh.quaternion.angleTo(r0)>.5,'and tumbles as it rolls');assert(hits.length>=1,'it scorches while rolling through');
+ for(let i=0;i<400;i++)s2.update(1/60,10+i/60,{x:20,y:0,z:0});assert.equal(s2.fireballs.length,s2.fireballs.filter(f=>f.life>0).length,'burnt-out balls are removed');
+ console.log('PASS rolling magma balls');
+}

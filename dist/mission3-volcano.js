@@ -1284,6 +1284,7 @@ export class Volcano {
 }
 
 // A small molten creature left where a lava ball lands. It stalks the player and lobs fireballs at them.
+const MAGMA_BALL = Object.freeze({ radius: .68, speed: 11, life: 4, hitRadius: 2.4, damage: 9, hitInterval: .5 });
 export class LavaSpawn {
   constructor(scene, damage, { id, position, getTargets, hurtHeroes, onEvent = () => {} }) {
     Object.assign(this, { scene, damage, id, getTargets, hurtHeroes, onEvent });
@@ -1336,16 +1337,23 @@ export class LavaSpawn {
     this.scene.remove(this.root);
   }
 
+  // A rolling magma ball (twice the old fireball's size): it leaves the monster along the ground toward the player and rolls
+  // at street level, tumbling as it goes, scorching any hero it passes through until it burns out.
   throwFireball(player) {
-    const from = this.root.position.clone();
-    from.y += this.model ? LAVA_MONSTER.height * .62 : 1.2;
-    const to = new THREE.Vector3(player.x, player.y + 1, player.z);
-    const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(.34, 1), new THREE.MeshBasicMaterial({ color: '#ff9a3c' }));
-    const halo = new THREE.Mesh(new THREE.IcosahedronGeometry(.56, 1), new THREE.MeshBasicMaterial({ color: '#ffe08a', transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false }));
-    mesh.add(halo);
+    const radius = MAGMA_BALL.radius, from = this.root.position.clone();
+    const dir = new THREE.Vector3(player.x - from.x, 0, player.z - from.z);
+    if (dir.lengthSq() < 1e-6) dir.set(Math.sin(this.root.rotation.y), 0, Math.cos(this.root.rotation.y));
+    dir.normalize();
+    from.addScaledVector(dir, 1.4); from.y = from.y + radius;
+    const crust = new THREE.MeshBasicMaterial({ color: '#4a1a0a' });
+    const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(radius, 1), crust);
+    const glow = new THREE.Mesh(new THREE.IcosahedronGeometry(radius * .86, 1), new THREE.MeshBasicMaterial({ color: '#ff7a1f', wireframe: true }));
+    const halo = new THREE.Mesh(new THREE.IcosahedronGeometry(radius * 1.35, 1), new THREE.MeshBasicMaterial({ color: '#ffb347', transparent: true, opacity: .4, blending: THREE.AdditiveBlending, depthWrite: false }));
+    mesh.add(glow, halo);
     mesh.position.copy(from);
     this.scene.add(mesh);
-    this.fireballs.push({ mesh, velocity: to.sub(from).normalize().multiplyScalar(19), life: 2.4 });
+    const axis = new THREE.Vector3(dir.z, 0, -dir.x); // perpendicular to travel: the ball tumbles forward
+    this.fireballs.push({ mesh, velocity: dir.multiplyScalar(MAGMA_BALL.speed), life: MAGMA_BALL.life, axis, hitClock: 0, groundY: from.y });
   }
 
   update(dt, time, player) {
@@ -1370,11 +1378,12 @@ export class LavaSpawn {
     for (let i = this.fireballs.length - 1; i >= 0; i--) {
       const fireball = this.fireballs[i];
       fireball.life -= dt;
+      fireball.hitClock -= dt;
       fireball.mesh.position.addScaledVector(fireball.velocity, dt);
-      fireball.mesh.rotation.y += dt * 6;
-      const landed = fireball.life <= 0 || fireball.mesh.position.y <= .3;
-      if (landed) {
-        this.hurtHeroes?.(fireball.mesh.position, 3, 9);
+      fireball.mesh.position.y = fireball.groundY + Math.abs(Math.sin(time * 9 + i)) * .12;
+      fireball.mesh.rotateOnAxis(fireball.axis, MAGMA_BALL.speed / MAGMA_BALL.radius * dt);
+      if (fireball.hitClock <= 0) { fireball.hitClock = MAGMA_BALL.hitInterval; this.hurtHeroes?.(fireball.mesh.position, MAGMA_BALL.hitRadius, MAGMA_BALL.damage); }
+      if (fireball.life <= 0) {
         this.scene.remove(fireball.mesh);
         this.fireballs.splice(i, 1);
       }
