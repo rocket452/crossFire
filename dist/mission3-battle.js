@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {Pyroclast} from './pyroclast.js?v=r263x';
+import {Pyroclast} from './pyroclast.js?v=r264x';
 import {DUEL} from './pyroclast-duel.js?v=r261x';
 import {PyroclastHeatHud} from './pyroclast-heat-hud.js?v=r237x';
 import {PYROCLAST} from './pyroclast-config.js?v=r263x';

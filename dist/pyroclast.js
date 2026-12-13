@@ -251,6 +251,8 @@ export class Pyroclast {
   const c=this.config.meteors,F=c.finale,list=this.targets();
   const focus=list.find(u=>u===this.target)||list[index%Math.max(1,list.length)];
   const base=focus?this.heroPosition(focus).clone():this.root.position.clone();
+  // Aim where a moving hero will be when the rock lands (most of its warning+fall time), not where they stood at launch.
+  const mv=focus?.entity?.motion?.velocity;if(mv&&!finale){const ahead=(c.telegraph+c.fall)*.8;base.x+=(mv.x||0)*ahead;base.z+=(mv.z||0)*ahead;}
   // The first few land right on heroes, the rest spread around them; the finale lands on the target.
   const spread=finale?0:index<3?2.5:c.spread,a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*spread;
   const x=THREE.MathUtils.clamp(base.x+Math.cos(a)*r,-110,110),z=THREE.MathUtils.clamp(base.z+Math.sin(a)*r,-110,110);
