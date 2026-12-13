@@ -411,6 +411,17 @@ export class Speedster {
   }
   return null;
  }
+ secondaryMeter(){
+  const T=this.thunder,ammo=this.usesAmmoBar()?this.magazineState():null;let held=0;
+  if(T&&T.holding){held=T.hold.spent;this.lastMeter='punch';}
+  else if(this.surge?.stored>0)this.lastMeter='surge';
+  else if(ammo&&(ammo.reloading||(this.prevAmmo!=null&&ammo.ammo<this.prevAmmo-1e-6)))this.lastMeter='ammo';
+  if(ammo)this.prevAmmo=ammo.ammo;
+  const k=this.lastMeter||(ammo?'ammo':'punch');
+  if(k==='ammo'&&ammo)return{name:ammo.reloading?'RELOADING':'AMMO',value:ammo.ammo,max:ammo.max,color:ammo.reloading?'#7dd3ff':ammo.ammo/ammo.max<.25?'#ff9d3d':'#ffd34d'};
+  if(k==='surge'||(k==='ammo'&&!ammo&&this.surge))return{name:'STORM SURGE',value:this.surge?.stored||0,max:this.liberation?.loadout?.param('lightning-beam','max',60)||60,color:'#9ff2ff'};
+  return{name:'THUNDER PUNCH',value:held,max:100,color:held>=THUNDER_PUNCH.fullCharge-.5?'#ffffff':'#8fe7ff'};
+ }
  stepSurge(dt,requested){
   const S=this.surge||(this.surge={stored:0,burst:0,time:0}),L=this.liberation.loadout,P=(k,d)=>L.param('lightning-beam',k,d),O=this.orbShot;
   const hand=()=>this.character?this.character.hand('R'):this.massOrigin();

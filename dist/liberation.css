@@ -137,3 +137,8 @@ dialog.pause-menu .action-bar.is-paused .ab-slot:hover .ab-tip { display: block;
 .ab-slot.is-armed { animation: ab-armed 1s ease-out 1; }
 @keyframes ab-armed { 0% { transform: scale(1.22); box-shadow: 0 0 0 0 #ffe29aaa, 0 0 26px #ffd36a; filter: brightness(1.7); } 55% { transform: scale(1); box-shadow: 0 0 0 14px #ffe29a00, 0 0 18px #ffd36a99; filter: brightness(1.25); } 100% { box-shadow: 0 0 10px #ffd36a55; filter: none; } }
 @media (prefers-reduced-motion: reduce) { .ab-slot.is-armed { animation: none; } }
+
+.ab-res2 { margin-top: .3rem; }
+.ab-res2 .ab-res-top { font-size: .8em; }
+.ab-res2-name { opacity: .85; }
+.ab-res2-fill { display: block; height: 100%; width: 0; border-radius: inherit; transition: width .08s linear; }

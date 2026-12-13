@@ -75,10 +75,10 @@ export class ActionBar{
   this.el=document.createElement('div');this.el.className='action-bar';this.el.hidden=true;this.el.setAttribute('role','toolbar');this.el.setAttribute('aria-label','Abilities');
   this.top=document.createElement('div');this.top.className='ab-top';
   this.resource=document.createElement('div');this.resource.className='ab-resource';this.resource.hidden=true;
-  this.resource.innerHTML='<div class="ab-res-top"><span class="ab-res-name"></span><b class="ab-res-num"></b></div><div class="ab-res-track"><i class="ab-res-fill"></i></div>';
+  this.resource.innerHTML='<div class="ab-res-top"><span class="ab-res-name"></span><b class="ab-res-num"></b></div><div class="ab-res-track"><i class="ab-res-fill"></i></div><div class="ab-res2" hidden><div class="ab-res-top"><span class="ab-res2-name"></span><b class="ab-res2-num"></b></div><div class="ab-res-track"><i class="ab-res2-fill"></i></div></div>';
   this.slots=document.createElement('div');this.slots.className='ab-slots';
   this.el.append(this.top,this.resource,this.slots);viewer.append(this.el);
-  this.resName=this.resource.querySelector('.ab-res-name');this.resNum=this.resource.querySelector('.ab-res-num');this.resFill=this.resource.querySelector('.ab-res-fill');
+  this.resName=this.resource.querySelector('.ab-res-name');this.resNum=this.resource.querySelector('.ab-res-num');this.resFill=this.resource.querySelector('.ab-res-fill');this.res2=this.resource.querySelector('.ab-res2');this.res2Name=this.res2.querySelector('.ab-res2-name');this.res2Num=this.res2.querySelector('.ab-res2-num');this.res2Fill=this.res2.querySelector('.ab-res2-fill');this.last2='';
   this.hero=null;this.bar=null;this.sig='';this.last='';this.cd=[];this.nodes=[];this.down=new Set();
   // A slot lights up while its key / mouse button is held.
   const slotsFor=t=>{const bar=this.bar;return bar?bar.slots.map((x,i)=>x.key===t?i:-1).filter(i=>i>=0):[];};
@@ -131,6 +131,8 @@ export class ActionBar{
   // locked(id) greys a slot out without a timer (for example Shadow Arrival until a target carries three marks).
   if(typeof locked==='function')this.bar.slots.forEach((x,i)=>{const n=this.nodes[i];if(!n)return;const was=n.classList.contains('is-locked'),now=!!locked(x.id||x.key);n.classList.toggle('is-locked',now);if(was&&!now){n.classList.remove('is-armed');void n.offsetWidth;n.classList.add('is-armed');setTimeout(()=>n.classList.remove('is-armed'),1000);}});
   if(!resource)return;
+  {const q=resource.second;if(this.res2.hidden===!q)this.res2.hidden=!q;   // second bar: whichever separate-charge ability was used last
+   if(q){const m=Math.max(1,q.max),v=Math.max(0,Math.min(m,q.value)),k=q.name+'|'+Math.round(v)+'/'+Math.round(m)+q.color;if(k!==this.last2){this.last2=k;this.res2Name.textContent=q.name;this.res2Num.textContent=Math.round(v)+' / '+Math.round(m);this.res2Fill.style.width=(v/m*100).toFixed(1)+'%';this.res2Fill.style.background=q.color;}}}
   this.resource.classList.toggle('is-surging',!!resource.surging);
   const max=Math.max(1,resource.max),v=Math.max(0,Math.min(max,resource.value)),key=Math.round(v)+'/'+max+(resource.surging?'s':'');
   if(key===this.last)return;this.last=key;
