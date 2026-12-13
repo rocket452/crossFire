@@ -5,6 +5,7 @@ import {Mireguard} from './mireguard.js?v=r276x';
 import {Skitter} from './skitter.js?v=r260x';
 import {SKITTER} from './skitter-config.js?v=520';
 import {TitanBoss} from './titan.js?v=r244x';
+import {BeamInFX} from './beam-in-fx.js?v=r206x';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r238x';
 import {cloneSkinned} from './humanoid-character.js?v=overall-performance-238';
 
@@ -14,7 +15,7 @@ import {cloneSkinned} from './humanoid-character.js?v=overall-performance-238';
 export const MISSION4=Object.freeze({
  prepSeconds:4,
  defendSeconds:150,                                // the rocket lifts off when this runs out
- mireguards:{headFlinchCooldown:4,aggro:90,rocketRange:.5,pool:15,size:3,first:6,gap:22,gapMin:12,gapShrink:1.5,cap:9,minRadius:140,maxRadius:175,walkSpeed:4.4,standoff:16,recycle:10},
+ mireguards:{headFlinchCooldown:4,aggro:90,rocketRange:.5,pool:15,size:3,first:6,gap:22,gapMin:12,gapShrink:1.5,cap:9,minRadius:140,maxRadius:175,edgeSpacing:14,walkSpeed:7,standoff:16,recycle:10},
  skitters:{pool:6,first:18,gap:12,gapMin:6.5,gapShrink:.6,cap:4,edgeInset:6,health:.8,recycle:6},
  titans:{count:4,ring:34,telegraph:2.5,health:2600,heroPowerScale:10,speedScale:1},
  victoryDelay:5
@@ -33,7 +34,7 @@ export class Mission4Battle {
   this.relay=damage.add(RELAY.id,'structure',{root:this.rocket.root,evac:true},EVAC_ROCKET.health);
   this.relay.shapes=this.rocket.shapes;
   const K=MISSION4;
-  this.energy=new RaiderEnergyEffects(scene);
+  this.energy=new RaiderEnergyEffects(scene);this.beamIn=new BeamInFX(scene);
   const common={...options.bruiser,getBuildings:()=>options.buildings||[],isMireguardPathClear:options.roninPathClear,isPathClear:options.roninPathClear||(()=>true),energyEffects:this.energy,onEvent:()=>{},bounds};
   this.mireguards=Array.from({length:K.mireguards.pool},(_,i)=>{
    const unit=new Mireguard(scene,damage,{...common,id:'mission4-mireguard-'+i,config:{walkSpeed:K.mireguards.walkSpeed,flinchDamage:Infinity,headFlinchCooldown:K.mireguards.headFlinchCooldown},getTargets:origin=>this.mireguardTargets(origin,unit)});
@@ -61,7 +62,7 @@ export class Mission4Battle {
   if(!this.mireguards)return;
   for(const a of this.pool)a.reset();
   for(const t of this.titans)t.reset();
-  this.energy.reset();
+  this.energy.reset();this.beamIn?.clear();
   if(this.warnGroup)this.warnGroup.visible=false;
   this.diedAt=new Map();this.navReady=false;
   this.stage='prep';this.clock=0;this.defendLeft=MISSION4.defendSeconds;
@@ -148,14 +149,17 @@ export class Mission4Battle {
   const K=MISSION4.mireguards,free=this.mireguards.filter(a=>this.free(a,K.recycle));
   if(free.length<K.size)return false;
   if(!this.navReady)this.buildNavigation();
-  const bearing=Math.random()*TAU,radius=K.minRadius+Math.random()*(K.maxRadius-K.minRadius);
-  const heading=Math.atan2(centre.x-(centre.x+Math.sin(bearing)*radius),centre.z-(centre.z+Math.cos(bearing)*radius));
+  // Packs beam in along a random edge of the map (the Astra Ronin's beam-in), never inside a building, then march on the rocket.
+  const inset=MISSION4.skitters.edgeInset,anchor=this.edgePoint(),side=anchor.x<=bounds.minX+inset+.5?'minX':anchor.x>=bounds.maxX-inset-.5?'maxX':anchor.z<=bounds.minZ+inset+.5?'minZ':'maxZ';
+  const along=side==='minX'||side==='maxX'?new THREE.Vector3(0,0,1):new THREE.Vector3(1,0,0);
   free.slice(0,K.size).forEach((unit,i)=>{
-   const side=(i-(K.size-1)/2)*11,p=this.clamp(new THREE.Vector3(centre.x+Math.sin(bearing)*radius+Math.cos(bearing)*side,.1,centre.z+Math.cos(bearing)*radius-Math.sin(bearing)*side));
+   const off=(i-(K.size-1)/2)*K.edgeSpacing,p=this.clamp(anchor.clone().addScaledVector(along,off),inset);p.y=.1;
+   const heading=Math.atan2(centre.x-p.x,centre.z-p.z),bearing=Math.atan2(p.x-centre.x,p.z-centre.z);
    // Each walker stops on its own spot of a ring round the rocket, so the pack spreads out instead of stacking.
    const stop=centre.clone().add(new THREE.Vector3(Math.sin(bearing+(i-1)*.7),0,Math.cos(bearing+(i-1)*.7)).multiplyScalar(K.standoff));stop.y=.1;
    this.diedAt.delete(unit);
    unit.objective=()=>stop;unit.spawnPosition={x:p.x,y:.1,z:p.z};unit.reset();unit.spawn();unit.root.rotation.y=heading;unit.cooldown=2+i*.4;
+   this.beamIn.spawn({x:p.x,y:0,z:p.z},{radius:5.5});
   });
   this.packs++;
   this.onEvent(this.packs===1?'Mireguards approaching the rocket!':'Another Mireguard pack is inbound.');
@@ -243,7 +247,7 @@ export class Mission4Battle {
   }
   const bolts=[];
   for(const a of this.pool){if(!a.spawned)continue;a.update(dt,time);if(a.type==='mireguard')this.marchToRocket(a,dt);bolts.push(...(a.bolts||[]));}
-  this.energy.update(dt,bolts);
+  this.energy.update(dt,bolts);this.beamIn?.update(dt);
   for(const t of this.titans)if(t.spawned)t.update(dt,time);
   this.options.status(this);
  }

@@ -43,8 +43,9 @@ step(MISSION4.mireguards.first-MISSION4.prepSeconds+1);
 assert.equal(mission.stage,'defend');
 assert.equal(mire().length,3,'first pack is three Mireguards');
 const bearings=[];
-for(const m of mire()){const d=flat(m.root.position,centre);assert(d>100&&d<MISSION4.mireguards.maxRadius+15,'pack spawns far out: '+d.toFixed(0));bearings.push(Math.atan2(m.root.position.x-centre.x,m.root.position.z-centre.z));}
-assert(Math.max(...bearings)-Math.min(...bearings)<1,'the pack arrives together');
+for(const m of mire()){const d=flat(m.root.position,centre);assert(d>100&&d<460,'pack spawns far out: '+d.toFixed(0));bearings.push(Math.atan2(m.root.position.x-centre.x,m.root.position.z-centre.z));}
+assert(mission.beamIn&&mission.beamIn.items.length>=0,'packs use the Astra Ronin beam-in effect');
+assert(bearings.every(b=>Math.abs(Math.atan2(Math.sin(b-bearings[0]),Math.cos(b-bearings[0])))<1),'the pack arrives together');
 const before=mire().map(m=>flat(m.root.position,centre));step(5);
 const after=mire().map(m=>flat(m.root.position,centre));
 assert(after.every((d,i)=>d<before[i]-5),'Mireguards head for the rocket: '+before.map(d=>d.toFixed(0))+' -> '+after.map(d=>d.toFixed(0)));

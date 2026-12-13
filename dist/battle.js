@@ -98,7 +98,7 @@ import {Mission1Battle} from './mission1-battle.js?v=r276x';
 import {MissionHeroHealth} from './mission-hero-health.js?v=r277x';
 import {Mission2Battle} from './mission2-battle.js?v=r276x';
 import {Mission3Battle} from './mission3-battle.js?v=r276x';
-import {Mission4Battle} from './mission4-battle.js?v=r276x';
+import {Mission4Battle} from './mission4-battle.js?v=r278x';
 import {Mission2Terrain,MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2MovementBounds} from './mission2-map.js?v=r212x';
 import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSILE_UNIT_BLAST_RADIUS} from './robot-missiles.js?v=r260x';
 import {MissileExplosions} from './missile-explosions.js?v=r238x';
@@ -248,6 +248,7 @@ mesh(unitBox,groundMat,convoyMode?(convoyConfig.map.bounds.minX+convoyConfig.map
  if(armyMission)new MapBackdrop(scene,{kind:mission2Mode?'outskirts':'city',bounds:mission2Mode?MISSION2_MAP:MISSION1_MAP,roadX:mission2Mode?0:EVACUATION_LANDING.x,ground:groundMat,road:asphalt,pavement});
  // A short concrete barrier on the edges that touch the city, so the movement bounds are a visible wall.
  if(armyMission)addCityBarrier(scene,{bounds:mission2Mode?MISSION2_MAP:MISSION1_MAP,cityEdgeZ:mission2Mode?MISSION2_CITY_EDGE:null});
+ if(mission4Mode)addCityBarrier(scene,{bounds:WAVE_DEFENSE_BOUNDS});   // the same concrete wall as Mission 1 round the whole Mission 4 map
  addEvacuationDistrictRoads(scene,asphalt,districtRoads.filter(road=>!road.highway));
 }if(convoyMode){const b=convoyConfig.map.bounds;mesh(unitBox,asphalt,(b.minX+b.maxX)/2,.025,0,b.maxX-b.minX+24,.04,convoyConfig.map.roadHalfWidth*2);}
 const roadLanes=testingMode?COMBAT_ARENA.roadLanes:[-24,0,24],roadLength=testingMode?COMBAT_ARENA.roadLength:110;const roads=[];for(const a of roadLanes){roads.push({p:[a,.015,0],s:[11,.035,roadLength]},{p:[0,.02,a],s:[roadLength,.035,11]});}instanced(unitBox,asphalt,roads);
