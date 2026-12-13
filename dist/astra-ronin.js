@@ -31,7 +31,7 @@ export const RONIN={height:15,health:3600,headHealth:999999,segmentHealth:999999
  flightEnabled:false,spotDashDelay:.35,spotGuardDelay:2.5,guardRange:70,patrol:{speed:5.5,radius:55,min:18,pause:[1.2,3],maxLeg:14},
  airSlash:{above:3,maxPitch:.9,reach:1.15,lean:.85},
  knockdown:{enabled:true,sweep:{speed:40,lift:20},overhead:{speed:26,lift:30},dash:{speed:48,lift:18}},
- waveCount:5,waveSpacing:9,waveWidth:4,waveHeight:14,waveStart:6,waveFan:220,waveSpeed:30,waveTravel:80,waveDamage:24,waveBuildingDamage:16};
+ waveCount:5,waveSpacing:10.2,waveWidth:5.2,waveHeight:14,waveStart:6,waveFan:220,waveSpeed:30,waveTravel:80,waveDamage:24,waveBuildingDamage:16};
 const V=()=>new THREE.Vector3();
 export class AstraRonin extends Mireguard{
  // options.arena ({movementBounds, dashBounds}) and options.navigationNodes let a mode other than Combat Testing host him;
