@@ -32,3 +32,10 @@ const g=make();g.magazineState();const k=28/17.5;g.mag.ammo=2;g.drainMagazine(3)
 console.log('magazine bolts ok');
 // A full magazine drains in 1.5 s of continuous fire (40 ammo per second).
 {const d=make();let t=0,ammoStart=60;d.magazineState();for(let i=0;i<600&&d.mag.ammo>0;i++){d.boltClock=Math.max(0,d.boltClock-1/60);const b=d.stepMagazine(1/60,true);if(b)d.boltClock=BOLT.interval;t=(i+1)/60;}assert(t>=2.0&&t<=2.4,'empties in about 2.2 s, took '+t);console.log('full magazine drained in',t.toFixed(2),'s');}
+{ // Reload animation: the right arm is held out and ground lightning converges on the hand.
+ assert(/this\.mag\?\.reloading&&this\.character[^;]*this\.character\.arm\('R'/.test(src)&&src.includes('this.reloadHand=this.character.hand(\'R\').clone()'),'arm is held out while reloading');
+ const calls=[],o={root:{position:{x:0,y:0,z:0}},fx:{addArc(a,b){calls.push([a.clone?a.clone():a,b]);}},time:1,mag:{ammo:10,max:60},reloadArcClock:0,reloadHand:{x:0.5,y:1.3,z:1,clone(){return this;}}};
+ const T=await import('../dist/vendor/three.module.js');o.reloadHand=new T.Vector3(.5,1.3,1);
+ const Ar=new Function('THREE','return class{'+src.slice(src.indexOf(' reloadArcs(dt){'),src.indexOf(' stepMagazine(dt,requested){'))+'}')(T);Ar.prototype.reloadArcs.call(o,.05);
+ assert(calls.length>=3&&calls.slice(0,3).every(([from,to])=>from.y<.2&&Math.abs(to.y-1.3)<.2&&Math.abs(to.x-.5)<.2),'arcs rise from the ground to the outstretched hand');
+ console.log('PASS reload pulls lightning from the ground into the hand');}
