@@ -16,7 +16,7 @@ export function heroViewDirection(camera,focus,yaw,pitch){
  const elevation=Math.atan2(focus.y-camera.position.y,Math.max(.1,depth));
  // Reframe from the actual camera position after the boom meets walls or terrain.
  const fov=MathUtils.degToRad(camera.getEffectiveFOV());
- const upperMargin=MathUtils.lerp(.21,.34,MathUtils.smoothstep(pitch,0,.55));
+ const upperMargin=MathUtils.lerp(.273,.442,MathUtils.smoothstep(pitch,0,.55));
  pitch=MathUtils.clamp(pitch,elevation-fov*.16,elevation+fov*upperMargin);
  const horizontal=Math.cos(pitch);
  return new Vector3(x*horizontal,Math.sin(pitch),z*horizontal);
