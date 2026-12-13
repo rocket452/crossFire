@@ -918,7 +918,10 @@ function droneRoundHit(hit,power){
  else if(defenseMode&&hit.unit===missionRaiders?.relay)unitDamage.hurt(hit.unit,power,point);
  else if(hit.unit?.alive&&unitDamage.canDamage(hit.unit,point))hit.unit.entity.receiveEyeHit?.(point,power);
  if(hit.section)physics.damageChunk(hit.section,power*.12,{source:'combat-drone'});
- emitParticle('spark',point,3,.55);
+ // Machine-gun impacts need to read at a distance: a bright flash, a spray of sparks and a puff of dust at every hit.
+ emitParticle('spark',point,9,1.2);
+ particles.push({kind:'flash',p:point.clone(),v:new THREE.Vector3(),life:.13,max:.13,size:2.6,scale:1});
+ if(rand()<.35)emitParticle('smoke',point,1,.45);
 }
 function traceVioletBarrier(a,b,hit,radius){
  for(const barrier of hero?.barriers()||[]){
