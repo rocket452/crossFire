@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';import fs from 'node:fs';
 import {ABILITIES} from '../dist/loadout-catalog.js';
 const v=ABILITIES.find(a=>a.id==='lightning-beam').variants.find(x=>x.id==='magazine');assert(v&&v.params.max===60&&v.params.reloadCost>0);
 const src=fs.readFileSync(new URL('../dist/speedster.js',import.meta.url),'utf8');
-const block=src.slice(src.indexOf(' magazineState(){'),src.indexOf(' updateMagazineHud(){'));
+const block=src.slice(src.indexOf(' magazineState(){'),src.indexOf(' stepSurge(dt'));
 const BOLT={interval:.11,damageSeconds:.1,pose:.16},RUNNER_BEAM={drainPerSecond:17.5};
 const Mag=new Function('BOLT','RUNNER_BEAM','return class{'+block+'}')(BOLT,RUNNER_BEAM),fns=Object.fromEntries(Object.getOwnPropertyNames(Mag.prototype).filter(n=>n!=='constructor').map(n=>[n,Mag.prototype[n]]));
 const make=()=>({...fns,mag:null,boltClock:0,boltPose:0,reloadPending:false,critical:{stunned:false},liberation:{cast(){},loadout:{param:(a,k,d)=>v.params[k]??d}},energy:{amount:100,spent:0,drainBeam(c){const s=Math.min(this.amount,c);this.amount-=s;return s;}}});

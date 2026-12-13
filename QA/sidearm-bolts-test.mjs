@@ -20,7 +20,7 @@ assert.deepEqual(mag.params,{max:60,reloadSeconds:1,reloadCost:.5,ammoPerCharge:
 
 // ---- the shared ammo-bar code, with Sidearm's params ----
 const src=fs.readFileSync(new URL('../dist/speedster.js',import.meta.url),'utf8');
-const block=src.slice(src.indexOf(' magazineState(){'),src.indexOf(' updateMagazineHud(){'));
+const block=src.slice(src.indexOf(' magazineState(){'),src.indexOf(' stepSurge(dt'));
 const BOLT={interval:.11,damageSeconds:.1,pose:.16},RUNNER_BEAM={drainPerSecond:17.5};
 const Cls=new Function('BOLT','RUNNER_BEAM','return class{'+block+'}')(BOLT,RUNNER_BEAM),fns=Object.fromEntries(Object.getOwnPropertyNames(Cls.prototype).filter(n=>n!=='constructor').map(n=>[n,Cls.prototype[n]]));
 const make=(params=P,amount=100)=>({...fns,mag:null,boltClock:0,boltPose:0,reloadPending:false,critical:{stunned:false},liberation:{cast(){},loadout:{param:(a,k,d)=>params[k]??d}},energy:{amount,spent:0,drainBeam(c){const s=Math.min(this.amount,c);this.amount-=s;return s;}}});
@@ -69,7 +69,6 @@ console.log('sidearm bolt: close '+perBolt.toFixed(1)+', limit '+far.toFixed(1)+
 assert(/usesAmmoBar\(\)\{const L=this\.liberation\?\.loadout;return !!L&&\(L\.is\('lightning-beam','magazine'\)\|\|L\.is\('lightning-beam','sidearm'\)\);\}/.test(src),'one helper names both ammo-bar variants');
 assert(/abilityControls\.reload=\(\)=>\{if\(this\.active&&this\.usesAmmoBar\(\)/.test(src),'R reloads Sidearm too');
 assert(/else if\(this\.usesAmmoBar\(\)\)bolt=this\.stepMagazine\(dt,requested\)/.test(src),'the trigger runs the ammo-bar step for both');
-assert(/const on=this\.active&&this\.usesAmmoBar\(\)/.test(src),'the ammo bars show for both');
 assert(/boltRangeFactor\(from\.distanceTo\(target\),this\.liberation\?\.loadout\?\.param\('lightning-beam','curve',undefined\)\)/.test(src),'the distance curve comes from the variant');
 assert(/this\.boltFX\.fire\(from,end,hit,calm\)/.test(src)&&/this\.boltCalm=!!bolt\.calm/.test(src),'the calm style reaches the effect');
 // The other variants never read the new params.

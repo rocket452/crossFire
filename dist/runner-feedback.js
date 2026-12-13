@@ -2,11 +2,11 @@ import * as THREE from './vendor/three.module.js';
 import {sfxOut} from './audio-options.js?v=r260x';
 export class RunnerFeedback {
  constructor(scene){
-  this.notice=document.getElementById('runner-rescue-feedback');this.counter=document.getElementById('runner-rescue-count');this.assist=document.getElementById('runner-aim-assist');
+  this.notice=document.getElementById('runner-rescue-feedback');this.assist=document.getElementById('runner-aim-assist');
   const material=new THREE.MeshBasicMaterial({color:'#affaff',transparent:true,opacity:.8,depthWrite:false,toneMapped:false,side:THREE.DoubleSide});
   this.rings=new THREE.InstancedMesh(new THREE.RingGeometry(.88,1,32),material,12);this.rings.frustumCulled=false;scene.add(this.rings);this.dummy=new THREE.Object3D();this.soundCount=0;this.reset();
  }
- reset(){this.remaining=0;this.positions=[];this.rings.count=0;if(this.notice)this.notice.hidden=true;if(this.counter)this.counter.textContent='0 SAVED';if(this.assist)this.assist.hidden=true;}
+ reset(){this.remaining=0;this.positions=[];this.rings.count=0;if(this.notice)this.notice.hidden=true;if(this.assist)this.assist.hidden=true;}
  unlock(){try{const Audio=window.AudioContext||window.webkitAudioContext;if(Audio){this.audio??=new Audio();if(this.audio.state==='suspended')this.audio.resume().catch(()=>{});}}catch{}}
  chime(){const c=this.audio;if(!c||c.state!=='running')return;try{for(const[frequency,delay]of [[523.25,0],[659.25,.08],[783.99,.16]]){const o=c.createOscillator(),gain=c.createGain(),start=c.currentTime+delay;o.type='sine';o.frequency.value=frequency;gain.gain.setValueAtTime(0,start);gain.gain.linearRampToValueAtTime(.075,start+.012);gain.gain.exponentialRampToValueAtTime(.001,start+.24);o.connect(gain);gain.connect(sfxOut(c));o.onended=()=>{o.disconnect();gain.disconnect();};o.start(start);o.stop(start+.25);}this.soundCount++;}catch{}}
  ready(sound=true){const c=this.audio;if(!sound||!c||c.state!=='running')return;try{const o=c.createOscillator(),gain=c.createGain();o.type='sine';o.frequency.setValueAtTime(740,c.currentTime);o.frequency.exponentialRampToValueAtTime(1110,c.currentTime+.10);gain.gain.setValueAtTime(.04,c.currentTime);gain.gain.exponentialRampToValueAtTime(.001,c.currentTime+.16);o.connect(gain);gain.connect(sfxOut(c));o.onended=()=>{o.disconnect();gain.disconnect();};o.start();o.stop(c.currentTime+.18);}catch{}}
@@ -40,7 +40,7 @@ export class RunnerFeedback {
  }
  message(text){this.remaining=1;this.positions=[];this.notice.textContent=text;this.notice.hidden=false;}
  rescue(event,{visible=true,sound=true}={}){
-  this.counter.textContent=event.total+' SAVED';if(!visible)return;
+  if(!visible)return;
   this.remaining=2.2;this.positions=event.positions.slice(0,6);this.notice.textContent=(event.closeCall?'CLOSE CALL · ':'')+event.count+(event.count===1?' ALLY RESCUED':' ALLIES RESCUED');this.notice.hidden=false;if(sound)this.chime();
  }
  update(dt,{active,camera,aim=null}={}){
