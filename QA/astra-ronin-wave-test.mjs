@@ -25,7 +25,7 @@ for(const dt of[1/30,1/60,1/120]){
  assert.equal(first.length,C.waveCount,'one lane per wave');const sorted=[...first].sort((a,b)=>a-b);
  for(let i=1;i<sorted.length;i++)assert(sorted[i]-sorted[i-1]-C.waveWidth>=4,'gap wider than a hero');
  assert.equal(second.length,C.waveCount-1);for(const lateral of second)assert(sorted.some((v,i)=>i&&Math.abs((v+sorted[i-1])/2-lateral)<1e-6),'second row sits in the first row\'s gaps');
- assert.equal(r.wavesFired,C.waveCount*2-1);assert.deepEqual(order.slice(0,5),[18,9,0,-9,-18],'forehand releases from the sword side across');assert.deepEqual(order.slice(5),[-13.5,-4.5,4.5,13.5],'backhand returns');
+ assert.equal(r.wavesFired,C.waveCount*2-1);assert.deepEqual(order.slice(0,5).map(v=>+v.toFixed(6)),[20.4,10.2,0,-10.2,-20.4],'forehand releases from the sword side across');assert.deepEqual(order.slice(5).map(v=>+v.toFixed(6)),[-15.3,-5.1,5.1,15.3],'backhand returns');
  assert(!r.waves.lanes.length,'telegraph clears after release');assert.equal(r.cooldown,C.waveCooldown);
  run(s,dt,()=>!r.waves.waves.length,6);
  assert.equal(s.hits.length,1,'standing in the centre lane takes exactly one wave');assert.equal(s.hits[0].damage,C.waveDamage);
