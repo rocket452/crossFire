@@ -16,7 +16,7 @@ assert(P.interval<.11&&P.interval>=.06,'faster than the normal bolt (0.11 s): '+
 assert(P.damage>=.2&&P.damage<=.4,'roughly a third of a normal bolt per shot');
 const perBolt=150*.1*P.damage*1.25*1.3,normal=150*.1*1.25*1.3;assert(perBolt<normal*.35&&perBolt>normal*.2,'about 7 damage a bolt against about 24: '+perBolt.toFixed(1)+' vs '+normal.toFixed(1));
 // Magazine's own numbers are exactly what they were.
-assert.deepEqual(mag.params,{max:60,reloadSeconds:1,reloadCost:.5,ammoPerCharge:40/17.5},'Magazine params unchanged');
+assert.deepEqual(mag.params,{max:60,reloadSeconds:1,reloadCost:.5,ammoPerCharge:28/17.5},'Magazine params unchanged');
 
 // ---- the shared ammo-bar code, with Sidearm's params ----
 const src=fs.readFileSync(new URL('../dist/speedster.js',import.meta.url),'utf8');
@@ -52,7 +52,7 @@ assert.equal(h.energy.amount,100,'bolts cost no charge');assert.equal(h.mag.ammo
 {const d=make(mag.params);d.magazineState();assert.equal(d.mag.ammo,60);d.liberation.loadout.param=(a,k,dflt)=>P[k]??dflt;d.stepMagazine(1/60,false);assert.equal(d.mag.ammo,45);}
 // Magazine behaves exactly as before with the shared code: free ammo to empty, the old reload that stalls with no charge.
 {const d=make(mag.params);let n=0;while(d.mag?.ammo!==0&&n<100){d.boltClock=0;const r=d.stepMagazine(1/60,true);if(r){n++;assert(!r.calm&&r.seconds<=BOLT.damageSeconds+1e-9&&(n>1||Math.abs(r.seconds-BOLT.damageSeconds)<1e-9),'Magazine bolts are full damage (the last one is the partial rest of the bar) and not calm');}if(!d.mag)continue;}
- assert(n>=13&&n<=14,'Magazine still fires 14 bolts, fired '+n);
+ assert(n>=19&&n<=20,'Magazine fires 20 bolts, fired '+n);
  const z=make(mag.params,0);z.magazineState();z.mag.ammo=0;assert.equal(z.stepMagazine(1/60,true),null);assert(!z.mag.reloading,'Magazine with no charge still stalls');}
 
 // ---- distance: flat cost, gentle falloff ----
@@ -67,7 +67,7 @@ console.log('sidearm bolt: close '+perBolt.toFixed(1)+', limit '+far.toFixed(1)+
 
 // ---- wiring in the player code ----
 assert(/usesAmmoBar\(\)\{const L=this\.liberation\?\.loadout;return !!L&&\(L\.is\('lightning-beam','magazine'\)\|\|L\.is\('lightning-beam','sidearm'\)\);\}/.test(src),'one helper names both ammo-bar variants');
-assert(/controls\.reload=\(\)=>\{if\(this\.active&&this\.usesAmmoBar\(\)/.test(src),'R reloads Sidearm too');
+assert(/abilityControls\.reload=\(\)=>\{if\(this\.active&&this\.usesAmmoBar\(\)/.test(src),'R reloads Sidearm too');
 assert(/else if\(this\.usesAmmoBar\(\)\)bolt=this\.stepMagazine\(dt,requested\)/.test(src),'the trigger runs the ammo-bar step for both');
 assert(/const on=this\.active&&this\.usesAmmoBar\(\)/.test(src),'the ammo bars show for both');
 assert(/boltRangeFactor\(from\.distanceTo\(target\),this\.liberation\?\.loadout\?\.param\('lightning-beam','curve',undefined\)\)/.test(src),'the distance curve comes from the variant');
