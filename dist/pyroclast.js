@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r119x';
-import {PYROCLAST} from './pyroclast-config.js?v=r263x';
+import {PYROCLAST} from './pyroclast-config.js?v=r266x';
 import {buildPyroclast} from './pyroclast-model.js?v=r249x';
 import {PyroclastFX,FlameTornado,flame,meteorTail,fireballTail,FIRE} from './pyroclast-fx.js?v=r244x';
 import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=r244x';
@@ -226,7 +226,7 @@ export class Pyroclast {
  }
  clearTornadoWarnings(){for(const w of this.tornadoWarns||[])if(this.fx.decals.includes(w))this.fx.removeDecal(w);this.tornadoWarns=[];}
  spawnTornadoes(){
-  const c=this.config.tornadoes,spots=this.tornadoSpots?.length?this.tornadoSpots:this.planTornadoSpots(),focus=this.tornadoFocus?.alive?this.tornadoFocus:this.pickTarget();
+  const c=this.config.tornadoes,spots=this.planTornadoSpots(),focus=this.tornadoFocus?.alive?this.tornadoFocus:this.pickTarget();
   this.clearTornadoWarnings();this.tornadoSpots=null;this.rig.kick('torso',4.2,0,0);
   _vA.set(this.root.position.x,this.root.position.y+2,this.root.position.z);
   this.fx.flash(_vA,.75);this.fx.kit.glow(_vA,{size:6.5,life:.32,grow:1.4,color:FIRE.orange,peak:.75});

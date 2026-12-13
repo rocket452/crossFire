@@ -1,8 +1,8 @@
 import * as THREE from './vendor/three.module.js';
-import {Pyroclast} from './pyroclast.js?v=r264x';
+import {Pyroclast} from './pyroclast.js?v=r266x';
 import {DUEL} from './pyroclast-duel.js?v=r261x';
 import {PyroclastHeatHud} from './pyroclast-heat-hud.js?v=r237x';
-import {PYROCLAST} from './pyroclast-config.js?v=r263x';
+import {PYROCLAST} from './pyroclast-config.js?v=r266x';
 import {Mission1Battle} from './mission1-battle.js?v=r260x';
 import {MissionMusic} from './mission-music.js?v=r260x';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
