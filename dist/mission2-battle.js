@@ -4,7 +4,7 @@ import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r238x';
 import {scaledCount} from './mission-difficulty.js?v=r239x';
 import {Dreadnought} from './dreadnought.js?v=r260x';
 import {MissionMusic} from './mission-music.js?v=r260x';
-import {Mission1Battle} from './mission1-battle.js?v=r260x';
+import {Mission1Battle} from './mission1-battle.js?v=r276x';
 import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=r212x';
 import {lodStep,perfTradeoffs} from './perf-tradeoffs.js?v=r207x';
 // Mission 2 — Dreadnought fleet. Four DREADNOUGHT battleships cruise in from the open ground north of the city in

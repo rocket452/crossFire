@@ -12,7 +12,7 @@ spawn.useModel(model);
 assert(spawn.model&&spawn.model.geometry===model.geometry&&spawn.model.material===model.material,'geometry and material are shared, not cloned');
 assert.equal(spawn.placeholder.length,0);assert.equal(spawn.model.scale.y,LAVA_MONSTER.height);
 assert.equal(spawn.shapes[0].half.y,LAVA_MONSTER.height/2);
-spawn.useModel(model);assert.equal(spawn.root.children.length,1,'a second swap is ignored');
+spawn.useModel(model);assert.equal(spawn.root.children.length,3,'a second swap is ignored (model plus the two health-bar sprites)');
 // Updating keeps the hit box centred on the model and it still faces the player.
 spawn.update(.1,1,{x:10,y:0,z:0});
 assert(Math.abs(spawn.shapes[0].center.y-(spawn.root.position.y+LAVA_MONSTER.height/2))<1e-9);
@@ -30,3 +30,6 @@ console.log('PASS lava spawn placeholder, model swap, hit box and flash');
  for(let i=0;i<400;i++)s2.update(1/60,10+i/60,{x:20,y:0,z:0});assert.equal(s2.fireballs.length,s2.fireballs.filter(f=>f.life>0).length,'burnt-out balls are removed');
  console.log('PASS rolling magma balls');
 }
+{const sc=new T.Scene(),u={alive:true,health:275,maxHealth:275},s3=new LavaSpawn(sc,{add:(id,k,e,hp)=>{u.maxHealth=u.health=hp;return u;}},{id:'h',position:{x:0,y:0,z:0},getTargets:()=>[],hurtHeroes:()=>{}});
+ assert.equal(u.maxHealth,275,'a lava spawn has a Mireguard\'s 275 HP');s3.update(1/60,0,{x:10,y:0,z:0});assert(Math.abs(s3.barFill.scale.x-2.2)<1e-9,'full health bar');
+ u.health=137.5;s3.update(1/60,0,{x:10,y:0,z:0});assert(Math.abs(s3.barFill.scale.x-1.1)<1e-9,'bar shrinks with damage');console.log('PASS lava spawn HP and health bar');}

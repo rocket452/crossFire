@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r119x';
-import {PYROCLAST} from './pyroclast-config.js?v=r266x';
+import {PYROCLAST} from './pyroclast-config.js?v=r276x';
 import {buildPyroclast} from './pyroclast-model.js?v=r249x';
 import {PyroclastFX,FlameTornado,flame,meteorTail,fireballTail,FIRE} from './pyroclast-fx.js?v=r244x';
 import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=r244x';
@@ -73,7 +73,7 @@ export class Pyroclast {
   this.state={name:'idle',t:0,duration:0};this.cycleIndex=0;this.goalSpot=null;this.goalClock=0;this.stunRemaining=0;this.overheatLeft=0;this.deathTime=0;
   this.stats={fireballs:0,tornadoes:0,meteors:0,heroHits:0,explosions:0,attacks:0};this.target=null;
   this.nextHand='R';this.lastThrow=null;this.prevHealth=null;this.flinchClock=0;this.recoil=0;this.reigniteClock=0;this.enraged=false;this.rig?.reset();
-  this.clearTrail();this.duel?.reset();this.duelHealth=null;
+  this.clearTrail();this.clearFinaleFires();this.duel?.reset();this.duelHealth=null;
  }
  spawn(position=this.config.spawn){
   this.reset();
@@ -165,7 +165,7 @@ export class Pyroclast {
    else{p.z=b.maxZ+FLIGHT_RADIUS;if(this.velocity.z<0)this.velocity.z=0;}
   }
  }
- hurtHeroes(point,radius,power,{knock=10,lift=6,key=null,interval=0}={}){
+ hurtHeroes(point,radius,power,{knock=10,lift=6,key=null,interval=0,ragdoll=false}={}){
   let hits=0;
   for(const u of this.targets()){
    const c=this.heroPosition(u);if(c.distanceTo(point)>radius+.6)continue;
@@ -175,6 +175,7 @@ export class Pyroclast {
    if(h.receiveEyeHit?.(point,power*(this.options.heroPowerScale??1))===false)continue;hits++;this.stats.heroHits++;
    const away=c.clone().sub(point).setY(0);if(away.lengthSq()<1e-4)away.set(Math.random()-.5,0,Math.random()-.5);
    away.normalize().multiplyScalar(knock);away.y=lift;(h.motion?.body||h.motion)?.applyKnockback?.(away,{duration:.5,drag:1.6});
+   if(ragdoll)h.knockdown?.(away.clone());   // a direct finale hit knocks the hero down into a ragdoll
   }
   return hits;
  }
@@ -277,7 +278,7 @@ export class Pyroclast {
    if(!stunned&&!this.duel?.dash)this.updateBrain(dt);
    this.updateFlight(dt,stunned);}
   }
-  this.updateFireballs(dt);this.updateTornadoes(dt);this.updateMeteors(dt);if(this.duel)this.updateTrail(dt);
+  this.updateFireballs(dt);this.updateTornadoes(dt);this.updateMeteors(dt);this.updateFinaleFires(dt);if(this.duel)this.updateTrail(dt);
   this.animate(dt);this.sync();
   if(this.fx.flashLevel<.05){this.fx.flashPos.copy(this.root.position);this.fx.flashPos.y+=c.height*.6;}
   this.fx.baseLight=this.mode==='flying'?90:0;
@@ -399,6 +400,20 @@ export class Pyroclast {
   }
   d.stepPatches(dt);
  }
+ // The final meteor leaves a fire where it landed. It burns until the mission ends (reset clears it) and scorches any hero who touches it.
+ igniteFinaleFire(at){
+  const F=this.config.meteors.finale.fire,y=this.ground(at.x,at.z),fire={x:at.x,y,z:at.z,radius:F.radius};
+  fire.decal=this.fx.decal('scorch',_vB.set(at.x,y,at.z),F.radius*1.15,1e6);(this.finaleFires||=[]).push(fire);
+ }
+ updateFinaleFires(dt){
+  const F=this.config.meteors.finale.fire;if(!this.finaleFires?.length)return;
+  for(const f of this.finaleFires){
+   for(let i=0;i<F.sparks;i++){const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*f.radius;_vA.set(f.x+Math.cos(a)*r,f.y+.3,f.z+Math.sin(a)*r);this.fx.kit.spark(_vA,1,1.2,3.2,{life:.9,size:.2,sizeSpread:.16,gravity:-3});
+    if(Math.random()<F.puffChance){this.fx.puff(_vA,2.4,.9,4);}}
+   _vA.set(f.x,f.y+.5,f.z);this.hurtHeroes(_vA,f.radius,F.power,{knock:F.knock,lift:F.lift,key:'finalefire',interval:F.interval});
+  }
+ }
+ clearFinaleFires(){for(const f of this.finaleFires||[])if(f.decal&&this.fx?.decals?.includes(f.decal))this.fx.removeDecal(f.decal);this.finaleFires=[];}
  clearTrail(){if(!this.duel)return;for(const p of this.duel.patches)if(p.decal&&this.fx?.decals?.includes(p.decal))this.fx.removeDecal(p.decal);this.duel.patches=[];}
 
  updateBrain(dt){
@@ -555,7 +570,8 @@ export class Pyroclast {
      this.fx.kit.spark?.(m.landing,48,14,10,{life:1.1,size:.22,sizeSpread:.2,gravity:10,spread:m.radius*.5});
      // The supplied impact clip belongs to the arrival of the last, oversized meteor, so it lands with the blast.
      sfx.play('pyroclastMeteorFinale',{at:m.landing,volume:1,priority:true});}
-    this.hurtHeroes(m.landing.clone().add(new THREE.Vector3(0,1,0)),m.radius,m.power,{knock:m.finale?20:12,lift:m.finale?13:9});
+    this.hurtHeroes(m.landing.clone().add(new THREE.Vector3(0,1,0)),m.radius,m.power,{knock:m.finale?20:12,lift:m.finale?13:9,ragdoll:!!m.finale});
+    if(m.finale)this.igniteFinaleFire(m.landing);
     this.impactWorld(m.landing,m.radius*.8,null,m.buildingPower);
     this.options.onMeteorLand?.(m.landing,!!m.finale);
     if(m.art)m.art.group.visible=false;this.fx.removeDecal(m.warn);this.meteorFX.releaseBeam(m.beam);this.meteors.splice(this.meteors.indexOf(m),1);

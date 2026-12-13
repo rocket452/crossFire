@@ -264,3 +264,16 @@ console.log('PASS pyroclast accepts plain army-unit centres');
  const n=pyro.jets.burstsFired;pyro.stun(3);step(1.2);assert.equal(pyro.jets.burstsFired,n,'no bursts while stunned');
  console.log('PASS Pyroclast flight jets: boot jets, lateral bursts, none while stunned');
 }
+{ // The finale leaves a lasting fire that hurts a hero touching it, and a direct hit ragdolls the hero.
+ const f=fixture(),{pyro,hero,heroUnit}=f;pyro.spawn();hero.downs=[];hero.knockdown=v=>{hero.downs.push(v.clone());return true;};
+ const center=heroUnit.shapes[0].center;pyro.target=heroUnit;pyro.spawnMeteor(0,true);const m=pyro.meteors.find(x=>x.finale);
+ center.set(m.landing.x,1.48,m.landing.z);
+ for(let i=0;i<60*8&&!pyro.finaleFires?.length;i++)pyro.update(1/60);
+ assert(pyro.finaleFires?.length===1,'the finale leaves a fire where it lands');assert(hero.downs.length>=1,'a direct finale hit knocks the hero into a ragdoll');
+ const before=hero.hits;for(let i=0;i<60*30;i++)pyro.update(1/60);
+ assert(hero.hits>before+5,'standing in the fire keeps hurting: '+(hero.hits-before));
+ assert(pyro.finaleFires.length>=1&&pyro.finaleFires[0].x===m.landing.x,'the first fire is still burning 30 s later');
+ center.set(m.landing.x+60,1.48,m.landing.z);const h2=hero.hits;for(let i=0;i<120;i++)pyro.update(1/60);assert.equal(hero.hits,h2,'no harm away from the fire');
+ pyro.reset();assert.equal(pyro.finaleFires.length,0,'the fire ends with the mission');
+ console.log('PASS finale fire lasts and ragdolls on a direct hit');
+}

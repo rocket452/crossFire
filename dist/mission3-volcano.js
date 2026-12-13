@@ -1284,6 +1284,8 @@ export class Volcano {
 }
 
 // A small molten creature left where a lava ball lands. It stalks the player and lobs fireballs at them.
+// A lava spawn is as tough as a Mireguard (MIREGUARD.health = 275) and shows a health bar so it reads as killable.
+const LAVA_SPAWN_HEALTH = 275;
 const MAGMA_BALL = Object.freeze({ radius: .68, speed: 11, life: 4, hitRadius: 2.4, damage: 9, hitInterval: .5 });
 export class LavaSpawn {
   constructor(scene, damage, { id, position, getTargets, hurtHeroes, onEvent = () => {} }) {
@@ -1303,8 +1305,12 @@ export class LavaSpawn {
     this.shell.position.y = 1;
     this.root.add(body, core, this.shell);
     this.hitY = 1; this.placeholder = [body, core, this.shell]; // swapped out by useModel()
+    this.barBack = new THREE.Sprite(new THREE.SpriteMaterial({ color: '#1a0a05', depthTest: false, transparent: true, opacity: .8 }));
+    this.barFill = new THREE.Sprite(new THREE.SpriteMaterial({ color: '#ff7a1f', depthTest: false, transparent: true }));
+    this.barBack.scale.set(2.2, .24, 1); this.barFill.center.set(0, .5); this.barBack.renderOrder = this.barFill.renderOrder = 999;
+    this.root.add(this.barBack, this.barFill);
     scene.add(this.root);
-    this.combatUnit = damage.add(id, 'robot', this, 90);
+    this.combatUnit = damage.add(id, 'robot', this, LAVA_SPAWN_HEALTH);
     this.shapes = [{ center: { x: position.x, y: (position.y ?? 0) + 1, z: position.z }, half: { x: .8, y: 1, z: .8 }, rotation: IDENTITY_ROTATION }];
     this.throwClock = 1.6 + Math.random();
     this.age = 0;
@@ -1371,6 +1377,10 @@ export class LavaSpawn {
     const shape = this.shapes[0];
     shape.center.x = p.x; shape.center.y = p.y + this.hitY; shape.center.z = p.z;
     this.flash = Math.max(0, this.flash - dt);
+    {
+      const top = (this.model ? LAVA_MONSTER.height : 2.2) + .7, fraction = Math.max(0, this.combatUnit.health / this.combatUnit.maxHealth);
+      this.barBack.position.set(0, top, 0); this.barFill.position.set(-1.1, top, 0); this.barFill.scale.set(2.2 * fraction, .24, 1);
+    }
     this.root.scale.setScalar(1 + this.flash * (this.model ? .5 : 2));
     if (this.model) this.model.rotation.z = Math.sin(time * 5 + this.age) * .05;
     this.throwClock -= dt;
