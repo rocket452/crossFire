@@ -1,6 +1,6 @@
 import {Vector3} from './vendor/three.module.js';
 import {LoadoutBuild,LoadoutSession,LoadoutCombat} from './loadout-run.js?v=r281x';
-import {installLoadout} from './loadout-heroes.js?v=r260x';
+import {installLoadout} from './loadout-heroes.js?v=r301x';
 import {LoadoutStore,safeStorage} from './loadout-store.js?v=r281x';
 import {HEROES,abilityById,passiveById} from './loadout-catalog.js?v=r281x';
 // Combat Testing loadouts: try any City Liberation Loadout build on the arena hero with every variant and passive
