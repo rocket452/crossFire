@@ -1,5 +1,5 @@
 const NS='http://www.w3.org/2000/svg';
-export const MINIMAP=Object.freeze({range:90,radius:82,refreshSeconds:.05,structureSeconds:.5});
+export const MINIMAP=Object.freeze({range:117,radius:82,refreshSeconds:.05,structureSeconds:.5});
 export function projectMinimap(point,center,yaw,range=MINIMAP.range){
  const dx=point.x-center.x,dz=point.z-center.z,distance=Math.hypot(dx,dz),scale=MINIMAP.radius/Math.max(range,distance||1),c=Math.cos(yaw),s=Math.sin(yaw);
  return{x:(-dx*c+dz*s)*scale,y:(-dx*s-dz*c)*scale,distance,edge:distance>range};

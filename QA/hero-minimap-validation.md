@@ -1,6 +1,6 @@
 # Rotating hero minimap — revision 69
 
-The top-right radar appears while a hero is player-controlled. It is centered on the hero's actual X/Z position and rotates from the camera's world-space horizontal direction, independently of body orientation. The player/view arrow stays up; north rotates around the rim. Local range is 90 m. Distant markers clamp to the rim with outward arrows, keeping the extended escort approach visible.
+The top-right radar appears while a hero is player-controlled. It is centered on the hero's actual X/Z position and rotates from the camera's world-space horizontal direction, independently of body orientation. The player/view arrow stays up; north rotates around the rim. Local range is 117 m. Distant markers clamp to the rim with outward arrows, keeping the extended escort approach visible.
 
 Gold circles aggregate nearby ground civilians and show headcounts; the footer also gives the exact living-ground civilian total. Red diamonds mark every live robot, with a larger ring for the Siege Walker and bright cores for drones. Cyan dots identify other deployed heroes. Green H is the landing zone, S shows the two existing subways, and a rotor marker tracks an airborne/moving evacuation Chinook. Boarding/death remove civilians from the ground map. Portals and electric carrying use the same actual civilian positions. Whole-building destruction dims its map footprint to rubble.
 
