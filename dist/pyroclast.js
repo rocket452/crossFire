@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r119x';
-import {PYROCLAST} from './pyroclast-config.js?v=r282x';
+import {PYROCLAST} from './pyroclast-config.js?v=r283x';
 import {buildPyroclast} from './pyroclast-model.js?v=r249x';
 import {PyroclastFX,FlameTornado,flame,meteorTail,fireballTail,FIRE} from './pyroclast-fx.js?v=r244x';
 import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=r244x';
@@ -253,9 +253,9 @@ export class Pyroclast {
   const focus=list.find(u=>u===this.target)||list[index%Math.max(1,list.length)];
   const base=focus?this.heroPosition(focus).clone():this.root.position.clone();
   // Aim where a moving hero will be when the rock lands (most of its warning+fall time), not where they stood at launch.
-  const mv=focus?.entity?.motion?.velocity;if(mv&&!finale){const ahead=(c.telegraph+c.fall)*.8;base.x+=(mv.x||0)*ahead;base.z+=(mv.z||0)*ahead;}
-  // The first few land right on heroes, the rest spread around them; the finale lands on the target.
-  const spread=finale?0:index<3?2.5:c.spread,a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*spread;
+  // Every small meteor is aimed at the hero (a tight scatter, never random bearings); every third one also leads a moving hero.
+  const mv=focus?.entity?.motion?.velocity;if(mv&&!finale&&index%3===2){const ahead=(c.telegraph+c.fall)*.8;base.x+=(mv.x||0)*ahead;base.z+=(mv.z||0)*ahead;}
+  const spread=finale?0:c.aimSpread,a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*spread;
   const x=THREE.MathUtils.clamp(base.x+Math.cos(a)*r,-110,110),z=THREE.MathUtils.clamp(base.z+Math.sin(a)*r,-110,110);
   const landing=new THREE.Vector3(x,this.ground(x,z),z);
   const radius=finale?F.radius:c.radius,telegraph=finale?c.gatherSeconds+.05:c.telegraph,fall=finale?F.fall:c.fall;
