@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const speedster=fs.readFileSync(new URL('../dist/speedster.js',import.meta.url),'utf8');
 const controls=fs.readFileSync(new URL('../dist/controls.js',import.meta.url),'utf8');
-assert(/if\(k==='r'&&this\.usesAmmoBar\(\)\)\{if\(!e\.repeat&&!this\.isPaused\(\)\)this\.reloadPending=true;return;\}/.test(speedster),'speedster maps R to a reload for ammo-bar variants');
+assert(/if\(k==='r'&&!e\.__xf&&this\.usesAmmoBar\(\)\)\{if\(!e\.repeat&&!this\.isPaused\(\)\)this\.reloadPending=true;return;\}/.test(speedster),'speedster maps R to a reload for ammo-bar variants');
 assert(/abilityControls\.reload=\(\)=>\{if\(this\.active&&this\.usesAmmoBar\(\)&&!this\.isPaused\(\)\)this\.reloadPending=true;\}/.test(speedster));
 assert(/ctx\.hero==='volt'&&e\.code==='KeyR'/.test(controls)&&/controls\.reload\?\.\(\)/.test(controls));
 // The reload branch comes before R is added to the held keys (which would fire Shock).
