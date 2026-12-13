@@ -139,7 +139,7 @@ export class CityFire {
     const plane = new THREE.PlaneGeometry(1, 1);
     const fireMaterial = new THREE.MeshBasicMaterial({ map: flameTexture, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false });
     const smokeMaterial = new THREE.MeshBasicMaterial({ map: smokeTexture, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending, toneMapped: false });
-    const fireCount = buildings.length * 3, smokeCount = buildings.length * 3, emberCount = buildings.length * 2;
+    const fireCount = buildings.length * 4, smokeCount = buildings.length * 6, emberCount = buildings.length * 2;
     this.fireLayers = [new THREE.InstancedMesh(plane, fireMaterial, fireCount), new THREE.InstancedMesh(plane, fireMaterial, fireCount)];
     this.fireCores = [new THREE.InstancedMesh(plane, fireMaterial, fireCount), new THREE.InstancedMesh(plane, fireMaterial, fireCount)];
     this.smokeLayers = [new THREE.InstancedMesh(plane, smokeMaterial, smokeCount), new THREE.InstancedMesh(plane, smokeMaterial, smokeCount)];
@@ -149,14 +149,14 @@ export class CityFire {
     for (const [i, building] of buildings.entries()) {
       const footprint = Math.max(6, building.footprint ?? 10);
       const height = Math.max(12, (building.floors ?? 8) * 3);
-      for (let k = 0; k < 3; k++) {
+      for (let k = 0; k < 4; k++) {
         const angle = i * 1.73 + k * 2.1;
         const x = building.x + Math.cos(angle) * footprint * .34, z = building.z + Math.sin(angle) * footprint * .34;
         const baseY = height * (.38 + (k % 2) * .18), width = 2.4 + Math.min(4, footprint * .18) * (k === 1 ? 1.2 : .82);
         const flameHeight = 7 + Math.min(11, height * .28) * (k === 1 ? 1.12 : .78);
         this.flames.push({ x, z, baseY, phase: i * 1.7 + k * 2.3, width, height: flameHeight });
       }
-      for (let k = 0; k < 3; k++) this.smoke.push({ x: building.x + Math.cos(i + k * 2.1) * footprint * .12, z: building.z + Math.sin(i + k * 2.1) * footprint * .12, baseY: height * (.58 + k * .085), phase: i * 1.4 + k * 2.3, scale: footprint * (.58 + k * .09), height: height * .34 });
+      for (let k = 0; k < 6; k++) this.smoke.push({ x: building.x + Math.cos(i + k * 2.1) * footprint * .12, z: building.z + Math.sin(i + k * 2.1) * footprint * .12, baseY: height * (.58 + k * .085), phase: i * 1.4 + k * 2.3, scale: footprint * (.58 + (k % 3) * .09) * (k > 2 ? 1.25 : 1), height: height * (k > 2 ? .6 : .34) });
       for (let k = 0; k < 2; k++) this.embers.push({ x: building.x + Math.cos(i * 1.7 + k * 2.7) * footprint * .2, z: building.z + Math.sin(i * 1.7 + k * 2.7) * footprint * .2, baseY: height * (.42 + k * .12), phase: i * 1.91 + k * 2.8, height: 5 + (i + k) % 5, size: .75 + (i + k) % 3 * .22 });
     }
     for (const mesh of [...this.fireLayers, ...this.fireCores]) mesh.count = this.flames.length;
@@ -218,9 +218,15 @@ export class RubbleField {
     this.flames = [];
     const flameGeometry = new THREE.ConeGeometry(1, 1, 7, 1, true);
     const rubbleMaterial = new THREE.MeshStandardMaterial({ color: '#2a2420', roughness: 1 });
+    // Each ruin sends up tall dark smoke columns; they read from across the city.
+    this.smoke = [];this.dummy = new THREE.Object3D();
+    const smokeMaterial = new THREE.MeshBasicMaterial({ map: makeSmokeTexture(), transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    this.smokeLayers = [new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), smokeMaterial, spots.length * 5 + 1), new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), smokeMaterial, spots.length * 5 + 1)];
+    for (const mesh of this.smokeLayers) { mesh.count = 0; mesh.frustumCulled = false; this.group.add(mesh); }
     for (const [i, spot] of spots.entries()) {
       const footprint = Math.max(6, spot.footprint ?? 10);
       const height = 1.1 + (i % 3) * .45;
+      for (let k = 0; k < 5; k++) this.smoke.push({ x: spot.x + Math.cos(i + k * 1.9) * footprint * .15, z: spot.z + Math.sin(i + k * 1.9) * footprint * .15, baseY: height, phase: i * 1.3 + k * 2.1, scale: footprint * (.7 + k * .08), height: 30 + (i % 4) * 6 });
       const pile = new THREE.Mesh(new THREE.BoxGeometry(footprint * .55, height, footprint * .5), rubbleMaterial);
       pile.position.set(spot.x, height / 2, spot.z);
       pile.rotation.y = i * .7;
@@ -239,12 +245,23 @@ export class RubbleField {
         }));
         mesh.position.set(spot.x + (k - .5) * footprint * .3, height, spot.z + (k ? -.3 : .3) * footprint * .3);
         this.group.add(mesh);
-        this.flames.push({ mesh, baseY: height, phase: i * 1.9 + k * 2.1, width: 2 + footprint * .1, height: 3.5 + (i % 3) });
+        this.flames.push({ mesh, baseY: height, phase: i * 1.9 + k * 2.1, width: 3 + footprint * .15, height: 6 + (i % 3) * 1.5 });
       }
     }
   }
 
   update(dt, time) {
+    for (let i = 0; i < this.smoke.length; i++) {
+      const puff = this.smoke[i], cycle = (time * .1 + (puff.phase % 5) / 5) % 1, drift = Math.sin(time * .3 + puff.phase) * puff.scale * .2 + cycle * 6;
+      for (let side = 0; side < 2; side++) {
+        this.dummy.position.set(puff.x + drift, puff.baseY + cycle * puff.height, puff.z - drift * .4);
+        this.dummy.rotation.set(0, side * Math.PI / 2 + puff.phase, 0);
+        const size = puff.scale * (.8 + cycle * 1.1);
+        this.dummy.scale.set(size, size * (1.2 + cycle * .5), 1); this.dummy.updateMatrix();
+        this.smokeLayers[side].setMatrixAt(i, this.dummy.matrix);
+      }
+    }
+    for (const mesh of this.smokeLayers) { mesh.count = this.smoke.length; mesh.instanceMatrix.needsUpdate = true; }
     for (const flame of this.flames) {
       const flicker = .75 + .25 * Math.sin(time * 9 + flame.phase) + .12 * Math.sin(time * 23 + flame.phase * 2);
       const sy = flame.height * (.7 + .3 * flicker);
