@@ -20,3 +20,7 @@ const run=(m,secs,over={})=>{const dt=1/60;for(let t=0;t<secs;t+=dt)m.update(dt,
  assert.ok(Math.abs(m.earnScale-VOLT_MOMENTUM.maxEarnScale*VOLT_MOMENTUM.surgeEarnBonus)<1e-9,'surge adds a charge-rate bonus: '+m.earnScale);
  m.update(1/60,{forward:1,speed:30,base:14,grounded:true,allowed:true,hit:true});assert.equal(m.surging,false,'a hit ends the surge');}
 console.log('PASS runner momentum');
+{const src=(await import('node:fs')).readFileSync(new URL('../dist/speedster.js',import.meta.url),'utf8');
+ assert(/hasRushMomentum\(\)\{const L=this\.liberation\?\.loadout;return !L\|\|L\.has\('rush-momentum'\);\}/.test(src)&&src.includes('this.active&&this.hasRushMomentum()&&!dialog'),'straight-line momentum only builds when the Rush Momentum passive is equipped');
+ const cat=await import('../dist/loadout-catalog.js');assert(cat.PASSIVES.some(p=>p.id==='rush-momentum'&&p.hero==='volt'),'Rush Momentum is an equippable Volt passive');assert(!cat.STARTER_PASSIVES.volt.includes('rush-momentum')&&!cat.DEFAULT_LOADOUTS.volt.passives.includes('rush-momentum'),'and not part of the base kit');
+ console.log('PASS Rush Momentum is an equippable passive');}
