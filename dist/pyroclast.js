@@ -8,7 +8,7 @@ import {glowBillboard} from './lightning-kit.js?v=r207x';
 import {PyroclastRig} from './pyroclast-rig.js?v=r246x';
 import {applyTexturedPyroclast} from './pyroclast-textured.js?v=r249x';
 import {PyroclastJets} from './pyroclast-jets.js?v=r244x';
-import {modelOptions} from './model-options.js?v=1';
+import {modelOptions} from './model-options.js?v=r298x';
 import {sfx} from './sfx.js?v=r260x';
 import {PyroclastDuel} from './pyroclast-duel.js?v=r294x';
 

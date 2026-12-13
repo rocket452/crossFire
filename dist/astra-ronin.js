@@ -2,7 +2,7 @@ import {RoninFlight} from './astra-ronin-flight.js?v=515';
 import * as THREE from './vendor/three.module.js';
 import {Mireguard} from './mireguard.js?v=r276x';
 import {AstraRoninModel} from './astra-ronin-model.js?v=rw2';
-import {modelOptions} from './model-options.js?v=1';
+import {modelOptions} from './model-options.js?v=r298x';
 import {RoninWaves} from './astra-ronin-waves.js?v=507';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=mireguard-pairs-260';
 import {sfx} from './sfx.js?v=r260x';
