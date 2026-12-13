@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 // Volt's electrified bomb: lobbed high and landing just in front of him, marks its blast circle on the ground, then detonates on landing.
-export const VOLT_BOMB={key:'c',cost:40,cooldown:30,speed:2.5,lift:19,gravity:22,radius:12,damage:620,stagger:2.4,selfStun:2,fuse:6,maxSteps:400,step:1/60,trailLength:26};
+export const VOLT_BOMB={key:'c',cost:40,cooldown:30,speed:2.5,lift:19,gravity:22,radius:12,domeHeight:22,damage:620,stagger:2.4,selfStun:2,fuse:6,maxSteps:400,step:1/60,trailLength:26};
 // Deterministic arc: same integration for the landing prediction (marker) and the flight itself.
 export function bombArc(origin,direction,{ground=()=>0,collide=null,config=VOLT_BOMB}={}){
  const flat=new THREE.Vector3(direction.x,0,direction.z);if(flat.lengthSq()<1e-6)flat.set(0,0,1);flat.normalize();
@@ -78,7 +78,7 @@ export class VoltBomb{
   const b=this.boom;
   if(b){
    b.t+=dt;const u=Math.min(1,b.t/b.life),e=1-Math.pow(1-u,3),r=this.config.radius,fade=1-u;
-   this.dome.scale.setScalar(Math.max(.01,r*(.15+.85*e)));this.dome.material.opacity=.5*fade*fade;
+   {const k=Math.max(.01,r*(.15+.85*e));this.dome.scale.set(k,k*this.config.domeHeight/r,k);}   // the visible dome matches the taller hit domethis.dome.material.opacity=.5*fade*fade;
    this.wave.scale.setScalar(Math.max(.01,r*(.1+1.0*e)));this.wave.material.opacity=.9*fade;this.wave.position.y=.12;
    this.wave2.scale.setScalar(Math.max(.01,r*(.05+.8*Math.min(1,u*1.6))));this.wave2.material.opacity=.7*Math.max(0,1-u*1.6);this.wave2.position.y=.14;
    this.flash.scale.setScalar(Math.max(.01,r*.28*(1-Math.pow(u,.4))+.01));this.flash.material.opacity=.9*Math.max(0,1-u*2.5);

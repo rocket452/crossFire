@@ -3,7 +3,7 @@ import {HoldSound} from './hold-sound.js?v=r260x';
 import {ThunderPunchFX} from './thunder-punch-fx.js?v=r207x';
 import {VoltOvercharge} from './volt-overcharge.js?v=520';
 const SKY_STRIKE_SELF_STUN=1.5;
-import {VoltBomb,VOLT_BOMB} from './volt-bomb.js?v=r218x';
+import {VoltBomb,VOLT_BOMB} from './volt-bomb.js?v=r280x';
 import {ChargedOrb,CHARGED_ORB} from './charged-orb.js?v=r229x';
 import {debugShootWhileMoving} from './loadout-store.js?v=r277x';
 import {controls,controls as abilityControls} from './controls.js?v=r260x';
@@ -482,7 +482,11 @@ export class Speedster {
  bombBlast(center,radius){
   const c=VOLT_BOMB,origin=center.clone();origin.y+=1.2;
   sfx.play('voltBombBlast',{at:center,volume:1,priority:true});juice.trauma(.35,{at:center,range:60,camera:this.camera});scorch.bolt(center);
-  if(this.thunderBlastTargets)for(const hit of this.thunderBlastTargets(origin,radius,null))this.onThunderHit(hit,c.damage*(1-.4*Math.min(1,hit.point.distanceTo(origin)/radius)),c.stagger,null,null,'volt-bomb');
+  // The blast is a dome, not a ball: `radius` wide on the ground but `domeHeight` tall, so flyers hovering above the blast (Pyroclast) are caught too.
+  if(this.thunderBlastTargets)for(const hit of this.thunderBlastTargets(origin,Math.max(radius,c.domeHeight),null)){
+   const dx=hit.point.x-origin.x,dz=hit.point.z-origin.z,dy=Math.max(0,hit.point.y-center.y),across=Math.hypot(dx,dz)/radius,up=dy/c.domeHeight;
+   if(across*across+up*up>1)continue;
+   this.onThunderHit(hit,c.damage*(1-.4*Math.min(1,Math.sqrt(across*across+up*up))),c.stagger,null,null,'volt-bomb');}
   if(!this.active)return;   // Volt is stunned for selfStun seconds only if he is caught inside his own blast (same sphere that hurts robots)
   {const p=this.motion.position;if(Math.hypot(p.x-center.x,p.y+.9-origin.y,p.z-center.z)>radius)return;}
   this.overloadMass();this.critical.stun=Math.max(this.critical.stun,c.selfStun);this.feedback.message('BOMB BACKLASH · STUNNED');
