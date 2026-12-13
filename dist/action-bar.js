@@ -2,7 +2,7 @@
 // ability name on hover, and the hero's health bar and resource bar (if the hero has one) stacked above the slots.
 // Pure DOM; it only writes to the page when a value changes. Slots come from the real bindings (ninja-hero.js, speedster.js,
 // luxmancer.js); heroes the player cannot control directly show no bar.
-import {abilityById,passiveById} from './loadout-catalog.js?v=r271x';
+import {abilityById,passiveById} from './loadout-catalog.js?v=r272x';
 import {controls} from './controls.js?v=r260x';
 export const ACTION_BARS=Object.freeze({
  ninja:{label:'KAGE',resource:null,slots:[
@@ -14,7 +14,7 @@ export const ACTION_BARS=Object.freeze({
  volt:{label:'VOLT RUSH',resource:{name:'CHARGE',color:'#58d6ff'},slots:[
   {key:'Shift',symbol:'»',name:'Sprint Boost',tip:'Sprint boost · run up walls and over roofs'},
   {key:'Space',symbol:'↟',name:'Jump'},
-  {key:'LMB',symbol:'ϟ',name:'Lightning Bolts',tip:'Click or hold for rapid bolts; slows you 50% while firing'},
+  {key:'LMB',symbol:'ϟ',name:'Lightning Bolts',tip:'Click or hold for rapid bolts; slows you 55% while firing'},
   {key:'RMB',symbol:'✊',name:'Thunder Punch',tip:'Hold to charge, release to punch'},
   {key:'C',symbol:'●',name:'Electric Bomb',tip:'Lobs a bomb that marks its blast circle'},
   {key:'R',symbol:'∿',name:'Welding Beam',tip:'Hold to weld with the energy beam'}]},
