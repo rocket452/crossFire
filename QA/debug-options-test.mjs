@@ -13,7 +13,7 @@ assert.equal(store.debugUnlocked(),true);assert.equal(store.debugInvincible(),fa
 store.setDebug('invincible',true);assert.equal(store.debugInvincible(),true);
 store.setDebug('unlockAll',false);assert.equal(store.debugUnlocked(),false);
 assert.equal(store.debugSettings().invincible,true,'settings persist');
-store.setDebug('shootWhileMoving',false);assert.equal(store.debugShootWhileMoving(),false,'the shoot-while-moving option can be turned off');
+store.setDebug('shootWhileMoving',false);assert.equal(store.debugShootWhileMoving(),true,'Volt always moves while shooting, even with the old planted setting saved');
 // Release mode disables everything.
 // Debug mode is always on (DEBUG_ALWAYS): the release flags no longer switch it off.
 globalThis.location={search:'?release=1'};mem['crossfire.release']='1';

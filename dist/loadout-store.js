@@ -35,7 +35,7 @@ export function debugSettings(){
 }
 export function setDebug(key,value){if(!(key in DEBUG_DEFAULTS))return debugSettings();const next={...debugSettings(),[key]:!!value};try{globalThis.localStorage?.setItem(DEBUG_KEY,JSON.stringify(next));}catch{}return next;}
 export const debugUnlocked=()=>debugAvailable()&&debugSettings().unlockAll;
-export const debugShootWhileMoving=()=>!debugAvailable()||debugSettings().shootWhileMoving;
+export const debugShootWhileMoving=()=>true;   // Volt always moves (at half speed) while firing; a saved "planted" debug setting can no longer root him
 export const debugInvincible=()=>debugAvailable()&&debugSettings().invincible;
 export const POINT_PRICES=Object.freeze({variant:UNLOCK_PRICE,passive:UNLOCK_PRICE});
 
