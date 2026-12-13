@@ -66,7 +66,11 @@ export class PyroclastDuel{
   this.dashCooldown=Math.max(0,this.dashCooldown-dt);this.regenPause=Math.max(0,this.regenPause-dt);this.pressure*=Math.exp(-dt/this.t.dash.pressureWindow);
   this.closeTime=distance<this.t.dash.closeRange?this.closeTime+dt:0;
   if(this.burnedOut){this.burnout-=dt;if(this.burnout<=0){this.endBurnout();out.burnoutEnded=true;}}
-  else if(this.regenPause<=0){this.heat=Math.min(this.t.heat.max,this.heat+this.t.heat.regen*(this.enraged?1.2:1)*dt);this.built=Math.max(0,this.built-this.t.heat.cool*dt);}
+  else{
+   // Attack fuel always comes back (a hero hitting him constantly must not starve his tornadoes and meteors); only the built-up Heat waits after a hit before cooling.
+   this.heat=Math.min(this.t.heat.max,this.heat+this.t.heat.regen*(this.enraged?1.2:1)*dt);
+   if(this.regenPause<=0)this.built=Math.max(0,this.built-this.t.heat.cool*dt);
+  }
   return out;
  }
  // ---- Flare Dash ----

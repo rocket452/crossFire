@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r119x';
-import {PYROCLAST} from './pyroclast-config.js?v=r283x';
+import {PYROCLAST} from './pyroclast-config.js?v=r284x';
 import {buildPyroclast} from './pyroclast-model.js?v=r249x';
 import {PyroclastFX,FlameTornado,flame,meteorTail,fireballTail,FIRE} from './pyroclast-fx.js?v=r244x';
 import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=r244x';
@@ -10,7 +10,7 @@ import {applyTexturedPyroclast} from './pyroclast-textured.js?v=r249x';
 import {PyroclastJets} from './pyroclast-jets.js?v=r244x';
 import {modelOptions} from './model-options.js?v=1';
 import {sfx} from './sfx.js?v=r260x';
-import {PyroclastDuel} from './pyroclast-duel.js?v=r279x';
+import {PyroclastDuel} from './pyroclast-duel.js?v=r284x';
 
 const moteGeometry=new THREE.SphereGeometry(1,6,4);
 const UP=new THREE.Vector3(0,1,0),_vA=new THREE.Vector3(),_vB=new THREE.Vector3(),_vC=new THREE.Vector3();
@@ -231,11 +231,14 @@ export class Pyroclast {
   this.clearTornadoWarnings();this.tornadoSpots=null;this.rig.kick('torso',4.2,0,0);
   _vA.set(this.root.position.x,this.root.position.y+2,this.root.position.z);
   this.fx.flash(_vA,.75);this.fx.kit.glow(_vA,{size:6.5,life:.32,grow:1.4,color:FIRE.orange,peak:.75});
+  this.wallAge=0;this.wallFocus=focus;
+  {const pc=focus?this.heroPosition(focus):this.root.position;this.wallAway=new THREE.Vector3(this.root.position.x-pc.x,0,this.root.position.z-pc.z);if(this.wallAway.lengthSq()<1e-4)this.wallAway.set(Math.sin(this.root.rotation.y),0,Math.cos(this.root.rotation.y));this.wallAway.normalize();
+   const side=new THREE.Vector3(-this.wallAway.z,0,this.wallAway.x);spots.sort((a,b)=>a.clone().sub(pc).dot(side)-b.clone().sub(pc).dot(side));}   // left-to-right, so each funnel takes the slot nearest it and none cross
   spots.forEach((start,i)=>{
    const art=this.tornadoPool[i];if(!art)return;
    const goal=focus?this.heroPosition(focus):this.root.position,heading=Math.atan2(goal.x-start.x,goal.z-start.z);
    art.root.visible=true;art.root.position.copy(start);art.root.scale.setScalar(.2);
-   this.tornadoes.push({art,position:start.clone(),heading,target:focus,age:0,wander:Math.random()*6,buildingClock:0});this.stats.tornadoes++;
+   this.tornadoes.push({art,position:start.clone(),heading,target:focus,age:0,wander:Math.random()*6,buildingClock:0,slot:i});this.stats.tornadoes++;
    this.fx.explosion(_vB.set(start.x,start.y+1,start.z),c.radius*1.25,{scorch:false,groundY:start.y});
    this.fx.decal('shock',start,c.radius*1.1,.5);
   });
@@ -474,8 +477,8 @@ export class Pyroclast {
   const holding=this.state.name==='windup'||(this.state.name==='attack'&&this.attack==='fireballs');
   if(!holding)this.orbitAngle+=dt*.22;
   const altitude=meteor?f.meteorAltitude:THREE.MathUtils.lerp(f.minAltitude,f.maxAltitude,.5+.5*Math.sin(this.time*.37+1));
-  this.goalClock-=dt;if(!holding&&(this.goalClock<=0||!this.goalSpot)){this.goalSpot=this.chooseSpot(center);this.goalClock=1.4;}
-  const spot=this.goalSpot||center;this.goal.set(spot.x,(spot.ground??this.ground(center.x,center.z))+altitude,spot.z);
+  this.goalClock-=dt;if(!holding&&!this.wallActive()&&(this.goalClock<=0||!this.goalSpot)){this.goalSpot=this.chooseSpot(center);this.goalClock=1.4;}
+  const behind=this.wallBehindSpot(),spot=behind||this.goalSpot||center;this.goal.set(spot.x,(spot.ground??this.ground(center.x,center.z))+altitude,spot.z);
   const b=this.config.bounds||ARENA_BOUNDS;this.goal.x=THREE.MathUtils.clamp(this.goal.x,b.minX,b.maxX);this.goal.z=THREE.MathUtils.clamp(this.goal.z,b.minZ,b.maxZ);
   const want=this.goal.clone().sub(p);const dist=want.length();
   const burned=!!this.duel?.burnedOut&&this.mode==='flying';
@@ -520,18 +523,38 @@ export class Pyroclast {
    if(Math.random()<.55)this.fx.puff(_vA.copy(f.position).addScaledVector(f.velocity,-.03),c.radius*1.35,.4,1.6);
   }
  }
+ // The funnels form a wall between Pyroclast and the hero: a line across the line of sight, closing in slowly, with Pyroclast hovering behind it.
+ wallActive(){return this.tornadoes.length>0&&!!this.wallFocus?.alive&&!!this.wallFocus.shapes?.length&&!!this.wallAway;}
+ wallGeometry(){
+  const c=this.config.tornadoes,pc=this.heroPosition(this.wallFocus),away=this.wallAway,side=new THREE.Vector3(-away.z,0,away.x);
+  const dist=THREE.MathUtils.lerp(c.wallDistance,c.wallDistanceEnd,Math.min(1,this.wallAge/c.life));
+  return{pc,away,side,dist,center:pc.clone().addScaledVector(away,dist)};
+ }
+ wallSlot(index,count,g=this.wallGeometry()){const c=this.config.tornadoes;return g.center.clone().addScaledVector(g.side,(index-(count-1)/2)*c.wallSpacing);}
+ // Where Pyroclast hovers: on the far side of the wall from the hero.
+ wallBehindSpot(){
+  if(!this.wallActive())return null;const g=this.wallGeometry(),c=this.config.tornadoes,at=g.pc.clone().addScaledVector(g.away,g.dist+c.wallBehind);
+  at.x=THREE.MathUtils.clamp(at.x,-112,112);at.z=THREE.MathUtils.clamp(at.z,-112,112);at.ground=this.ground(at.x,at.z);return at;
+ }
  updateTornadoes(dt){
   const c=this.config.tornadoes;
+  if(this.tornadoes.length){this.wallAge+=dt;if(this.wallActive()){const pc=this.heroPosition(this.wallFocus),dx=this.root.position.x-pc.x,dz=this.root.position.z-pc.z;if(dx*dx+dz*dz>1){this.wallAway.set(dx,0,dz).normalize();}}}   // the wall always stays between them as the hero circles
+  const wall=this.wallActive()?this.wallGeometry():null;
   for(const t of [...this.tornadoes]){
    t.age+=dt;const life=t.age/c.life;if(t.age>=c.life){t.art.root.visible=false;this.tornadoes.splice(this.tornadoes.indexOf(t),1);continue;}
    // Steer toward the assigned hero with a lazy wander so they sweep the street.
    // Every few seconds each funnel rolls a new course: half the time it hunts its hero, otherwise it drifts off in a random direction.
    if(t.nextRoll===undefined||t.age>=t.nextRoll){t.nextRoll=(t.nextRoll??0)+c.redirectSeconds;t.chase=Math.random()<c.chaseChance;t.randomHeading=Math.random()*Math.PI*2;}
+   if(wall){
+    // Wall mode: slide into this funnel's slot in the line, then hold it as the line creeps toward the hero.
+    const slot=this.wallSlot(t.slot,this.tornadoPool.filter((_,i)=>this.tornadoes.some(o=>o.slot===i)).length||this.tornadoes.length,wall),dx=slot.x-t.position.x,dz=slot.z-t.position.z,d=Math.hypot(dx,dz);
+    if(d>1e-4){const step=Math.min(d,(d>2?c.formSpeed:c.formSpeed*.6)*dt);t.position.x=THREE.MathUtils.clamp(t.position.x+dx/d*step,-112,112);t.position.z=THREE.MathUtils.clamp(t.position.z+dz/d*step,-112,112);t.heading=Math.atan2(dx,dz);}
+   }else{
    const goal=t.target?.alive&&t.target.shapes?.length?this.heroPosition(t.target):this.root.position;
    const want=t.chase?Math.atan2(goal.x-t.position.x,goal.z-t.position.z)+Math.sin(this.time*.9+t.wander)*.35:t.randomHeading;
    let d=want-t.heading;d=Math.atan2(Math.sin(d),Math.cos(d));t.heading+=THREE.MathUtils.clamp(d,-c.turn*dt,c.turn*dt);
    t.position.x=THREE.MathUtils.clamp(t.position.x+Math.sin(t.heading)*c.speed*dt,-112,112);
-   t.position.z=THREE.MathUtils.clamp(t.position.z+Math.cos(t.heading)*c.speed*dt,-112,112);
+   t.position.z=THREE.MathUtils.clamp(t.position.z+Math.cos(t.heading)*c.speed*dt,-112,112);}
    t.position.y=this.ground(t.position.x,t.position.z);
    t.buildingClock-=dt;
    if(t.buildingClock<=0){t.buildingClock=c.buildingInterval;this.impactWorld(t.position,c.radius*.8,null,c.buildingPower);}

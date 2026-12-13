@@ -86,14 +86,19 @@ for(const dt of [1/30,1/60,1/120]){
  assert(gaps.every(g=>Math.abs(g-Math.PI*2/c.count)<.05),'evenly surround the hero');
  assert(pyro.tornadoes.every(t=>t.target===heroUnit));
  assert.equal(pyro.tornadoPool[0].outer.geometry.parameters.height,c.height);assert.equal(c.radius,4.6);assert.equal(c.height,24);
- {const rnd=Math.random;Math.random=()=>0;for(const t of pyro.tornadoes)t.nextRoll=0;for(let i=0;i<120;i++)pyro.update(1/60);Math.random=rnd;}   // every funnel rolls 'chase'
- const after=pyro.tornadoes.map(t=>Math.hypot(t.position.x-hero.x,t.position.z-hero.z));
- assert(after.every((d,i)=>d<dist[i]-5),'tornadoes close in on the hero: '+after.map(d=>d.toFixed(1)));
+ // They arrange into a wall between Pyroclast and the hero, and Pyroclast hovers behind it.
+ for(let i=0;i<60*4;i++)pyro.update(1/60);
+ {const away=pyro.wallAway,side={x:-away.z,z:away.x},rel=pyro.tornadoes.map(t=>({a:(t.position.x-hero.x)*away.x+(t.position.z-hero.z)*away.z,s:(t.position.x-hero.x)*side.x+(t.position.z-hero.z)*side.z}));
+  assert(rel.length===c.count,'all funnels alive');
+  assert(Math.max(...rel.map(r=>r.a))-Math.min(...rel.map(r=>r.a))<1.5,'in a straight line across the line of sight: '+rel.map(r=>r.a.toFixed(1)));
+  const ss=rel.map(r=>r.s).sort((x,y)=>x-y);assert(ss.every((v,i)=>i===0||Math.abs(v-ss[i-1]-c.wallSpacing)<1.5),'evenly spaced: '+ss.map(v=>v.toFixed(1)));
+  const lineA=rel[0].a,py=(pyro.root.position.x-hero.x)*away.x+(pyro.root.position.z-hero.z)*away.z;
+  assert(lineA>c.wallDistanceEnd-1&&lineA<c.wallDistance+1,'the wall stands between them: '+lineA.toFixed(1));assert(py>lineA+3,'and Pyroclast hovers behind it: '+py.toFixed(1)+' vs '+lineA.toFixed(1));}
  assert.equal(c.life,15,'tornadoes last twice as long');assert.equal(c.redirectSeconds,2);assert.equal(c.chaseChance,.8);
  {const t=pyro.tornadoes[0],first=t.nextRoll;let seq=[.9,.25];const rnd=Math.random;Math.random=()=>seq.length?seq.shift():.5;t.age=t.nextRoll;pyro.update(1/60);Math.random=rnd;
   assert.equal(t.chase,false,'a roll above the chase chance drifts in a random direction');assert(Math.abs(t.randomHeading-.25*Math.PI*2)<1e-6);assert(Math.abs(t.nextRoll-(first+2))<1e-9,'next course change is 2 s later');}
  assert(f.worldImpacts.some(i=>i.power===c.buildingPower),'tornadoes apply periodic world impacts');
- console.log('PASS tornado warnings, ring spawn around hero at',dist.map(d=>d.toFixed(1)).join(','),'→',after.map(d=>d.toFixed(1)).join(','));
+ console.log('PASS tornado warnings, ring spawn around hero at',dist.map(d=>d.toFixed(1)).join(','),'→ wall');
 }
 
 // Fireballs do not track: they fly the straight line they were thrown along (horizontal heading never changes), whatever the hero does.

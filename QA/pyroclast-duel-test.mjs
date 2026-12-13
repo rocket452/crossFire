@@ -208,3 +208,16 @@ const hdist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
  console.log('PASS Mission 3 wiring');
 }
 console.log('pyroclast duel ok');
+// He keeps using all three attacks over a long fight (his fuel regen has to sustain the whole cycle, not just fireballs).
+{
+ const f=fixture(),{pyro}=f;pyro.spawn();f.step(2.6);const used={fireballs:0,tornadoes:0,meteors:0};let last=null;
+ for(let i=0;i<60*150;i++){pyro.update(1/60);if(pyro.attack&&pyro.attack!==last&&pyro.state.name==='windup'){used[pyro.attack]++;}last=pyro.state.name==='windup'?pyro.attack:null;pyro.duel.pressure=0;}
+ console.log('attack mix over 150 s',JSON.stringify(used));
+ assert(used.fireballs>=2&&used.tornadoes>=2&&used.meteors>=2,'all three attacks keep being used: '+JSON.stringify(used));
+ console.log('PASS attack mix');
+}
+{ // Being hit constantly does not stop his attack fuel from coming back.
+ const d=new PyroclastDuel();d.heat=0;for(let i=0;i<60*5;i++){d.hurt(2,9800);d.step(1/60);}
+ assert(d.heat>=DUEL.heat.regen*4,'fuel regenerates while he is under constant fire: '+d.heat.toFixed(1));assert(d.built>0,'and the hits still build Heat');
+ console.log('PASS fuel regen under fire');
+}
