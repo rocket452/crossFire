@@ -15,3 +15,5 @@ assert(/this\.motion\.boostSpeed=this\.baseBoostSpeed\*slow/.test(speedster)&&/t
 console.log('PASS firing bolts slows both run and sprint speed');
 {const src=(await import('node:fs')).readFileSync(new URL('../dist/speedster.js',import.meta.url),'utf8');
  assert(src.includes('abilityControls.reload=')&&!/[^.a-zA-Z]controls\.reload=/.test(src),'reload hook is set on the controls module, not the constructor argument that shadows it');console.log('PASS reload hook targets the controls module');}
+{const src=(await import('node:fs')).readFileSync(new URL('../dist/speedster.js',import.meta.url),'utf8');
+ assert(src.includes("k==='r'&&!e.__xf&&this.usesAmmoBar()"),'only the physical R key reloads; the remapped Shock button (a synthetic R) still fires Shock');console.log('PASS remapped Shock is not mistaken for the reload key');}
