@@ -107,7 +107,7 @@ import {SolaraHero} from './solara-hero.js?v=r210x';
 import {HeroRoster,HEROES as ROSTER_HEROES} from './hero-roster.js?v=r206x';
 import {getDifficulty} from './mission-difficulty.js?v=r239x';
 import {telemetry} from './telemetry.js?v=r255x';
-import {EvacuationBriefing,evacuationTeam,MISSIONS as BRIEFING_MISSIONS} from './evacuation-briefing.js?v=r292x';
+import {EvacuationBriefing,evacuationTeam,MISSIONS as BRIEFING_MISSIONS} from './evacuation-briefing.js?v=r293x';
 import {segmentBoxFraction} from './combat-collision.js?v=r210x';
 import {WalkerSniper,WALKER_SNIPER} from './walker-sniper.js?v=r260x';
 import {RobotEyeBeams} from './robot-eye-beams.js?v=charged-shuriken-130';
@@ -356,7 +356,7 @@ document.addEventListener('pointerlockchange',()=>{
 // Mission 1 report: kills, damage dealt and taken, and a score for speed and low damage taken.
 const missionStats=armyMission?new MissionStats():null;
 // Mission 1 / 2 hero health: 120 HP pool, big health bar, green orbs from defeated robots, Hero down screen (mission-hero-health.js).
-const missionHealth=armyMission?new MissionHeroHealth({viewer:viewport,scene,groundHeight:(x,z)=>terrainHeight(x,z),onDown:()=>heroDeathSequence(),onRestart:restartMission}):null;const actionBar=new ActionBar(viewport);if(missionHealth)actionBar.adopt(missionHealth.bar.el);function actionBarHero(){return !inputMode.desktop?null:ninja?.active?'ninja':runner?.active?'volt':lux?.active?'lux':vampire?.active?'vampire':null;}
+const missionHealth=armyMission||mission4Mode?new MissionHeroHealth({viewer:viewport,scene,groundHeight:(x,z)=>terrainHeight(x,z),onDown:()=>heroDeathSequence(),onRestart:restartMission}):null;const actionBar=new ActionBar(viewport);if(missionHealth)actionBar.adopt(missionHealth.bar.el);function actionBarHero(){return !inputMode.desktop?null:ninja?.active?'ninja':runner?.active?'volt':lux?.active?'lux':vampire?.active?'vampire':null;}
 function actionBarLoadout(id){return testingLoadout?.active&&testingLoadout.heroId===id?testingLoadout.loadout:null;}
 function actionBarCooldown(id){
  switch(id){
@@ -486,7 +486,7 @@ const evacuationBriefing=districtMode||practiceMode?new EvacuationBriefing({
   const startHero=id==='lux'?lux:id==='vampire'?vampire:player;
   if(liberationMode)missionRaiders.start(id,startHero,build);
   if(armyMission){missionRaiders.start(id,startHero);applyMissionLoadout(id,build);missionStats.start(simTime);trackHeroDamage();missionReport.hide();missionHealth.start();for(const a of [runner,ninja,lux,vampire])if(a)a.onLiberationHit=power=>a.active?(heroDowned(a)?false:missionHealth.hit(power)):true;}
-  if(mission4Mode)applyMissionLoadout(id,build);
+  if(mission4Mode){applyMissionLoadout(id,build);missionHealth.start();for(const a of [runner,ninja,lux,vampire])if(a)a.onLiberationHit=power=>a.active?(heroDowned(a)?false:missionHealth.hit(power)):true;}
   feedbackMissionStart(id);
   if(mobileDefense)setGameFullscreen(true);
   else startDesktopPlay();
