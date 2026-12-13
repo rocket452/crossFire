@@ -273,7 +273,7 @@ console.log('PASS pyroclast accepts plain army-unit centres');
  const before=hero.hits;for(let i=0;i<60*30;i++)pyro.update(1/60);
  assert(hero.hits>before+5,'standing in the fire keeps hurting: '+(hero.hits-before));
  assert(pyro.finaleFires.length>=1&&pyro.finaleFires[0].x===m.landing.x,'the first fire is still burning 30 s later');
- center.set(m.landing.x+60,1.48,m.landing.z);const h2=hero.hits;for(let i=0;i<120;i++)pyro.update(1/60);assert.equal(hero.hits,h2,'no harm away from the fire');
+ pyro.state={name:'pause',t:0,duration:1e9};pyro.fireballs=[];pyro.tornadoes=[];pyro.meteors=[];pyro.meteorQueue=[];center.set(m.landing.x+60,1.48,m.landing.z);pyro.update(1/60);const h2=hero.hits;for(let i=0;i<120;i++)pyro.update(1/60);assert.equal(hero.hits,h2,'no harm away from the fire');
  pyro.reset();assert.equal(pyro.finaleFires.length,0,'the fire ends with the mission');
  console.log('PASS finale fire lasts and ragdolls on a direct hit');
 }
