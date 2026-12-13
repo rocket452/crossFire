@@ -6,11 +6,11 @@ const projEnd=new THREE.Vector3(),projRedirect=new THREE.Vector3(),traceTargetSc
 const tankFrom=new THREE.Vector3(),heliFrom=new THREE.Vector3(),heliRoute=new THREE.Vector3(),shapeOffset=new THREE.Vector3();
 const TANK_SHAPE_HALF={x:1.75,y:1.05,z:2.3},HELI_BODY_HALF={x:1.1,y:1.05,z:2.25},HELI_TAIL_HALF={x:.40,y:.5,z:1.8};
 const EFFECT_KINDS=['smoke','buildingSmoke','flash','spark'],effectCounts={smoke:0,buildingSmoke:0,flash:0,spark:0},damagedUnitScratch=[];
-import {Luxmancer,LuxPlayer} from './luxmancer.js?v=r260x';
-import {VampireFlyer,VampirePlayer,predatorColor} from './vampire-flyer.js?v=r261x';
+import {Luxmancer,LuxPlayer} from './luxmancer.js?v=r294x';
+import {VampireFlyer,VampirePlayer,predatorColor} from './vampire-flyer.js?v=r294x';
 let vampire=null;
-import {RiftPlayer} from './rift-player.js?v=r210x';
-import {VioletPlayer} from './violet-player.js?v=zoom1';
+import {RiftPlayer} from './rift-player.js?v=r294x';
+import {VioletPlayer} from './violet-player.js?v=r294x';
 import {MissionStats,MissionReport} from './mission-report.js?v=r236x';
 import {DefenseTitle} from './defense-title.js?v=r260x';
 import {kageDashCanFinish} from './kage-attacks.js?v=r260x';
@@ -56,11 +56,11 @@ import {BuildingSmoke} from './building-smoke.js?v=building-smoke-155';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=argus-sustained-205';
 import {EnemySeparation} from './enemy-separation.js?v=r206x';
 import {HeroEnemyContact} from './hero-enemy-contact.js?v=523';
-import {CombatTesting} from './combat-testing.js?v=r284x';
+import {CombatTesting} from './combat-testing.js?v=r294x';
 import {ActorSilhouettes} from './actor-silhouettes.js?v=r206x';
 import {RAIDER_COMBAT} from './evac-raider.js?v=r260x';
 import {targetedCivilianGroups} from './civilian-targeting.js?v=415';
-import {NinjaHero} from './ninja-hero.js?v=r260x';
+import {NinjaHero} from './ninja-hero.js?v=r294x';
 import {RobotDeathEffects} from './robot-death-effects.js?v=r238x';
 import {shieldBeamIntersection,frontBarrierHit,absorbDirectionalBarrier} from './hero-defense.js?v=390';
 import {EnemyDamageFlash} from './enemy-damage-flash.js?v=r206x';
@@ -89,7 +89,7 @@ import {WalkerBeamImpact} from './walker-beam-impact.js?v=392';
 import {EnergyBeamEffect} from './energy-beam.js?v=runner-6';
 import {BeamCombat} from './beam-combat.js?v=r210x';
 import {VioletHero} from './violet-hero.js?v=485';
-import {Speedster} from './speedster.js?v=r285x';
+import {Speedster} from './speedster.js?v=r294x';
 import {missionSkyMaterial} from './mission-sky.js?v=1';
 import {MapBackdrop} from './map-backdrop.js?v=b131';
 import {CriticalHitFx} from './critical-hit-fx.js?v=r210x';
@@ -97,7 +97,7 @@ import {addCityBarrier} from './city-barrier.js?v=r210x';
 import {Mission1Battle} from './mission1-battle.js?v=r276x';
 import {MissionHeroHealth} from './mission-hero-health.js?v=r281x';
 import {Mission2Battle} from './mission2-battle.js?v=r276x';
-import {Mission3Battle} from './mission3-battle.js?v=r284x';
+import {Mission3Battle} from './mission3-battle.js?v=r294x';
 import {Mission4Battle} from './mission4-battle.js?v=r278x';
 import {Mission2Terrain,MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2MovementBounds} from './mission2-map.js?v=r212x';
 import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSILE_UNIT_BLAST_RADIUS} from './robot-missiles.js?v=r260x';
@@ -121,7 +121,7 @@ import {scorch} from './scorch-marks.js?v=r238x';
 import {PracticeArena} from './practice-arena.js?v=2';
 import {menuMusic} from './menu-music.js?v=r260x';
 import {MissionMusic} from './mission-music.js?v=r260x';
-import {ActionBar} from './action-bar.js?v=r281x';
+import {ActionBar} from './action-bar.js?v=r294x';
 const testingMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='testing';legacySound.set(!testingMode); // the training arena plays only the recorded effects, not the old synthesized cues
 const practiceMode=testingMode&&new URLSearchParams(location.search).has('practice');let testingArena=null,assetCity=null,testingLoadout=null,testingLoadoutUI=null,testingLoadoutScreen=null,practiceArena=null;
 function activeRaiders(){return testingArena||evacuation?.raider||missionRaiders;}
@@ -132,7 +132,7 @@ const convoyConfig=convoyMode?await fetch('convoy-config.json?v=argus-sustained-
 // roguelike run progression. liberationMode covers both; loadoutMode switches the progression.
 const loadoutMode=new URLSearchParams(location.search).get('scene')==='city-liberation-loadout';
 const liberationMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='city-liberation'||loadoutMode;
-const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=r284x'):{};
+const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=r294x'):{};
 const {LiberationUI}=liberationMode?await import('./liberation-ui.js?v=r281x'):{};
 const {LoadoutScreen,LoadoutLiberationUI}=loadoutMode?await import('./loadout-ui.js?v=r281x'):{};
 const mission4Mode=new URLSearchParams(location.search).get('scene')==='mission-4';   // Mission 4 reuses the wave-defense map and rocket

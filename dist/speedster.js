@@ -13,7 +13,7 @@ import {boltRangeFactor} from './volt-bolt-range.js?v=r281x';
 // `damageSeconds` of the old beam (about 90% of its damage per second) and costs the same charge, so it never roots Volt.
 export const BOLT={interval:.11,damageSeconds:.1,pose:.16,moveScale:.45};   // moveScale: run speed multiplier while holding fire (not applied to dashes)
 import {VOLT_CRITICAL_MASS_ENABLED,VOLT_OVERLOAD_ENABLED,VOLT_RESCUE_DASH_ENABLED} from './hero-ability-config.js?v=434';
-import {pitchHeroBoom,heroViewDirection,LookFilter} from './hero-camera.js?v=524';
+import {pitchHeroBoom,heroViewDirection,LookFilter} from './hero-camera.js?v=r294x';
 import {stepAttackMovement} from './runner-attack-stop.js?v=beam-slide-370';
 import {HERO_CAMERA} from './hero-camera-config.js?v=shoulder-camera-480';
 import {RunnerStorm,VOLT_STORM} from './runner-storm.js?v=r218x';
@@ -39,7 +39,7 @@ import {RunnerCharge} from './runner-charge.js?v=instant-lightning-63';
 import {RunnerDash,DASH} from './runner-dash.js?v=r210x';
 import {TouchStick} from './touch-stick.js?v=twin-stick-22';
 import {selectRunnerAim} from './runner-aim.js?v=r281x';
-import {RunnerFeedback} from './runner-feedback.js?v=r260x';
+import {RunnerFeedback} from './runner-feedback.js?v=r294x';
 import {HumanoidCharacter} from './humanoid-character.js?v=kage-armor-323';
 import {juice} from './juice.js?v=r260x';
 import {scorch} from './scorch-marks.js?v=r238x';

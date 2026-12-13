@@ -1,7 +1,7 @@
 // Digital Vampire Flyer (stages 1-5): placeholder hero with an air form (jet flight with a limited turn radius,
 // no hover, dive bomb) and a ground form (walk, take off). Blood fuel powers flight. Every number lives in VAMPIRE.
 import * as T from './vendor/three.module.js';
-import {ManualHeroControls} from './manual-hero-controls.js?v=zoom1';
+import {ManualHeroControls} from './manual-hero-controls.js?v=r294x';
 import {startFear,canFear,fearDirection} from './enemy-fear.js?v=r206x';
 import {VampireCloak} from './vampire-cloak.js?v=r206x';
 import {HumanoidCharacter,cloneSkinned} from './humanoid-character.js?v=overall-performance-238';

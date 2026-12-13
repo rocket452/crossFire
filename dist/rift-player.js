@@ -1,5 +1,5 @@
 import {Vector3,MathUtils,RingGeometry,MeshBasicMaterial,Mesh,DoubleSide} from './vendor/three.module.js';
-import {ManualHeroControls} from './manual-hero-controls.js?v=zoom1';
+import {ManualHeroControls} from './manual-hero-controls.js?v=r294x';
 import {segmentBoxFraction} from './combat-collision.js?v=r210x';
 
 const UP=new Vector3(0,1,0);

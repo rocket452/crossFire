@@ -1,5 +1,5 @@
 import {juice} from './juice.js?v=r260x';
-import {pitchHeroBoom,heroViewDirection,LookFilter} from './hero-camera.js?v=524';
+import {pitchHeroBoom,heroViewDirection,LookFilter} from './hero-camera.js?v=r294x';
 import {KunaiMarks,KUNAI_MARKS_REQUIRED} from './kunai-marks.js?v=r260x';
 import {LaserShuriken} from './laser-shuriken.js?v=r260x';
 import {HERO_CAMERA} from './hero-camera-config.js?v=shoulder-camera-480';
