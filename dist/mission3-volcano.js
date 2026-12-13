@@ -78,20 +78,114 @@ function buildLightningBoltGeometry(segments = 6, height = 16, jaggedness = 3.2)
   return merged;
 }
 
-// The lava monster model (user-supplied, simplified to ~15k triangles and a 512px colour map). It lives in the ignored
-// licensed-robots directory, so public checkouts keep the glowing-orb placeholder. Geometry and material are shared by every spawn.
+// The supplied static lava monster is weighted to a procedural 27-joint rig at load. Keep its textured GLB in the ignored
+// licensed-robots directory; public checkouts keep the glowing-orb placeholder. Rigged geometry and material are shared by every spawn.
 export const LAVA_MONSTER={url:'city-assets/licensed-robots/lava-monster.glb?v=1',height:2.3};
 let lavaMonster=null,lavaMonsterReady=null;
+export const MAGMA_BALL_MATERIAL={url:'city-assets/licensed-robots/magma-ball-material.glb?v=1'};
+let magmaBallReady=null,magmaBallLoading=null;
+const LAVA_JOINTS=[
+  {name:'root',parent:null,x:0,y:0,z:0},
+  {name:'hips',parent:'root',x:0,y:.48,z:-.1},
+  {name:'spine',parent:'hips',x:0,y:.59,z:-.1},
+  {name:'chest',parent:'spine',x:0,y:.72,z:-.06},
+  {name:'neck',parent:'chest',x:0,y:.83,z:.03},
+  {name:'head',parent:'neck',x:0,y:.91,z:.03},
+  {name:'headTip',parent:'head',x:0,y:.99,z:.02},
+  {name:'shoulderL',parent:'chest',x:-.17,y:.76,z:-.02},
+  {name:'upperArmL',parent:'shoulderL',x:-.3,y:.64,z:-.01},
+  {name:'forearmL',parent:'upperArmL',x:-.39,y:.46,z:.06},
+  {name:'handL',parent:'forearmL',x:-.44,y:.34,z:.12},
+  {name:'fingersL',parent:'handL',x:-.46,y:.32,z:.2},
+  {name:'shoulderR',parent:'chest',x:.17,y:.76,z:-.02},
+  {name:'upperArmR',parent:'shoulderR',x:.3,y:.64,z:-.01},
+  {name:'forearmR',parent:'upperArmR',x:.39,y:.46,z:.06},
+  {name:'handR',parent:'forearmR',x:.44,y:.34,z:.12},
+  {name:'fingersR',parent:'handR',x:.46,y:.32,z:.2},
+  {name:'upperLegL',parent:'hips',x:-.1,y:.47,z:-.08},
+  {name:'lowerLegL',parent:'upperLegL',x:-.12,y:.29,z:-.03},
+  {name:'footL',parent:'lowerLegL',x:-.11,y:.07,z:.07},
+  {name:'toeL',parent:'footL',x:-.11,y:.03,z:.35},
+  {name:'toeTipL',parent:'toeL',x:-.11,y:.02,z:.48},
+  {name:'upperLegR',parent:'hips',x:.1,y:.47,z:-.08},
+  {name:'lowerLegR',parent:'upperLegR',x:.12,y:.29,z:-.03},
+  {name:'footR',parent:'lowerLegR',x:.11,y:.07,z:.07},
+  {name:'toeR',parent:'footR',x:.11,y:.03,z:.35},
+  {name:'toeTipR',parent:'toeR',x:.11,y:.02,z:.48}
+];
+const LAVA_SKIN_SEGMENTS=[
+  ['root','root','hips',.17],['hips','hips','spine',.17],['spine','spine','chest',.18],['chest','chest','neck',.12],['neck','neck','head',.17],['head','head','headTip',.17],
+  ['chest','chest','shoulderL',.12],['shoulderL','shoulderL','upperArmL',.12],['upperArmL','upperArmL','forearmL',.12],['forearmL','forearmL','handL',.11],['handL','handL','fingersL',.15],
+  ['chest','chest','shoulderR',.12],['shoulderR','shoulderR','upperArmR',.12],['upperArmR','upperArmR','forearmR',.12],['forearmR','forearmR','handR',.11],['handR','handR','fingersR',.15],
+  ['hips','hips','upperLegL',.15],['upperLegL','upperLegL','lowerLegL',.15],['lowerLegL','lowerLegL','footL',.13],['footL','footL','toeL',.16],['toeL','toeL','toeTipL',.17],
+  ['hips','hips','upperLegR',.15],['upperLegR','upperLegR','lowerLegR',.15],['lowerLegR','lowerLegR','footR',.13],['footR','footR','toeR',.16],['toeR','toeR','toeTipR',.17]
+];
+export function skinLavaMonsterGeometry(source,height=LAVA_MONSTER.height){
+  const geometry=source.clone();
+  geometry.computeBoundingBox();
+  const bounds=geometry.boundingBox,size=bounds.getSize(new THREE.Vector3());
+  if(!geometry.attributes.position||size.y<=1e-6)throw new Error('Lava monster mesh has no usable height');
+  const scale=height/size.y,centerX=(bounds.min.x+bounds.max.x)/2,centerZ=(bounds.min.z+bounds.max.z)/2,position=geometry.attributes.position;
+  for(let i=0;i<position.count;i++)position.setXYZ(i,(position.getX(i)-centerX)*scale,(position.getY(i)-bounds.min.y)*scale,(position.getZ(i)-centerZ)*scale);
+  position.needsUpdate=true;
+  geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
+  const dimensions=geometry.boundingBox.getSize(new THREE.Vector3()),joints={};
+  for(const joint of LAVA_JOINTS)joints[joint.name]=new THREE.Vector3(joint.x*dimensions.x,joint.y*height,joint.z*dimensions.z);
+  const skinIndex=new Uint16Array(position.count*4),skinWeight=new Float32Array(position.count*4),boneIndex=new Map(LAVA_JOINTS.map((joint,index)=>[joint.name,index]));
+  for(let i=0;i<position.count;i++){
+    const p=new THREE.Vector3(position.getX(i),position.getY(i),position.getZ(i)),bestScore=[-1,-1,-1,-1],bestBone=[0,0,0,0];
+    for(const [bone,aName,bName,radius] of LAVA_SKIN_SEGMENTS){
+      const a=joints[aName],b=joints[bName],abX=b.x-a.x,abY=b.y-a.y,abZ=b.z-a.z,denom=abX*abX+abY*abY+abZ*abZ;
+      const t=denom>1e-9?clamp01(((p.x-a.x)*abX+(p.y-a.y)*abY+(p.z-a.z)*abZ)/denom):0;
+      const dx=p.x-a.x-abX*t,dy=p.y-a.y-abY*t,dz=p.z-a.z-abZ*t,score=Math.exp(-(dx*dx+dy*dy+dz*dz)/(2*radius*radius));
+      if(score>bestScore[3]){
+        let k=3;while(k>0&&score>bestScore[k-1]){bestScore[k]=bestScore[k-1];bestBone[k]=bestBone[k-1];k--;}
+        bestScore[k]=score;bestBone[k]=boneIndex.get(bone);
+      }
+    }
+    const total=bestScore[0]+bestScore[1]+bestScore[2]+bestScore[3];
+    for(let k=0;k<4;k++){skinIndex[i*4+k]=bestBone[k];skinWeight[i*4+k]=bestScore[k]/total;}
+  }
+  geometry.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(skinIndex,4));
+  geometry.setAttribute('skinWeight',new THREE.Float32BufferAttribute(skinWeight,4));
+  return{geometry,joints,dimensions};
+}
+function makeLavaRig(root,model){
+  const bones=new Map();
+  for(const joint of LAVA_JOINTS){
+    const bone=new THREE.Bone();bone.name=joint.name;
+    const parent=joint.parent?bones.get(joint.parent):null;
+    bone.position.copy(model.joints[joint.name]);if(parent)bone.position.sub(model.joints[joint.parent]);
+    (parent||root).add(bone);bones.set(joint.name,bone);
+  }
+  const skinned=new THREE.SkinnedMesh(model.geometry,model.material);skinned.name='Lava Spawn weighted mesh';skinned.castShadow=skinned.receiveShadow=true;skinned.frustumCulled=false;root.add(skinned);
+  const attachments={};
+  for(const side of ['L','R']){const hand=new THREE.Object3D();hand.name='lava-hand-'+side+'-fire-attachment';hand.position.z=.06*LAVA_MONSTER.height;bones.get('hand'+side).add(hand);attachments[side]=hand;}
+  root.updateWorldMatrix(true,true);
+  const skeleton=new THREE.Skeleton(LAVA_JOINTS.map(joint=>bones.get(joint.name)));
+  skinned.bind(skeleton,root.matrixWorld);
+  return{mesh:skinned,bones:Object.fromEntries(bones),attachments};
+}
 export function loadLavaMonster(){
   if(!lavaMonster)lavaMonster=typeof location==='undefined'?Promise.resolve(null):import('./vendor/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync(LAVA_MONSTER.url)).then(gltf=>{
-    let mesh=null;gltf.scene.traverse(o=>{if(o.isMesh&&!mesh)mesh=o;});
+    gltf.scene.updateMatrixWorld(true);let mesh=null;gltf.scene.traverse(o=>{if(o.isMesh&&!mesh)mesh=o;});
     if(!mesh)return null;
     const material=mesh.material;
     if(material.map){material.emissiveMap=material.map;material.emissive.setRGB(.5,.25,.1);material.emissiveIntensity=.55;}
-    return lavaMonsterReady={geometry:mesh.geometry,material};
+    const source=mesh.geometry.clone().applyMatrix4(mesh.matrixWorld),rigged=skinLavaMonsterGeometry(source);
+    return lavaMonsterReady={...rigged,material};
   }).catch(()=>null);
   return lavaMonster;
 }
+export function loadMagmaBallMaterial(){
+  if(!magmaBallLoading)magmaBallLoading=typeof location==='undefined'?Promise.resolve(null):import('./vendor/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync(MAGMA_BALL_MATERIAL.url)).then(gltf=>{
+    let mesh=null;gltf.scene.traverse(o=>{if(o.isMesh&&!mesh)mesh=o;});
+    if(!mesh||!mesh.geometry.attributes.uv||!mesh.material?.emissiveMap||!mesh.material?.normalMap)throw new Error('Baked magma ball GLB is missing its UV, emissive or normal map');
+    return magmaBallReady={geometry:mesh.geometry,material:mesh.material};
+  }).catch(error=>{console.warn('Baked magma ball material unavailable; using the public fallback.',error);return null;});
+  return magmaBallLoading;
+}
+if(typeof location!=='undefined')loadMagmaBallMaterial();
 
 function makeFireTexture() {
   const canvas = document.createElement('canvas');
@@ -1287,6 +1381,11 @@ export class Volcano {
 // A lava spawn is as tough as a Mireguard (MIREGUARD.health = 275) and shows a health bar so it reads as killable.
 const LAVA_SPAWN_HEALTH = 275;
 const MAGMA_BALL = Object.freeze({ radius: .68, speed: 11, life: 4, hitRadius: 2.4, damage: 9, hitInterval: .5 });
+const FALLBACK_MAGMA_GEOMETRY=new THREE.IcosahedronGeometry(1,1);
+const FALLBACK_MAGMA_MATERIAL=new THREE.MeshBasicMaterial({color:'#4a1a0a'});
+const FALLBACK_MAGMA_GLOW_GEOMETRY=new THREE.IcosahedronGeometry(.86,1);
+const FALLBACK_MAGMA_GLOW_MATERIAL=new THREE.MeshBasicMaterial({color:'#ff7a1f',wireframe:true});
+const MAGMA_HALO_GEOMETRY=new THREE.IcosahedronGeometry(1.35,1);
 export class LavaSpawn {
   constructor(scene, damage, { id, position, getTargets, hurtHeroes, onEvent = () => {} }) {
     Object.assign(this, { scene, damage, id, getTargets, hurtHeroes, onEvent });
@@ -1294,6 +1393,12 @@ export class LavaSpawn {
     this.evac = true; // keeps refreshUnitShapes out of its collision shapes
     this.dead = false;
     this.flash = 0;
+    this.hitReaction = 0;
+    this.walkPhase = 0;
+    this.walkBlend = 0;
+    this.attackStrength = 0;
+    this.throwSide = 'R';
+    this.nextThrowSide = 'R';
     this.fireballs = [];
     this.root = new THREE.Group();
     this.root.position.set(position.x, position.y ?? 0, position.z);
@@ -1321,17 +1426,16 @@ export class LavaSpawn {
   // Swaps the placeholder orb for the lava monster model (feet on the ground, facing +z like the orb's heading).
   useModel(model) {
     if (this.model) return;
-    this.model = new THREE.Mesh(model.geometry, model.material);
-    this.model.scale.setScalar(LAVA_MONSTER.height);
-    this.model.frustumCulled = true;
+    const rig=makeLavaRig(this.root,model);
+    this.model=rig.mesh;this.rig=rig.bones;this.handAttachments=rig.attachments;
     for (const part of this.placeholder) { this.root.remove(part); part.geometry.dispose(); part.material.dispose(); }
     this.placeholder.length = 0;
-    this.root.add(this.model);
+    this.shell=null;
     this.hitY = LAVA_MONSTER.height / 2;
-    this.shapes[0].half = { x: .8, y: this.hitY, z: .8 };
+    this.shapes[0].half = { x: model.dimensions.x/2, y: this.hitY, z: model.dimensions.z/2 };
   }
 
-  recordHit() { this.flash = .12; }
+  recordHit() { this.flash = .12; this.hitReaction = 1; }
 
   destroy() {
     if (this.dead) return;
@@ -1346,34 +1450,57 @@ export class LavaSpawn {
   // A rolling magma ball (twice the old fireball's size): it leaves the monster along the ground toward the player and rolls
   // at street level, tumbling as it goes, scorching any hero it passes through until it burns out.
   throwFireball(player) {
-    const radius = MAGMA_BALL.radius, from = this.root.position.clone();
-    const dir = new THREE.Vector3(player.x - from.x, 0, player.z - from.z);
+    const radius = MAGMA_BALL.radius, from = new THREE.Vector3();
+    const dir = new THREE.Vector3(player.x - this.root.position.x, 0, player.z - this.root.position.z);
     if (dir.lengthSq() < 1e-6) dir.set(Math.sin(this.root.rotation.y), 0, Math.cos(this.root.rotation.y));
     dir.normalize();
-    from.addScaledVector(dir, 1.4); from.y = from.y + radius;
-    const crust = new THREE.MeshBasicMaterial({ color: '#4a1a0a' });
-    const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(radius, 1), crust);
-    const glow = new THREE.Mesh(new THREE.IcosahedronGeometry(radius * .86, 1), new THREE.MeshBasicMaterial({ color: '#ff7a1f', wireframe: true }));
-    const halo = new THREE.Mesh(new THREE.IcosahedronGeometry(radius * 1.35, 1), new THREE.MeshBasicMaterial({ color: '#ffb347', transparent: true, opacity: .4, blending: THREE.AdditiveBlending, depthWrite: false }));
-    mesh.add(glow, halo);
+    this.throwSide=this.nextThrowSide;this.nextThrowSide=this.nextThrowSide==='R'?'L':'R';this.attackStrength=1;
+    this.animateRig();this.root.updateWorldMatrix(true,true);
+    const hand=this.handAttachments?.[this.throwSide];
+    if(hand)from.copy(hand.getWorldPosition(new THREE.Vector3())).addScaledVector(dir,.35);
+    else from.copy(this.root.position).addScaledVector(dir,1.4).setY(this.root.position.y+radius);
+    const textured=!!magmaBallReady;
+    const mesh=new THREE.Mesh(textured?magmaBallReady.geometry:FALLBACK_MAGMA_GEOMETRY,textured?magmaBallReady.material:FALLBACK_MAGMA_MATERIAL);
+    mesh.scale.setScalar(radius);
+    const halo=new THREE.Mesh(MAGMA_HALO_GEOMETRY,new THREE.MeshBasicMaterial({color:'#ffb347',transparent:true,opacity:textured ? .18 : .4,blending:THREE.AdditiveBlending,depthWrite:false}));
+    mesh.add(halo);
+    if(!textured)mesh.add(new THREE.Mesh(FALLBACK_MAGMA_GLOW_GEOMETRY,FALLBACK_MAGMA_GLOW_MATERIAL));
     mesh.position.copy(from);
     this.scene.add(mesh);
     const axis = new THREE.Vector3(dir.z, 0, -dir.x); // perpendicular to travel: the ball tumbles forward
     this.fireballs.push({ mesh, velocity: dir.multiplyScalar(MAGMA_BALL.speed), life: MAGMA_BALL.life, axis, hitClock: 0, groundY: from.y });
   }
 
+  animateRig() {
+    if(!this.rig)return;
+    const gait=Math.sin(this.walkPhase)*this.walkBlend,lift=Math.max(0,Math.cos(this.walkPhase))*this.walkBlend;
+    this.rig.spine.rotation.x=-.018+Math.sin(this.age*2.1)*.018-this.hitReaction*.06;
+    this.rig.chest.rotation.x=Math.sin(this.age*2.1)*.026-this.hitReaction*.08;
+    this.rig.head.rotation.x=Math.sin(this.age*1.8)*.035+this.hitReaction*.15;
+    this.rig.head.rotation.z=Math.sin(this.age*1.35)*.025;
+    this.rig.upperLegL.rotation.x=.3*gait;this.rig.upperLegR.rotation.x=-.3*gait;
+    this.rig.lowerLegL.rotation.x=.28*lift;this.rig.lowerLegR.rotation.x=.28*Math.max(0,-Math.cos(this.walkPhase))*this.walkBlend;
+    this.rig.footL.rotation.x=-this.rig.lowerLegL.rotation.x*.45;this.rig.footR.rotation.x=-this.rig.lowerLegR.rotation.x*.45;
+    this.rig.shoulderL.rotation.x=-.13*gait;this.rig.shoulderR.rotation.x=.13*gait;
+    const arm=this.throwSide,side=arm==='R'?1:-1,attack=this.attackStrength;
+    this.rig['shoulder'+arm].rotation.x-=.15*attack;this.rig['shoulder'+arm].rotation.z+=side*.68*attack;
+    this.rig['upperArm'+arm].rotation.x-=.45*attack;this.rig['forearm'+arm].rotation.x+=.12*attack;
+  }
+
   update(dt, time, player) {
     this.age += dt;
     if (!this.combatUnit.alive) return;
     const p = this.root.position;
+    let walking=false;
     if (player) {
       const dx = player.x - p.x, dz = player.z - p.z, distance = Math.sqrt(dx * dx + dz * dz);
-      if (distance > 6) { p.x += dx / distance * 2.2 * dt; p.z += dz / distance * 2.2 * dt; }
+      if (distance > 6) { p.x += dx / distance * 2.2 * dt; p.z += dz / distance * 2.2 * dt; walking=true; }
       this.root.rotation.y = Math.atan2(dx, dz);
     }
-    this.root.position.y = .1 + Math.abs(Math.sin(time * 2 + this.age)) * .15;
-    this.shell.rotation.y += dt * 1.8;
-    this.shell.rotation.x += dt * 1.1;
+    this.walkBlend+=((walking?1:0)-this.walkBlend)*Math.min(1,dt*8);this.walkPhase+=dt*(walking?7.5:2.2);this.attackStrength=Math.max(0,this.attackStrength-dt*2.8);this.hitReaction=Math.max(0,this.hitReaction-dt*3.5);
+    this.root.position.y = .06 + Math.abs(Math.sin(time * 2 + this.age)) * .06;
+    if(this.shell){this.shell.rotation.y+=dt*1.8;this.shell.rotation.x+=dt*1.1;}
+    this.animateRig();this.root.updateWorldMatrix(true,true);
     const shape = this.shapes[0];
     shape.center.x = p.x; shape.center.y = p.y + this.hitY; shape.center.z = p.z;
     this.flash = Math.max(0, this.flash - dt);
@@ -1382,7 +1509,6 @@ export class LavaSpawn {
       this.barBack.position.set(0, top, 0); this.barFill.position.set(-1.1, top, 0); this.barFill.scale.set(2.2 * fraction, .24, 1);
     }
     this.root.scale.setScalar(1 + this.flash * (this.model ? .5 : 2));
-    if (this.model) this.model.rotation.z = Math.sin(time * 5 + this.age) * .05;
     this.throwClock -= dt;
     if (this.throwClock <= 0 && player) { this.throwClock = 2.8 + Math.random() * 1.2; this.throwFireball(player); }
     for (let i = this.fireballs.length - 1; i >= 0; i--) {
