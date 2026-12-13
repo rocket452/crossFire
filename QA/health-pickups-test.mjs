@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import * as THREE from '../dist/vendor/three.module.js';
 import {HealthPickups,HEALTH_PICKUPS as C} from '../dist/health-pickups.js';
 import {LoadoutBuild} from '../dist/loadout-run.js';
-import {LiberationBuild} from '../dist/liberation-build.js';
 const seeded=seed=>()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
 const scene=new THREE.Scene(),P=new HealthPickups(scene,{random:seeded(11)});
 // Rendering budget: two instanced draw calls, no lights, no shadows, fixed pool.
@@ -27,7 +26,7 @@ P.reset();P.spawn(new THREE.Vector3(5,0,0),false);hero.set(0,0,0);let got=0;for(
 P.reset();P.spawn(new THREE.Vector3(80,0,80),false);hero.set(0,0,0);for(let i=0;i<60*(C.lifetime+1);i++)P.update(1/60,hero,()=>{});assert.equal(P.active,0,'uncollected orbs expire');
 P.reset();for(let i=0;i<C.maxActive*3;i++){P.spawn(new THREE.Vector3(60+i,0,60),i%2===0);P.update(.05,hero,()=>{});}assert(P.active<=C.maxActive);assert.equal(P.core.count<=C.maxActive,true);
 // Heal is capped at max health for both build types and never goes negative.
-for(const Build of[LoadoutBuild,LiberationBuild]){const b=new Build('volt');b.hp=100;assert.equal(b.heal(C.heal.large),b.maxHP-100);assert.equal(b.hp,b.maxHP);assert.equal(b.heal(15),0);b.hp=10;assert.equal(b.heal(15),15);assert.equal(b.heal(-5),0);}
+for(const Build of[LoadoutBuild]){const b=new Build('volt');b.hp=100;assert.equal(b.heal(C.heal.large),b.maxHP-100);assert.equal(b.hp,b.maxHP);assert.equal(b.heal(15),0);b.hp=10;assert.equal(b.heal(15),15);assert.equal(b.heal(-5),0);}
 // Per-frame cost with a full pool.
 P.reset();for(let i=0;i<C.maxActive;i++)P.spawn(new THREE.Vector3(70+i,0,70),i%2===0);for(let i=0;i<120;i++)P.update(1/60,hero,()=>{});
 const t0=performance.now();for(let i=0;i<10000;i++)P.update(1/60,hero,()=>{});const per=(performance.now()-t0)/10000;assert(per<.05,'update with 16 orbs costs '+per.toFixed(4)+' ms');

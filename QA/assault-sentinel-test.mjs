@@ -124,12 +124,4 @@ function fixture({heroes=[heroUnit('volt',0,14)],position={x:0,y:.1,z:-6},isPath
  console.log('PASS 3 Sentinels keep',Math.min(...gaps).toFixed(1),'m apart and all fire; detoured',g.s.stats.detours,'times around a wall');
 }
 
-// ---- City Liberation no longer fields Sentinels (they remain a Combat Testing enemy) ------------------
-{
- const {DISTRICTS}=await import('../dist/city-liberation.js?v=r238x');
- assert(DISTRICTS.every(d=>d.packs.every(p=>/^[BD]+$/.test(p))),'City Liberation packs use only Bruisers and drones');
- const source=fs.readFileSync(new URL('../dist/city-liberation.js',import.meta.url),'utf8');
- assert(!/assault-sentinel|AssaultSentinel/.test(source),'City Liberation does not build a Sentinel pool');
- console.log('PASS City Liberation packs are Bruisers and drones only; Sentinels stay in Combat Testing');
-}
 

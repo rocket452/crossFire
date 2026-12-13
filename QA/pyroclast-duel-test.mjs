@@ -203,7 +203,7 @@ const hdist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
  assert(/duel:DUEL\}\);/.test(m3),'Mission 3 turns the duel kit on');
  assert(/this\.pyro\.duelActive=this\.phase==='battle'/.test(m3),'only the open fight runs it; the descent, zip, volcano and resume do not');
  assert(/this\.heatHud\.update\(this\.pyro\.duel\)/.test(m3)&&/this\.heatHud\?\.hide\(\)/.test(m3),'the Heat bar shows in the fight and hides otherwise');
- for(const other of ['city-liberation.js','combat-testing.js','mission2-battle.js'])assert(!/pyroclast-duel/.test(fs.readFileSync(new URL('../dist/'+other,import.meta.url),'utf8')),other+' does not use the duel kit');
+ for(const other of ['combat-testing.js','mission2-battle.js'])assert(!/pyroclast-duel/.test(fs.readFileSync(new URL('../dist/'+other,import.meta.url),'utf8')),other+' does not use the duel kit');
  const py=fs.readFileSync(new URL('../dist/pyroclast.js',import.meta.url),'utf8');assert(/this\.duel=config\.duel\?new PyroclastDuel\(config\.duel\):null/.test(py),'off unless the config carries duel');
  console.log('PASS Mission 3 wiring');
 }

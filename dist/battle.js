@@ -38,11 +38,10 @@ import {SpatialChunkBatch} from './spatial-chunk-batch.js?v=r207x';
 import {ShadowFocus} from './shadow-focus.js?v=475';
 import {EffectLightPool} from './effect-light-pool.js?v=r207x';
 import {skipHiddenRootMatrices} from './scene-matrix-update.js?v=475';
-import {LiberationArcology,ARCOLOGY} from './liberation-arcology.js?v=488';
+import {ARCOLOGY} from './liberation-arcology.js?v=488';
 import {EvacuationBastionCinematic} from './evacuation-bastion-cinematic.js?v=r260x';
 import {EvacuationBastionReinforcement} from './evacuation-bastion-reinforcement.js?v=face1';
 import {BastionTesting} from './bastion-testing.js?v=r260x';
-import {EvacuationHelicopterStrike} from './evacuation-helicopter-strike.js?v=heli-missiles-222';
 import {evacuationCityBuildings,mission1CityBuildings,mission1LaneBuildings,EVAC_CITY_ROADS,MISSION1_CITY_ROADS,MISSION1_HERO_START,addEvacuationDistrictRoads,MISSION1_MAP,mission1MovementBounds,insideMission1Map,clipRoads} from './evac-city-map.js?v=tall-lane';
 import {guardHeroInSmoke} from './kage-smoke.js?v=390';
 import {EVACUATION_CONFIG,EVACUATION_ENTRANCES,EVACUATION_LANDING} from './evacuation-config.js?v=compact-evac-237';
@@ -65,12 +64,10 @@ import {projectileSilhouette} from './projectile-silhouette.js?v=charged-shurike
 import {EVAC_ROCKET} from './defense-rocket.js?v=427';
 import {WaveDefense,DEFENSE_UPGRADES,RELAY,RELAY_INTRO,WAVE_DEFENSE_HERO_START,WAVE_DEFENSE_BOUNDS,WAVE_DEFENSE_HIGHWAYS,waveDefenseBuildings,waveDefenseRoads} from './wave-defense.js?v=r260x';
 import {MissionEnemyWaves} from './mission-enemy-waves.js?v=r260x';
-import {EvacRaiderWaves} from './evac-raider-waves.js?v=r260x';
 import {ESCORT_APPROACH,escortMovementBounds,addEscortApproach} from './evac-approach.js?v=393';
 import {MochiHero,MOCHI} from './mochi-hero.js?v=r206x';
 import {VOLT_STUN,VIOLET_BEAM,VIOLET_ORB} from './hero-powers.js?v=428';
 import {RobotStunEffect} from './hero-power-effects.js?v=mochi-56';
-import {EvacuationScene,districtHeroUnits} from './evacuation.js?v=r260x';
 import * as THREE from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {OrbitControls} from './vendor/OrbitControls.js';
@@ -120,16 +117,13 @@ import {ActionBar} from './action-bar.js?v=r294x';
 const testingMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='testing';legacySound.set(!testingMode); // the training arena plays only the recorded effects, not the old synthesized cues
 const practiceMode=testingMode&&new URLSearchParams(location.search).has('practice');let testingArena=null,assetCity=null,testingLoadout=null,testingLoadoutUI=null,testingLoadoutScreen=null,practiceArena=null;
 function activeRaiders(){return testingArena||evacuation?.raider||missionRaiders;}
-const evacuationMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='evacuation';let evacuation=null,evacuationHelicopterStrike=null,evacuationReinforcement=null,evacuationCinematic=null;
+const evacuationMode=false;let evacuation=null,evacuationHelicopterStrike=null,evacuationReinforcement=null,evacuationCinematic=null;
 const convoyMode=false;let convoy=null,convoyHUD=null,argus=null,convoyResults=null,resultsPause=false;
 const convoyConfig=null;
 // City Liberation Loadout: the City Liberation city, enemies and bosses with a pre-deployment build instead of the
 // roguelike run progression. liberationMode covers both; loadoutMode switches the progression.
-const loadoutMode=new URLSearchParams(location.search).get('scene')==='city-liberation-loadout';
-const liberationMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='city-liberation'||loadoutMode;
-const {CityLiberation}=liberationMode?await import('./city-liberation.js?v=r294x'):{};
-const {LiberationUI}=liberationMode?await import('./liberation-ui.js?v=r281x'):{};
-const {LoadoutScreen,LoadoutLiberationUI}=loadoutMode?await import('./loadout-ui.js?v=r281x'):{};
+const loadoutMode=false;
+const liberationMode=false;
 const mission4Mode=new URLSearchParams(location.search).get('scene')==='mission-4';   // Mission 4 reuses the wave-defense map and rocket
 const defenseMode=mission4Mode||(new URLSearchParams(location.search).get('scene')||'mission-1')==='wave-defense';
 // Mission 2 (the Dreadnought fleet at the city's northern edge) runs on Mission 1's army-battle setup with its own map.
@@ -1551,7 +1545,7 @@ function renderedPlayerDamage(){if(!lastPlayerDamage)return null;const c=lastPla
 window.battleDiagnostics=()=>({liberation:liberationMode&&missionRaiders?.build?{stage:missionRaiders.stage+1,phase:missionRaiders.phase,level:missionRaiders.build.level,kills:missionRaiders.build.kills,hp:missionRaiders.build.hp,credits:missionRaiders.build.credits,upgrades:[...missionRaiders.build.ranks.keys()]}:null,waveDefense:defenseMode&&missionRaiders?{wave:missionRaiders.wave,group:missionRaiders.group+1,upgradePending:missionRaiders.upgradePending,upgrades:[...missionRaiders.upgrades],phase:missionRaiders.phase,relayHP:missionRaiders.relay.health,remaining:missionRaiders.remaining}:null,mission1:mission1Mode?{buildings:layout?.buildings.length,raiders:missionRaiders?.diagnostics()}:null,assetCity:assetCity?.diagnostics()||null,testing:testingArena?.diagnostics()||null,enemySeparation:enemySeparation.diagnostics(),actorSilhouettes:actorSilhouettes.diagnostics(),robotDeathEffects:robotDeathEffects.diagnostics(),enemyDamageFlash:enemyDamageFlash.diagnostics(),minimap:minimap.diagnostics(),evacuation:evacuation?.diagnostics()||null,evacuationHelicopterStrike:evacuationHelicopterStrike?.diagnostics()||null,evacuationReinforcement:evacuationReinforcement?.diagnostics()||null,evacuationCinematic:evacuationCinematic?.diagnostics()||null,convoy:convoy?.diagnostics()||null,argus:argus?.diagnostics()||null,mapBounds:convoyMode?convoyConfig.map.bounds:districtMode?districtBounds:{minX:-60,maxX:60,minZ:-60,maxZ:60},loaded,paused,speed,view,inputMode:inputMode.mode,seconds:simTime,shotsFired,weaponImpacts:{...weaponImpacts},army:{tanks:tanks.length,helicopters:helicopters.length,infantry:troops.length},physics:physics?.stats(),camera:camera.position.toArray(),pilot:pilot?.diagnostics(),playerMissiles,playerHits,playerBuildingHits,playerUnitHits,renderedPlayerDamage:renderedPlayerDamage(),combat:unitDamage?.stats(),ninja:ninja?.diagnostics(),robot:robot?.diagnostics(),mochi:mochi?.diagnostics(),prism:prism?.diagnostics(),axolotl:axo?.diagnostics(),embercat:ember?.diagnostics(),hero:hero?.diagnostics(),portalHero:portalHero?.diagnostics(),solara:solara?.diagnostics(),roster:roster.diagnostics(),missileDefense:robotMissiles?.diagnostics(),arsenal:arsenal?.diagnostics(),eyeBeams:eyeBeams?.diagnostics(),walkerSniper:walkerSniper?.diagnostics(),runner:runner?.diagnostics(),beam:beamCombat?.diagnostics(),beamEffect:beamEffect?.diagnostics(),missileExplosions:missileExplosions.diagnostics(),helicopters:helicopters.map(h=>({team:h.team,index:h.i,position:h.root.position.toArray(),visible:h.root.visible})),infantry:soldierCrowd?.diagnostics(),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls,debris:physics?.dynamic.slice(0,3).map(c=>({position:[c.body.position.x,c.body.position.y,c.body.position.z],quaternion:[c.body.quaternion.x,c.body.quaternion.y,c.body.quaternion.z,c.body.quaternion.w]}))});
 
 if(districtMode||testingMode||convoyMode){document.querySelectorAll('[data-view="tank"],[data-view="air"],[data-view="infantry"],.factions').forEach(e=>e.hidden=true);document.querySelector('.headline>p').innerHTML=liberationMode?'City Liberation.<br>Break the occupation.':defenseMode?'Wave Defense.<br>Protect the evacuation rocket.':mission3Mode?'Mission 3.<br>The city is burning. Defeat Pyroclast.':mission2Mode?'Mission 2.<br>Stop the Dreadnought fleet.':mission1Mode?'Mission 1.<br>Take down the Siege Walker.':'Protect the civilians.<br>Escort them to the evacuation Chinook.';}
-document.querySelector('.viewer').classList.toggle('is-escort',evacuationMode);document.querySelector('.viewer').classList.toggle('is-practice',practiceMode);$('scene-select').value=convoyMode?'convoy':testingMode?'testing':loadoutMode?'city-liberation-loadout':liberationMode?'city-liberation':defenseMode?'wave-defense':mission3Mode?'mission-3':mission2Mode?'mission-2':mission1Mode?'mission-1':evacuationMode?'evacuation':'battle';$('evac-status').hidden=!evacuationMode;$('casualty-hud').hidden=!evacuationMode;$('scene-select').onchange=e=>{const url=new URL(location.href);if(['evacuation','mission-1','mission-2','mission-3','city-liberation','city-liberation-loadout','wave-defense','testing'].includes(e.target.value))url.searchParams.set('scene',e.target.value);else url.searchParams.set('scene','battle');location.href=url.href;};
+document.querySelector('.viewer').classList.toggle('is-escort',evacuationMode);document.querySelector('.viewer').classList.toggle('is-practice',practiceMode);$('scene-select').value=convoyMode?'convoy':testingMode?'testing':loadoutMode?'city-liberation-loadout':liberationMode?'city-liberation':defenseMode?'wave-defense':mission3Mode?'mission-3':mission2Mode?'mission-2':mission1Mode?'mission-1':evacuationMode?'evacuation':'battle';$('evac-status').hidden=!evacuationMode;$('casualty-hud').hidden=!evacuationMode;$('scene-select').onchange=e=>{const url=new URL(location.href);if(['mission-1','mission-2','mission-3','wave-defense','testing'].includes(e.target.value))url.searchParams.set('scene',e.target.value);else url.searchParams.set('scene','battle');location.href=url.href;};
 
 if(liberationMode){
  viewer.classList.add('is-liberation');

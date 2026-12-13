@@ -130,17 +130,6 @@ for(let x=landing.x;x<=entrance.x;x+=4){
  assert(clear({x:0,y:18,z:0},{x,y:1,z:entrance.z},0),'Walker can see the crossing');
 }
 assert(clear({...landing,y:26},{x:landing.x,y:26,z:EVACUATION_FLIGHT.escapeZ},5),'Chinook approach stays open');
-const {EvacuationScene}=await import('../dist/evacuation.js');
-globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){}})})};
-const evacuation=new EvacuationScene(evacScene,new UnitDamage(),{
- visible:(a,b)=>clear(a,b,0),
- isPathClear:(a,b)=>clear({x:a.x,y:1,z:a.z},{x:b.x,y:1,z:b.z},1.8)
-});
-for(let i=0;i<134*60;i++)evacuation.update(1/60);
-assert.equal(evacuation.groups,2);
-assert.equal(evacuation.saved,24);
-assert.equal(evacuation.lost,0);
-console.log('PASS evacuation fit, aligned render/collision bounds, clear sight lines and two complete rescues',evacWorld.chunks.length);
 
 
 const missionCity=new AssetCity(asset,manifest),missionWorld=new DestructionWorld();
