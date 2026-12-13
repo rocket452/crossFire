@@ -56,13 +56,13 @@ assert.equal(h.energy.amount,100,'bolts cost no charge');assert.equal(h.mag.ammo
  const z=make(mag.params,0);z.magazineState();z.mag.ammo=0;assert.equal(z.stepMagazine(1/60,true),null);assert(!z.mag.reloading,'Magazine with no charge still stalls');}
 
 // ---- distance: flat cost, gentle falloff ----
-const curve=P.curve,at=d=>boltRangeFactor(d,curve),dflt=boltRangeFactor(71.5);
+const curve=P.curve,at=d=>boltRangeFactor(d,curve),dflt=boltRangeFactor(BOLT_RANGE.far);
 assert.deepEqual(at(10),{cost:1,damage:1,t:0},'close: full');
-for(const d of [20,45,71.5,200])assert.equal(at(d).cost,1,'no ammo surcharge at '+d+' m');
-assert(Math.abs(at(71.5).damage-.75)<1e-9&&at(45).damage<1&&at(45).damage>at(71.5).damage,'a quarter of the damage is lost at the limit, linearly');
+for(const d of [14,32,50.05,200])assert.equal(at(d).cost,1,'no ammo surcharge at '+d+' m');
+assert(Math.abs(at(50.05).damage-.75)<1e-9&&at(32).damage<1&&at(32).damage>at(50.05).damage,'a quarter of the damage is lost at the limit, linearly');
 assert(dflt.cost===2.5&&Math.abs(dflt.damage-.6)<1e-9&&BOLT_RANGE.costMax===2.5,'the default curve every other variant uses is untouched');
 assert.deepEqual(boltRangeFactor(45,undefined),boltRangeFactor(45),'no curve param -> the default curve');
-const far=150*BOLT.damageSeconds*P.damage*1.25*1.3*at(71.5).damage;assert(far>5&&far<6,'about 5.5 a bolt at 71.5 m: '+far.toFixed(2));
+const far=150*BOLT.damageSeconds*P.damage*1.25*1.3*at(50.05).damage;assert(far>5&&far<6,'about 5.5 a bolt at 50 m: '+far.toFixed(2));
 console.log('sidearm bolt: close '+perBolt.toFixed(1)+', limit '+far.toFixed(1)+' damage, 45 bolts a magazine');
 
 // ---- wiring in the player code ----

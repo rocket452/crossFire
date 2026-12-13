@@ -23,7 +23,7 @@ assert(/this\.fireBolt\(from,result\)/.test(src)&&/sfx\.play\('voltBolt'/.test(s
 console.log('lightning-bolt ok');
 {
  const {boltRangeFactor,BOLT_RANGE}=await import('../dist/volt-bolt-range.js');
- const near=boltRangeFactor(10),edge=boltRangeFactor(BOLT_RANGE.near),mid=boltRangeFactor(45),far=boltRangeFactor(71.5),beyond=boltRangeFactor(200);
+ const near=boltRangeFactor(8),edge=boltRangeFactor(BOLT_RANGE.near),mid=boltRangeFactor(32),far=boltRangeFactor(BOLT_RANGE.far),beyond=boltRangeFactor(200);
  assert.deepEqual([near.cost,near.damage],[1,1],'close shots pay the normal cost for full damage');
  assert.deepEqual([edge.cost,edge.damage],[1,1],'the surcharge starts after the near range');
  assert(mid.cost>1&&mid.cost<far.cost&&mid.damage<1&&mid.damage>far.damage,'cost rises and damage falls with distance');
