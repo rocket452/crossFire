@@ -13,8 +13,14 @@ const target=bomb.throw(origin,dir);assert.ok(target&&bomb.mark.visible,'ring ma
 assert.equal(bomb.throw(origin,dir),null,'cannot throw while one is in flight');
 for(let i=0;i<400&&!blasts.length;i++)bomb.update(1/60);
 assert.equal(blasts.length,1,'explodes once on landing');assert.ok(blasts[0][0].distanceTo(target)<1e-6);assert.ok(!bomb.mark.visible);
+assert.ok(bomb.sparks.count>0,'detonation emits a burst of instanced sparks');
+assert.ok(bomb.dome.material.opacity<.5&&bomb.dome.material.opacity>0,'blast dome fades during the explosion');
 for(let i=0;i<120;i++)bomb.update(1/60);assert.ok(!bomb.busy,'effect finishes');
+assert.equal(bomb.sparks.count,0,'spark burst is cleared when the blast ends');
 assert.equal(bomb.throw(origin,dir),null,'cooldown');for(let i=0;i<2000;i++)bomb.update(1/60);assert.ok(bomb.throw(origin,dir),'ready again');
+const priorBlasts=blasts.length;for(let i=0;i<400&&blasts.length===priorBlasts;i++)bomb.update(1/60);
+assert.equal(blasts.length,priorBlasts+1,'second throw detonates');assert.ok(bomb.sparks.count>0,'second detonation recreates the spark burst');
+assert.ok(bomb.dome.material.opacity<.5&&bomb.dome.material.opacity>0,'second blast dome fades from its reset opacity');
 console.log('volt-bomb ok');
 { // The blast is a dome: wide on the ground, tall enough to catch a flyer like Pyroclast hovering above it.
  const fs=(await import('node:fs')).default,T=await import('../dist/vendor/three.module.js'),src=fs.readFileSync(new URL('../dist/speedster.js',import.meta.url),'utf8');

@@ -35,9 +35,12 @@ export class VoltBomb{
   this.dome=new THREE.Mesh(new THREE.SphereGeometry(1,32,20,0,Math.PI*2,0,Math.PI/2),m('#58b8ff',.5));
   this.wave=new THREE.Mesh(new THREE.RingGeometry(.8,1,96),m('#d9f6ff',.9));this.wave.rotation.x=-Math.PI/2;
   this.wave2=new THREE.Mesh(new THREE.RingGeometry(.9,1,96),m('#4aa8ff',.7));this.wave2.rotation.x=-Math.PI/2;
+  this.wave3=new THREE.Mesh(new THREE.RingGeometry(.94,1,96),m('#8bdcff',.65));this.wave3.rotation.x=-Math.PI/2;
   this.flash=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),m('#ffffff',.9));
+  this.sparkCapacity=64;this.sparks=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),m('#dffaff'),this.sparkCapacity);this.sparks.count=0;this.sparks.frustumCulled=false;
+  this.sparkList=[];this.sparkDummy=new THREE.Object3D();this.sparkAxis=new THREE.Vector3(0,0,1);
   this.arcs=[];for(let i=0;i<14;i++){const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({length:7},()=>new THREE.Vector3())),new THREE.LineBasicMaterial({color:'#bfeaff',transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));line.frustumCulled=false;this.arcs.push(line);this.blast.add(line);}
-  this.blast.add(this.dome,this.wave,this.wave2,this.flash);
+  this.blast.add(this.dome,this.wave,this.wave2,this.wave3,this.flash,this.sparks);
   this.light=new THREE.PointLight('#73d6ff',0,60,2);this.root.add(this.light);
   this.cooldown=0;this.flight=null;this.boom=null;this.onExplode=null;
  }
@@ -54,6 +57,13 @@ export class VoltBomb{
  detonate(center){
   const r=this.config.radius;this.boom={t:0,center:center.clone(),life:1.25};this.blast.position.copy(center);this.blast.visible=true;this.mark.visible=false;this.bomb.visible=false;this.trail.visible=false;
   this.light.position.copy(center).y+=3;this.root.visible=true;
+  this.dome.material.opacity=.5;this.wave.material.opacity=.9;this.wave2.material.opacity=.7;this.wave3.material.opacity=.65;this.flash.material.opacity=.9;
+  this.arcs.forEach(line=>line.material.opacity=.9);
+  this.sparkList.length=0;
+  for(let i=0;i<this.sparkCapacity;i++){
+   const angle=Math.random()*Math.PI*2,y=Math.random()*1.2-.35,horizontal=Math.sqrt(1-y*y),speed=7+Math.random()*8;
+   this.sparkList.push({position:new THREE.Vector3(0,.15+Math.random()*.7,0),velocity:new THREE.Vector3(Math.cos(angle)*horizontal,y,Math.sin(angle)*horizontal).multiplyScalar(speed),life:.4+Math.random()*.5,max:.9});
+  }
   this.arcs.forEach(line=>this.reshapeArc(line,r));
   this.onExplode?.(center.clone(),r);
  }
@@ -78,14 +88,24 @@ export class VoltBomb{
   const b=this.boom;
   if(b){
    b.t+=dt;const u=Math.min(1,b.t/b.life),e=1-Math.pow(1-u,3),r=this.config.radius,fade=1-u;
-   {const k=Math.max(.01,r*(.15+.85*e));this.dome.scale.set(k,k*this.config.domeHeight/r,k);}   // the visible dome matches the taller hit domethis.dome.material.opacity=.5*fade*fade;
+   {const k=Math.max(.01,r*(.15+.85*e));this.dome.scale.set(k,k*this.config.domeHeight/r,k);}
+   this.dome.material.opacity=.5*fade*fade;
    this.wave.scale.setScalar(Math.max(.01,r*(.1+1.0*e)));this.wave.material.opacity=.9*fade;this.wave.position.y=.12;
    this.wave2.scale.setScalar(Math.max(.01,r*(.05+.8*Math.min(1,u*1.6))));this.wave2.material.opacity=.7*Math.max(0,1-u*1.6);this.wave2.position.y=.14;
+   this.wave3.scale.setScalar(Math.max(.01,r*(.08+1.1*Math.min(1,u*1.8))));this.wave3.material.opacity=.65*Math.max(0,1-u*1.5);this.wave3.position.y=.18;
    this.flash.scale.setScalar(Math.max(.01,r*.28*(1-Math.pow(u,.4))+.01));this.flash.material.opacity=.9*Math.max(0,1-u*2.5);
    this.light.intensity=260*Math.max(0,1-u*1.4);
    this.arcs.forEach(line=>{line.material.opacity=.9*Math.max(0,1-u*1.2);if(Math.random()<.35)this.reshapeArc(line,r*(.4+.6*e));});
+   let k=0;
+   for(const spark of this.sparkList){
+    spark.life-=dt;if(spark.life<=0)continue;
+    spark.velocity.y-=16*dt;spark.position.addScaledVector(spark.velocity,dt);
+    const t=spark.life/spark.max,d=this.sparkDummy;d.position.copy(spark.position);d.quaternion.setFromUnitVectors(this.sparkAxis,spark.velocity.clone().normalize());d.scale.set(.035*(.5+t),.035*(.5+t),.08+.16*t);d.updateMatrix();
+    this.sparks.setMatrixAt(k++,d.matrix);
+   }
+   this.sparkList=this.sparkList.filter(spark=>spark.life>0);this.sparks.count=k;this.sparks.instanceMatrix.needsUpdate=true;
    if(u>=1){this.boom=null;this.blast.visible=false;this.light.intensity=0;if(!this.flight)this.root.visible=false;}
   }
  }
- reset(){this.flight=null;this.boom=null;this.cooldown=0;this.root.visible=false;this.mark.visible=false;this.blast.visible=false;this.light.intensity=0;}
+ reset(){this.flight=null;this.boom=null;this.cooldown=0;this.sparkList.length=0;this.sparks.count=0;this.root.visible=false;this.mark.visible=false;this.blast.visible=false;this.light.intensity=0;}
 }
