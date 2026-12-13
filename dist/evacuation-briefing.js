@@ -141,7 +141,9 @@ export class EvacuationBriefing {
  closePractice(){if(this.dialog.open)this.dialog.close();this.unsubscribe?.();this.unsubscribe=null;this.dialog.remove();}
  deployPractice(){this.pending=false;const hero=this.hero;this.closePractice();this.onStart(hero);}
  deploy(hero,build){if(!this.pending)return;this.pending=false;if(this.dialog.open)this.dialog.close();this.unsubscribe?.();this.unsubscribe=null;this.onStart(hero,build);this.dialog.remove();}
+ skipBriefing(){return this.defenseMode&&!this.liberationMode&&!this.armyMission&&!this.loadout;}
  show(step){
+  if(step==='objective'&&this.skipBriefing())step='choose';   // Wave Defense goes straight to hero choice
   if(this.loadout&&step==='choose'){this.openLoadout();return;}
   // Mission mode starts from a mission list (after the opening cinematic) instead of the single-mission briefing.
   if(step==='objective'&&this.armyMission)step='missions';
@@ -247,7 +249,7 @@ export class EvacuationBriefing {
    </button>`;
   }).join('')}</div>
   ${this.debugHtml()}${this.practice?'':`
-  <footer><button type="button" class="secondary" data-back>Back</button></footer>`}`;
+  <footer>${this.skipBriefing()?'<a href="?scene=battle">Exit to City Battle</a>':'<button type="button" class="secondary" data-back>Back</button>'}</footer>`}`;
  }
  debugHtml(){
   if(!(this.liberationMode||this.armyMission)||!debugAvailable())return '';const d=debugSettings();
