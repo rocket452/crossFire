@@ -11,7 +11,7 @@ const unit=(id,{x=0,z=0,hp=500,kind='robot',boss=false,civilian=false}={})=>({id
 const place=u=>{u.entity.root.position.copy(u.shapes[0].center).setY(0);return u;};
 function makeHero(units){
  const hits=[],notices=[],arrivals=[];
- const hero={scene,camera:new THREE.PerspectiveCamera(),active:true,enabled:true,yaw:0,pitch:0,throwPose:0,ragdoll:{active:false},
+ const hero={liberation:{loadout:{allows:()=>true}},scene,camera:new THREE.PerspectiveCamera(),active:true,enabled:true,yaw:0,pitch:0,throwPose:0,ragdoll:{active:false},
   root:new THREE.Group(),motion:{body:{velocity:{x:0,y:0,z:0},yaw:0,bounds:{minX:-100,maxX:100,minZ:-100,maxZ:100},position:{}}},
   shurikenConfig:{arrival:{}},attacks:{panel:{querySelector:()=>({dataset:{}})}},glitch:{attack(){}},
   shurikenWorld:{rearLanding:(u,c)=>({valid:true,point:new THREE.Vector3(c.x,0,c.z-2)}),nearest:(u,p)=>({part:'body',point:p})},
@@ -81,7 +81,7 @@ console.log('PASS thousand cuts: stacking, 8 s expiry/refresh, 12-mark cap with 
 {// loadout gating: not equipped = no marks, no ultimate, no debug marks; the catalog lists it as a Kage ultimate
  const catalogSource=fs.readFileSync(new URL('../dist/loadout-catalog.js',import.meta.url),'utf8');
  assert.ok(/id:'thousand-cuts',hero:'ninja',slot:'ultimate'/.test(catalogSource),'Thousand Cuts is a Kage ultimate choice');
- const a=place(unit('a',{z:6}));const hero=makeHero([a]);hero.allows=id=>id!=='thousand-cuts';const u=hero.ultimate;
- assert.equal(u.marks.add(a,1),null,'no marks when not equipped');u.cooldown=0;assert.equal(u.activate(),false);assert.ok(hero.notices.at(-1).includes('NOT IN YOUR LOADOUT'));assert.equal(u.debugMarkAll(),0);
- hero.allows=()=>true;assert.ok(u.marks.add(a,1),'marks again once equipped');}
+ const a=place(unit('a',{z:6}));const hero=makeHero([a]);hero.liberation.loadout.allows=id=>id!=='thousand-cuts';const u=hero.ultimate;
+ assert.equal(u.marks.add(a,1),null,'no marks when not equipped');u.cooldown=0;assert.equal(u.activate(),false);assert.ok(hero.notices.at(-1).includes('NOT IN YOUR LOADOUT'));assert.equal(u.debugMarkAll(),0);hero.liberation=null;assert.equal(u.marks.add(a,1),null,'no loadout at all is not equipped');hero.liberation={loadout:{allows:()=>false}};
+ hero.liberation.loadout.allows=()=>true;assert.ok(u.marks.add(a,1),'marks again once equipped');}
 console.log('PASS thousand cuts loadout gating');

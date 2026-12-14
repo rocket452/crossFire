@@ -79,7 +79,7 @@ export class ShadowMarks {
  }
  // Only living enemy robots are markable: never civilians, objectives, allies or hidden/phased units.
  // Without the ability in the loadout there are no marks at all.
- equipped(){return this.hero.allows?this.hero.allows('thousand-cuts'):true;}
+ equipped(){if(this.forceEquipped)return true;const L=this.hero.liberation?.loadout;return !!L&&L.allows('thousand-cuts');} // strict: no loadout means not equipped
  valid(unit){return !!unit&&unit.kind==='robot'&&unit.alive&&!unit.hidden&&!unit.civilian&&!unit.dashPhased&&unit.shapes?.length>0;}
  isElite(unit){return !!(unit.boss||unit.entity?.boss||unit.entity?.isBoss||unit.maxHealth>=this.config.eliteHealth);}
  get size(){return this.marks.size;}
