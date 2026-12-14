@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {flame} from './pyroclast-fx.js?v=r244x';
+import {flame} from './pyroclast-fx.js?v=r323x';
 
 // Meteor shower spectacle for Pyroclast: a burning rift that opens in the sky, target beams over each
 // warning ring, molten rocks with glowing cracks, smoke trails, flying debris and fires left burning in
@@ -104,10 +104,10 @@ export class MeteorShowerFX {
    f.age=0;f.life=life*(.7+Math.random()*.5);f.size=radius*(.32+Math.random()*.3);f.mesh.material.uniforms.seed.value=Math.random()*10;}
  }
  // Full impact: debris, a ring of dust rolling outward, burning crater fires and rising smoke.
- impact(point,radius,ground){
+ impact(point,radius,ground,{ring:withRing=true}={}){
   const p=_v1.set(point.x,ground,point.z);
   this.burst(p,radius>5?16:6,9+radius*1.6,ground,.1+radius*.022);
-  const ring=radius>5?12:7;for(let i=0;i<ring;i++){const a=i/ring*Math.PI*2+Math.random()*.3,ca=Math.cos(a),sa=Math.sin(a);
+  const ring=withRing?(radius>5?12:7):0;for(let i=0;i<ring;i++){const a=i/ring*Math.PI*2+Math.random()*.3,ca=Math.cos(a),sa=Math.sin(a);
    _v2.set(p.x+ca*radius*.4,ground+.6,p.z+sa*radius*.4);
    _v3.set(ca*radius*2.2,.8,sa*radius*2.2);
    this.puffSmoke(_v2,radius*.55,1.3+Math.random()*.5,_v3,{peak:.5,grow:2});}

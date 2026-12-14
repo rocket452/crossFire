@@ -1,10 +1,10 @@
 import * as THREE from './vendor/three.module.js';
 import {WAVE_DEFENSE_BOUNDS,RELAY} from './wave-defense.js?v=r308x';
 import {DefenseRocket,EVAC_ROCKET} from './defense-rocket.js?v=427';
-import {Mireguard} from './mireguard.js?v=r308x';
+import {Mireguard} from './mireguard.js?v=r323x';
 import {Skitter} from './skitter.js?v=r308x';
 import {SKITTER} from './skitter-config.js?v=520';
-import {TitanBoss} from './titan.js?v=r244x';
+import {TitanBoss} from './titan.js?v=r323x';
 import {BeamInFX} from './beam-in-fx.js?v=r206x';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r238x';
 import {cloneSkinned} from './humanoid-character.js?v=overall-performance-238';

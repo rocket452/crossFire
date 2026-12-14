@@ -1,9 +1,9 @@
 import * as THREE from './vendor/three.module.js';
 import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r119x';
-import {PYROCLAST} from './pyroclast-config.js?v=r294x';
+import {PYROCLAST} from './pyroclast-config.js?v=r323x';
 import {buildPyroclast} from './pyroclast-model.js?v=r249x';
-import {PyroclastFX,FlameTornado,flame,meteorTail,fireballTail,FIRE} from './pyroclast-fx.js?v=r244x';
-import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=r244x';
+import {PyroclastFX,FlameTornado,flame,meteorTail,fireballTail,FIRE} from './pyroclast-fx.js?v=r323x';
+import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=r323x';
 import {glowBillboard} from './lightning-kit.js?v=r207x';
 import {PyroclastRig} from './pyroclast-rig.js?v=r246x';
 import {applyTexturedPyroclast} from './pyroclast-textured.js?v=r249x';
@@ -73,7 +73,7 @@ export class Pyroclast {
   this.state={name:'idle',t:0,duration:0};this.cycleIndex=0;this.goalSpot=null;this.goalClock=0;this.stunRemaining=0;this.overheatLeft=0;this.deathTime=0;
   this.stats={fireballs:0,tornadoes:0,meteors:0,heroHits:0,explosions:0,attacks:0};this.target=null;
   this.nextHand='R';this.lastThrow=null;this.prevHealth=null;this.flinchClock=0;this.recoil=0;this.reigniteClock=0;this.enraged=false;this.rig?.reset();
-  this.clearTrail();this.clearFinaleFires();this.duel?.reset();this.duelHealth=null;
+  this.clearTrail();this.clearFinaleFires();this.clearShockwaves();this.scriptedDash=null;this.duel?.reset();this.duelHealth=null;
  }
  spawn(position=this.config.spawn){
   this.reset();
@@ -244,8 +244,15 @@ export class Pyroclast {
   });
  }
  // Mild tracking: until just before the rock appears, the finale's landing ring creeps toward its hero (then locks, so a moving hero can still step out).
+ // Right before the finale meteor launches, re-read the target's position and aim straight at it.
+ snapFinaleToTarget(m){
+  const u=m.target;if(!u?.alive||!u.shapes?.length)return;
+  const p=this.heroPosition(u);m.landing.x=THREE.MathUtils.clamp(p.x,-110,110);m.landing.z=THREE.MathUtils.clamp(p.z,-110,110);m.landing.y=this.ground(m.landing.x,m.landing.z);
+  m.warn.mesh.position.set(m.landing.x,m.landing.y+.09,m.landing.z);if(m.beam)m.beam.mesh.position.copy(m.landing);
+ }
  trackFinale(m,dt){
   const F=this.config.meteors.finale,u=m.target;
+  return;   // aim is taken once, at launch (snapFinaleToTarget); the old slow tracking lagged behind a moving player
   if(!u?.alive||!u.shapes?.length||m.age>=m.telegraph-F.lockSeconds)return;
   const p=this.heroPosition(u),dx=p.x-m.landing.x,dz=p.z-m.landing.z,d=Math.hypot(dx,dz);if(d<1e-4)return;
   const step=Math.min(d,F.trackSpeed*dt);m.landing.x=THREE.MathUtils.clamp(m.landing.x+dx/d*step,-110,110);m.landing.z=THREE.MathUtils.clamp(m.landing.z+dz/d*step,-110,110);m.landing.y=this.ground(m.landing.x,m.landing.z);
@@ -282,7 +289,7 @@ export class Pyroclast {
    if(!stunned&&!this.duel?.dash)this.updateBrain(dt);
    this.updateFlight(dt,stunned);}
   }
-  this.updateFireballs(dt);this.updateTornadoes(dt);this.updateMeteors(dt);this.updateFinaleFires(dt);if(this.duel)this.updateTrail(dt);
+  this.updateFireballs(dt);this.updateTornadoes(dt);this.updateMeteors(dt);this.updateFinaleFires(dt);this.updateShockwaves(dt);if(this.duel)this.updateTrail(dt);
   this.animate(dt);this.sync();
   if(this.fx.flashLevel<.05){this.fx.flashPos.copy(this.root.position);this.fx.flashPos.y+=c.height*.6;}
   this.fx.baseLight=this.mode==='flying'?90:0;
@@ -370,6 +377,22 @@ export class Pyroclast {
   this.fx.puff(_vA,2.8,.45,2.2);
   this.rig.kick('torso',3.4,0,0);
  }
+ // A mission can send him somewhere with the same Flare Dash look (flash, lean, jet burst, sparks) and the same dash speed
+ // as his duel dash. It only draws the dash; the mission moves him. dir is the flat heading.
+ beginScriptedDash(dir){
+  this.scriptedDash={x:dir.x,z:dir.z};
+  _vA.set(this.root.position.x,this.root.position.y+this.config.height*.5,this.root.position.z);
+  this.fx.flash(_vA,.95);this.fx.kit.glow(_vA,{size:6,life:.32,grow:1.6,color:FIRE.hot,peak:.9});this.fx.puff(_vA,2.8,.45,2.2);this.rig.kick('torso',3.4,0,0);
+ }
+ stepScriptedDash(){
+  if(!this.scriptedDash)return;
+  _vA.set(this.root.position.x,this.root.position.y+this.config.height*.45,this.root.position.z);
+  this.fx.kit.spark(_vA,3,5.5,.8,{life:.38,size:.16,sizeSpread:.14,gravity:-1,spread:.7});
+  if(Math.random()<.55)this.fx.puff(_vA,2.1,.32,1.6);
+ }
+ endScriptedDash(){this.scriptedDash=null;}
+ // The duel dash's average speed, in metres per second.
+ dashSpeed(){const d=this.duel?.t?.dash;return d?d.distance/d.seconds:70;}
  stepDash(dt){
   const d=this.duel,r=d.stepDash(dt);
   _vA.set(this.root.position.x,this.root.position.y+this.config.height*.45,this.root.position.z);
@@ -417,6 +440,34 @@ export class Pyroclast {
    _vA.set(f.x,f.y+.5,f.z);this.hurtHeroes(_vA,f.radius,F.power,{knock:F.knock,lift:F.lift,key:'finalefire',interval:F.interval});
   }
  }
+ // The finale's ground shockwave: a low wall of fire that rolls outward from the crater. It hurts a hero it touches but can be jumped.
+ spawnShockwave(at){
+  const c=this.config.meteors.finale.shockwave;if(!c)return;
+  this.shockGeometry??=new THREE.CylinderGeometry(1,1,1,72,1,true).translate(0,.5,0);
+  const mat=new THREE.MeshBasicMaterial({color:0xff7a22,transparent:true,opacity:.8,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
+  const mesh=new THREE.Mesh(this.shockGeometry,mat);mesh.position.set(at.x,at.y,at.z);mesh.frustumCulled=false;this.scene.add(mesh);
+  const core=new THREE.Mesh(this.shockGeometry,new THREE.MeshBasicMaterial({color:0xffe9a8,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));core.scale.set(1,.35,1);mesh.add(core);
+  (this.shockwaves||=[]).push({mesh,core,x:at.x,y:at.y,z:at.z,r:c.startRadius,hit:new Set()});
+ }
+ updateShockwaves(dt){
+  const c=this.config.meteors.finale.shockwave;if(!c||!this.shockwaves?.length)return;
+  for(const w of [...this.shockwaves]){
+   w.r+=c.speed*dt;
+   const fade=Math.max(0,Math.min(1,(c.maxRadius-w.r)/(c.maxRadius*.35)));
+   w.mesh.scale.set(w.r,c.height,w.r);w.mesh.material.opacity=.8*fade;w.core.material.opacity=.9*fade;
+   for(const u of this.targets()){
+    if(w.hit.has(u.id)||!u.alive||!u.shapes?.length)continue;
+    const p=this.heroPosition(u),d=Math.hypot(p.x-w.x,p.z-w.z);
+    if(Math.abs(d-w.r)>c.thickness*.5+.6)continue;
+    if(Math.abs(this.ground(p.x,p.z)-w.y)>c.streetTolerance)continue;   // rooftops and upper floors sit above the wave
+    if(p.y-1>w.y+c.height)continue;                                     // jumped clear: the hero's feet are above the wall
+    w.hit.add(u.id);
+    this.hurtHeroes(_vA.set(w.x,p.y,w.z),d,c.power,{knock:c.knock,lift:c.lift});   // pushed outward, away from the crater
+   }
+   if(w.r>=c.maxRadius){this.scene.remove(w.mesh);w.mesh.material.dispose();w.core.material.dispose();this.shockwaves.splice(this.shockwaves.indexOf(w),1);}
+  }
+ }
+ clearShockwaves(){for(const w of this.shockwaves||[]){this.scene.remove(w.mesh);w.mesh.material.dispose();w.core.material.dispose();}this.shockwaves=[];}
  clearFinaleFires(){for(const f of this.finaleFires||[])if(f.decal&&this.fx?.decals?.includes(f.decal))this.fx.removeDecal(f.decal);this.finaleFires=[];}
  clearTrail(){if(!this.duel)return;for(const p of this.duel.patches)if(p.decal&&this.fx?.decals?.includes(p.decal))this.fx.removeDecal(p.decal);this.duel.patches=[];}
 
@@ -573,7 +624,7 @@ export class Pyroclast {
   const c=this.config.meteors;
   for(const m of [...this.meteors]){
    m.age+=dt;if(m.finale)this.trackFinale(m,dt);const warnT=Math.min(1,m.age/m.telegraph);m.warn.mesh.material.uniforms.progress.value=warnT;this.meteorFX.setBeam(m.beam,warnT);
-   if(m.finale&&m.age>=m.telegraph&&!m.shown){m.shown=true;m.warn.mesh.visible=true;if(m.beam)m.beam.mesh.visible=true;m.warn.mesh.material.uniforms.progress.value=1;}
+   if(m.finale&&m.age>=m.telegraph&&!m.shown){m.shown=true;this.snapFinaleToTarget(m);m.warn.mesh.visible=true;if(m.beam)m.beam.mesh.visible=true;m.warn.mesh.material.uniforms.progress.value=1;}
    if(m.age>=m.telegraph&&!m.art){m.art=this.meteorArt.find(a=>!a.group.visible)||null;
     if(m.art){m.art.group.visible=true;m.art.group.scale.setScalar(m.scale);this.fx.kit.glow(m.start,{size:8*m.scale,life:.35,grow:1,color:FIRE.hot,peak:.8});}}
    if(m.art){
@@ -588,9 +639,10 @@ export class Pyroclast {
    }
    if(m.age>=m.telegraph+m.fall){
     const g=m.landing.y;
-    this.fx.explosion(m.landing,m.radius*1.25,{groundY:g});this.stats.explosions++;
-    this.meteorFX.impact(m.landing,m.radius,g);
-    if(m.finale){this.fx.explosion(m.landing.clone().add(new THREE.Vector3(0,3,0)),m.radius*1.65,{ground:false});this.fx.decal('shock',m.landing,m.radius*1.05,.75);
+    this.fx.explosion(m.landing,m.radius*1.25,{groundY:g,shock:!m.finale});this.stats.explosions++;
+    this.meteorFX.impact(m.landing,m.radius,g,{ring:!m.finale});
+    if(m.finale){this.fx.explosion(m.landing.clone().add(new THREE.Vector3(0,3,0)),m.radius*1.65,{ground:false});
+     this.spawnShockwave(m.landing);
      this.fx.kit.glow?.(m.landing,{size:m.radius*3,life:.55,grow:1.4,color:FIRE.hot,peak:1});
      this.fx.kit.spark?.(m.landing,48,14,10,{life:1.1,size:.22,sizeSpread:.2,gravity:10,spread:m.radius*.5});
      // The supplied impact clip belongs to the arrival of the last, oversized meteor, so it lands with the blast.
@@ -639,9 +691,9 @@ export class Pyroclast {
   const fb=c.fireballs,fbTotal=this.enraged?fb.count+1:fb.count,untilNext=s.name==='windup'?s.duration-s.t:s.name==='attack'&&this.fired<fbTotal?this.fired*fb.interval-s.t:Infinity;
   const localAccel=_vB.copy(this.jets.accel).applyAxisAngle(UP,-this.root.rotation.y);
   const burnedOut=!!this.duel?.burnedOut&&this.mode==='flying';
-  const dashing=!!this.duel?.dash&&this.mode==='flying';
+  const dashing=(!!this.duel?.dash||!!this.scriptedDash)&&this.mode==='flying';
   const dashPending=this.mode==='flying'?(this.duel?.pending??0):0;
-  const dashLocalDir=dashing?_vC.set(this.duel.dash.dir.x,0,this.duel.dash.dir.z).applyAxisAngle(UP,-this.root.rotation.y):null;
+  const dashDir=this.duel?.dash?.dir||this.scriptedDash,dashLocalDir=dashing&&dashDir?_vC.set(dashDir.x,0,dashDir.z).applyAxisAngle(UP,-this.root.rotation.y):null;
   const reignite=this.mode==='flying'?this.reigniteClock/.55:0;
   const cloth=this.rig.update(dt,{t,meteors:c.meteors,mode:this.ragdoll?'dying':this.mode,state:s,attack:a,stunned:(this.stunRemaining>0||burnedOut)&&this.mode==='flying',
    burnedOut,dashing,dashPending,dashLocalDir,reignite,localVel,localAccel,thrust:this.jets.thrust,look,

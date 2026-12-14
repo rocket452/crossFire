@@ -258,6 +258,16 @@ export class CityFire {
     for (const mesh of this.emberLayers) mesh.count = this.embers.length;
   }
 
+  // The first flame whose burning column (billboard width, from its base to its tip) contains the world point, or null.
+  flameAt(p, slack = 0) {
+    if (!this.group.visible) return null;
+    for (const f of this.flames) {
+      const r = f.width * .5 + slack;
+      if (Math.abs(p.x - f.x) < r && Math.abs(p.z - f.z) < r && p.y > f.baseY - slack && p.y < f.baseY + f.height + slack) return f;
+    }
+    return null;
+  }
+
   update(dt, time) {
     for (let i = 0; i < this.flames.length; i++) {
       const flame = this.flames[i];
