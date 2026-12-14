@@ -2,7 +2,7 @@ import {MissionMusic} from './mission-music.js?v=r260x';
 // Opening/menu score: starts as soon as the page loads (browsers may hold it until the first gesture) and keeps
 // playing through the title, mission list, hero select and loadout. A mission calls menuMusic.stop() when its own
 // score takes over.
-const TRACK='./audio/steelbreaker-rush.mp3?v=1';
+const TRACK='./audio/title-theme.wav?v=1';
 const GESTURES=['pointerdown','keydown','touchstart'];
 // Not gestures, but each is a moment a blocked score can succeed (tab shown, window focused, page restored).
 const WAKES=['focus','visibilitychange','pageshow'];

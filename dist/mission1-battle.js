@@ -10,6 +10,7 @@ import {SKITTER} from './skitter-config.js?v=520';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
 import {EVACUATION_LANDING as center} from './evacuation-config.js?v=compact-evac-237';
 import {MissionMusic} from './mission-music.js?v=r260x';
+import {MissionDialogue} from './mission-dialogue.js?v=1';
 import {scaledCount} from './mission-difficulty.js?v=r239x';
 import {perfTradeoffs,lodStep} from './perf-tradeoffs.js?v=r207x';
 
@@ -18,7 +19,7 @@ import {perfTradeoffs,lodStep} from './perf-tradeoffs.js?v=r207x';
 // Phase 1: defeat the Walker, the Bruisers and the Drones. Phase 2: an Astra Ronin with more Bruisers, Drones and
 // The Skitters no longer come; two lines of Bruisers come straight for the player while the allies keep fighting. Defeat that force to win.
 export const MISSION1=Object.freeze({
- message:'Robots are attacking! We need help!',reportDelay:4,bastionDelay:8,musicFadeSeconds:3,bastionMusicSwell:22,dialogueSeconds:5.5,
+ reportDelay:4,bastionDelay:8,musicFadeSeconds:3,bastionMusicSwell:22,dialogueSeconds:5.5,postRollSeconds:14.5,
  // Seconds the field must stay clear before the next phase starts (so a last wreck does not flicker the state).
  clearDelay:2.5,openingDelay:.6,
  // Breathing room after the Walker force falls before the second force is spawned.
@@ -75,7 +76,7 @@ export class Mission1Battle extends MissionEnemyWaves {
   // Overrun and Zero Hour field more Bruisers and Drones (mission-difficulty.js `enemies`); "fewer units" then halves the result.
   const nB=Math.min(MISSION1.bruisers.length,scaledCount(MISSION1.basicBruisers)),nD=Math.min(MISSION1.drones.length,scaledCount(MISSION1.basicDrones));
   super(scene,damage,{...options,formationSize:half(nB),droneCount:half(nD),droneBounds:mission1MovementBounds(4)});
-  this.options=options;this.damage=damage;this.scene=scene;this.flow=new Mission1Flow();this.music=new MissionMusic('./audio/hyperchrome-assault.mp3?v=1',{volume:.5});this.bastionMusic=new MissionMusic('./audio/iron-seraph-clash.mp3?v=1',{volume:.55});this.taken=[];
+  this.options=options;this.damage=damage;this.scene=scene;this.flow=new Mission1Flow();this.dialogue=options.dialogue||new MissionDialogue({host:options.viewer});this.music=new MissionMusic('./audio/hyperchrome-assault.mp3?v=1',{volume:.5});this.bastionMusic=new MissionMusic('./audio/iron-seraph-clash.mp3?v=1',{volume:.55});this.taken=[];
   const R={...MISSION1.reinforcements,bruisers:half(scaledCount(MISSION1.reinforcements.bruisers)),drones:half(scaledCount(MISSION1.reinforcements.drones))};
   this.reinforcements=new EvacRaiderSquad(scene,damage,{
    ...options.bruiser,idPrefix:'mission-reinforcement',landing:center,count:R.bruisers,lanes:[-4,4],stopZ:center.z,
@@ -105,7 +106,7 @@ export class Mission1Battle extends MissionEnemyWaves {
  reset(){
   super.reset?.();
   this.music?.stop();this.bastionMusic?.stop();
-  this.flow?.reset();this.taken=[];this.hero=null;this.secondSpawned=false;this.bastionReleased=false;this.bastionIn=0;this.announced=false;this.reportIn=0;this.result=null;this.banner?.remove();this.banner=null;
+  this.flow?.reset();this.dialogue?.clear();this.postRollOverlay?.remove();this.postRollOverlay=null;this.postRollElapsed=0;this.postRollReported=false;this.walkerWasAlive=false;this.walkerDefeatSpoken=false;this.taken=[];this.hero=null;this.secondSpawned=false;this.bastionReleased=false;this.bastionIn=0;this.announced=false;this.reportIn=0;this.result=null;this.banner?.remove();this.banner=null;
   this.reinforcements?.reset();
   for(const drone of this.reinforcementDrones||[])drone.reset();
   this.beamIn?.clear();
@@ -117,13 +118,14 @@ export class Mission1Battle extends MissionEnemyWaves {
  start(id,hero){
   this.hero=hero||null;
   if(!this.flow.start())return false;
+  this.walkerWasAlive=!!this.options.walker?.combatUnit?.alive;this.walkerDefeatSpoken=false;
   this.music.play();
   this.taken=[];
   for(const [i,member] of this.bruisers.members.entries())this.place(member,MISSION1.bruisers[i%MISSION1.bruisers.length],false);
   this.bruisers.spawn();
   for(const [i,{actor}] of this.drones.entries()){const [x,z,y]=MISSION1.drones[i%MISSION1.drones.length];actor.spawn({x:THREE.MathUtils.clamp(x*(this.options.spread||1),bounds.minX,bounds.maxX),y,z:THREE.MathUtils.clamp(z*(this.options.spread||1),bounds.minZ,bounds.maxZ)});actor.ingress=null;}
   this.onEvent('Robots are attacking! Help the allied force.');
-  this.showDialogue(MISSION1.message);
+  this.showDialogue(MissionDialogue.line('m1.opening'));
   return true;
  }
  // Each Bruiser walks to a firing position short of its nearest target and shoots whatever it can see.
@@ -186,7 +188,7 @@ export class Mission1Battle extends MissionEnemyWaves {
  this.options.onRoninSpawn?.(new THREE.Vector3(edge.x,2.5,edge.z));
  this.secondSpawned=true;
   this.onEvent('Reinforcements! An Astra Ronin, two lines of Bruisers and Drones are coming for you.');
-  this.showDialogue('Astra Ronin spotted! He is coming in from the north, behind the Walker\'s street — with more of them!');
+  this.showDialogue(MissionDialogue.line('m1.reinforcements'));
  }
  firstAlive(){
   const walker=this.options.walker;
@@ -199,6 +201,7 @@ export class Mission1Battle extends MissionEnemyWaves {
   this.time=time;
   this.beamIn?.update(dt);
   if(!this.started)return;
+  const walkerAlive=!!this.options.walker?.combatUnit?.alive;if(walkerAlive)this.walkerWasAlive=true;else if(this.walkerWasAlive&&!this.walkerDefeatSpoken){this.walkerDefeatSpoken=true;this.showDialogue(MissionDialogue.line('m1.walkerDown'));}
   this.bruisers.update(dt,time);this.reinforcements.update(dt,time);
   const targets=this.getTargets();
   // Performance switch 4 (distant unit LOD) can skip far units for a frame; lodStep hands them the skipped time later.
@@ -212,7 +215,7 @@ export class Mission1Battle extends MissionEnemyWaves {
   if(this.bastionIn>0&&(this.bastionIn-=dt)<=0)this.releaseBastion();
   // The Bastion is the last stage: the mission ends when it falls.
   if(this.bastionReleased&&!this.result&&this.options.bastionDefeated?.())this.complete('The Bastion is destroyed.');
-  this.stepDialogue(dt);
+  this.stepDialogue(dt);this.updatePostRoll(dt);
   if(this.reportIn>0&&(this.reportIn-=dt)<=0)this.options.onMissionReport?.();
  }
  // The second force is down. With a Bastion transport available (the same drop-in cinematic as Wave Defense), it is called
@@ -226,27 +229,20 @@ export class Mission1Battle extends MissionEnemyWaves {
   // The Bastion's theme starts here, silent, and swells over the dropship's approach (about 17 s to touch-down).
   this.bastionMusic.play({fadeIn:MISSION1.bastionMusicSwell});
   this.bastionIn=0;this.bastionReleased=true;this.onEvent('Heavy transport inbound · Bastion reinforcement detected.');
-  this.showDialogue('Another signal — a heavy dropship is bringing in a Bastion! Everyone brace!');
+  this.showDialogue(MissionDialogue.line('m1.bastion'));
  }
  complete(subtitle='The second force is defeated.'){
   this.music?.stop(4);this.bastionMusic?.stop(4);
-  this.result='victory';this.onEvent('Mission complete — the city is secure.');this.options.onMissionComplete?.();this.reportIn=MISSION1.reportDelay;
+  this.result='victory';this.onEvent('Mission complete — the city is secure.');this.options.onMissionComplete?.();this.reportIn=0;this.postRollElapsed=0;this.postRollReported=false;this.dialogue?.clear();
+  const parent=this.container();if(parent){this.postRollOverlay=document.createElement('div');this.postRollOverlay.className='mission1-post-roll';this.postRollOverlay.setAttribute('aria-hidden','true');parent.append(this.postRollOverlay);}
+  this.dialogue.play([MissionDialogue.line('m1.after.1',{delay:3}),MissionDialogue.line('m1.after.2',{delay:3}),MissionDialogue.line('m1.after.3',{delay:3})]);
   this.showBanner('MISSION COMPLETE',subtitle);
  }
  // ---- HUD
  container(){return this.options.viewer||document.getElementById('viewport');}
- showDialogue(text){
-  const parent=this.container();if(!parent)return;
-  this.dialogue?.remove();
-  const box=document.createElement('div');box.className='mission-dialogue';box.setAttribute('role','status');box.setAttribute('aria-live','polite');
-  box.innerHTML='<svg class="mission-portrait" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="6" fill="#16303a"/><path d="M12 64c2-14 10-20 20-20s18 6 20 20z" fill="#2c4a3f"/><circle cx="32" cy="30" r="12" fill="#e0b48c"/><path d="M18 28c0-12 7-18 14-18s14 6 14 18c-5-5-9-6-14-6s-9 1-14 6z" fill="#3f5f4a"/><rect x="17" y="26" width="30" height="4" rx="2" fill="#2c4a3f"/><rect x="25" y="32" width="14" height="3" rx="1.5" fill="#1d2a2e" opacity=".75"/></svg><div><b>ALLIED SOLDIER</b><p></p></div>';
-  box.querySelector('p').textContent=text;
-  parent.append(box);this.dialogue=box;this.dialogueLeft=MISSION1.dialogueSeconds;
- }
- stepDialogue(dt){
-  if(!this.dialogue)return;this.dialogueLeft-=dt;
-  if(this.dialogueLeft<=0){this.dialogue.remove();this.dialogue=null;}
- }
+ showDialogue(line,speaker='UNIT 0262'){this.dialogue?.show(typeof line==='string'?{speaker,text:line,seconds:MISSION1.dialogueSeconds}:{seconds:MISSION1.dialogueSeconds,...line});}
+ stepDialogue(dt){this.dialogue?.update(dt);}
+ updatePostRoll(dt){if(!this.postRollOverlay||this.postRollReported)return;this.postRollElapsed+=dt;if(this.postRollElapsed>=1.5-1e-8){this.banner?.remove();this.banner=null;this.postRollOverlay.classList.add('is-fading');}if(this.postRollElapsed>=MISSION1.postRollSeconds-1e-8){this.postRollReported=true;this.postRollOverlay.remove();this.postRollOverlay=null;this.options.onMissionReport?.();}}
  showBanner(title,subtitle){
   const parent=this.container();if(!parent)return;this.banner?.remove();
   const box=document.createElement('div');box.className='mission-banner';box.innerHTML='<b></b><span></span>';

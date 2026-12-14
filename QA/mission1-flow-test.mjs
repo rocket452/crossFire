@@ -17,5 +17,5 @@ for(const fps of [30,60,120]){
  assert.equal(run(10,{secondSpawned:true,secondAlive:false}),null,'completes once');
  flow.reset();assert.equal(flow.phase,'waiting');
 }
-assert.equal(MISSION1.message,'Robots are attacking! We need help!');
+assert.ok(Number.isFinite(MISSION1.postRollSeconds)&&MISSION1.postRollSeconds>=14.5,'post-roll dialogue is timed before the report');
 console.log('PASS Mission 1 flow: phases advance once, tolerate gaps, need the second force to spawn, complete once');
