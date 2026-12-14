@@ -44,13 +44,13 @@ function fixture({protectedHero=false,dt=1/60}={}){
  assert.equal(section.scorch,.72,'the hit leaves the destruction system scorch response');
 }
 
-// A full cycle flies above ground and runs fireballs → tornadoes → meteors at any frame rate.
+// A full cycle flies above ground and runs fireballs → tornadoes → fireballs → meteors at any frame rate.
 for(const dt of [1/30,1/60,1/120]){
  const f=fixture({dt}),{pyro,hero,step}=f;pyro.spawn();
  let minClear=Infinity,sawWarn=0,warnBeforeImpact=true,maxTornadoes=0,lifted=false;
  const seen=new Set();
  for(let i=0;i<Math.round(40/dt);i++){
-  if(pyro.stats.attacks>3)break;pyro.update(dt);seen.add(pyro.attack);
+  if(pyro.stats.attacks>4)break;pyro.update(dt);seen.add(pyro.attack);
   const p=pyro.root.position;minClear=Math.min(minClear,p.y-pyro.ground(p.x,p.z));
   maxTornadoes=Math.max(maxTornadoes,pyro.tornadoes.length);
   const warns=pyro.fx.decals.filter(d=>d.kind==='warn').length;sawWarn=Math.max(sawWarn,warns);
@@ -120,7 +120,7 @@ for(const dt of [1/30,1/60,1/120]){
   if(a==='tornadoes'&&s==='windup'&&pyro.state.t>pyro.state.duration*.95)seen.tornadoRaise=Math.min(P.shoulderL.rotation.z,-P.shoulderR.rotation.z);
   if(a==='tornadoes'&&s==='attack'&&pyro.state.t>.2)seen.slam=Math.max(seen.slam??-9,P.torso.rotation.x);
   if(a==='fireballs'&&s==='windup')seen.cock=Math.min(seen.cock??0,P.elbowR.rotation.x);};
- for(let i=0;i<20*60;i++){pyro.update(1/60);watch();}
+ for(let i=0;i<40*60;i++){pyro.update(1/60);watch();}
  assert.deepEqual(hands.slice(0,3),['R','L','R'],'fireballs alternate hands');
  assert(seen.cock<-1.5,'throwing elbow cocked back: '+seen.cock);
  assert(seen.tornadoRaise>1.6,'arms sweep up to summon tornadoes: '+seen.tornadoRaise);
@@ -183,7 +183,7 @@ for(const dt of [1/30,1/60,1/120]){
 {
  const f=fixture(),{pyro,heroUnit}=f;pyro.spawn();const c=PYROCLAST.meteors,FX=pyro.meteorFX,hero=heroUnit.shapes[0].center;
  let riftOpen=0,maxBeams=0,fromRift=true,finale=null,debris=0,fires=0,smoke=0;
- for(let i=0;i<24*60;i++){pyro.update(1/60);
+ let after=0;for(let i=0;i<60*60&&after<6*60;i++){pyro.update(1/60);if(finale&&!pyro.meteors.includes(finale))after++;
   riftOpen=Math.max(riftOpen,FX.riftState.open);maxBeams=Math.max(maxBeams,FX.beams.filter(b=>b.active).length);
   for(const m of pyro.meteors){if(m.start.y<c.riftHeight-5)fromRift=false;if(m.finale)finale=m;}
   debris=Math.max(debris,FX.debris.filter(d=>d.mesh.visible).length);fires=Math.max(fires,FX.fires.filter(d=>d.mesh.visible).length);smoke=Math.max(smoke,FX.smoke.filter(d=>d.mesh.visible).length);}
