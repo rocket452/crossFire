@@ -2,8 +2,11 @@ import {VOLT_CRITICAL_MASS_ENABLED,VOLT_OVERLOAD_ENABLED,VOLT_RESCUE_DASH_ENABLE
 import {SOLAR_CONFIG} from './lux-solar.js?v=r207x';
 import {HEROES} from './hero-roster.js?v=r206x';
 import {DIFFICULTIES,getDifficulty,setDifficulty} from './mission-difficulty.js?v=r239x';
+import {startBackgroundMission} from './mission-handoff.js?v=r317x';
+import {menuMusic} from './menu-music.js?v=r307x';
+import {MissionMusic} from './mission-music.js?v=r260x';
 import {telemetry} from './telemetry.js?v=r255x';
-import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=r316x';
+import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=r317x';
 import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=433';
 
 const training={
@@ -173,6 +176,14 @@ export class EvacuationBriefing {
    // Another mission lives in its own scene: load it, going straight to hero choice where it has one.
    const url=new URL(location.href);url.searchParams.set('scene',mission.scene);
    if(mission.select)url.searchParams.set('select','1');else url.searchParams.delete('select');
+   if(mission.select&&!this.loadingMission){
+    this.loadingMission=true;card.setAttribute('aria-busy','true');card.style.opacity='.6';
+    const started=startBackgroundMission(url,{
+     onReveal:()=>{try{this.dialog.close();}catch{}const app=document.querySelector('.app');if(app)app.style.visibility='hidden';},
+     onMenuMusicStop:fade=>{menuMusic.stop(fade);MissionMusic.stopMenu(fade);}});
+    if(started)return;
+    this.loadingMission=false;
+   }
    location.assign(url);
   };
   const back=this.dialog.querySelector('[data-back]');

@@ -55,7 +55,7 @@ import {CombatTesting} from './combat-testing.js?v=r308x';
 import {ActorSilhouettes} from './actor-silhouettes.js?v=r206x';
 import {RAIDER_COMBAT} from './evac-raider.js?v=r308x';
 import {targetedCivilianGroups} from './civilian-targeting.js?v=415';
-import {NinjaHero} from './ninja-hero.js?v=r316x';
+import {NinjaHero} from './ninja-hero.js?v=r317x';
 import {RobotDeathEffects} from './robot-death-effects.js?v=r238x';
 import {shieldBeamIntersection,frontBarrierHit,absorbDirectionalBarrier} from './hero-defense.js?v=390';
 import {EnemyDamageFlash} from './enemy-damage-flash.js?v=r206x';
@@ -82,13 +82,13 @@ import {WalkerBeamImpact} from './walker-beam-impact.js?v=392';
 import {EnergyBeamEffect} from './energy-beam.js?v=runner-6';
 import {BeamCombat} from './beam-combat.js?v=r210x';
 import {VioletHero} from './violet-hero.js?v=485';
-import {Speedster} from './speedster.js?v=r316x';
+import {Speedster} from './speedster.js?v=r317x';
 import {missionSkyMaterial} from './mission-sky.js?v=1';
 import {MapBackdrop} from './map-backdrop.js?v=b131';
 import {CriticalHitFx} from './critical-hit-fx.js?v=r210x';
 import {addCityBarrier} from './city-barrier.js?v=r210x';
 import {Mission1Battle} from './mission1-battle.js?v=r311x';
-import {MissionHeroHealth} from './mission-hero-health.js?v=r316x';
+import {MissionHeroHealth} from './mission-hero-health.js?v=r317x';
 import {Mission2Battle} from './mission2-battle.js?v=r311x';
 import {Mission3Battle} from './mission3-battle.js?v=r311x';
 import {Mission4Battle} from './mission4-battle.js?v=r308x';
@@ -102,7 +102,7 @@ import {SolaraHero} from './solara-hero.js?v=r210x';
 import {HeroRoster,HEROES as ROSTER_HEROES} from './hero-roster.js?v=r206x';
 import {getDifficulty} from './mission-difficulty.js?v=r239x';
 import {telemetry} from './telemetry.js?v=r255x';
-import {EvacuationBriefing,evacuationTeam,MISSIONS as BRIEFING_MISSIONS} from './evacuation-briefing.js?v=r316x';
+import {EvacuationBriefing,evacuationTeam,MISSIONS as BRIEFING_MISSIONS} from './evacuation-briefing.js?v=r317x';
 import {segmentBoxFraction} from './combat-collision.js?v=r210x';
 import {WalkerSniper,WALKER_SNIPER} from './walker-sniper.js?v=r308x';
 import {RobotEyeBeams} from './robot-eye-beams.js?v=charged-shuriken-130';
@@ -115,8 +115,9 @@ import {hitReact} from './hit-react.js?v=r216x';
 import {scorch} from './scorch-marks.js?v=r238x';
 import {PracticeArena} from './practice-arena.js?v=2';
 import {menuMusic} from './menu-music.js?v=r307x';
+import {signalReady,stopParentMenuMusic} from './mission-handoff.js?v=r317x';
 import {MissionMusic} from './mission-music.js?v=r260x';
-import {ActionBar} from './action-bar.js?v=r316x';
+import {ActionBar} from './action-bar.js?v=r317x';
 const testingMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='testing';legacySound.set(!testingMode); // the training arena plays only the recorded effects, not the old synthesized cues
 const practiceMode=testingMode&&new URLSearchParams(location.search).has('practice');let testingArena=null,assetCity=null,testingLoadout=null,testingLoadoutUI=null,testingLoadoutScreen=null,practiceArena=null;
 function activeRaiders(){return testingArena||evacuation?.raider||missionRaiders;}
@@ -135,11 +136,11 @@ const mission3Mode=new URLSearchParams(location.search).get('scene')==='mission-
 const mission1Mode=liberationMode||defenseMode||mission2Mode||mission3Mode||(new URLSearchParams(location.search).get('scene')||'mission-1')==='mission-1';
 // Mission 1 (the EDF-style city battle): the scene=mission-1 option only, not City Liberation or Wave Defense.
 const armyMission=mission2Mode||mission3Mode||(new URLSearchParams(location.search).get('scene')||'mission-1')==='mission-1';
-const {LoadoutStore,debugUnlocked}=loadoutMode||armyMission||mission4Mode?await import('./loadout-store.js?v=r316x'):{};
+const {LoadoutStore,debugUnlocked}=loadoutMode||armyMission||mission4Mode?await import('./loadout-store.js?v=r317x'):{};
 const loadoutStore=loadoutMode?new LoadoutStore():null;
 // Missions: after the hero is chosen, the hero's loadout (saved progress, mission points) is picked and applied in the
 // field through the same wrapper Combat Testing uses.
-const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission||mission4Mode?await Promise.all([import('./testing-loadout.js?v=r316x'),import('./loadout-ui.js?v=r316x'),import('./loadout-catalog.js?v=r316x')]):[];
+const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission||mission4Mode?await Promise.all([import('./testing-loadout.js?v=r317x'),import('./loadout-ui.js?v=r317x'),import('./loadout-catalog.js?v=r317x')]):[];
 // The two towers on the sightline between the player's start (0, 96) and the Walker (0, 0) that are farthest from the player.
 // B02 and B03 stand directly behind the Walker's street: with them gone a 60 m wide lane runs from the Walker north to the map edge, where the second force arrives.
 const MISSION1_CLEARED_TOWERS=['EVAC-ROUTE-TOWER-1','EVAC-ROUTE-TOWER-2','B02','B03'];
@@ -474,7 +475,7 @@ function takeRestart(){try{const raw=sessionStorage.getItem('crossfire.restart')
 const evacuationBriefing=districtMode||practiceMode?new EvacuationBriefing({
  inputMode,defenseMode,liberationMode,armyMission,mission3Mode,practice:practiceMode,combatOnly:mission1Mode,loadout:loadoutScreen,heroLoadout:missionLoadoutScreen,hasLoadout:id=>missionLoadoutHeroes.includes(id),
  onStart:(id,build)=>{
-  lastMissionStart={id,build};pauseGraceUntil=performance.now()+1500;menuMusic.stop(1.2);MissionMusic.stopMenu(1.2);openingTitle?.finish();
+  lastMissionStart={id,build};pauseGraceUntil=performance.now()+1500;menuMusic.stop(1.2);MissionMusic.stopMenu(1.2);stopParentMenuMusic(1.2);openingTitle?.finish();
   if(practiceMode){const pick=$('test-hero');if(pick){pick.value=id;pick.dispatchEvent(new Event('change'));}$('test-play').click();return;}
   roster.apply(mission1Mode?[id]:evacuationTeam(id,roster.active),{persist:false});
   setView('overview');
@@ -1478,7 +1479,7 @@ if(districtMode){
 }
 minimap.setWorld({bounds:testingMode?COMBAT_ARENA.bounds:convoyMode?convoyConfig.map.bounds:districtMode?districtBounds:{minX:-60,maxX:60,minZ:-60,maxZ:60},roadLanes:testingMode?COMBAT_ARENA.roadLanes:undefined,roadExtent:testingMode?COMBAT_ARENA.bounds.maxZ:undefined,roadSegments:districtMode?districtRoads:undefined,buildings:liberationMode?[...layout.buildings,ARCOLOGY.footprint]:layout.buildings,subways:evacuationMode?EVACUATION_ENTRANCES:[],landing:evacuation?.landing,route:convoyMode?convoyConfig.map.route:undefined});for(const h of[runner,ninja,hero,solara,portalHero,mochi,prism,axo,ember])guardHeroInSmoke(h,()=>ninja?.smoke);configureHeroes();loaded=true;renderer.compileAsync?.(scene,camera).catch(()=>{});$('choose-heroes').disabled=false;previewForgeMecha();if(!evacuationBriefing)updateCombat(0);updateStats();setView(convoyMode?'convoy':districtMode?'overview':roster.has('ember')?'ember':roster.has('axo')?'axo':roster.has('prism')?'prism':roster.has('mochi')?'mochi':roster.has('rift')?'portal':roster.has('solara')?'solara':roster.has('violet')?'hero':'overview');$('loading').style.display='none';const pickHero=new URLSearchParams(location.search).has('select'),again=takeRestart();if(openingTitle&&!((armyMission||mission4Mode)&&pickHero)&&!again){openingTitle.open();
   // The title screen stays silent apart from the menu score: the walker's opening barrage is visual only.
-  sfx.setMuted(true);}else if(evacuationBriefing){if(again){evacuationBriefing.pending=false;evacuationBriefing.onStart(again.id,again.build);}else evacuationBriefing.open(pickHero?'choose':undefined);}else if(testingMode&&pickHero)openTestingLoadout({heroPicker:true});else feed('Defenders deployed. Choose Heroes to change your team.');}catch(e){console.error(e);$('loading').innerHTML='<b>The district could not load.</b><span>Reload this page to try again.</span>';}}
+  sfx.setMuted(true);}else if(evacuationBriefing){if(again){evacuationBriefing.pending=false;evacuationBriefing.onStart(again.id,again.build);}else{evacuationBriefing.open(pickHero?'choose':undefined);setTimeout(signalReady,pickHero?250:0);}}else if(testingMode&&pickHero)openTestingLoadout({heroPicker:true});else feed('Defenders deployed. Choose Heroes to change your team.');}catch(e){console.error(e);$('loading').innerHTML='<b>The district could not load.</b><span>Reload this page to try again.</span>';}}
 const actorSilhouettes=new ActorSilhouettes();
 // Vampire Flyer predator vision: every live robot is outlined through cover, coloured by remaining health
 // (green healthy → yellow → red), and enemies near death pulse bright red.
@@ -1546,7 +1547,7 @@ function titanImpact(point,radius,hit,extra){physics.impact(new THREE.Vector3().
 // The DREADNOUGHT's bolts, missiles, ion beam and crash on the city (heavier than the Titan's), with camera shake.
 function dreadnoughtImpact(point,radius,hit){physics.impact(new THREE.Vector3().copy(point),34,radius,hit?.section||null,{source:'dreadnought'});const near=1-Math.min(1,camera.position.distanceTo(point)/120);if(near>0)droneImpactShake=Math.max(droneImpactShake,Math.min(1,radius*.09*near));}
 function pyroclastImpact(point,radius,hit,power=26){physics.impact(new THREE.Vector3().copy(point),power,radius,hit?.section||null,{source:'pyroclast'});const near=1-Math.min(1,camera.position.distanceTo(point)/95);if(near>0)droneImpactShake=Math.max(droneImpactShake,Math.min(1,radius*.12*near));}
-let previous=performance.now(),fpsStart=previous,frames=0;function animate(now){requestAnimationFrame(animate);sfx.update();enemyDamageFlash.beginDashFrame();const elapsed=Math.min((now-previous)/1000,.25);previous=now;const dt=Math.min(elapsed,.075);if(loaded&&!paused&&(!liberationMode||openingTitle?.active||controlledHero()&&!missionRaiders?.upgradePending)&&!missionRaiders?.ended&&(!evacuationBriefing?.pending||openingTitle?.active)){const step=dt*speed*(juice.frozen?JUICE.freeze.timeScale:1);if(evacuationCinematic?.active){evacuationCinematic.update(dt);evacuationReinforcement.update(dt);updateEffects(dt);}else{simTime+=step;updateCombat(step);if(!evacuationCinematic?.active){physics.step(step);for(const c of physics.dynamic)syncChunk(c);robot.syncWrecks();argus?.syncWrecks();activeRaiders()?.syncWrecks();for(const h of helicopters)if(h.wreck){h.root.position.set(h.wreck.position.x,h.wreck.position.y,h.wreck.position.z);h.root.quaternion.set(h.wreck.quaternion.x,h.wreck.quaternion.y,h.wreck.quaternion.z,h.wreck.quaternion.w);if(!h.crashed&&h.wreck.position.y<2.4){h.crashed=true;const at=h.root.position.clone();robotDeathEffects.explode(at,{large:true,secondary:true});emitParticle('spark',at,30,2);emitParticle('smoke',at,12,1.8);droneImpactShake=Math.max(droneImpactShake,.5);}for(const d of h.debris||[]){d.mesh.position.set(d.body.position.x,d.body.position.y,d.body.position.z);d.mesh.quaternion.set(d.body.quaternion.x,d.body.quaternion.y,d.body.quaternion.z,d.body.quaternion.w);}}refreshUnitShapes();updateEffects(step);}}}if(missionRaiders?.phase==='lost'&&physics.falling.size){physics.stepReleasedDebris(dt);updateEffects(dt);}if(convoy)convoyResults.update(convoy);if(openingTitle?.active)openingTitle.update(elapsed);updateRelayFlash(elapsed);updateCamera(elapsed);updateRelayIntro();updateHeroMinimap(elapsed);pilot?.updateMarkers();updateActorSilhouettes();if(ninja?.active&&view==='ninja'&&!missionRaiders?.ended){
+let previous=performance.now(),fpsStart=previous,frames=0;function animate(now){requestAnimationFrame(animate);if(window.__suspendRender){previous=now;return;}sfx.update();enemyDamageFlash.beginDashFrame();const elapsed=Math.min((now-previous)/1000,.25);previous=now;const dt=Math.min(elapsed,.075);if(loaded&&!paused&&(!liberationMode||openingTitle?.active||controlledHero()&&!missionRaiders?.upgradePending)&&!missionRaiders?.ended&&(!evacuationBriefing?.pending||openingTitle?.active)){const step=dt*speed*(juice.frozen?JUICE.freeze.timeScale:1);if(evacuationCinematic?.active){evacuationCinematic.update(dt);evacuationReinforcement.update(dt);updateEffects(dt);}else{simTime+=step;updateCombat(step);if(!evacuationCinematic?.active){physics.step(step);for(const c of physics.dynamic)syncChunk(c);robot.syncWrecks();argus?.syncWrecks();activeRaiders()?.syncWrecks();for(const h of helicopters)if(h.wreck){h.root.position.set(h.wreck.position.x,h.wreck.position.y,h.wreck.position.z);h.root.quaternion.set(h.wreck.quaternion.x,h.wreck.quaternion.y,h.wreck.quaternion.z,h.wreck.quaternion.w);if(!h.crashed&&h.wreck.position.y<2.4){h.crashed=true;const at=h.root.position.clone();robotDeathEffects.explode(at,{large:true,secondary:true});emitParticle('spark',at,30,2);emitParticle('smoke',at,12,1.8);droneImpactShake=Math.max(droneImpactShake,.5);}for(const d of h.debris||[]){d.mesh.position.set(d.body.position.x,d.body.position.y,d.body.position.z);d.mesh.quaternion.set(d.body.quaternion.x,d.body.quaternion.y,d.body.quaternion.z,d.body.quaternion.w);}}refreshUnitShapes();updateEffects(step);}}}if(missionRaiders?.phase==='lost'&&physics.falling.size){physics.stepReleasedDebris(dt);updateEffects(dt);}if(convoy)convoyResults.update(convoy);if(openingTitle?.active)openingTitle.update(elapsed);updateRelayFlash(elapsed);updateCamera(elapsed);updateRelayIntro();updateHeroMinimap(elapsed);pilot?.updateMarkers();updateActorSilhouettes();if(ninja?.active&&view==='ninja'&&!missionRaiders?.ended){
  enemyDamageFlash.paintDashTargets(unitDamage.units.filter(unit=>
   !ninja.motion.dash?.hitUnits.has(unit)&&kageDashCanFinish(unit,ninja.shuriken.crosscutTarget===unit?ninja.shurikenConfig.arrival.damage*ninja.shurikenConfig.arrival.backstabMultiplier:NINJA.dashDamage,ninja.shuriken.crosscutTarget===unit,ninja.root.position)
  ),now/1000);
@@ -1615,7 +1616,7 @@ function testingEnemies(){const heroes=new Set([runner,ninja,lux,hero,solara,por
 async function openTestingLoadout({heroPicker=false}={}){
  const id=$('test-hero').value;if(!heroPicker&&!TESTING_LOADOUT_HEROES.includes(id))return;
  if(!testingLoadoutScreen){
-  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=r316x'),import('./loadout-ui.js?v=r316x'),import('./liberation-ui.js?v=r316x')]);
+  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=r317x'),import('./loadout-ui.js?v=r317x'),import('./liberation-ui.js?v=r317x')]);
   testingLoadoutUI=new EffectsUI(viewer,scene,{release(){},resume(){},restart(){}});testingLoadoutUI.reset();
   testingLoadout=new TestingLoadout({enemies:testingEnemies,damage:unitDamage,applyHit:(hit,power,kind)=>damageRobotHit(hit,power,kind,true),
    visible:(a,b)=>!traceImpact(a,b,{sections:physics.chunks,ground:false}),ring:(p,r,c)=>testingLoadoutUI.ring(p,r,c),arc:(a,b,c)=>testingLoadoutUI.arc(a,b,c),

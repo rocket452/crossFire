@@ -11,6 +11,6 @@ const scene=url.searchParams.get('scene')||'mission-1',practice=url.searchParams
 // Quitting a mission returns to the title in silence; the theme only starts on a fresh visit.
 let quietTitle=false;try{quietTitle=sessionStorage.getItem('crossfire.quietTitle')==='1';sessionStorage.removeItem('crossfire.quietTitle');}catch{}
 menuMusic.hold(quietTitle);
-if(!quietTitle&&(scene==='mission-1'||scene==='wave-defense'||practice))menuMusic.start();
-await import('./battle.js?v=r316x');
+if(!url.searchParams.has('embed')&&!quietTitle&&(scene==='mission-1'||scene==='wave-defense'||practice))menuMusic.start();
+await import('./battle.js?v=r317x');
 menuMusic.hold(false);
