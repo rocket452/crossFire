@@ -265,6 +265,7 @@ export class Pyroclast {
   const scale=finale?F.scale:index<3?1.25:.8+Math.random()*.35;
   const warn=this.fx.decal('warn',landing,radius,telegraph+fall+.1);
   const beam=this.meteorFX.beam(landing,radius);
+  if(finale){warn.mesh.visible=false;if(beam)beam.mesh.visible=false;} // finale: no telegraph until it launches
   const start=this.meteorFX.rift.visible?this.meteorFX.riftPoint(finale?.1:.6):landing.clone().add(new THREE.Vector3(0,c.startHeight,0));
   this.meteors.push({landing,warn,beam,start,age:0,art:null,target:focus,radius,telegraph,fall,scale,finale,power:finale?F.power:1,buildingPower:finale?F.buildingPower:c.buildingPower});this.stats.meteors++;
  }
@@ -572,6 +573,7 @@ export class Pyroclast {
   const c=this.config.meteors;
   for(const m of [...this.meteors]){
    m.age+=dt;if(m.finale)this.trackFinale(m,dt);const warnT=Math.min(1,m.age/m.telegraph);m.warn.mesh.material.uniforms.progress.value=warnT;this.meteorFX.setBeam(m.beam,warnT);
+   if(m.finale&&m.age>=m.telegraph&&!m.shown){m.shown=true;m.warn.mesh.visible=true;if(m.beam)m.beam.mesh.visible=true;m.warn.mesh.material.uniforms.progress.value=1;}
    if(m.age>=m.telegraph&&!m.art){m.art=this.meteorArt.find(a=>!a.group.visible)||null;
     if(m.art){m.art.group.visible=true;m.art.group.scale.setScalar(m.scale);this.fx.kit.glow(m.start,{size:8*m.scale,life:.35,grow:1,color:FIRE.hot,peak:.8});}}
    if(m.art){
