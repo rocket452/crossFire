@@ -1,5 +1,6 @@
 import {LUX_SOLAR_DISC_ENABLED} from './hero-ability-config.js?v=434';
 import * as T from './vendor/three.module.js';
+const THREE_clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-238';
 import {HeroRagdoll} from './hero-ragdoll.js?v=r206x';
 import {LuxEffects} from './luxmancer-effects.js?v=r207x';
@@ -335,6 +336,35 @@ export class LuxPlayer extends RiftPlayer {
  blink(direction,roof=null){if(!this.anchor&&this.blinkCooldown<=0&&!this.canStartBlink()){this.hero.lowEnergyTime=.65;return;}super.blink(direction,roof);}
  tickBlink(dt){super.tickBlink(dt);if(this.hero.liberation?.noBlinkCooldown?.())this.blinkCooldown=0;}
  createBlinkAnchor(){return {};}
+ // Solar Blink can also land on a Dreadnought's upper hull: the same rooftop marker shows on the deck, and the hero then rides it.
+ aimBlink(direction,standingBuilding){
+  const roof=super.aimBlink(direction,standingBuilding);
+  if(roof||this.anchor||this.blinkCooldown>0||!this.canStartBlink())return roof;
+  const deck=this.deckBlinkTarget(direction);
+  if(!deck)return null;
+  this.roofOutOfRange=false;this.roofMarker.visible=true;
+  this.roofMarker.position.set(deck.x,deck.landing.y+.025,deck.z);this.roofMarker.scale.setScalar(deck.width);
+  return deck;
+ }
+ deckBlinkTarget(direction){
+  const decks=(this.getPlatforms?.()||[]).filter(d=>d.isPlatform&&d.id?.startsWith('dreadnought-deck')&&d.isActive?.());
+  if(!decks.length)return null;
+  const eye=this.camera.position.clone().addScaledVector(direction,this.camera.near),feet=this.hero.root.position;
+  let best=null;
+  for(const d of decks){
+   const q=d.body.quaternion,inv=q.clone().invert(),o=eye.clone().sub(d.body.position).applyQuaternion(inv),v=direction.clone().applyQuaternion(inv);
+   const hx=d.size[0]/2,hy=d.size[1]/2,hz=d.size[2]/2,pad=3;
+   // Ray against the slab, padded upward so aiming at the hull just above or beside the deck still counts.
+   let t0=0,t1=260;const lo=[-hx-pad,-hy-pad,-hz-pad],hi=[hx+pad,hy+pad+6,hz+pad],oa=[o.x,o.y,o.z],va=[v.x,v.y,v.z];let ok=true;
+   for(let i=0;i<3&&ok;i++){if(Math.abs(va[i])<1e-6){if(oa[i]<lo[i]||oa[i]>hi[i])ok=false;}else{let a=(lo[i]-oa[i])/va[i],b=(hi[i]-oa[i])/va[i];if(a>b)[a,b]=[b,a];t0=Math.max(t0,a);t1=Math.min(t1,b);if(t0>t1)ok=false;}}
+   if(!ok||(best&&t0>=best.t))continue;
+   const px=THREE_clamp(o.x+v.x*t0,-hx+1.5,hx-1.5),pz=THREE_clamp(o.z+v.z*t0,-hz+1.5,hz-1.5);
+   const landing=new T.Vector3(px,hy+.08,pz).applyQuaternion(q).add(d.body.position);
+   if(Math.hypot(landing.x-feet.x,landing.z-feet.z)>112||Math.abs(landing.y-feet.y)>90){this.roofOutOfRange=true;continue;}
+   best={t:t0,landing,x:landing.x,z:landing.z,width:Math.max(3,Math.min(d.size[0],d.size[2])*.6)};
+  }
+  return best;
+ }
  showBlink(from,to,direction,returning){if(!returning)this.hero.spend(SOLAR_CONFIG.attackCosts.blink,'blink');this.hero.liberation?.blink(from,to,returning);sfx.play('luxBlink',{at:from,volume:1,priority:true});this.hero.solarEffects.blink(from,to);this.frame();}
  updateSolarBlink(dt,allowed,standingBuilding){
   this.tickBlink(dt);
