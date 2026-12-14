@@ -1,3 +1,4 @@
+import {embedded} from './mission-handoff.js?v=r319x';
 import {MissionMusic} from './mission-music.js?v=r260x';
 // Opening/menu score: starts as soon as the page loads (browsers may hold it until the first gesture) and keeps
 // playing through the title, mission list, hero select and loadout. A mission calls menuMusic.stop() when its own
@@ -20,7 +21,7 @@ class MenuMusic {
  // Held during page boot after a quit so no start() call can bring the theme back; released once boot finishes.
  hold(on){this.held=on;}
  start(){
-  if(this.active||this.held)return;
+  if(this.active||this.held||embedded())return;   // a mission loading in the background must not restart the title score
   // The title already owns this track (MissionMusic.menu): a second copy would play the theme twice.
   const owner=MissionMusic.menu;if(owner?.audio&&!owner.audio.paused)return;
   this.active=true;this.started=false;
