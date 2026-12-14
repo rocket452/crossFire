@@ -8,7 +8,6 @@ import {projectileSilhouette} from './projectile-silhouette.js?v=charged-shurike
 const angle=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b)),limit=(v,max)=>THREE.MathUtils.clamp(v,-max,max);
 // Shares the existing unit damage, swept projectile, portal/barrier, wreck/smoke and hero-hit paths.
 export class Mireguard extends EvacRaider {
- get isMiniboss(){return true;}   // shown as a large flashing red dot on the minimap
  // Elites and bosses ignore tag fear (see enemy-fear.js).
  get resistsFear(){return true;}
  constructor(scene,damage,options){super(scene,damage,{...options,enhancedModel:false,initialCooldown:MIREGUARD.initialDelay});this.root.clear();this.root.scale.setScalar(1);this.root.name='Mireguard · rifle infantry';this.type='mireguard';this.isPathClear=options.isMireguardPathClear||options.isPathClear||(()=>true);this.config={...MIREGUARD,...options.config};this.model=new MireguardModel(this.root,this.config);this.parts=this.model.parts;this.navigation=new EvacuationNavigation({isClear:(a,b)=>this.isPathClear(new THREE.Vector3(a.x,.1,a.z),new THREE.Vector3(b.x,.1,b.z)),landing:{x:0,z:0}});this.navigation.nodes=options.navigationNodes||COMBAT_ARENA.roadLanes.flatMap(x=>COMBAT_ARENA.roadLanes.map(z=>({x,z})));this.getBuildings=options.getBuildings||(()=>[]);this.boltGeometry=new THREE.IcosahedronGeometry(this.config.projectileRadius,1);this.boltMaterial=new THREE.MeshBasicMaterial({color:'#ff7faa',toneMapped:false});this.reset();}
