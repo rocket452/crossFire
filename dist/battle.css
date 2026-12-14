@@ -328,3 +328,7 @@ dialog.pause-menu .pause-actions{position:sticky;bottom:0;z-index:2;padding:10px
 
 .boss-health-hud.is-hit-flash{animation:boss-hit-flash .22s ease-out}.boss-health-hud.is-hit-flash #robot-health{animation:boss-hit-fill .22s ease-out}
 @keyframes boss-hit-flash{0%{border-color:#ff3b3b;box-shadow:0 0 14px #ff2a2aaa;background:#5a1a1ced}100%{box-shadow:0 0 0 transparent}}@keyframes boss-hit-fill{0%{filter:brightness(1.1) saturate(3) hue-rotate(-40deg);background:#ff2d2d}100%{filter:none}}
+
+.mission-loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.9rem;background:#070d12d9;color:#cfe6f2;font:600 .85rem system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;z-index:10;backdrop-filter:blur(2px)}
+.mission-loading i{width:46px;height:46px;border-radius:50%;border:4px solid #58d6ff33;border-top-color:#58d6ff;animation:mission-spin .8s linear infinite}
+@keyframes mission-spin{to{transform:rotate(360deg)}}
