@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r119x';
-import {PYROCLAST} from './pyroclast-config.js?v=r323x';
+import {PYROCLAST} from './pyroclast-config.js?v=r324x';
 import {buildPyroclast} from './pyroclast-model.js?v=r249x';
 import {PyroclastFX,FlameTornado,flame,meteorTail,fireballTail,FIRE} from './pyroclast-fx.js?v=r323x';
 import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=r323x';
@@ -183,7 +183,7 @@ export class Pyroclast {
  // ---- attacks ----------------------------------------------------------
  beginAttack(name){
   const c=this.config[name];const windup=this.enraged&&name==='fireballs'?c.windup*.8:c.windup;this.stats.attacks++;this.attack=name;this.state={name:'windup',t:0,duration:windup};this.duel?.spend(name);
-  if(name==='meteors'){this.meteorQueue=[];{const pumps=Math.max(1,Math.round(c.spawnSeconds/c.pumpPeriod)),per=Math.max(1,Math.round(c.count/pumps));for(let i=0;i<c.count;i++)this.meteorQueue.push(Math.min(pumps-1,Math.floor(i/per))*c.pumpPeriod+c.pumpPeriod*.45);}this.finaleSpawned=false;this.finaleSlammed=false;this.pumpSparked=-1;
+  if(name==='meteors'){this.meteorQueue=[];{const pumps=Math.max(1,Math.round(c.spawnSeconds/c.pumpPeriod)),per=Math.max(1,Math.round(c.count/pumps));for(let i=0;i<c.count;i++)this.meteorQueue.push(Math.min(pumps-1,Math.floor(i/per))*c.pumpPeriod+c.pumpPeriod*.45+(c.pumpApexLag||0));}this.finaleSpawned=false;this.finaleSlammed=false;this.pumpSparked=-1;
    // A burning rift tears open high above the target area; every meteor falls out of it.
    const focus=this.target||this.pickTarget(),hero=focus?this.heroPosition(focus):this.root.position;
    const center=hero.clone().lerp(this.root.position,.35);center.y=this.ground(hero.x,hero.z)+c.riftHeight;this.meteorFX.openRift(center,c.riftRadius);}
@@ -492,7 +492,7 @@ export class Pyroclast {
   if(s.name==='windup'&&s.t>=s.duration){this.state={name:'attack',t:0,duration:this.attackDuration()};if(this.attack==='tornadoes')this.spawnTornadoes();return;}
   if(s.name==='attack'){
    if(this.attack==='fireballs'){const f=c.fireballs,total=this.enraged?f.count+1:f.count;while(this.fired<total&&s.t>=this.fired*f.interval){this.launchFireball();this.fired++;}}
-   if(this.attack==='meteors'){while(this.meteorQueue.length&&s.t>=this.meteorQueue[0]){const pump=Math.round((this.meteorQueue.shift()-c.meteors.pumpPeriod*.45)/c.meteors.pumpPeriod);if(pump!==this.pumpSparked){this.pumpSparked=pump;this.pumpSpark(pump%2?'R':'L');}this.spawnMeteor(this.fired++);}
+   if(this.attack==='meteors'){while(this.meteorQueue.length&&s.t>=this.meteorQueue[0]){const pump=Math.round((this.meteorQueue.shift()-c.meteors.pumpPeriod*.45-(c.meteors.pumpApexLag||0))/c.meteors.pumpPeriod);if(pump!==this.pumpSparked){this.pumpSparked=pump;this.pumpSpark(pump%2?'R':'L');}this.spawnMeteor(this.fired++);}
     if(!this.meteorQueue.length&&!this.finaleSpawned&&s.t>=c.meteors.spawnSeconds){this.finaleSpawned=true;this.spawnMeteor(this.fired++,true);}
     if(this.finaleSpawned&&!this.finaleSlammed&&s.t>=c.meteors.spawnSeconds+c.meteors.gatherSeconds){this.finaleSlammed=true;this.finaleSlam();}}
    if(s.t>=s.duration){this.state={name:'recover',t:0,duration:c[this.attack].recover};}
