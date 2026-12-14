@@ -15,7 +15,7 @@ import {MissionDialogue} from './mission-dialogue.js?v=r307x';
 // from random angles toward the rocket, Skitters climb in from the map edges and hunt the player, and once the timer runs
 // out and the rocket has lifted off, four TITAN-06 units beam down around the middle of the map to finish the fight.
 export const MISSION4=Object.freeze({
- music:'./audio/mission4-theme.wav?v=1',
+ music:'./audio/mission4-theme.mp3?v=1',
  prepSeconds:4,
  defendSeconds:150,                                // the rocket lifts off when this runs out
  mireguards:{headFlinchCooldown:4,aggro:90,rocketRange:.5,pool:15,size:3,first:6,gap:22,gapMin:12,gapShrink:1.5,cap:9,minRadius:140,maxRadius:175,edgeSpacing:14,walkSpeed:7,standoff:16,recycle:10},

@@ -40,7 +40,7 @@ The user-supplied `shortenedTheme-_1_.wav` is the looping title and menu score, 
 
 ## Mission 4 music
 
-Mission 4 uses the user-supplied `Resonant Dawn.wav` as its looping theme. The 143-second stereo 48 kHz, 16-bit WAV is loaded from `dist/audio/mission4-theme.wav` at half music volume, fades in when the player deploys, and fades out when the mission ends. Keep the runtime file in the ignored private audio directory; do not commit it to public GitHub.
+Mission 4 uses the user-supplied `Resonant Dawn.wav` as its looping theme. The 143-second stereo 48 kHz, 16-bit WAV is loaded from `dist/audio/mission4-theme.mp3` at half music volume, fades in when the player deploys, and fades out when the mission ends. Keep the runtime file in the ignored private audio directory; do not commit it to public GitHub.
 
 ## Pyroclast fireball
 
