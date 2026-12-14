@@ -5,7 +5,6 @@ import {validateLoadout,loadoutComplete,debugAvailable,debugSettings,setDebug,de
 import {HEROES as ROSTER} from './hero-roster.js?v=r206x';
 import {guideFor} from './hero-guide.js?v=r250x';
 import {sfx} from './sfx.js?v=r308x';
-import {HeroShowcase} from './hero-showcase.js?v=r217x';
 // City Liberation Loadout screens: the pre-deployment loadout builder and the in-mission HUD (no XP, credits, shop
 // or upgrade drafts; the build, passive states and the mission's mastery instead).
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -25,14 +24,7 @@ export class LoadoutScreen{
   if(!this.dialog.isConnected)this.host.append(this.dialog);this.render();if(!this.dialog.open)this.dialog.showModal();
   this.dialog.querySelector('h2')?.focus();
  }
- mountShowcase(){
-  const entries=[...this.dialog.querySelectorAll('[data-case]')].map(el=>({id:el.dataset.case,canvas:el.querySelector('canvas'),color:HEROES[el.dataset.case]?.color||'#81e8f5'}));
-  const grid=this.dialog.querySelector('.loadout-heroes');let ok=false;
-  try{if(HeroShowcase.allowed()){(this.showcase??=new HeroShowcase()).mount(entries);ok=!!this.showcase.renderer;}}catch(error){console.warn('Hero showcase unavailable',error);}
-  grid?.classList.toggle('no-case',!ok);
- }
- unmountShowcase(){this.showcase?.dispose();}
- close(){this.unmountShowcase();if(this.dialog.open)this.dialog.close();this.dialog.remove();}
+ close(){if(this.dialog.open)this.dialog.close();this.dialog.remove();}
  // Back steps out one level: build -> hero selection (inside this screen when it owns hero choice), otherwise to the screen before it.
  back(){if(this.stage==='build'&&this.heroPicker){if(this.complete())this.store.setLoadout(this.hero,this.draft());this.stage='heroes';this.notice='';this.pendingBuy=null;this.render();return;}this.close();this.onBack?.();}
  draft(hero=this.hero){return this.drafts[hero]??=structuredClone(this.store.loadout(hero));}
@@ -107,8 +99,7 @@ export class LoadoutScreen{
     <div class="loadout-brand"><p class="loadout-eyebrow">${this.testing?'Combat Testing · everything unlocked':esc(this.eyebrow)}</p><h2 id="loadout-title" tabindex="-1">${esc(title)}</h2></div>${points}</header>`;
   if(picker){
    this.dialog.innerHTML=`<div class="loadout-inner is-picker">${head}<div class="loadout-panel"><p class="loadout-ask">Pick the hero you will deploy. You will build their kit one step at a time.</p><div class="loadout-heroes">${HERO_ORDER.map(id=>this.heroCard(id)).join('')}</div>${this.debugHtml()}</div></div>`;
-   this.bind();this.mountShowcase();return;}
-  this.unmountShowcase();
+   this.bind();return;}
   const info=this.tabInfo(),tabs=this.tabs,idx=tabs.indexOf(this.tab),last=idx===tabs.length-1;
   const steps=`<nav class="loadout-steps" role="tablist" aria-label="Build steps">${tabs.map(t=>`<button type="button" role="tab" class="loadout-step" aria-selected="${t===this.tab}" data-tab="${t}"><b>${esc(info[t].label)}${info[t].count?`<i class="${info[t].done?'is-done':''}">${info[t].done?'✓ ':''}${info[t].count}</i>`:''}</b><small>${esc(info[t].sub)}</small></button>`).join('')}</nav>`;
   const need=this.missing();
@@ -121,7 +112,7 @@ export class LoadoutScreen{
   if(!debugAvailable())return '';const d=debugSettings();
   return `<fieldset class="loadout-debug"><legend>Debug options</legend><label><input type="checkbox" data-debug="unlockAll" ${d.unlockAll?'checked':''}> Unlock everything</label><label><input type="checkbox" data-debug="invincible" ${d.invincible?'checked':''}> Invincible (no damage taken)</label><label><input type="checkbox" data-debug="shootWhileMoving" ${d.shootWhileMoving?'checked':''}> Volt Rush: shoot while moving</label></fieldset>`;}
  heroCard(id){const h=HEROES[id],r=ROSTER.find(x=>x.id===id);
-  return `<button type="button" class="loadout-hero-card" data-hero="${id}" style="--card:${h.color}"><span class="hero-case" data-case="${id}" aria-hidden="true"><canvas></canvas></span><span class="glyph" aria-hidden="true">${esc(r?.icon||'◆')}</span><b>${esc(h.name)}</b><span class="loadout-role" style="color:${h.color}">${esc(h.role)}</span><small>${esc(h.description||String(h.identity).split(/(?<=\.)\s/)[0])}</small></button>`;}
+  return `<button type="button" class="loadout-hero-card" data-hero="${id}" style="--card:${h.color}"><span class="glyph" aria-hidden="true">${esc(r?.icon||'◆')}</span><b>${esc(h.name)}</b><span class="loadout-role" style="color:${h.color}">${esc(h.role)}</span><small>${esc(h.description||String(h.identity).split(/(?<=\.)\s/)[0])}</small></button>`;}
  bind(){
   const q=s=>[...this.dialog.querySelectorAll(s)];
   q('[data-hero]').forEach(b=>b.onclick=()=>{sfx.play('laserRetro',{volume:.5,rate:1.6});this.switchHero(b.dataset.hero);});
