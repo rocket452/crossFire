@@ -45,8 +45,8 @@ export class PyroclastRig {
    shoulderR:[.14-fwd*.1+up*.15+af*.13+.03*drift2,0,-.5-.04*br-.02*br2-Math.max(0,lat)*.15-Math.max(0,-al)*.12-au*.06],
    elbowL:[-.55-.05*br-Math.abs(af)*.12,0,0],elbowR:[-.55-.05*br-Math.abs(af)*.12,0,0],
    handL:[-.2-th*.18,0,.15],handR:[-.2-th*.18,0,-.15],   // palms tip toward the ground as the thrust rises
-   hipL:[.02+fwd*.35+af*.16+.05*Math.sin(t*2.1)-up*.1,0,.07-lat*.05+al*.05],hipR:[.26+fwd*.35+af*.16+.05*Math.sin(t*2.1+1.3)-up*.1,0,-.06-lat*.05+al*.05],
-   kneeL:[.28+fwd*.25+Math.max(0,up)*.2+.06*drift+Math.abs(af)*.1,0,0],kneeR:[.78+fwd*.2+.06*drift2,0,0],
+   hipL:[.02+fwd*.35+af*.16+.05*Math.sin(t*2.1)-up*.1,0,.07-lat*.05+al*.05],hipR:[.22+fwd*.35+af*.16+.05*Math.sin(t*2.1+1.3)-up*.1,0,-.06-lat*.05+al*.05],
+   kneeL:[.28+fwd*.25+Math.max(0,up)*.2+.06*drift+Math.abs(af)*.1,0,0],kneeR:[.68+fwd*.2+.06*drift2,0,0],
    ankleL:[.5+.2*th+au*.08,0,0],ankleR:[.38+.2*th+au*.08,0,0],   // toes point at the jets
    curl:{L:.5-.14*th,R:.5-.14*th},k:{}
   };
@@ -54,8 +54,8 @@ export class PyroclastRig {
  // Arm presets for a hand on side s ('L' +1, 'R' -1).
  static arm(name,s,pitch){
   switch(name){
-   case 'cock':return {sh:[.68,s*-.24,s*.34],el:[-2.12,0,0],hd:[-.42,0,s*-.12],curl:.35};
-   case 'thrust':return {sh:[-1.56+pitch,s*.14,s*.08],el:[-.06,0,0],hd:[-1.12,0,0],curl:.02};
+   case 'cock':return {sh:[.42,s*.36,s*.72],el:[-1.72,0,0],hd:[-.48,0,s*-.14],curl:.35};
+   case 'thrust':return {sh:[-1.52+pitch,s*-.12,s*.08],el:[-.06,0,0],hd:[-1.05,0,0],curl:.02};
    case 'aim':return {sh:[-1.35+pitch,0,s*.12],el:[-.18,0,0],hd:[-.85,0,0],curl:.12};
    case 'guard':return {sh:[-.75+pitch*.5,s*-.15,s*.32],el:[-1.2,0,0],hd:[-.48,0,0],curl:.58};
    case 'raise':return {sh:[-2.88,0,s*.28],el:[-.12,0,0],hd:[-.3,0,0],curl:.95};
@@ -127,11 +127,11 @@ export class PyroclastRig {
    let twist=0;
    for(const k of ['L','R']){
     const sd=SIDE[k],recent=th.last&&th.last.hand===k&&t-th.last.time<.3,early=th.next===k&&th.untilNext<lead&&th.remaining>0;
-    if(recent||early){this.setArm(p,k,'thrust',pitch,s.name==='recover'?w:1);twist+=sd*-.34*w;}
-    else if(th.next===k&&th.remaining>0){this.setArm(p,k,'cock',pitch,s.name==='windup'?w:1);twist+=sd*.44*(s.name==='windup'?w:1);}
+    if(recent||early){this.setArm(p,k,'thrust',pitch,s.name==='recover'?w:1);twist+=sd*-.26*w;}
+    else if(th.next===k&&th.remaining>0){this.setArm(p,k,'cock',pitch,s.name==='windup'?w:1);twist+=sd*.38*(s.name==='windup'?w:1);}
     else this.setArm(p,k,s.name==='windup'?'aim':'guard',pitch,s.name==='windup'?w:s.name==='recover'?w:1);
    }
-   p.torso=[p.torso[0]-.08*w,clamp(twist,-.52,.52),p.torso[2]];p.pelvis=[0,-p.torso[1]*.38,0];p.head=[pitch*.9,c.look.yaw*.82-p.torso[1]*.85,0];
+   p.torso=[p.torso[0]-.08*w,clamp(twist,-.46,.46),p.torso[2]];p.pelvis=[0,-p.torso[1]*.38,0];p.head=[pitch*.9,c.look.yaw*.82-p.torso[1]*.85,0];
    blendVec3(p.hipL,[-.16,0,.14],w);blendVec3(p.hipR,[.34,0,-.11],w);blendVec3(p.kneeL,[.5,0,0],w);blendVec3(p.kneeR,[.85,0,0],w);
    p.k={arms:s.name==='windup'?15:s.name==='recover'?14:32,torso:22};return p;
   }
