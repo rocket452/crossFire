@@ -1161,6 +1161,7 @@ function electricAttack(from,target,damageSeconds,{cpu=false}={}){
    d.unit.entity.recordHit('electric',null,d.damage);
    if(!cpu&&(d.damage>0||d.unit===hit.unit&&droneEngineHealth(hit)<engineHealth))alertAfterPlayerHit(d.unit,runner);
    if(d.damage<=0)continue;
+   if(!cpu)flashBossBar(d.unit);
    enemyHits.push({unit:d.unit,damage:d.damage,point:end});
   }
  }
