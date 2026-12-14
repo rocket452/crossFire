@@ -597,7 +597,7 @@ export class Pyroclast {
      sfx.play('pyroclastMeteorFinale',{at:m.landing,volume:1,priority:true});}
     this.hurtHeroes(m.landing.clone().add(new THREE.Vector3(0,1,0)),m.radius,m.power,{knock:m.finale?20:12,lift:m.finale?13:9,ragdoll:!!m.finale});
     if(m.finale)this.igniteFinaleFire(m.landing);
-    this.impactWorld(m.landing,m.radius*.8,null,m.buildingPower);
+    this.impactWorld(m.landing,m.radius*(m.finale?1.1:.8),null,m.buildingPower);if(m.finale)this.impactWorld(m.landing.clone().add(new THREE.Vector3(0,8,0)),m.radius,null,m.buildingPower);
     this.options.onMeteorLand?.(m.landing,!!m.finale);
     if(m.art)m.art.group.visible=false;this.fx.removeDecal(m.warn);this.meteorFX.releaseBeam(m.beam);this.meteors.splice(this.meteors.indexOf(m),1);
    }
