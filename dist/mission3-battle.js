@@ -3,7 +3,7 @@ import {Pyroclast} from './pyroclast.js?v=r325x';
 import {DUEL} from './pyroclast-duel.js?v=r294x';
 import {PyroclastHeatHud} from './pyroclast-heat-hud.js?v=r279x';
 import {PYROCLAST} from './pyroclast-config.js?v=r325x';
-import {Mission1Battle} from './mission1-battle.js?v=r323x';
+import {Mission1Battle} from './mission1-battle.js?v=r328x';
 import {MissionDialogue} from './mission-dialogue.js?v=r307x';
 import {MissionMusic} from './mission-music.js?v=r260x';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
@@ -22,7 +22,7 @@ export const MISSION3=Object.freeze({
   hoverSeconds:1.2,
   dialogueSeconds:5,
   // Pyroclast's attacks do ten times their base power against the mission hero, the same as Mission 2 (it was 2, which made a
-  // fireball cost about 2 of the hero's 120 health on Frontline). Difficulty still scales it: recon .6, frontline 1, overrun 1.5, zero hour 2.2.
+  // fireball cost about 2 of the hero's 120 health on Frontline). Difficulty still scales it: easy .4, normal .6, hard 1, zero hour 2.2.
   heroPowerScale:10,
   // Standing building fires: touching a flame column burns the hero (power x heroPowerScale x difficulty), at most once per interval.
   cityFire:{power:.5,interval:.6,reach:.8,knock:6,lift:3},

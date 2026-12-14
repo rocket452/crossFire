@@ -11,7 +11,7 @@ import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
 import {EVACUATION_LANDING as center} from './evacuation-config.js?v=compact-evac-237';
 import {MissionMusic} from './mission-music.js?v=r260x';
 import {MissionDialogue} from './mission-dialogue.js?v=r307x';
-import {scaledCount} from './mission-difficulty.js?v=r239x';
+import {scaledCount} from './mission-difficulty.js?v=r328x';
 import {perfTradeoffs,lodStep} from './perf-tradeoffs.js?v=r207x';
 
 // Mission 1 — an EDF-style city battle. The Siege Walker stands in the middle of the district with Bruisers and
@@ -26,12 +26,12 @@ export const MISSION1=Object.freeze({
  reinforceDelay:10,
  // Phase 1 enemies, on the 24 m street grid around the Walker at the origin: [x, z] and drones [x, z, altitude].
  bruisers:[[-24,-24],[24,-24],[-24,0],[24,0],[0,-36],
-  // Extra spots filled only on Overrun / Zero Hour (more Bruisers), so the added ones do not stack on the first five.
+  // Extra spots filled only on Zero Hour (more Bruisers), so the added ones do not stack on the first five.
   [-48,-12],[48,-12],[-24,-48],[24,-48]],
  basicBruisers:5,
  // spread across the street and down the length of the map (was a tight cluster 24-36 m apart; the map is only +-72 m wide)
  drones:[[-58,-24,34],[58,-64,38],[0,-104,44],[-48,-144,40],
-  // Extra drones for Overrun / Zero Hour.
+  // Extra drones for Zero Hour.
   [40,-84,36],[-30,-60,42]],
  basicDrones:4,
  // Phase 2 arrives from the far northern edge of the map (see `corridor`).
@@ -73,7 +73,7 @@ export class Mission1Battle extends MissionEnemyWaves {
  constructor(scene,damage,options){
   // Performance switch 8a (fewer units): about half of each enemy group, read when the mission loads.
   const fewer=perfTradeoffs.fewerUnits,half=n=>fewer?Math.ceil(n/2):n;
-  // Overrun and Zero Hour field more Bruisers and Drones (mission-difficulty.js `enemies`); "fewer units" then halves the result.
+  // Zero Hour fields more Bruisers and Drones (mission-difficulty.js `enemies`); "fewer units" then halves the result.
   const nB=Math.min(MISSION1.bruisers.length,scaledCount(MISSION1.basicBruisers)),nD=Math.min(MISSION1.drones.length,scaledCount(MISSION1.basicDrones));
   super(scene,damage,{...options,formationSize:half(nB),droneCount:half(nD),droneBounds:mission1MovementBounds(4)});
   this.options=options;this.damage=damage;this.scene=scene;this.flow=new Mission1Flow();this.dialogue=options.dialogue||new MissionDialogue({host:options.viewer});this.music=new MissionMusic('./audio/hyperchrome-assault.mp3?v=1',{volume:.5});this.bastionMusic=new MissionMusic('./audio/iron-seraph-clash.mp3?v=1',{volume:.55});this.taken=[];
