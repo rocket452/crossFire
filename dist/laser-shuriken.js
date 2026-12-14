@@ -122,7 +122,7 @@ export class LaserShuriken {
   if(this.state==='charging'){
    p.copy(this.chargePosition());this.charge=Math.min(c.chargeSeconds,this.charge+dt*(1+(h.liberation?.v('Overclock Chip')||0)/100));
    if(released){
-    this.direction.copy(h.aim()).sub(p).normalize();this.state='flying';this.cd=30;this.travel=0;this.bounces=0;this.bounceFactor=1;h.liberation?.cast('laser-grind',this.c.grindDamage||65,p);
+    this.direction.copy(h.aim()).sub(p).normalize();this.state='flying';this.cd=c.cooldown??10;this.travel=0;this.bounces=0;this.bounceFactor=1;h.liberation?.cast('laser-grind',this.c.grindDamage||65,p);
     this.grace=0;this.seen.clear();this.host=this.recent=null;h.throwPose=.18;if(this.hero.shurikenConfig?.feedback?.sound!==false)sfx.play('shurikenThrow',{at:p,volume:1,priority:true});if(h.active)juice.recoil(.4);
    }
   }

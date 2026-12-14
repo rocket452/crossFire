@@ -117,7 +117,7 @@ export const ABILITIES=Object.freeze([
    v('shadow-arrival','Shadow Arrival','Mark, vanish, backstab.','Every Kage hit (not only kunai) places a mark. With three marks on one enemy press Q to teleport behind it, no aiming, and strike for 180 dmg (×2.5 from behind).')
   ]},
  {id:'laser-star',hero:'ninja',slot:'ultimate',name:'Digital Shuriken',keys:'Hold right click or G, release, then press twice',touch:'Hold Shuriken, release, tap twice',
-  cost:'None',cooldown:'30 s',kinds:['laser-shuriken','laser-grind'],
+  cost:'None',cooldown:'10 s',kinds:['laser-shuriken','laser-grind'],
   description:'Kage\'s shuriken: charge (0.8 s), throw, stop it to grind (50–110 dmg per second for 2 s), recall it for 100 dmg.',
   mechanics:['Charge sets its size','Stop it in a lane to grind','Recall cuts on the way back'],
   variants:[
