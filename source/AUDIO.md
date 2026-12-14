@@ -36,7 +36,7 @@ The world simulation keeps running behind the title, so the walker's opening bar
 
 Verification: `node QA/title-screen-sound-test.mjs` covers the mute switch (including stopping live voices), the battle wiring and the load order, and `node QA/menu-music-test.mjs` still covers autoplay blocking, persistence across menus and stopping for missions.
 
-The user-supplied `shortenedTheme-_1_.wav` is the looping title and menu score, loaded from `dist/audio/title-theme.wav`. It is a 153.216-second stereo 48 kHz, 16-bit WAV. Keep it in the ignored private audio directory; do not commit it to public GitHub.
+The user-supplied `shortenedTheme-_1_.wav` is the looping title and menu score, loaded from `dist/audio/title-theme.mp3`. It is a 153.216-second stereo 48 kHz, 16-bit WAV. Keep it in the ignored private audio directory; do not commit it to public GitHub.
 
 ## Mission 4 music
 
