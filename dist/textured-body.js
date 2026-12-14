@@ -40,7 +40,14 @@ export function bindTexturedBody({root,parts,mesh,points,scale,swing,material}){
  return body;
 }
 
-// Night-readable finish: the texture lights itself a little (painted neon lines read brightest) on top of its PBR maps.
+// Night-readable finish: preserve a baked selective emissiveMap when present (so flames/eyes glow brightly
+// while dark armor keeps crisp shading); otherwise softly self-light from the diffuse map.
 export function texturedMaterial(source,{glow=.35}={}){
- const m=source.clone();if(m.map){m.emissiveMap=m.map;m.emissive=new THREE.Color(glow,glow,glow);}m.userData.baseGlow=glow;return m;
+ const m=source.clone();
+ if(source.emissiveMap){
+  m.emissiveMap=source.emissiveMap;m.emissive=new THREE.Color(1,1,1);m.emissiveIntensity=glow;m.userData.selectiveEmissive=true;
+ }else if(m.map){
+  m.emissiveMap=m.map;m.emissive=new THREE.Color(glow,glow,glow);m.userData.selectiveEmissive=false;
+ }
+ m.userData.baseGlow=glow;return m;
 }

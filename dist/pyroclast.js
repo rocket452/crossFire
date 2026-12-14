@@ -5,8 +5,8 @@ import {buildPyroclast} from './pyroclast-model.js?v=r249x';
 import {PyroclastFX,FlameTornado,flame,meteorTail,fireballTail,FIRE} from './pyroclast-fx.js?v=r323x';
 import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=r323x';
 import {glowBillboard} from './lightning-kit.js?v=r207x';
-import {PyroclastRig} from './pyroclast-rig.js?v=r246x';
-import {applyTexturedPyroclast} from './pyroclast-textured.js?v=r249x';
+import {PyroclastRig} from './pyroclast-rig.js?v=r332x';
+import {applyTexturedPyroclast} from './pyroclast-textured.js?v=r332x';
 import {PyroclastJets} from './pyroclast-jets.js?v=r244x';
 import {modelOptions} from './model-options.js?v=r298x';
 import {sfx} from './sfx.js?v=r308x';
@@ -706,6 +706,7 @@ export class Pyroclast {
   const fury=this.mode==='flying'?(dashing||reignite>0?1.45:dashPending>0?1.3:activeAttack?1.28:1):Math.max(0,1-this.deathTime/c.deathSeconds);
   const heatLevel=fury*(burnedOut?.28:this.stunRemaining>0?.52:1);
   this.model.update(t,{heat:heatLevel,flow:cloth.flow,sway:cloth.sway,rim:(.8+.4*fury)*(burnedOut?.4:1)});
+  this.model.textured?.updateHeat?.(heatLevel);
   for(const f of this.model.flames){f.material.uniforms.time.value=t;f.material.uniforms.intensity.value=heatLevel;}
   if(burnedOut&&Math.random()<dt*16){
    _vA.set(this.root.position.x+(Math.random()-.5)*1.2,this.root.position.y+c.height*.45,this.root.position.z+(Math.random()-.5)*1.2);
@@ -714,7 +715,7 @@ export class Pyroclast {
   // Flight jets: boot jets hold him up, hard direction changes fire a short lateral burst (no body aura, no trail ribbon).
   if(this.mode==='flying'||this.jets.group.visible){
    this.root.updateMatrixWorld(true);const yaw=this.root.rotation.y,fwd=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),side=new THREE.Vector3(-Math.cos(yaw),0,Math.sin(yaw));
-   const boot=k=>P['ankle'+k].localToWorld(new THREE.Vector3(.06,-.14,0));
+   const boot=k=>P['ankle'+k].localToWorld(new THREE.Vector3(0,-.15,.04));
    this.jets.update(dt,t,{flying:this.mode==='flying',stunned:this.stunRemaining>0||!!this.ragdoll,burnedOut,dashing,fury:heatLevel,velocity:this.velocity,bootL:boot('L'),bootR:boot('R'),handL:this.handPosition('L'),handR:this.handPosition('R'),
     pelvis:P.pelvis.getWorldPosition(this.tmp).clone(),fwd,side,spark:(...args)=>this.fx.kit.spark(...args),
     onBurst:dir=>{const l=dir.clone().applyAxisAngle(UP,-yaw),ax=-l.x,az=-l.z;   // acceleration in body space is opposite the exhaust
