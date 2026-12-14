@@ -555,7 +555,7 @@ export class Pyroclast {
    let d=want-t.heading;d=Math.atan2(Math.sin(d),Math.cos(d));t.heading+=THREE.MathUtils.clamp(d,-c.turn*dt,c.turn*dt);
    t.position.x=THREE.MathUtils.clamp(t.position.x+Math.sin(t.heading)*c.speed*dt,-112,112);
    t.position.z=THREE.MathUtils.clamp(t.position.z+Math.cos(t.heading)*c.speed*dt,-112,112);}
-   t.position.y=this.ground(t.position.x,t.position.z);
+   t.position.y=0; // street level: never snap onto rooftops
    t.buildingClock-=dt;
    if(t.buildingClock<=0){t.buildingClock=c.buildingInterval;this.impactWorld(t.position,c.radius*.8,null,c.buildingPower);}
    const intensity=Math.min(1,t.age/.6)*Math.min(1,(c.life-t.age)/.8);
