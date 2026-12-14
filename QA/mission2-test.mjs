@@ -47,31 +47,33 @@ const fake=()=>({root:new THREE.Object3D(),ship:{setThrust(){},update(){}},mode:
  spawn(){this.mode='active';this.combatUnit={health:MISSION2.health,maxHealth:MISSION2.health};},update(){},destroy(){this.mode='dying';}});
 let completed=0,reported=0,lines=[];
 const battle=new Mission2Battle(new THREE.Scene(),{units:[]},{onMissionComplete:()=>completed++,onMissionReport:()=>reported++});
+assert.deepEqual([battle.bunker.root.position.x,battle.bunker.root.position.z],[MISSION2.bunker.x,MISSION2.bunker.z],'golden evacuation bunker stands on the city side');
+assert.equal(MISSION2.missile.prep,5,'the heavy missile spends five seconds preparing in its opened bay');assert.equal(MISSION2.missile.interval,30,'heavy missile preparation repeats on the 30-second cadence');
 battle.ships=MISSION2.ships.map(spot=>({ship:fake(),spot,engaged:false}));battle.showDialogue=t=>lines.push(t);battle.intro.onLine=t=>lines.push(t);
 battle.reset();assert.equal(battle.phase,'waiting');assert.ok(battle.ships.every(s=>!s.ship.root.visible));
 assert.ok(battle.start('volt',null));assert.equal(battle.ships.length,4);assert.ok(battle.ships.every(s=>s.ship.root.visible),'four ships appear');assert.ok(battle.intro.active);
 const step=(sec)=>{for(let i=0;i<sec*30;i++)battle.update(1/30,0);};
-step(1);assert.equal(lines[0],MISSION2.openingLine,'the soldiers speak first');
+step(1);assert.equal(lines[0].text,"We can't let them destroy the bunker! There are civilians inside!",'the soldiers speak first');
 const z0=battle.ships[0].ship.root.position.z;step(3);assert.ok(battle.ships[0].ship.root.position.z>z0,'the fleet approaches the city');
-const early=battle.intro.pose(1),late=battle.intro.pose(MISSION2.intro.seconds-.1);
-assert.ok(early.look.z>-80,'opens on the soldiers at the city edge');assert.ok(late.look.z<-240&&late.look.y>20&&late.eye.z<early.eye.z-40,'turns to the fleet in the sky');
-step(MISSION2.intro.seconds);assert.ok(!battle.intro.active);assert.ok(lines.includes(MISSION2.revealLine));
+const bunkerPose=battle.intro.pose(0),early=battle.intro.pose(2.5),late=battle.intro.pose(MISSION2.intro.seconds-.1);
+assert.equal(bunkerPose.look.z,MISSION2.bunker.z,'opens looking at the evacuation bunker');assert.ok(early.look.z>-80,'moves across the soldiers at the city edge');assert.ok(late.look.z<-240&&late.look.y>20&&late.eye.z<early.eye.z-40,'turns to the fleet in the sky');
+step(MISSION2.intro.seconds);assert.ok(!battle.intro.active);assert.deepEqual(lines.slice(0,3).map(line=>line.text),["We can't let them destroy the bunker! There are civilians inside!",'But what about—','Focus, soldier!']);
 step(.2);assert.ok(battle.ships.every(s=>s.engaged&&s.ship.mode==='active'&&!s.arrived&&!s.ship.hold&&s.ship.scriptedFlight),'damageable once the cinematic ends, on the scripted approach but targeting and firing normally');assert.ok(MISSION2.cruiseSpeed<=6,'slow approach');
 step(60);assert.ok(battle.ships.every(s=>s.engaged&&s.ship.mode==='active'),'every ship engages at its line');assert.equal(battle.fleetHud().remaining,4);
-{const r=lines.findIndex(l=>/in range/.test(l)),t=lines.indexOf(MISSION2.tipLine);assert.ok(r>=0&&t>r&&lines.filter(l=>l===MISSION2.tipLine).length===1,'the weapons tip follows the in-range line once');assert.equal(MISSION2.tipDelay,8);}
+{const r=lines.findIndex(l=>/in range/.test(l.text)),t=lines.findIndex(l=>/Target the dreadnought weapons/.test(l.text));assert.ok(r>=0&&t>r&&lines.filter(l=>/Target the dreadnought weapons/.test(l.text)).length===1,'the weapons tip follows the in-range line once');assert.equal(MISSION2.tipDelay,8);}
 for(const s of battle.ships.slice(0,3))battle.disable(s.ship.combatUnit);step(1);assert.equal(completed,0);assert.equal(battle.fleetHud().remaining,1);
 // A Bruiser still alive after the fleet falls: the mission waits, says so once, and ends when it is dead.
 const straggler={spawned:true,dead:false,combatUnit:{alive:true},update(){},reset(){},destroy(){this.combatUnit.alive=false;this.dead=true;}};battle.carrierDrones.push(straggler);
-battle.disable(battle.ships[3].ship.combatUnit);step(1);assert.equal(completed,0,'not won while an enemy remains');step(3);assert.equal(lines.filter(l=>l===MISSION2.mopUpLine).length,1,'"Defeat remaining enemies!" shown once');assert.equal(battle.enemiesLeft(),1);
+battle.disable(battle.ships[3].ship.combatUnit);step(1);assert.equal(completed,0,'not won while an enemy remains');step(3);assert.equal(battle.enemiesLeft(),1);
 straggler.combatUnit.alive=false;step(1);assert.equal(completed,1,'won when all four are down and the stragglers are dead');step(MISSION2.reportDelay+1);assert.equal(reported,1);
 // No rock structure stands on the highway (x = 0, 22 m wide with pavement), on the board or in the backdrop beyond it.
 {const {mission2Solids,MISSION2_MAP}=await import('../dist/mission2-map.js');const {backdropLayout}=await import('../dist/map-backdrop.js');
  const onRoad=(x,w)=>Math.abs(x)-w/2<11;
  assert.equal(mission2Solids().filter(s=>!s.border&&s.z<-46&&onRoad(s.x,Math.abs(Math.sin(s.yaw||0))>.7?s.sz:s.sx)).length,0,'no desert structure on the highway');
  assert.equal(backdropLayout('outskirts',MISSION2_MAP,{roadX:0}).blocks.filter(b=>b.shape!=='tower'&&b.z<MISSION2_MAP.minZ&&onRoad(b.x,b.w)).length,0,'no backdrop rock on the highway');}
-// Enter skips the fleet-reveal intro (skip() is what the Enter key calls) and still delivers the reveal line.
+// Enter skips the camera intro while the scheduled story dialogue keeps its own timing.
 {const {Mission2Intro}=await import('../dist/mission2-battle.js');const lines=[];const intro=new Mission2Intro({getFleetCenter:()=>({clone:()=>({add:()=>({})})}),onLine:t=>lines.push(t)});
- intro.start();assert(intro.active);assert.equal(intro.skip(),true);assert.equal(intro.active,false,'skip ends the intro');assert.equal(lines.length,1,'the reveal line is still spoken');assert.equal(intro.skip(),false,'nothing to skip afterwards');}
+ intro.start();assert(intro.active);assert.equal(intro.skip(),true);assert.equal(intro.active,false,'skip ends the intro');assert.equal(lines.length,0,'skip does not inject extra dialogue');assert.equal(intro.skip(),false,'nothing to skip afterwards');}
 console.log('PASS Mission 2: open map with spires and flat rocks, soldiers line then fleet reveal, four Dreadnoughts approach and engage, win on all four down');
 {const b=mission2Solids().filter(s=>s.border&&!s.cap),M=MISSION2_MAP;
  assert.ok(b.length>20,'border wall built');

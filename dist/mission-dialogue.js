@@ -1,0 +1,26 @@
+import {MISSION_DIALOGUE_LINES} from './mission-dialogue-lines.js?v=r307x';
+
+const DEFAULT_SECONDS=5.5;
+const SOLDIER_SVG='<svg class="mission-portrait" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="6" fill="#16303a"/><path d="M12 64c2-14 10-20 20-20s18 6 20 20z" fill="#2c4a3f"/><circle cx="32" cy="30" r="12" fill="#e0b48c"/><path d="M18 28c0-12 7-18 14-18s14 6 14 18c-5-5-9-6-14-6s-9 1-14 6z" fill="#3f5f4a"/><rect x="17" y="26" width="30" height="4" rx="2" fill="#2c4a3f"/><rect x="25" y="32" width="14" height="3" rx="1.5" fill="#1d2a2e" opacity=".75"/></svg>';
+const PYRO_SVG='<svg class="mission-portrait" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="6" fill="#2a0d06"/><path d="M32 6c8 10 17 16 17 28a17 17 0 0 1-34 0c0-8 5-12 8-20 2 6 4 8 9 8-2-6 0-12 0-16z" fill="#ff5a1f"/><path d="M32 30c4 5 7 8 7 13a7 7 0 0 1-14 0c0-4 3-6 4-10 1 3 2 4 3 4-1-3 0-5 0-7z" fill="#ffd27a"/></svg>';
+const SPEAKERS=new Set(['UNIT 0417','UNIT 0262','SUPERVISOR','PYROCLAST']);
+
+export class MissionDialogue{
+ constructor({host=null,onLine=()=>{}}={}){this.host=host;this.onLine=onLine;this.element=null;this.remaining=0;this.queue=[];this.queueElapsed=0;this.history=[];}
+ show({speaker='UNIT 0262',text='',seconds=DEFAULT_SECONDS}={}){
+  const who=SPEAKERS.has(speaker)?speaker:'UNIT 0262';this.history.push({speaker:who,text,seconds});this.onLine({speaker:who,text,seconds});
+  if(typeof document==='undefined'||!document.createElement)return;
+  const host=this.host||document.getElementById?.('viewport')||document.body;if(!host)return;
+  const box=document.createElement('div');box.className='mission-dialogue mission-dialogue--'+who.toLowerCase().replaceAll(' ','-');box.setAttribute('role','status');box.setAttribute('aria-live','polite');
+  const portrait=who==='SUPERVISOR'?'':who==='PYROCLAST'?PYRO_SVG:SOLDIER_SVG;
+  box.innerHTML=portrait+'<div><b></b><p></p></div>';box.querySelector('b').textContent=who;box.querySelector('p').textContent=text;
+  this.element?.remove();host.append(box);this.element=box;this.remaining=Math.max(0,Number.isFinite(seconds)?seconds:DEFAULT_SECONDS);
+ }
+ play(lines=[]){this.queue=lines.map(line=>({...line,delay:Math.max(0,line.delay||0)}));this.queueElapsed=0;this.nextAt=this.queue.length?this.queue[0].delay:Infinity;this.queueIndex=0;this.advanceQueue();}
+ advanceQueue(){while(this.queueIndex<this.queue.length&&this.queueElapsed+1e-9>=this.nextAt){const line=this.queue[this.queueIndex++];this.show(line);if(this.queueIndex<this.queue.length)this.nextAt+=this.queue[this.queueIndex].delay;else this.nextAt=Infinity;}}
+ update(dt){if(!(dt>0))return;this.queueElapsed+=dt;if(this.element){this.remaining-=dt;if(this.remaining<=0){this.element.remove();this.element=null;this.remaining=0;}}this.advanceQueue();}
+ clear(){this.element?.remove();this.element=null;this.remaining=0;this.queue=[];this.queueIndex=0;this.queueElapsed=0;this.nextAt=Infinity;}
+ static lines(...ids){return ids.map(id=>MISSION_DIALOGUE_LINES[id]);}
+ static line(id,extra={}){return{...MISSION_DIALOGUE_LINES[id],...extra};}
+}
+export {MISSION_DIALOGUE_LINES};
