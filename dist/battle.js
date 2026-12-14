@@ -6,10 +6,10 @@ const projEnd=new THREE.Vector3(),projRedirect=new THREE.Vector3(),traceTargetSc
 const tankFrom=new THREE.Vector3(),heliFrom=new THREE.Vector3(),heliRoute=new THREE.Vector3(),shapeOffset=new THREE.Vector3();
 const TANK_SHAPE_HALF={x:1.75,y:1.05,z:2.3},HELI_BODY_HALF={x:1.1,y:1.05,z:2.25},HELI_TAIL_HALF={x:.40,y:.5,z:1.8};
 const EFFECT_KINDS=['smoke','buildingSmoke','flash','spark'],effectCounts={smoke:0,buildingSmoke:0,flash:0,spark:0},damagedUnitScratch=[];
-import {Luxmancer,LuxPlayer} from './luxmancer.js?v=r329x';
+import {Luxmancer,LuxPlayer} from './luxmancer.js?v=r330x';
 import {VampireFlyer,VampirePlayer,predatorColor} from './vampire-flyer.js?v=r294x';
 let vampire=null;
-import {RiftPlayer} from './rift-player.js?v=r294x';
+import {RiftPlayer} from './rift-player.js?v=r330x';
 import {VioletPlayer} from './violet-player.js?v=r294x';
 import {MissionStats,MissionReport} from './mission-report.js?v=r236x';
 import {DefenseTitle} from './defense-title.js?v=r323x';

@@ -5,7 +5,7 @@ import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-2
 import {HeroRagdoll} from './hero-ragdoll.js?v=r206x';
 import {LuxEffects} from './luxmancer-effects.js?v=r207x';
 import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=r207x';
-import {RiftPlayer} from './rift-player.js?v=r294x';
+import {RiftPlayer} from './rift-player.js?v=r330x';
 import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=1';
 import {juice,JUICE} from './juice.js?v=r308x';
 import {scorch} from './scorch-marks.js?v=r238x';
@@ -335,6 +335,7 @@ export class LuxPlayer extends RiftPlayer {
  canStartBlink(){return this.hero.energy+1e-8>=this.blinkCost();}
  blink(direction,roof=null){if(!this.anchor&&this.blinkCooldown<=0&&!this.canStartBlink()){this.hero.lowEnergyTime=.65;return;}super.blink(direction,roof);}
  tickBlink(dt){super.tickBlink(dt);if(this.hero.liberation?.noBlinkCooldown?.())this.blinkCooldown=0;}
+ get blinkRangeScale(){return 1.3;} // Solar Blink reaches 30% farther than the shared blink
  createBlinkAnchor(){return {};}
  // Solar Blink can also land on a Dreadnought's upper hull: the same rooftop marker shows on the deck, and the hero then rides it.
  aimBlink(direction,standingBuilding){
@@ -360,7 +361,7 @@ export class LuxPlayer extends RiftPlayer {
    if(!ok||(best&&t0>=best.t))continue;
    const px=THREE_clamp(o.x+v.x*t0,-hx+1.5,hx-1.5),pz=THREE_clamp(o.z+v.z*t0,-hz+1.5,hz-1.5);
    const landing=new T.Vector3(px,hy+.08,pz).applyQuaternion(q).add(d.body.position);
-   if(Math.hypot(landing.x-feet.x,landing.z-feet.z)>112||Math.abs(landing.y-feet.y)>90){this.roofOutOfRange=true;continue;}
+   if(Math.hypot(landing.x-feet.x,landing.z-feet.z)>112*this.blinkRangeScale||Math.abs(landing.y-feet.y)>90){this.roofOutOfRange=true;continue;}
    best={t:t0,landing,x:landing.x,z:landing.z,width:Math.max(3,Math.min(d.size[0],d.size[2])*.6)};
   }
   return best;
