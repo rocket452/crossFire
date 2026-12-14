@@ -125,6 +125,13 @@ export const ABILITIES=Object.freeze([
    v('wide-shuriken','Wide Shuriken','A bigger blade.','The shuriken is 60% wider, so its hits and its grind reach a much larger area.',{scale:1.6}),
    v('ricochet-star','Ricochet Shuriken','Bounce it through a pack.','On contact the thrown shuriken bounces to the next enemy within 15 m, up to 3 times, losing 25% each bounce. It can\'t be stopped to grind.',{bounces:3,radius:15,falloff:.75})
   ]},
+ {id:'thousand-cuts',hero:'ninja',slot:'ultimate',name:'Thousand Cuts',keys:'X',touch:'ULT',
+  cost:'None',cooldown:'45 s (each kill takes 2.5 s off)',kinds:['thousand-cuts'],
+  description:'Everything Kage damages is shadow-marked (stacking, 8 s, up to 12 enemies). Press X to blink between every marked enemy, slashing once per mark, then detonate all the stored damage at once. With no marks it does nothing.',
+  mechanics:['Every hit stacks a shadow mark','Invulnerable while it runs','150 stored per slash, detonating on every target together'],
+  variants:[
+   v('classic-cuts','Thousand Cuts','The ultimate as it is.','Marks last 8 s and stack up to 8 per enemy; each stack is one slash worth 150 stored damage. Kills reduce the cooldown.')
+  ]},
  {id:'shadow-strike',hero:'ninja',slot:'basic',name:'Shadow Strike',keys:'Shift',touch:'Dash',
   cost:'None',cooldown:'6 s (resets on a kill)',kinds:['ninja-dash'],
   description:'A 48 m dash toward the reticle that cuts everything on the path for 320 dmg.',

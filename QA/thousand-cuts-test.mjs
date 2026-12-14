@@ -78,3 +78,10 @@ const run=(hero,seconds)=>{for(let i=0;i<seconds*60&&(hero.ultimate.active||i<2)
  u.cooldown=0;u.activate();assert.equal(u.run.sequence.length,4,'+slashes per mark hook');u.reset();
  u.marks.add(a,2);a.alive=false;u.marks.step(0);assert.equal(u.marks.stacks(b),2,'spread-on-death hook');}
 console.log('PASS thousand cuts: stacking, 8 s expiry/refresh, 12-mark cap with elite priority, civilian/objective exclusion, nearest-neighbour sequence, deferred damage, simultaneous detonation, return, no-mark refusal, dead/out-of-bounds/interrupt/ragdoll/reset edge cases, kill charge and upgrade hooks');
+{// loadout gating: not equipped = no marks, no ultimate, no debug marks; the catalog lists it as a Kage ultimate
+ const catalogSource=fs.readFileSync(new URL('../dist/loadout-catalog.js',import.meta.url),'utf8');
+ assert.ok(/id:'thousand-cuts',hero:'ninja',slot:'ultimate'/.test(catalogSource),'Thousand Cuts is a Kage ultimate choice');
+ const a=place(unit('a',{z:6}));const hero=makeHero([a]);hero.allows=id=>id!=='thousand-cuts';const u=hero.ultimate;
+ assert.equal(u.marks.add(a,1),null,'no marks when not equipped');u.cooldown=0;assert.equal(u.activate(),false);assert.ok(hero.notices.at(-1).includes('NOT IN YOUR LOADOUT'));assert.equal(u.debugMarkAll(),0);
+ hero.allows=()=>true;assert.ok(u.marks.add(a,1),'marks again once equipped');}
+console.log('PASS thousand cuts loadout gating');
