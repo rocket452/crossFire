@@ -36,6 +36,12 @@ The world simulation keeps running behind the title, so the walker's opening bar
 
 Verification: `node QA/title-screen-sound-test.mjs` covers the mute switch (including stopping live voices), the battle wiring and the load order, and `node QA/menu-music-test.mjs` still covers autoplay blocking, persistence across menus and stopping for missions.
 
+The user-supplied `shortenedTheme-_1_.wav` is the looping title and menu score, loaded from `dist/audio/title-theme.wav`. It is a 153.216-second stereo 48 kHz, 16-bit WAV. Keep it in the ignored private audio directory; do not commit it to public GitHub.
+
+## Mission 4 music
+
+Mission 4 uses the user-supplied `Resonant Dawn.wav` as its looping theme. The 143-second stereo 48 kHz, 16-bit WAV is loaded from `dist/audio/mission4-theme.wav` at half music volume, fades in when the player deploys, and fades out when the mission ends. Keep the runtime file in the ignored private audio directory; do not commit it to public GitHub.
+
 ## Pyroclast fireball
 
 `Pyroclast.launchFireball` calls `sfx.play('pyroclastFireball',{at:from,volume:hand==='R'?.9:.8})`, playing once per projectile from the hand that releases it. The volley throws three fireballs 0.42 s apart, so the `gap` stays at 0.12 s to give every throw its own transient while the tails overlap naturally. Range is 320 m, matching the height Pyroclast fights at.
