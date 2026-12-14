@@ -94,7 +94,7 @@ export class Dreadnought {
  // ---- helpers ------------------------------------------------------------------
  groundAt(x,z){return this.options.groundHeight?.(x,z)??0;}
  impactGround(x,z){const p=this.options.rainLanding?.(x,z);return p?p.y:this.groundAt(x,z);}
- targets(){return this.aware.filter((this.options.getTargets?.()||[]).filter(u=>u.alive&&u.shapes?.length));}
+ targets(){const R=this.options.awareRange??Infinity;return this.aware.filter((this.options.getTargets?.()||[]).filter(u=>u.alive&&u.shapes?.length&&(R===Infinity||this.flatDistance(this.heroPosition(u))<=R)));}
  // Always a Vector3: allied soldiers (Missions 1 and 2) carry plain {x,y,z} shape centres.
  heroPosition(u){return new THREE.Vector3().copy(u.shapes[0].center);}
  heroFeet(u){return u.entity?.root?.position.y??this.heroPosition(u).y-1.4;}
@@ -397,7 +397,16 @@ export class Dreadnought {
   this.vel.y+=THREE.MathUtils.clamp(wantClimb-this.vel.y,-M.climbAccel*dt,M.climbAccel*dt);
   p.addScaledVector(this.vel,dt);
   // Safety net only (the look-ahead normally keeps it clear): never sink into a roof under the hull.
-  const floor=this.stationHeight(p.x,p.z,true);if(p.y<floor){p.y=Math.min(floor,p.y+Math.max(M.climb*2,3)*dt);this.vel.y=Math.max(this.vel.y,0);} // a bounded emergency lift, never a snap to the roof
+  const floor=this.stationHeight(p.x,p.z,true);if(p.y<floor){
+   // Clipped a tower it chose not to climb: slide out sideways instead of being hoisted onto its roof.
+   const lim=this.groundAt(p.x,p.z)+this.config.cruise+M.climbOver+this.config.clearance+this.keel;
+   let out=false;
+   if(floor>lim){const P=this.hull(p.x,p.z,this.root.rotation.y),PB=hullBounds(P);
+    for(const b of this.options.getBuildingBoxes?.()||[]){if((b.top??36)<=lim||boundsGap(PB,b)>0)continue;
+     const cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2,dx=p.x-cx,dz=p.z-cz,l=Math.hypot(dx,dz)||1;
+     p.x+=dx/l*M.speed*1.5*dt;p.z+=dz/l*M.speed*1.5*dt;this.vel.x=dx/l*M.speed;this.vel.z=dz/l*M.speed;out=true;break;}}
+   if(!out){p.y=Math.min(floor,p.y+Math.max(M.climb*2,3)*dt);this.vel.y=Math.max(this.vel.y,0);}
+  } // a bounded emergency lift, never a snap to the roof
   // Yaw with angular inertia: the turn rate eases toward what the heading error asks for.
   const err=wrap(wantYaw-this.root.rotation.y),wantRate=stunned?0:THREE.MathUtils.clamp(err*.45,-M.turn,M.turn);
   this.yawRate+=THREE.MathUtils.clamp(wantRate-this.yawRate,-M.turnAccel*dt,M.turnAccel*dt);this.root.rotation.y+=this.yawRate*dt;
