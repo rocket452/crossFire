@@ -21,7 +21,7 @@ import {perfTradeoffs,lodStep} from './perf-tradeoffs.js?v=r207x';
 export const MISSION1=Object.freeze({
  reportDelay:4,bastionDelay:8,musicFadeSeconds:3,bastionMusicSwell:22,dialogueSeconds:5.5,postRollSeconds:14.5,
  // Seconds the field must stay clear before the next phase starts (so a last wreck does not flicker the state).
- clearDelay:2.5,openingDelay:.6,
+ clearDelay:2.5,firstClearLineDelay:2,openingDelay:.6,
  // Breathing room after the Walker force falls before the second force is spawned.
  reinforceDelay:10,
  // Phase 1 enemies, on the 24 m street grid around the Walker at the origin: [x, z] and drones [x, z, altitude].
@@ -106,7 +106,7 @@ export class Mission1Battle extends MissionEnemyWaves {
  reset(){
   super.reset?.();
   this.music?.stop();this.bastionMusic?.stop();
-  this.flow?.reset();this.dialogue?.clear();this.postRollOverlay?.remove();this.postRollOverlay=null;this.postRollElapsed=0;this.postRollReported=false;this.walkerWasAlive=false;this.walkerDefeatSpoken=false;this.taken=[];this.hero=null;this.secondSpawned=false;this.bastionReleased=false;this.bastionIn=0;this.announced=false;this.reportIn=0;this.result=null;this.banner?.remove();this.banner=null;
+  this.flow?.reset();this.dialogue?.clear();this.postRollOverlay?.remove();this.postRollOverlay=null;this.postRollElapsed=0;this.postRollReported=false;this.walkerWasAlive=false;this.walkerDefeatSpoken=false;this.firstClearElapsed=0;this.taken=[];this.hero=null;this.secondSpawned=false;this.bastionReleased=false;this.bastionIn=0;this.announced=false;this.reportIn=0;this.result=null;this.banner?.remove();this.banner=null;
   this.reinforcements?.reset();
   for(const drone of this.reinforcementDrones||[])drone.reset();
   this.beamIn?.clear();
@@ -201,7 +201,8 @@ export class Mission1Battle extends MissionEnemyWaves {
   this.time=time;
   this.beamIn?.update(dt);
   if(!this.started)return;
-  const walkerAlive=!!this.options.walker?.combatUnit?.alive;if(walkerAlive)this.walkerWasAlive=true;else if(this.walkerWasAlive&&!this.walkerDefeatSpoken){this.walkerDefeatSpoken=true;this.showDialogue(MissionDialogue.line('m1.walkerDown'));}
+  // 'How... how did I get here?' waits until the whole first force (Walker, Bruisers, Drones) is down, then MISSION1.firstClearLineDelay seconds.
+  if(this.firstAlive()){this.walkerWasAlive=true;this.firstClearElapsed=0;}else if(this.walkerWasAlive&&!this.walkerDefeatSpoken){this.firstClearElapsed=(this.firstClearElapsed||0)+dt;if(this.firstClearElapsed>=MISSION1.firstClearLineDelay){this.walkerDefeatSpoken=true;this.showDialogue(MissionDialogue.line('m1.walkerDown'));}}
   this.bruisers.update(dt,time);this.reinforcements.update(dt,time);
   const targets=this.getTargets();
   // Performance switch 4 (distant unit LOD) can skip far units for a frame; lodStep hands them the skipped time later.
