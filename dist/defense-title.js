@@ -1,7 +1,7 @@
 import {MathUtils,Spherical,Vector3} from './vendor/three.module.js';
 import {OptionsDialog} from './audio-options.js?v=r260x';
-import {embedded} from './mission-handoff.js?v=r319x';
-import {menuMusic} from './menu-music.js?v=r319x';
+import {embedded} from './mission-handoff.js?v=r320x';
+import {menuMusic} from './menu-music.js?v=r320x';
 import {MissionMusic} from './mission-music.js?v=r260x';
 
 // Cut on shot boundaries. Within each shot the camera eases behind its subject.
