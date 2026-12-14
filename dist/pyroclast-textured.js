@@ -1,13 +1,13 @@
 import * as THREE from './vendor/three.module.js';
-import {readTexturedBody,placeJoint,stretchJoint,bindTexturedBody,texturedMaterial} from './textured-body.js?v=1';
+import {readTexturedBody,placeJoint,stretchJoint,bindTexturedBody,texturedMaterial} from './textured-body.js?v=r308x';
 // Textured Pyroclast (private asset, city-assets/licensed-characters/pyroclast-model.glb): a single textured mesh
-// skinned to the rig joints of pyroclast-model.js (source/build_textured_procedural.py --config pyroclast).
+// skinned to the rig joints of pyroclast-model.js (source/build_pyroclast_glb.mjs / build_textured_procedural.py).
 // The joints take the mesh's proportions (it is scaled to the boss's height), the mesh is bound with its arms and legs
-// swung to its T-pose, and PyroclastRig then drives it exactly as it drove the rigid parts. The rigid parts, cloth and
-// crown flames hide (the mesh has its own coat and flame hair); the drifting flame flecks stay. The boot jets are gone (the aura replaces them).
+// swung to its T-pose, and PyroclastRig then drives it cleanly. The rigid parts, cloth and crown flames hide
+// (the mesh has its own coat and flame hair); the drifting flame flecks stay.
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
-// Flame hair is 30% smaller: everything above the crown line of the head is scaled about that point (continuous at the line).
-export const HAIR_SCALE=.7,HAIR_LINE=.14;
+// Only trim the uppermost flame wisps above the helmet brow (head.y=1.31 -> brow at ~1.59) so the mask/eyes are untouched.
+export const HAIR_SCALE=.92,HAIR_LINE=.28;
 function shrinkHair(mesh,head){
  const pos=mesh.geometry.attributes.position,ax=head.x,ay=head.y+HAIR_LINE,az=head.z;
  for(let i=0;i<pos.count;i++){const y=pos.getY(i);if(y<=ay)continue;pos.setXYZ(i,ax+(pos.getX(i)-ax)*HAIR_SCALE,ay+(y-ay)*HAIR_SCALE,az+(pos.getZ(i)-az)*HAIR_SCALE);}
@@ -36,17 +36,49 @@ export function applyTexturedPyroclast(model,gltf,height){
  const swing=SIDES.flatMap(s=>[['shoulder'+s,'elbow'+s,'shoulder'+s,'elbow'+s],['elbow'+s,'hand'+s,'elbow'+s,'hand'+s],['hip'+s,'knee'+s,'hip'+s,'knee'+s],['knee'+s,'ankle'+s,'knee'+s,'ankle'+s]]);
  const keep=new Set();for(const f of model.flames)if(!model.crowns?.includes(f))keep.add(f);
  const hidden=[];model.body.traverse(o=>{if(o.isMesh&&!keep.has(o)){hidden.push(o);o.visible=false;}});
- const body=bindTexturedBody({root,parts:P,mesh,points:J,scale,swing,material:texturedMaterial(mesh.material,{glow:.5})});body.name='Pyroclast textured body';
+ const selective=!!mesh.material?.emissiveMap;
+ const mat=texturedMaterial(mesh.material,{glow:selective?1.15:.35});
+ const body=bindTexturedBody({root,parts:P,mesh,points:J,scale,swing,material:mat});body.name='Pyroclast textured body';
  model.body.position.y=bob;
  const texturedAt=new Map(moved.map(n=>[n,n.position.clone()]));
  // set(true) wears the textured body; set(false) restores the original rigid parts, joints and hit shapes.
  const set=on=>{for(const [n,p] of (on?texturedAt:originalAt))n.position.copy(p);for(const o of hidden)o.visible=!on;body.visible=on;model.hitShapes=on?HIT:null;model.body.updateWorldMatrix(true,true);};
- // Hit flash: tints the body's self-lighting red (f in 0..1) over its normal glow.
- const baseGlow=body.material.userData.baseGlow??0,mat=body.material;
- const flash=f=>{if(mat.emissiveMap){mat.emissive.setRGB(baseGlow+(1-baseGlow)*f,baseGlow*(1-f)+.1*f,baseGlow*(1-f)+.06*f);mat.emissiveIntensity=1+1.6*f;}};
- // The leg poses were authored for the original short legs: the same hip and knee bends fold this body's long legs into a
- // seated, boots-flat-forward tuck. Compressing them keeps the legs long. Call after PyroclastRig.update each frame.
- const limitLegs=()=>{for(const k of SIDES){const hip=P['hip'+k],knee=P['knee'+k],ankle=P['ankle'+k];hip.rotation.x*=.6;knee.rotation.x*=.5;ankle.rotation.x*=.7;}};
- model.textured={body,hidden,scale,set,flash,limitLegs};set(true);
+ const baseGlow=mat.userData.baseGlow??0;
+ let currentHeat=1,lastFlash=0;
+ const syncEmissive=()=>{
+  const h=THREE.MathUtils.clamp(currentHeat,.25,1.5);
+  const f=lastFlash;
+  if(selective){
+   mat.emissive.setRGB(1,1-f*.65,1-f*.82);
+   mat.emissiveIntensity=baseGlow*(.25+.75*h)+1.6*f;
+  }else if(mat.emissiveMap){
+   const g=baseGlow*(.35+.65*h);
+   mat.emissive.setRGB(g+(1-g)*f,g*(1-f)+.1*f,g*(1-f)+.06*f);
+   mat.emissiveIntensity=1+1.6*f;
+  }
+ };
+ const flash=f=>{lastFlash=f;syncEmissive();};
+ const updateHeat=h=>{currentHeat=h;syncEmissive();};
+ // Adapt PyroclastRig joint angles for the textured body's human proportions & T-pose hand orientation:
+ // - compress leg bends so long legs stay athletic instead of folding flat
+ // - clamp extreme elbow flexion so armored bracers don't clip into biceps/chest
+ // - flare raised arms slightly outward so hands clear the flame crown
+ // - remap wrist pitch (hand.x) into palm extension (hand.z) because T-pose palms face inward
+ const limitLegs=()=>{
+  for(const k of SIDES){
+   const sd=k==='L'?1:-1;
+   const hip=P['hip'+k],knee=P['knee'+k],ankle=P['ankle'+k];
+   const sh=P['shoulder'+k],el=P['elbow'+k],hd=P['hand'+k];
+   hip.rotation.x=THREE.MathUtils.clamp(hip.rotation.x*.56,-.28,.42);
+   knee.rotation.x=THREE.MathUtils.clamp(knee.rotation.x*.52,-.08,.68);
+   ankle.rotation.x=THREE.MathUtils.clamp(ankle.rotation.x*.7,-.15,.65);
+   if(el.rotation.x<-1.55)el.rotation.x=-1.55;
+   if(sh.rotation.x<-1.8&&Math.abs(sh.rotation.z)<.3)sh.rotation.z=sd*.3;
+   const hx=hd.rotation.x;
+   hd.rotation.z+=sd*(-hx)*.36;
+   hd.rotation.x=hx*.24;
+  }
+ };
+ model.textured={body,hidden,scale,set,flash,updateHeat,limitLegs};set(true);syncEmissive();
  return model.textured;
 }
