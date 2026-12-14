@@ -142,3 +142,7 @@ dialog.pause-menu .action-bar.is-paused .ab-slot:hover .ab-tip { display: block;
 .ab-res2 .ab-res-top { font-size: .8em; }
 .ab-res2-name { opacity: .85; }
 .ab-res2-fill { display: block; height: 100%; width: 0; border-radius: inherit; transition: width .08s linear; }
+.hero-down .mission-tips, .mission-report .mission-tips { margin: 0 0 1.1rem; padding: .8rem 1rem; border: 1px solid #58b8ff55; border-radius: 10px; background: #0f2331; text-align: left; max-width: 34rem; }
+.hero-down .mission-tips h3, .mission-report .mission-tips h3 { margin: 0 0 .4rem; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: #7fd0ff; }
+.hero-down .mission-tips ul, .mission-report .mission-tips ul { margin: 0; padding-left: 1.1rem; color: #c0d4e9; line-height: 1.45; font-size: .9rem; }
+.hero-down .mission-tips li + li, .mission-report .mission-tips li + li { margin-top: .35rem; }

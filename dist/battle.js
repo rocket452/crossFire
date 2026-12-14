@@ -11,7 +11,7 @@ import {VampireFlyer,VampirePlayer,predatorColor} from './vampire-flyer.js?v=r29
 let vampire=null;
 import {RiftPlayer} from './rift-player.js?v=r330x';
 import {VioletPlayer} from './violet-player.js?v=r294x';
-import {MissionStats,MissionReport} from './mission-report.js?v=r236x';
+import {MissionStats,MissionReport} from './mission-report.js?v=r331x';
 import {DefenseTitle} from './defense-title.js?v=r323x';
 import {kageDashCanFinish} from './kage-attacks.js?v=r308x';
 import {NINJA} from './ninja-motion.js?v=r308x';
@@ -88,7 +88,8 @@ import {MapBackdrop} from './map-backdrop.js?v=b131';
 import {CriticalHitFx} from './critical-hit-fx.js?v=r210x';
 import {addCityBarrier} from './city-barrier.js?v=r210x';
 import {Mission1Battle} from './mission1-battle.js?v=r328x';
-import {MissionHeroHealth} from './mission-hero-health.js?v=r328x';
+import {tipsHtml} from './mission-tips.js?v=r331x';
+import {MissionHeroHealth} from './mission-hero-health.js?v=r331x';
 import {Mission2Battle} from './mission2-battle.js?v=r328x';
 import {Mission3Battle} from './mission3-battle.js?v=r328x';
 import {Mission4Battle} from './mission4-battle.js?v=r323x';
@@ -380,12 +381,13 @@ const heroDowned=h=>!!h?.ragdoll&&(h.ragdoll.active||h.ragdoll.grace>0);
 const DEATH_POINT_FRACTION=.25;
 // Death: the hero ragdolls as the music fades out; after DEATH_SCREEN_DELAY the game pauses and the mission-loss screen appears.
 const DEATH_SCREEN_DELAY=4;
+const sceneKey=()=>new URLSearchParams(location.search).get('scene')||'mission-1';
 function heroDeathSequence(){
  bankDeathPoints();feedbackHeroDown();feedbackMissionEnd('defeat',deathReport);keys.clear();
  for(const m of [missionRaiders?.music,missionRaiders?.bastionMusic,missionRaiders?.volcanoMusic])try{m?.stop(DEATH_SCREEN_DELAY-.5);}catch{}
  const h=controlledHero();
  if(h?.knockdown){const yaw=h.root?.rotation?.y||0;try{h.knockdown(new THREE.Vector3(-Math.sin(yaw)*4,3.5,-Math.cos(yaw)*4));if(h.ragdoll?.active)h.ragdoll.stayDown=true;}catch(error){console.warn('Death ragdoll failed',error);}}
- setTimeout(()=>{paused=true;keys.clear();document.exitPointerLock?.();if(deathReport)missionReport.show(deathReport,{onRestart:restartMission,onQuit:()=>{try{sessionStorage.setItem('crossfire.quietTitle','1');}catch{}const u=new URL(location.href);u.search='';location.assign(u);}});else missionHealth?.showScreen();},DEATH_SCREEN_DELAY*1000);
+ setTimeout(()=>{paused=true;keys.clear();document.exitPointerLock?.();if(deathReport)missionReport.show(deathReport,{tips:tipsHtml(sceneKey()),onRestart:restartMission,onQuit:()=>{try{sessionStorage.setItem('crossfire.quietTitle','1');}catch{}const u=new URL(location.href);u.search='';location.assign(u);}});else{missionHealth?.setTips(tipsHtml(sceneKey()));missionHealth?.showScreen();}},DEATH_SCREEN_DELAY*1000);
 }
 let deathReport=null;
 function bankDeathPoints(){
@@ -393,7 +395,7 @@ function bankDeathPoints(){
  try{const report=missionStats?.finish(simTime);if(report){const kept=Math.round(report.total*DEATH_POINT_FRACTION);if(kept>0)new LoadoutStore().awardPoints(kept);report.defeat={penalty:1-DEATH_POINT_FRACTION,kept,lost:report.total-kept};deathReport=report;}}catch(error){console.warn('Mission points could not be banked',error);}
 }
 const missionCompleted=()=>{missionHealth?.reset();pendingMissionReport=missionStats?.finish(simTime)||null;feedbackMissionEnd('victory',pendingMissionReport);};
-const missionFailed=()=>{const report=missionStats?.finish(simTime)||null;feedbackMissionEnd('defeat',report);paused=true;keys.clear();document.exitPointerLock?.();};
+const missionFailed=()=>{const report=missionStats?.finish(simTime)||null;feedbackMissionEnd('defeat',report);paused=true;keys.clear();document.exitPointerLock?.();if(missionHealth){missionHealth.setTips(tipsHtml(sceneKey()));missionHealth.showScreen('Mission failed','The civilian evacuation bunker was destroyed.');}};
 // The report's score is banked as mission points, spent on the City Liberation Loadout screen.
 const missionReportDue=()=>{if(!pendingMissionReport)return;const report=pendingMissionReport;pendingMissionReport=null;
  try{const wallet=new LoadoutStore();report.banked=report.total;report.wallet=wallet.awardPoints(report.total);}catch(error){console.warn('Mission points could not be banked',error);}
