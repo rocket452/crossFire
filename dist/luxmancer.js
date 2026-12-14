@@ -266,7 +266,6 @@ export class Luxmancer {
    shot.life-=step;
    if(hit){
     hit.cast=shot.cast;this.onHit(hit,new T.Vector3().copy(hit.point),shot.power,shot.kind);
-    if(shot.kind==='lance'&&shot.from&&hit.point.y<1.2)scorch.line({x:shot.from.x,y:hit.point.y,z:shot.from.z},hit.point);
     this.liberation?.solarImpact(shot,hit);
     this.effects.burst(shot.kind,hit.point,shot.v,true);
     // The supplied spell strike is the lock-on volley's detonation, one per comet that actually lands.
