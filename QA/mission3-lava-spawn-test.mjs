@@ -3,10 +3,13 @@ import {existsSync,readFileSync} from 'node:fs';
 const root=new URL('../dist/',import.meta.url).href;
 const T=await import(root+'vendor/three.module.js');
 const {LavaSpawn,LAVA_MONSTER,MAGMA_BALL_MATERIAL,skinLavaMonsterGeometry}=await import(root+'mission3-volcano.js?v=r299x');
-const unit={alive:true},damage={add:()=>unit},scene=new T.Scene();
+const {UnitDamage}=await import(root+'combat-collision.js');
+const damage=new UnitDamage(),scene=new T.Scene();
 const spawn=new LavaSpawn(scene,damage,{id:'s',position:{x:0,y:0,z:0},getTargets:()=>[],hurtHeroes:()=>{}});
 // Without the model file (public checkouts, node) the glowing-orb placeholder is used.
 assert.equal(spawn.model,undefined);assert.equal(spawn.placeholder.length,3);assert.equal(spawn.hitY,1);
+assert.equal(spawn.combatUnit.shapes,spawn.shapes,'the registered combat unit uses the lava spawn hit collider');
+assert.equal(damage.hurt(spawn.combatUnit,25,new T.Vector3()),25,'the combat system can damage the lava spawn');assert.equal(spawn.combatUnit.health,250);
 // Rigging adds normalized weights to the real mesh geometry and binds it to the procedural bone hierarchy.
 const model={...skinLavaMonsterGeometry(new T.BoxGeometry(1,.8,1)),material:new T.MeshBasicMaterial()};
 assert(Math.abs(model.geometry.boundingBox.getSize(new T.Vector3()).y-LAVA_MONSTER.height)<1e-5);

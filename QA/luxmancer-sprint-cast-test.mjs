@@ -32,7 +32,7 @@ Object.assign(p,{
 });
 delete p.move;
 const step=frames=>{for(let i=0;i<frames;i++)hero.update(1/60);};
-// Abilities stay available while sprinting (Shift): Sunburst and the Sunlance charge run, movement stays 50% faster.
+// Sunburst stays available while sprinting; holding Sunlance locks movement even during sprint.
 targets.length=0;hero.reset();p.keys.clear();p.taps.clear();p.grounded=true;p.vertical=0;p.yaw=0;hero.root.position.set(0,.1,0);
 for(const key of ['ShiftLeft','KeyW','KeyG'])p.keys.add(key);
 step(30);
@@ -41,5 +41,5 @@ assert(hero.energy<100,'the cast spent energy');
 p.keys.delete('KeyG');hero.shots.length=0;hero.reset();hero.root.position.set(0,.1,0);
 p.keys.add('KeyF');step(30);
 assert(hero.lanceCharge>0,'Sunlance charges while sprinting');
-assert(hero.root.position.z>1,'still running while casting');
-console.log('PASS Luxmancer casts while sprinting');
+assert.equal(hero.root.position.z,0,'Sunlance prevents sprint movement while charging');
+console.log('PASS Luxmancer Sunburst sprint and Sunlance movement lock');

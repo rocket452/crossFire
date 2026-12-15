@@ -282,13 +282,12 @@ console.log('PASS pyroclast accepts plain army-unit centres');
  pyro.reset();assert.equal(pyro.finaleFires.length,0,'the fire ends with the mission');
  console.log('PASS finale fire lasts and ragdolls on a direct hit');
 }
-{ // Small meteors are aimed at the hero with a tight scatter; only every third one leads a moving hero.
+{ // Small meteors are aimed at the hero's current position with a tight scatter, even while moving.
  const f=fixture(),{pyro,hero,heroUnit}=f;pyro.spawn();hero.motion.velocity={x:10,z:0};heroUnit.entity.motion=hero.motion;pyro.target=heroUnit;
  const c=PYROCLAST.meteors,center=heroUnit.shapes[0].center,off=[];
  for(let i=0;i<9;i++){pyro.meteors=[];pyro.spawnMeteor(i,false);const m=pyro.meteors.at(-1);off.push([m.landing.x-center.x,Math.hypot(m.landing.x-center.x,m.landing.z-center.z)]);}
- const ahead=(c.telegraph+c.fall)*.8*10;
- assert(off.every(([,d],i)=>i%3===2?Math.abs(d-ahead)<=c.aimSpread+1e-6:d<=c.aimSpread+1e-6),'aimed at the hero (tight scatter); every third leads by '+ahead.toFixed(1)+' m: '+off.map(o=>o[1].toFixed(1)));
- console.log('PASS small meteors aim at the hero, every third leads');}
+ assert(off.every(([,d])=>d<=c.aimSpread+1e-6),'aimed at current hero position (tight scatter), without stale velocity lead: '+off.map(o=>o[1].toFixed(1)));
+ console.log('PASS small meteors aim at the current hero position');}
 
 // The finale leaves no instant ring: a ground shockwave rolls outward, hurts a grounded hero it reaches and passes under a jumping one.
 {

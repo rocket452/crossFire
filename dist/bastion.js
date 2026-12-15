@@ -1,9 +1,9 @@
 import {ENEMY_ALERT,inFrontOfEnemy} from './enemy-alert.js?v=421';
 import {ROBOT_WRECK_SECONDS} from './destruction.js?v=r254x';
-import {BastionBeamWalls} from './bastion-beam-walls.js?v=r308x';
-import {BastionRain} from './bastion-rain.js?v=r308x';
+import {BastionBeamWalls} from './bastion-beam-walls.js?v=r335x';
+import {BastionRain} from './bastion-rain.js?v=r335x';
 import * as THREE from './vendor/three.module.js';
-import {BastionModel} from './bastion-model.js?v=r308x';
+import {BastionModel} from './bastion-model.js?v=r335x';
 import {BastionState} from './bastion-state.js?v=gatling-windup-1';
 import {BastionProjectiles} from './bastion-projectiles.js?v=r238x';
 import {BastionEffects} from './bastion-effects.js?v=432';

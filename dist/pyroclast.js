@@ -9,8 +9,8 @@ import {PyroclastRig} from './pyroclast-rig.js?v=r332x';
 import {applyTexturedPyroclast} from './pyroclast-textured.js?v=r332x';
 import {PyroclastJets} from './pyroclast-jets.js?v=r244x';
 import {modelOptions} from './model-options.js?v=r298x';
-import {sfx} from './sfx.js?v=r308x';
-import {PyroclastDuel} from './pyroclast-duel.js?v=r294x';
+import {sfx} from './sfx.js?v=r335x';
+import {PyroclastDuel} from './pyroclast-duel.js?v=r335x';
 
 const moteGeometry=new THREE.SphereGeometry(1,6,4);
 const UP=new THREE.Vector3(0,1,0),_vA=new THREE.Vector3(),_vB=new THREE.Vector3(),_vC=new THREE.Vector3();
@@ -262,9 +262,8 @@ export class Pyroclast {
   const c=this.config.meteors,F=c.finale,list=this.targets();
   const focus=list.find(u=>u===this.target)||list[index%Math.max(1,list.length)];
   const base=focus?this.heroPosition(focus).clone():this.root.position.clone();
-  // Aim where a moving hero will be when the rock lands (most of its warning+fall time), not where they stood at launch.
-  // Every small meteor is aimed at the hero (a tight scatter, never random bearings); every third one also leads a moving hero.
-  const mv=focus?.entity?.motion?.velocity;if(mv&&!finale&&index%3===2){const ahead=(c.telegraph+c.fall)*.8;base.x+=(mv.x||0)*ahead;base.z+=(mv.z||0)*ahead;}
+  // Small meteors target the hero's current position. Their warning gives players
+  // time to dodge; long velocity leads overshoot sharply when movement changes.
   const spread=finale?0:c.aimSpread,a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*spread;
   const x=THREE.MathUtils.clamp(base.x+Math.cos(a)*r,-110,110),z=THREE.MathUtils.clamp(base.z+Math.sin(a)*r,-110,110);
   const landing=new THREE.Vector3(x,this.ground(x,z),z);

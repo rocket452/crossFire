@@ -47,10 +47,18 @@ const fake=()=>({root:new THREE.Object3D(),ship:{setThrust(){},update(){}},mode:
  spawn(){this.mode='active';this.combatUnit={health:MISSION2.health,maxHealth:MISSION2.health};},update(){},destroy(){this.mode='dying';}});
 let completed=0,reported=0,lines=[];
 const battle=new Mission2Battle(new THREE.Scene(),{units:[]},{onMissionComplete:()=>completed++,onMissionReport:()=>reported++});
-assert.deepEqual([battle.bunker.root.position.x,battle.bunker.root.position.z],[MISSION2.bunker.x,MISSION2.bunker.z],'golden evacuation bunker stands on the city side');
+assert.deepEqual([battle.bunker.root.position.x,battle.bunker.root.position.z],[MISSION2.bunker.x,MISSION2.bunker.z],'evacuation bunker stands on the city side');
+for(const color of ['#c5dbec','#192437','#30244d','#7e9cb8'])assert(battle.bunker.root.children.some(o=>o.material?.color?.equals(new THREE.Color(color))),'bunker uses the Mission 4 rocket palette '+color);
 assert.equal(MISSION2.missile.prep,5,'the heavy missile spends five seconds preparing in its opened bay');assert.equal(MISSION2.missile.interval,30,'heavy missile preparation repeats on the 30-second cadence');
+{const hull=new THREE.Group(),ship={ship:{hull}},bay=Mission2Battle.prototype.makeBay.call({}, {ship});
+ assert.deepEqual(bay.group.position.toArray(),[0,-.25,-6.72],'heavy missile bay is seated on the Dreadnought stern circle');
+ const rear=new THREE.Vector3(0,1,0).applyQuaternion(bay.group.quaternion);assert.ok(rear.z<-.99,'missile rises out through the rear-facing circle');assert.equal(bay.doors.length,4,'circular iris doors frame the existing stern feature');}
 battle.ships=MISSION2.ships.map(spot=>({ship:fake(),spot,engaged:false}));battle.showDialogue=t=>lines.push(t);battle.intro.onLine=t=>lines.push(t);
 battle.reset();assert.equal(battle.phase,'waiting');assert.ok(battle.ships.every(s=>!s.ship.root.visible));
+{const base=new THREE.Vector3(),direction=new THREE.Vector3(0,0,1),mesh=new THREE.Group();mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction);
+ const missile={id:'mission2-bunker-missile-qa',alive:true,health:420,position:base,previous:base.clone(),direction,mesh,radius:1.05,materials:[],hitFlash:0};battle.missiles.push(missile);
+ const hit=battle.traceMissile(new THREE.Vector3(-5,0,7),new THREE.Vector3(5,0,7));assert.equal(hit?.missile,missile,'the long missile hitbox covers the warhead, not only its tail');
+ assert.equal(battle.hurtMissile(missile,100),100);assert.equal(missile.health,320);assert(missile.hitFlash>0,'damage triggers a visible hit flash');battle.missiles.length=0;}
 assert.ok(battle.start('volt',null));assert.equal(battle.ships.length,4);assert.ok(battle.ships.every(s=>s.ship.root.visible),'four ships appear');assert.ok(battle.intro.active);
 const step=(sec)=>{for(let i=0;i<sec*30;i++)battle.update(1/30,0);};
 step(1);assert.equal(lines[0].text,"We can't let them destroy the bunker! There are civilians inside!",'the soldiers speak first');
