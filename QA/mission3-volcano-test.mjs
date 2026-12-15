@@ -11,7 +11,7 @@ const { Volcano,CityFire } = await import(root + 'mission3-volcano.js');
 const cityFire=new CityFire(new T.Scene(),[{x:4,z:-3,footprint:12,floors:10}]);
 cityFire.update(1/60,2);
 assert.equal(cityFire.groundGlows.count,1,'each burning building has an animated ground glow');
-assert.equal(cityFire.fireTips[0].count,4,'instanced flame tongues layer above the main fire sprites');
+assert.equal(cityFire.fireTips[0].count,8,'instanced flame tongues layer above the main fire sprites');
 assert(cityFire.groundGlows.instanceColor,'firelight flicker is stored per building');
 
 const scene = new T.Scene();

@@ -1,15 +1,15 @@
 import * as THREE from './vendor/three.module.js';
-import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r339x';
-import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r238x';
-import {scaledCount} from './mission-difficulty.js?v=r328x';
-import {Dreadnought} from './dreadnought.js?v=r339x';
-import {MissionMusic} from './mission-music.js?v=r260x';
-import {Mission1Battle} from './mission1-battle.js?v=r339x';
-import {MissionDialogue} from './mission-dialogue.js?v=r334x';
-import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=r212x';
-import {lodStep,perfTradeoffs} from './perf-tradeoffs.js?v=r207x';
-import {buildHeavyMissile,flickerMissile,MissileSmoke,MISSILE_SCALE} from './mission2-missile.js?v=r327x';
-import {segmentBoxFraction} from './combat-collision.js?v=r210x';
+import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r340x';
+import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r340x';
+import {scaledCount} from './mission-difficulty.js?v=r340x';
+import {Dreadnought} from './dreadnought.js?v=r340x';
+import {MissionMusic} from './mission-music.js?v=r340x';
+import {Mission1Battle} from './mission1-battle.js?v=r340x';
+import {MissionDialogue} from './mission-dialogue.js?v=r340x';
+import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=r340x';
+import {lodStep,perfTradeoffs} from './perf-tradeoffs.js?v=r340x';
+import {buildHeavyMissile,flickerMissile,MissileSmoke,MISSILE_SCALE} from './mission2-missile.js?v=r340x';
+import {segmentBoxFraction} from './combat-collision.js?v=r340x';
 // Mission 2 — Dreadnought fleet. Four DREADNOUGHT battleships cruise in from the open ground north of the city in
 // formation. Each one joins the fight (its full boss AI) when it crosses its engagement line; the mission is won when
 // all four are down.
@@ -24,7 +24,7 @@ export const MISSION2=Object.freeze({
  cruiseSpeed:6,health:4200,bruisers:2,
  tipDelay:8,
  intro:{dialogueTimes:[.3,3,5.6],turnAt:2.8,seconds:8.5},
- missile:{first:30,interval:30,prep:5,speed:13,health:420},
+ missile:{first:30,interval:30,prep:5,speed:13,health:300},
  bunker:{x:0,z:-30,health:9000},
  reportDelay:10,
  // Soft collision between flying ships: closer than `radius` (flat, centre to centre; a hull is ~59 m long) they are
@@ -213,7 +213,7 @@ export class Mission2Battle{
   for(const m of this.missiles){if(!m.alive)continue;m.previous.copy(m.position);m.age+=dt;m.hitFlash=Math.max(0,m.hitFlash-dt);for(const entry of m.materials||[])entry.material.color.copy(entry.color).lerp(MISSION2_MISSILE_HIT_COLOR,Math.min(1,m.hitFlash/.16));m.scale=1+(MISSILE_SCALE-1)*Math.min(1,m.age/1.5);m.mesh.scale.setScalar(m.scale*(1+m.hitFlash*.35));m.radius=1.05*m.scale;flickerMissile(m.mesh,this.elapsed+m.age);const target=new THREE.Vector3(MISSION2.bunker.x,3.5,MISSION2.bunker.z),want=target.sub(m.position).normalize();m.direction.lerp(want,Math.min(1,dt*.45)).normalize();m.position.addScaledVector(m.direction,M.speed*dt);m.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),m.direction);this.missileSmoke.emit(m,m.position.clone().addScaledVector(m.direction,-.5*m.scale),M.speed*dt,m.scale);if(m.position.distanceTo(new THREE.Vector3(MISSION2.bunker.x,3.5,MISSION2.bunker.z))<8){m.alive=false;this.scene.remove(m.mesh);this.bunker.health=Math.max(0,this.bunker.health-1800);this.bunker.updateHud();this.onEvent('Heavy missile struck the civilian bunker!');if(this.bunker.health<=0)this.failBunker();}}
  }
  traceMissile(from,to,radius=0){let best=null;for(const m of this.missiles){if(!m.alive)continue;const center=m.position.clone().addScaledVector(m.direction,4),previous=m.previous.clone().addScaledVector(m.direction,4),rotation=m.mesh.quaternion,half={x:m.radius,y:4.1,z:m.radius},t=segmentBoxFraction(from,to,center,half,rotation,radius,previous);if(t!==null&&(!best||t<best.t))best={kind:'missile',missile:m,t,point:{x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t,z:from.z+(to.z-from.z)*t}};}return best;}
- hurtMissile(m,power){if(!m?.alive||!(power>0))return 0;const dealt=Math.min(m.health,power);m.health-=dealt;m.hitFlash=.16;if(m.health<=0){m.alive=false;this.scene.remove(m.mesh);this.onEvent('Heavy missile intercepted!');}return dealt;}
+ hurtMissile(m,power){if(!m?.alive||!(power>0))return 0;const dealt=Math.min(m.health,power);m.health-=dealt;m.hitFlash=.16;if(m.health<=0){m.alive=false;const point=m.position.clone();this.scene.remove(m.mesh);this.options.onMissileDestroyed?.(point,m);this.onEvent('Heavy missile destroyed in a brilliant Sunlance detonation!');}return dealt;}
  failBunker(){if(this.result)return;this.result='defeat';this.phase='complete';this.music.stop(4);this.showBanner('MISSION FAILED','The civilian evacuation bunker was destroyed.');this.onEvent('Mission failed — the evacuation bunker was destroyed.');this.options.onMissionFailed?.();}
  complete(){
   this.music?.stop(4);this.result='victory';this.phase='complete';this.bunker.hideHud();this.onEvent('Mission complete — the Dreadnought fleet is destroyed.');

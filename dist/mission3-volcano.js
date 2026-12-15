@@ -238,7 +238,7 @@ export class CityFire {
     const plane = new THREE.PlaneGeometry(1, 1);
     const fireMaterial = new THREE.MeshBasicMaterial({ map: flameTexture, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false });
     const smokeMaterial = new THREE.MeshBasicMaterial({ map: smokeTexture, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending, toneMapped: false });
-    const fireCount = buildings.length * 4, smokeCount = buildings.length * 6, emberCount = buildings.length * 2;
+    const fireCount = buildings.length * 8, smokeCount = buildings.length * 6, emberCount = buildings.length * 2;
     this.fireLayers = [new THREE.InstancedMesh(plane, fireMaterial, fireCount), new THREE.InstancedMesh(plane, fireMaterial, fireCount)];
     this.fireCores = [new THREE.InstancedMesh(plane, fireMaterial, fireCount), new THREE.InstancedMesh(plane, fireMaterial, fireCount)];
     this.fireTips = [new THREE.InstancedMesh(plane, fireMaterial, fireCount), new THREE.InstancedMesh(plane, fireMaterial, fireCount)];
@@ -259,6 +259,13 @@ export class CityFire {
         const baseY = height * (.38 + (k % 2) * .18), width = 2.4 + Math.min(4, footprint * .18) * (k === 1 ? 1.2 : .82);
         const flameHeight = 7 + Math.min(11, height * .28) * (k === 1 ? 1.12 : .78);
         this.flames.push({ x, z, baseY, phase: i * 1.7 + k * 2.3, width, height: flameHeight });
+      }
+      // Broad crossed tongues crown every already-burning building, spreading fire visibly
+      // across its roof while retaining the existing four facade fires below.
+      for (let k = 0; k < 4; k++) {
+        const angle = i * 1.31 + k * Math.PI / 2, spread = footprint * .24;
+        this.flames.push({x:building.x+Math.cos(angle)*spread,z:building.z+Math.sin(angle)*spread,
+          baseY:height*.88,phase:i*2.17+k*1.83,width:footprint*.62,height:Math.max(15,footprint*1.45)});
       }
       for (let k = 0; k < 6; k++) this.smoke.push({ x: building.x + Math.cos(i + k * 2.1) * footprint * .12, z: building.z + Math.sin(i + k * 2.1) * footprint * .12, baseY: height * (.58 + k * .085), phase: i * 1.4 + k * 2.3, scale: footprint * (.58 + (k % 3) * .09) * (k > 2 ? 1.25 : 1), height: height * (k > 2 ? .6 : .34) });
       for (let k = 0; k < 2; k++) this.embers.push({ x: building.x + Math.cos(i * 1.7 + k * 2.7) * footprint * .2, z: building.z + Math.sin(i * 1.7 + k * 2.7) * footprint * .2, baseY: height * (.42 + k * .12), phase: i * 1.91 + k * 2.8, height: 5 + (i + k) % 5, size: .75 + (i + k) % 3 * .22 });
