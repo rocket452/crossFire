@@ -1,8 +1,8 @@
 import * as THREE from './vendor/three.module.js';
-import {WAVE_DEFENSE_BOUNDS,RELAY} from './wave-defense.js?v=r343x';
+import {WAVE_DEFENSE_BOUNDS,RELAY} from './wave-defense.js?v=r344x';
 import {DefenseRocket,EVAC_ROCKET} from './defense-rocket.js?v=427';
-import {Mireguard} from './mireguard.js?v=r343x';
-import {Skitter} from './skitter.js?v=r343x';
+import {Mireguard} from './mireguard.js?v=r344x';
+import {Skitter} from './skitter.js?v=r344x';
 import {SKITTER} from './skitter-config.js?v=521';
 import {TitanBoss} from './titan.js?v=r340x';
 import {BeamInFX} from './beam-in-fx.js?v=r340x';

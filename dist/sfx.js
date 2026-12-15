@@ -80,7 +80,7 @@ export const SFX_FILES={
  // Luxmancer's Light Volley release: a user-supplied 4 s solar burst, trimmed to its 3.25 s of cast and fan roar.
  luxVolley:['luxmancer_volley_02.wav'],
  // Luxmancer Solar Cannon charge: a user-supplied 8 s swell, trimmed to its 7.65 s of audible rise and fall.
- luxCannonCharge:['luxmancer_solar_cannon_charge.wav'],
+ luxCannonCharge:['solar_cannon_charge.wav'],
  // Luxmancer Solar Cannon detonation: the user-supplied 8 s divine blast, trimmed to its 6.8 s of impact and tail.
  luxCannonImpact:['luxmancer_solar_cannon_impact.wav'],
  // Luxmancer Light Volley comet detonation: the user-supplied 3 s spell strike, trimmed to its 1.8 s hit and fizzle.

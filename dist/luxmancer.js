@@ -7,9 +7,9 @@ import {LuxEffects} from './luxmancer-effects.js?v=r340x';
 import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=r340x';
 import {RiftPlayer} from './rift-player.js?v=r340x';
 import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=1';
-import {juice,JUICE} from './juice.js?v=r343x';
+import {juice,JUICE} from './juice.js?v=r344x';
 import {scorch} from './scorch-marks.js?v=r340x';
-import {sfx} from './sfx.js?v=r343x';
+import {sfx} from './sfx.js?v=r344x';
 import {HoldSound} from './hold-sound.js?v=r340x';
 
 const spells={
