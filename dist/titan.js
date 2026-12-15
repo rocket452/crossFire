@@ -1,9 +1,9 @@
-import {sfx} from './sfx.js?v=r365x';
+import {sfx} from './sfx.js?v=r366x';
 import * as THREE from './vendor/three.module.js';
-import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r365x';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r366x';
 import {TITAN} from './titan-config.js?v=511';
-import {TitanFX,TITAN_HOT} from './titan-fx.js?v=r365x';
-import {segmentBoxFraction} from './combat-collision.js?v=r365x';
+import {TitanFX,TITAN_HOT} from './titan-fx.js?v=r366x';
+import {segmentBoxFraction} from './combat-collision.js?v=r366x';
 import {buildTitanMoves} from './titan-moves.js?v=489';
 import {cyberpunkTitan} from './titan-cyber.js?v=499';
 

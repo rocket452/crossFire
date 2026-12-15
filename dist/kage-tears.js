@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {TEAR_VERTEX,TEAR_FRAGMENT} from './kage-slash-tear.js?v=r365x';
+import {TEAR_VERTEX,TEAR_FRAGMENT} from './kage-slash-tear.js?v=r366x';
 
 // Kage's movement abilities tear the code too. The same rip as the slash (a jagged lens with scrolling 0s and 1s, glitching
 // lips) is used as a pooled building block:

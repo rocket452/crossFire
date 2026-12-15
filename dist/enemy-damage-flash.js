@@ -69,7 +69,11 @@ export class EnemyDamageFlash {
    const bySource=new Map(),copies=[];
    function copy(source){
     if(bySource.has(source))return bySource.get(source);
-    const material=source.clone();
+    // Shader materials have no colour or emissive to flash, and cloning one JSON-copies its userData. Ronin's sheath keeps its own
+    // mesh there, so every hit serialised that mesh's geometry arrays (about a second) before failing on the cycle. Leave them as they are.
+    if(source.isShaderMaterial||!(source.color||source.emissive))return source;
+    const keep=source.userData;source.userData={};
+    const material=source.clone();source.userData=keep;material.userData=keep;
     bySource.set(source,material);
     copies.push({material,color:material.color?.clone(),emissive:material.emissive?.clone()});
     return material;

@@ -1,12 +1,12 @@
-import {sfx} from './sfx.js?v=r365x';
+import {sfx} from './sfx.js?v=r366x';
 // Digital Vampire Flyer (stages 1-5): free, momentum-based bat flight supports a blood-fueled ground and aerial offense.
 // Feeding and claw hits replenish blood. Every balance value lives in VAMPIRE.
 import * as T from './vendor/three.module.js';
-import {ManualHeroControls} from './manual-hero-controls.js?v=r365x';
-import {startFear,canFear,fearDirection} from './enemy-fear.js?v=r365x';
-import {VampireCloak} from './vampire-cloak.js?v=r365x';
-import {HumanoidCharacter,cloneSkinned} from './humanoid-character.js?v=r365x';
-import {createVampireVisuals} from './vampire-visuals.js?v=r365x';
+import {ManualHeroControls} from './manual-hero-controls.js?v=r366x';
+import {startFear,canFear,fearDirection} from './enemy-fear.js?v=r366x';
+import {VampireCloak} from './vampire-cloak.js?v=r366x';
+import {HumanoidCharacter,cloneSkinned} from './humanoid-character.js?v=r366x';
+import {createVampireVisuals} from './vampire-visuals.js?v=r366x';
 
 const F_BOOST=30;
 export const VAMPIRE={

@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {CRITICAL_MASS as C} from './critical-mass.js?v=r365x';
+import {CRITICAL_MASS as C} from './critical-mass.js?v=r366x';
 export class CriticalMassFX {
  constructor(scene){this.root=new THREE.Group();scene.add(this.root);const mat=(color,opacity)=>new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});this.ball=new THREE.Mesh(new THREE.IcosahedronGeometry(1,2),mat('#8ceeff',.65));this.halo=new THREE.Mesh(this.ball.geometry,mat('#3aaaff',.16));this.shock=new THREE.Mesh(new THREE.SphereGeometry(1,24,12),mat('#a8ffff',.28));this.ring=new THREE.Mesh(new THREE.TorusGeometry(1,.035,4,48),mat('#8cefff',.85));this.arcs=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,5,1,true),mat('#beffff',.9),160);this.arcs.frustumCulled=false;this.chargeRings=Array.from({length:2},()=>new THREE.Mesh(this.ring.geometry,mat('#7deeff',.8)));
   this.root.add(this.ball,this.halo,this.shock,this.ring,this.arcs,...this.chargeRings);this.dummy=new THREE.Object3D();this.clear();}

@@ -1,5 +1,5 @@
-import {segmentBoxFraction,traceImpact} from './combat-collision.js?v=r365x';
-import {terrainHeight,terrainNormal} from './runner-motion.js?v=r365x';
+import {segmentBoxFraction,traceImpact} from './combat-collision.js?v=r366x';
+import {terrainHeight,terrainNormal} from './runner-motion.js?v=r366x';
 import {findPortalRescue} from './portal-policy.js?v=evacuation-57';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z),copy=p=>({x:p.x,y:p.y,z:p.z});
 export const DASH={range:30,radius:5,speed:36,cooldown:5,contactRadius:2.4,inputBuffer:.2,damage:200,damageRadius:1.25};
@@ -7,7 +7,7 @@ const friendly=u=>['tank','infantry','civilian'].includes(u.kind);
 const segmentDistance=(p,a,b)=>{const x=b.x-a.x,z=b.z-a.z,t=Math.max(0,Math.min(1,((p.x-a.x)*x+(p.z-a.z)*z)/(x*x+z*z||1)));return Math.hypot(p.x-a.x-x*t,p.z-a.z-z*t);};
 const foot=u=>u.entity.root?copy(u.entity.root.position):{x:u.entity.x,y:u.entity.y,z:u.entity.z};
 function worldHalf(size,q={x:0,y:0,z:0,w:1}){const {x,y,z,w}=q,a=size.x,b=size.y,c=size.z;return{x:Math.abs(1-2*y*y-2*z*z)*a+Math.abs(2*x*y-2*z*w)*b+Math.abs(2*x*z+2*y*w)*c,y:Math.abs(2*x*y+2*z*w)*a+Math.abs(1-2*x*x-2*z*z)*b+Math.abs(2*y*z-2*x*w)*c,z:Math.abs(2*x*z-2*y*w)*a+Math.abs(2*y*z+2*x*w)*b+Math.abs(1-2*x*x-2*y*y)*c};}
-import {RunnerRescues} from './runner-rescues.js?v=r365x';
+import {RunnerRescues} from './runner-rescues.js?v=r366x';
 export class RunnerDash {
  constructor({getUnits=()=>[],getSections=()=>[],getThreats=()=>[],traceThreat=()=>null,onMoveUnit=()=>{},onPhaseUnit=()=>{},onEvent=()=>{},onRescue=()=>{},onEnemyHit=()=>({})}={}){Object.assign(this,{getUnits,getSections,getThreats,traceThreat,onMoveUnit,onPhaseUnit,onEvent,onEnemyHit});this.bounds={minX:-55,maxX:55,minZ:-55,maxZ:55};this.rescues=new RunnerRescues({getThreats,traceThreat,onRescue});this.reset();}
  reset(){this.cancel();this.rescues.reset();this.cooldown=0;this.dashes=0;this.carried=0;this.cpuRescues=0;this.enemyHits=0;this.damageDealt=0;this.last=null;this.scan=0;this.trails=[];this.effects=[];this.lastFailure=null;}
