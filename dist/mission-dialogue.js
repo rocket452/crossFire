@@ -1,4 +1,4 @@
-import {MISSION_DIALOGUE_LINES} from './mission-dialogue-lines.js?v=npc-dialogue-ui-1';
+import {MISSION_DIALOGUE_LINES} from './mission-dialogue-lines.js?v=mission2-shield-dialogue-1';
 
 const DEFAULT_SECONDS=5.5;
 const PORTRAITS=Object.freeze({

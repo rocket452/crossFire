@@ -7,7 +7,7 @@ import {MissionMusic} from './mission-music.js?v=r368x';
 import {telemetry} from './telemetry.js?v=r368x';
 import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=r368x';
 import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=433';
-import {startBackgroundMission,signalHeroReady} from './mission-handoff.js?v=r368x';
+import {startBackgroundMission,signalHeroReady} from './mission-handoff.js?v=mission-select-return-1';
 
 const training={
  lux:{tip:'Use the highway sightlines. Aim slightly above distant targets to account for Sunlance drop.',
@@ -182,6 +182,8 @@ export class EvacuationBriefing {
     this.loadingMission=true;this.choiceScene=mission.scene;this.backgroundHero=null;
     this.backgroundMission=startBackgroundMission(url,{
      onReveal:()=>{this.dialog.close();this.unsubscribe?.();this.unsubscribe=null;this.dialog.remove();const app=document.querySelector('.app');if(app)app.style.visibility='hidden';},
+     onMenuMusicStop:fade=>menuMusic.stop(fade),
+     onReturnToMissions:()=>{this.backgroundMission=null;this.loadingMission=false;this.choiceScene=null;this.backgroundHero=null;const app=document.querySelector('.app');if(app)app.style.visibility='';menuMusic.start();this.open('missions');},
     });
     if(this.backgroundMission){this.show('choose');return;}
     this.loadingMission=false;this.choiceScene=null;

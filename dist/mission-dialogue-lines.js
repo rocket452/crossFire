@@ -10,7 +10,7 @@ export const MISSION_DIALOGUE_LINES=Object.freeze({
  'm2.opening.1':{speaker:'UNIT 0262',text:"We can't let them destroy the bunker! There are civilians inside!"},
  'm2.opening.2':{speaker:'UNIT 0417',text:'But what about—'},
  'm2.opening.3':{speaker:'UNIT 0262',text:'Focus, soldier!'},
- 'm2.missile.first':{speaker:'UNIT 0417',text:'That missile is huge! We have to stop it!'},
+ 'm2.missile.first':{speaker:'UNIT 0417',text:'That missile is huge! That thing can damage the shield for sure!'},
  'm2.shield-holding':{speaker:'UNIT 0262',text:"The Shield is holding! Their weapons can't damage it!"},
  'm2.heavy-missile':{speaker:'UNIT 0417',text:"Look at the size of that huge missile! The shield can't handle that! Destroy it!"},
  'm2.range':{speaker:'UNIT 0262',text:'They’re in range — open fire!'},

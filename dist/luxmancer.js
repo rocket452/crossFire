@@ -20,6 +20,21 @@ const spells={
 const lockTime=.35;
 // City Liberation Loadout ultimate (Sunfall). V (Q is Sunburst).
 export const LUX_ULTIMATE_KEY='KeyV';
+export function shadeLuxmancerWhites(root){
+ const replacements=new Map();
+ const shade=material=>{
+  if(!material?.color)return material;
+  const {r,g,b}=material.color,min=Math.min(r,g,b),max=Math.max(r,g,b);
+  if(min<.72||max-min>.08)return material;
+  let tinted=replacements.get(material);
+  if(!tinted){tinted=material.clone();tinted.color.multiplyScalar(.9);replacements.set(material,tinted);}
+  return tinted;
+ };
+ root.traverse(object=>{
+  if(!object.isMesh)return;
+  object.material=Array.isArray(object.material)?object.material.map(shade):shade(object.material);
+ });
+}
 // Reach of a raised arm from the shoulder (m) in the Solar Cannon charge pose.
 const SOLAR_CANNON_ARM_REACH=.58;
 const maxLocks=4,maxLockMarks=8; // loadout variants can raise the cap (Twin Volley: 8)
@@ -70,6 +85,7 @@ export class Luxmancer {
  constructor(scene,model,options){
   Object.assign(this,options);
   this.scene=scene;this.root=new T.Group();this.root.name='Luxmancer';
+  shadeLuxmancerWhites(model.scene);
   this.character=new HumanoidCharacter(model,{height:2.5});this.ragdoll=new HeroRagdoll(this.character,this.root);
   this.root.add(this.character.root);scene.add(this.root);
   // HumanoidCharacter already gives each actor independent finish materials.

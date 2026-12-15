@@ -5,8 +5,8 @@ import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r368x';
 import {scaledCount} from './mission-difficulty.js?v=r368x';
 import {Dreadnought} from './dreadnought.js?v=mission2-gradual-climb-1';
 import {MissionMusic} from './mission-music.js?v=r368x';
-import {Mission1Battle} from './mission1-battle.js?v=r368x';
-import {MissionDialogue} from './mission-dialogue.js?v=npc-dialogue-ui-1';
+import {Mission1Battle} from './mission1-battle.js?v=mission2-shield-dialogue-1';
+import {MissionDialogue} from './mission-dialogue.js?v=mission2-shield-dialogue-1';
 import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=r368x';
 import {lodStep,perfTradeoffs} from './perf-tradeoffs.js?v=r368x';
 import {buildHeavyMissile,flickerMissile,MissileSmoke,MISSILE_SCALE} from './mission2-missile.js?v=r368x';
@@ -303,7 +303,26 @@ export class Mission2Battle{
   const M=MISSION2.missile;
   if(!this.preparing&&this.elapsed>=this.nextMissile){const eligible=this.ships.filter(s=>s.bay&&s.ship.mode==='active'&&s.ship.combatUnit?.alive);this.nextMissile+=M.interval;if(eligible.length){const chosen=eligible[Math.min(eligible.length-1,Math.floor(this.random()*eligible.length))];this.preparing={bay:chosen.bay,time:0,unit:chosen.ship.combatUnit};this.preparing.bay.missile.visible=true;}}
   if(this.preparing){const p=this.preparing;p.time+=dt;const k=Math.min(1,p.time/M.prep);for(const d of p.bay.doors)d.hinge.rotation.y=d.angle+d.side*k*.9;p.bay.missile.position.y=.3+k*3.2;if(!p.unit.alive||p.bay.ship.mode!=='active'){p.bay.missile.visible=false;p.bay.doors.forEach(d=>d.hinge.rotation.y=d.angle);this.preparing=null;}else if(p.time>=M.prep){p.bay.group.updateWorldMatrix(true,false);const pos=p.bay.group.localToWorld(new THREE.Vector3(0,3.5,0));const mesh=buildHeavyMissile(),fxSet=new Set([...(mesh.userData.flames||[]),mesh.userData.halo].filter(Boolean)),materials=[];mesh.traverse(o=>{if(!o.isMesh||fxSet.has(o))return;o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();for(const m of [].concat(o.material))if(m.color)materials.push({material:m,color:m.color.clone()});});mesh.position.copy(pos);const dir=new THREE.Vector3(MISSION2.bunker.x-pos.x,0,MISSION2.bunker.z-pos.z).normalize();mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);this.scene.add(mesh);const missile={id:'mission2-bunker-missile-'+(++this.missileSequence),alive:true,health:M.health,position:mesh.position,previous:mesh.position.clone(),direction:dir,mesh,materials,radius:1.05,scale:1,age:0,hitFlash:0};this.missiles.push(missile);p.bay.missile.visible=false;p.bay.doors.forEach(d=>d.hinge.rotation.y=d.angle);this.preparing=null;this.bunkerAssault=false;this.onEvent('Dreadnought launched a heavy missile at the evacuation bunker!');sfx.play('missileAlarm',{volume:1,priority:true});if(!this.heavyMissileSpoken){this.heavyMissileSpoken=true;this.showDialogue(MissionDialogue.line('m2.missile.first'));}}}
-  for(const m of this.missiles){if(!m.alive)continue;m.previous.copy(m.position);m.age+=dt;m.hitFlash=Math.max(0,m.hitFlash-dt);for(const entry of m.materials||[])entry.material.color.copy(entry.color).lerp(MISSION2_MISSILE_HIT_COLOR,Math.min(1,m.hitFlash/.16));m.scale=Math.min(MISSILE_SCALE,1+m.age*.5);m.mesh.scale.setScalar(m.scale*(1+m.hitFlash*.35));flickerMissile(m.mesh,(this.elapsed||0)+m.age);const target=new THREE.Vector3(MISSION2.bunker.x,3.5,MISSION2.bunker.z),want=target.sub(m.position).normalize();m.direction.lerp(want,Math.min(1,dt*.45)).normalize();const step=M.speed*dt;m.position.addScaledVector(m.direction,step);if(!m.shieldHit){const crossing=this.traceBunkerShield(m.previous,m.position,m.radius*(m.scale||1));if(crossing){m.shieldHit=true;this.hitBunkerShield(crossing.point,1.8);}}m.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),m.direction);const tail=m.position.clone().addScaledVector(m.direction,-.6*m.scale);this.missileSmoke?.emit(m,tail,step,m.scale);if(m.position.distanceTo(new THREE.Vector3(MISSION2.bunker.x,3.5,MISSION2.bunker.z))<8){m.alive=false;this.scene.remove(m.mesh);this.hitBunkerShield(m.position,2.2);this.bunker.health=Math.max(0,this.bunker.health-1800);this.bunker.updateHud();this.onEvent('Heavy missile struck the civilian bunker!');if(this.bunker.health<=0)this.failBunker();}}
+  for(const m of this.missiles){
+   if(!m.alive)continue;
+   m.previous.copy(m.position);m.age+=dt;m.hitFlash=Math.max(0,m.hitFlash-dt);
+   for(const entry of m.materials||[])entry.material.color.copy(entry.color).lerp(MISSION2_MISSILE_HIT_COLOR,Math.min(1,m.hitFlash/.16));
+   m.scale=Math.min(MISSILE_SCALE,1+m.age*.5);m.mesh.scale.setScalar(m.scale*(1+m.hitFlash*.35));flickerMissile(m.mesh,(this.elapsed||0)+m.age);
+   const target=new THREE.Vector3(MISSION2.bunker.x,3.5,MISSION2.bunker.z),want=target.sub(m.position).normalize();
+   m.direction.lerp(want,Math.min(1,dt*.45)).normalize();
+   const step=M.speed*dt;m.position.addScaledVector(m.direction,step);
+   if(!m.shieldHit){
+    const crossing=this.traceBunkerShield(m.previous,m.position,m.radius*(m.scale||1));
+    if(crossing){m.shieldHit=true;this.detonateMissileOnShield(m,crossing.point);continue;}
+   }
+   m.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),m.direction);
+   const tail=m.position.clone().addScaledVector(m.direction,-.6*m.scale);this.missileSmoke?.emit(m,tail,step,m.scale);
+   if(m.position.distanceTo(new THREE.Vector3(MISSION2.bunker.x,3.5,MISSION2.bunker.z))<8){
+    m.alive=false;this.scene.remove(m.mesh);this.hitBunkerShield(m.position,2.2);
+    this.bunker.health=Math.max(0,this.bunker.health-1800);this.bunker.updateHud();this.onEvent('Heavy missile struck the civilian bunker!');
+    if(this.bunker.health<=0)this.failBunker();
+   }
+  }
  }
  traceBunkerShield(from,to,radius=0){
   if(this.result||!this.bunker?.root.visible||!this.bunker.shield.group.visible)return null;
@@ -314,6 +333,12 @@ export class Mission2Battle{
   return{bunkerShield:true,kind:'bunker-shield',t,point:new THREE.Vector3().copy(from).lerp(new THREE.Vector3().copy(to),t)};
  }
  hitBunkerShield(point,energy=1){this.bunker?.shield.hit(point,energy);}
+ detonateMissileOnShield(m,point){
+  m.alive=false;m.position.copy(point);this.scene.remove(m.mesh);this.hitBunkerShield(point,2.2);
+  this.options.onMissileDestroyed?.(point,m);this.bunker.health=Math.max(0,this.bunker.health-1800);this.bunker.updateHud();
+  this.onEvent('Heavy missile detonated against the bunker shield!');
+  if(this.bunker.health<=0)this.failBunker();
+ }
  playerAttackedDreadnought(unit,attacker){
   if(!unit||!this.ships.some(s=>s.ship.combatUnit===unit))return false;
   this.bunkerAssault=false;
