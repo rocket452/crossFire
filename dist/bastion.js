@@ -1,16 +1,17 @@
-import {ENEMY_ALERT,inFrontOfEnemy} from './enemy-alert.js?v=421';
-import {ROBOT_WRECK_SECONDS} from './destruction.js?v=r356x';
-import {BastionBeamWalls} from './bastion-beam-walls.js?v=r356x';
-import {BastionRain} from './bastion-rain.js?v=r356x';
+import {sfx} from './sfx.js?v=r357x';
+import {ENEMY_ALERT,inFrontOfEnemy} from './enemy-alert.js?v=r357x';
+import {ROBOT_WRECK_SECONDS} from './destruction.js?v=r357x';
+import {BastionBeamWalls} from './bastion-beam-walls.js?v=r357x';
+import {BastionRain} from './bastion-rain.js?v=r357x';
 import * as THREE from './vendor/three.module.js';
-import {BastionModel} from './bastion-model.js?v=r356x';
-import {BastionState} from './bastion-state.js?v=gatling-windup-1';
-import {BastionProjectiles} from './bastion-projectiles.js?v=r356x';
-import {BastionEffects} from './bastion-effects.js?v=432';
-import {BastionBreakup} from './bastion-breakup.js?v=521';
-import {angleDistance} from './bastion-geometry.js?v=charged-shuriken-130';
-import {traceImpact} from './combat-collision.js?v=r356x';
-import {absorbDirectionalBarrier} from './hero-defense.js?v=390';
+import {BastionModel} from './bastion-model.js?v=r357x';
+import {BastionState} from './bastion-state.js?v=r357x';
+import {BastionProjectiles} from './bastion-projectiles.js?v=r357x';
+import {BastionEffects} from './bastion-effects.js?v=r357x';
+import {BastionBreakup} from './bastion-breakup.js?v=r357x';
+import {angleDistance} from './bastion-geometry.js?v=r357x';
+import {traceImpact} from './combat-collision.js?v=r357x';
+import {absorbDirectionalBarrier} from './hero-defense.js?v=r357x';
 export class Bastion {
  get isBoss(){return true;}// bosses: a vampire lunge drains 2 s, then backflips off
  // Elites and bosses ignore tag fear (see enemy-fear.js).
@@ -100,7 +101,7 @@ export class Bastion {
   this.onEvent('BASTION REACTOR BREACH');}
  clearWreckSmoke(){for(const body of this.breakup?.smokeBodies()||[])this.onRemoveDebris(body);}
  canPulse(){const targets=this.getPulseTargets?.()||[this.player];return targets.some(player=>{if(!player?.position||Math.hypot(player.position.x-this.root.position.x,player.position.y-this.root.position.y,player.position.z-this.root.position.z)>this.config.pulse.maxRadius)return false;if(this.onBody(player))return true;for(const s of this.sections){if(s.hidden||s.cap)continue;const local=new THREE.Vector3().copy(player.position).sub(s.body.position).applyQuaternion(s.body.quaternion.clone().invert());let distance=0;for(let i=0;i<3;i++)distance+=Math.max(0,Math.abs(local[['x','y','z'][i]])-s.size[i]/2)**2;if(distance<=this.config.pulse.triggerDistance**2)return true;}return false;});}
- addWave(id){if(this.dead||this.stunRemaining>0||this.pulseCooldown>0||this.player&&!this.canPulse())return false;if(this.pulseWarningElapsed+1e-6<this.config.pulse.proximityWindup){this.pendingPulseId=id;if(this.proximityWindup===null){this.proximityWindup=this.config.pulse.proximityWindup-this.pulseWarningElapsed;this.onWindup();}return false;}this.pendingPulseId=null;this.pulseWarningElapsed=0;this.pulseCooldown=this.config.pulse.proximityCooldown;this.proximityWindup=null;this.effects?.impact(this.root.position.clone().add(new THREE.Vector3(0,2,0)),'#ffb968',4);const core=this.config.core.locations[this.state.coreIndex].position;this.waves.push({id,age:0,previousAge:0,hitPlayers:new Set(),angle:Math.atan2(core[0],core[2])});}
+ addWave(id){if(this.dead||this.stunRemaining>0||this.pulseCooldown>0||this.player&&!this.canPulse())return false;if(this.pulseWarningElapsed+1e-6<this.config.pulse.proximityWindup){this.pendingPulseId=id;if(this.proximityWindup===null){this.proximityWindup=this.config.pulse.proximityWindup-this.pulseWarningElapsed;this.onWindup();}return false;}this.pendingPulseId=null;this.pulseWarningElapsed=0;this.pulseCooldown=this.config.pulse.proximityCooldown;this.proximityWindup=null;this.effects?.impact(this.root.position.clone().add(new THREE.Vector3(0,2,0)),'#ffb968',4);const core=this.config.core.locations[this.state.coreIndex].position;sfx.play('bastionPulse',{at:this.root.position});this.waves.push({id,age:0,previousAge:0,hitPlayers:new Set(),angle:Math.atan2(core[0],core[2])});}
  updateProximityPulse(dt,stunned){this.pulseCooldown=Math.max(0,this.pulseCooldown-dt);if(this.dead||stunned||!this.state.pulseEligible){this.proximityWindup=null;this.pendingPulseId=null;this.pulseWarningElapsed=0;return;}if(this.state.phase!=='barrage'&&this.pendingPulseId===null)return;if(this.pulseCooldown>0)return;if(this.proximityWindup===null){this.proximityWindup=this.config.pulse.proximityWindup;this.onEvent('PULSE CHARGING · Move away or thread the cyan gap.');this.onWindup();}this.proximityWindup=Math.max(0,this.proximityWindup-dt);if(this.proximityWindup<=0){const id=this.pendingPulseId??('proximity-'+(++this.reactivePulses));this.addWave(id);}}
  checkWaves(player,previous){if(this.dead||player.phased)return;const c=this.config.pulse,body=this.onBody(player),current=this.root.worldToLocal(new THREE.Vector3().copy(player.position)),last=this.root.worldToLocal(new THREE.Vector3().copy(previous)),scale=this.config.body.height/40,key=player.entity||player.motion||player;for(const w of this.waves){if(w.hitPlayers?.has(key))continue;for(let i=0;i<=c.sweepSamples;i++){const t=i/c.sweepSamples,point=last.clone().lerp(current,t),radius=Math.hypot(point.x,point.z),angle=Math.atan2(point.x,point.z),gap=angleDistance(angle,w.angle)<c.gapHalfAngle,age=THREE.MathUtils.lerp(w.previousAge??w.age,w.age,t),distance=point.length()*scale,front=Math.min(c.maxRadius,age*c.surfaceSpeed),sphere=point.y>=0&&distance<=front+c.surfaceWidth/2&&distance>=front-c.surfaceWidth/2-c.surfaceSpeed*c.linger,surface=body&&point.y*scale<=age*c.surfaceSpeed+c.surfaceWidth/2&&point.y*scale>=age*c.surfaceSpeed-c.surfaceWidth/2-c.surfaceSpeed*c.linger,ground=point.y<=c.groundHitHeight&&radius<=Math.min(c.maxRadius,age*c.groundSpeed+c.groundWidth/2)&&radius>=age*c.groundSpeed-c.groundWidth/2-c.groundSpeed*c.linger;if(!(sphere||surface||ground))continue;if(gap){if((body||!c.gapRequiresBody)&&this.state.awardGap())this.onEvent('PULSE GAP THREADED · attack recovery extended.');}else{w.hitPlayers??=new Set();w.hitPlayers.add(key);const origin=this.root.position.clone(),torso=player.position.clone().addScaledVector(new THREE.Vector3().copy(player.motion.normal),this.config.projectiles.collisionHeight);if(!absorbDirectionalBarrier(player.entity,origin,torso,c.damage))this.playerHit(player.position,c.damage,{kind:'pulse',origin,knockback:c.knockback});break;}}}}
 

@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
-import {CHANNELS,READY,POSES,EASE,blend,track,sweepKeys,overheadKeys,waveKeys,DEATH_KEYS} from './astra-ronin-poses.js?v=561';
-import {RoninUalSword} from './astra-ronin-ual.js?v=502';
-import {UAL1_WALK,UAL1_WALK_JOINTS,UAL1_WALK_GAIT as GAIT} from './astra-ronin-ual1-walk.js?v=1';
+import {CHANNELS,READY,POSES,EASE,blend,track,sweepKeys,overheadKeys,waveKeys,DEATH_KEYS} from './astra-ronin-poses.js?v=r357x';
+import {RoninUalSword} from './astra-ronin-ual.js?v=r357x';
+import {UAL1_WALK,UAL1_WALK_JOINTS,UAL1_WALK_GAIT as GAIT} from './astra-ronin-ual1-walk.js?v=r357x';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=THREE.MathUtils.clamp,smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 const RIBBON=22,TRAIL_LIFE=.17;
 // Mecha weight comes from damped springs on every channel: [angular frequency, damping ratio].

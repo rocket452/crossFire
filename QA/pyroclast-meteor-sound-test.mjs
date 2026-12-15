@@ -19,18 +19,21 @@ assert.equal(SFX_DEFAULTS.pyroclastMeteorFinale.range,520,'the finale carries ac
 assert.equal(SFX_DEFAULTS.pyroclastMeteorFinale.gap,1,'one finale per shower');
 
 // 2. The supplied MP3 is shipped whole: its long decay is the aftermath rumble.
+if(!process.argv.includes('--public')){
 const file='dist/audio/sfx/pyroclast_meteor_finale.mp3',bytes=fs.readFileSync(file);
 assert.equal(bytes[0],0xff);assert.equal(bytes[1]&0xe0,0xe0,'MPEG audio stream');
 assert(bytes.length>150000,'the supplied 5.6 s clip is present');
+}else console.log('SKIP private MP3 header and length in public checkout');
 
 // 3. Only the closing meteor plays it, at the moment it lands.
 const meteor=(finale)=>({
  landing:new T.Vector3(4,0,-6),age:99,art:null,radius:finale?22.5:4,telegraph:1.55,fall:2.2,scale:finale?7.2:1,finale,power:finale?2:1,
- warn:{mesh:{material:{uniforms:{progress:{value:0}}}},mesh2:null},beam:{},
+ warn:{mesh:{material:{uniforms:{progress:{value:0}}}},mesh2:null},beam:{mesh:{}},
 });
 const base={
  config:{meteors:{}},time:0,attack:'meteors',finaleSpawned:true,mode:'flying',meteorArt:[],targets:()=>[],
- hurtHeroes(){},impactWorld(){},stats:{explosions:0},
+ options:{},trackFinale:Pyroclast.prototype.trackFinale,snapFinaleToTarget:Pyroclast.prototype.snapFinaleToTarget,
+ spawnShockwave(){},igniteFinaleFire(){},hurtHeroes(){},impactWorld(){},stats:{explosions:0},
  meteorFX:{setBeam(){},impact(){},releaseBeam(){},update(){},clone(){},closeRift(){},puffSmoke(){},riftState:{target:0}},
  fx:{kit:{glow(){},spark(){}},explosion(){},decal(){},removeDecal(){},puff(){}},
 };
@@ -43,7 +46,8 @@ assert.deepEqual(calls[0].priority,true,'it is allowed to displace an ordinary v
 
 calls.length=0;
 Pyroclast.prototype.updateMeteors.call({...base,meteors:[meteor(false)],config:{meteors:{}}},1/60);
-assert.equal(calls.length,0,'ordinary shower meteors stay silent');
+assert.deepEqual(calls.map(c=>c.name),['pyroMeteor'],'ordinary rocks use the smaller impact');
+assert.equal(calls[0].priority,false);
 
 // 4. It plays on arrival, not while the rock is still falling.
 calls.length=0;

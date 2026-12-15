@@ -1,13 +1,13 @@
 import {VOLT_CRITICAL_MASS_ENABLED,VOLT_OVERLOAD_ENABLED,VOLT_RESCUE_DASH_ENABLED,LUX_SOLAR_DISC_ENABLED} from './hero-ability-config.js?v=434';
-import {SOLAR_CONFIG} from './lux-solar.js?v=r356x';
-import {HEROES} from './hero-roster.js?v=r356x';
-import {DIFFICULTIES,getDifficulty,setDifficulty} from './mission-difficulty.js?v=r356x';
-import {menuMusic} from './menu-music.js?v=r356x';
-import {MissionMusic} from './mission-music.js?v=r356x';
-import {telemetry} from './telemetry.js?v=r356x';
-import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=r356x';
+import {SOLAR_CONFIG} from './lux-solar.js?v=r357x';
+import {HEROES} from './hero-roster.js?v=r357x';
+import {DIFFICULTIES,getDifficulty,setDifficulty} from './mission-difficulty.js?v=r357x';
+import {menuMusic} from './menu-music.js?v=r357x';
+import {MissionMusic} from './mission-music.js?v=r357x';
+import {telemetry} from './telemetry.js?v=r357x';
+import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=r357x';
 import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=433';
-import {startBackgroundMission,signalHeroReady} from './mission-handoff.js?v=r356x';
+import {startBackgroundMission,signalHeroReady} from './mission-handoff.js?v=r357x';
 
 const training={
  lux:{tip:'Use the highway sightlines. Aim slightly above distant targets to account for Sunlance drop.',

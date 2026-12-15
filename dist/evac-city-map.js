@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
-import {ESCORT_APPROACH} from './evac-approach.js?v=compact-evac-237';
-import {evacuationBuildingAllowed} from './evacuation-config.js?v=evac-centered-215';
+import {ESCORT_APPROACH} from './evac-approach.js?v=r357x';
+import {evacuationBuildingAllowed} from './evacuation-config.js?v=r357x';
 
 // Preserve the exposed civilian crossing and the entire Chinook/Bruiser boulevard.
 // New city blocks use the existing destructible 10m building kit.

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-238';
+import {HumanoidCharacter} from './humanoid-character.js?v=r357x';
 // Shared Blender animation palettes drive instanced, rigid-skinned body segments.
 // The crowd does not allocate one renderer or one skinned draw per soldier.
 export const LOD=Object.freeze({near:45,far:90,targetSeconds:.12});
@@ -11,13 +11,13 @@ export class InfantryCrowd {
   this.characterModel=characterModel;this.characters=characterModel?[]:null;this.getTarget=getTarget;this.motion=motion;this.random=random;this.onShot=onShot;this.batches=[];this.soldiers=[];this.geometryCount=motion.parts.length;this.currentTime=0;this.shotCount=0;gltf.scene.updateMatrixWorld(true);
   this.base=new THREE.Matrix4();this.local=new THREE.Matrix4();this.world=new THREE.Matrix4();this.p=new THREE.Vector3();this.q=new THREE.Quaternion();this.p0=new THREE.Vector3();this.q0=new THREE.Quaternion();this.prevP=new THREE.Vector3();this.prevQ=new THREE.Quaternion();this.scale=new THREE.Vector3(1,1,1);this.yAxis=new THREE.Vector3(0,1,0);this.heading=new THREE.Quaternion();this.aimMatrix=new THREE.Matrix4();this.aimTranslate=new THREE.Matrix4().makeTranslation(0,-1.15,0);this.muzzle=new THREE.Vector3();
   for(let team=0;team<2;team++){
-   const batch={};
+   const batch={},count=Array.isArray(perTeam)?perTeam[team]:perTeam;
    for(const name of motion.parts){if(characterModel&&name!=='weapon')continue;const src=gltf.scene.getObjectByName(name);if(!src?.isMesh)throw Error('Missing soldier mesh '+name);const geometry=src.geometry.clone().applyMatrix4(src.matrixWorld),color=geometry.getAttribute('color');
     for(let i=0;i<(color?.count||0);i++){const r=color.getX(i),g=color.getY(i),b=color.getZ(i);if(Math.abs(r-.17)<.035&&Math.abs(g-.29)<.035&&Math.abs(b-.29)<.035){if(team===1&&!uniformTeam)color.setXYZ(i,.44,.28,.17);}else if(Math.abs(r-.30)<.035&&Math.abs(g-.53)<.035&&Math.abs(b-.51)<.035){if(team===1&&!uniformTeam)color.setXYZ(i,.76,.37,.17);}}
-    const o=new THREE.InstancedMesh(geometry,src.material,18);o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;if(characterModel&&name!=='weapon')o.visible=false;scene.add(o);batch[name]=o;
+    const o=new THREE.InstancedMesh(geometry,src.material,count);o.visible=count>0;o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;if(characterModel&&name!=='weapon')o.visible=false;scene.add(o);batch[name]=o;
    }
    this.batches.push(batch);
-   for(let i=0,n=Array.isArray(perTeam)?perTeam[team]:perTeam;i<n;i++)this.soldiers.push({team,i,scale:.97+random()*.06,offset:random()*11.8,phase:random()*2,weaponMatrix:new THREE.Matrix4(),seen:new Set()});
+   for(let i=0;i<count;i++)this.soldiers.push({team,i,scale:.97+random()*.06,offset:random()*11.8,phase:random()*2,weaponMatrix:new THREE.Matrix4(),seen:new Set()});
   }
   if(characterModel)for(const s of this.soldiers){const actor=new HumanoidCharacter(characterModel,{variant:s.team===0||uniformTeam?'north':'south',phase:s.phase});scene.add(actor.root);this.characters.push(actor);s.character=actor;s.characterTime=0;}
   this.reset();

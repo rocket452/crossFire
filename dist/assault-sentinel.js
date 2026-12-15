@@ -1,6 +1,7 @@
+import {sfx} from './sfx.js?v=r357x';
 import * as THREE from './vendor/three.module.js';
-import {EvacRaider} from './evac-raider.js?v=r356x';
-import {LightningKit,WHITE} from './lightning-kit.js?v=r356x';
+import {EvacRaider} from './evac-raider.js?v=r357x';
+import {LightningKit,WHITE} from './lightning-kit.js?v=r357x';
 import {ASSAULT_SENTINEL} from './assault-sentinel-config.js?v=465';
 import {buildSentinelModel} from './assault-sentinel-model.js?v=466';
 
@@ -149,7 +150,7 @@ export class AssaultSentinel extends EvacRaider {
  slam(){
   const c=this.config.slam,center=this.root.position.clone();
   this.stats.slams++;this.shockAge=0;this.shockRing.position.set(center.x,center.y+.14,center.z);
-  this.fx.slam(center,c.radius);this.onSlam?.(center,c.radius);
+  sfx.play('sentinelSlam',{at:center,rate:1.25});this.fx.slam(center,c.radius);this.onSlam?.(center,c.radius);
   for(const u of this.getTargets(this.aimPoint())){
    if(!u.alive||u.kind!=='hero'||u.dashPhased||!u.shapes?.length)continue;
    const p=u.shapes[0].center,dx=p.x-center.x,dz=p.z-center.z,distance=Math.hypot(dx,dz);

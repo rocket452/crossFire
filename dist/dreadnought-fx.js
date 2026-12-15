@@ -1,9 +1,10 @@
+import {ParticleBatch} from './particle-batch.js';
 import * as THREE from './vendor/three.module.js';
-import {TitanFX} from './titan-fx.js?v=r356x';
-import {glowBillboard} from './lightning-kit.js?v=r356x';
+import {TitanFX} from './titan-fx.js?v=r357x';
+import {glowBillboard} from './lightning-kit.js?v=r357x';
 import {buildCyberMissileModel} from './cyber-missile-model.js?v=338';
-import {sfx} from './sfx.js?v=r356x';
-import {perfTradeoffs} from './perf-tradeoffs.js?v=r356x';
+import {sfx} from './sfx.js?v=r357x';
+import {perfTradeoffs} from './perf-tradeoffs.js?v=r357x';
 // DREADNOUGHT effects. TitanFX supplies the explosion/smoke/spark kit, ground decals and the beam pieces (sheath,
 // core, charge bloom, sight line) for the keel ion cannon; this adds magenta turret bolts, VLS micro-missiles
 // with exhaust glows, photon torpedoes (glowing orbs that shed a sparkling trail) and gatling tracers.
@@ -17,7 +18,9 @@ export class DreadnoughtFX {
   // Wreck smoke: soft dark puffs (normal blending, so they read as smoke, not as glare) that drift up and thin out.
   const c=typeof document!=='undefined'?document.createElement('canvas'):null;let tex=null;
   if(c){c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,2,32,32,32);r.addColorStop(0,'rgba(255,255,255,.95)');r.addColorStop(.55,'rgba(255,255,255,.45)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);tex=new THREE.CanvasTexture(c);}
-  this.smokes=Array.from({length:220},()=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:0x4a4541,transparent:true,depthWrite:false,opacity:0}));m.visible=false;m.renderOrder=6;this.group.add(m);return {mesh:m,age:0,life:1,size:1,rise:2,drift:new THREE.Vector3()};});this.smokeCursor=0;
+  this.smokeBatch=new ParticleBatch(this.group,220,{map:tex,color:0x4a4541,order:6});
+  this.smokes=Array.from({length:220},()=>({position:new THREE.Vector3(),age:0,life:0,drift:new THREE.Vector3()}));
+  this.smokeCursor=0;
   // Photon torpedoes: a hot core inside a magenta glow and a wide violet halo, both pulsing.
   this.bolts=Array.from({length:12},()=>{
    const g=new THREE.Group();g.visible=false;
@@ -38,7 +41,7 @@ export class DreadnoughtFX {
   });
  }
  setEnabled(on){this.base.setEnabled(on);}
- clear(){this.base.clear();for(const b of this.bolts)b.group.visible=false;for(const m of this.missiles)m.group.visible=false;for(const t of this.tracers)t.visible=false;for(const p of this.smokes)p.mesh.visible=false;}
+ clear(){this.base.clear();for(const b of this.bolts)b.group.visible=false;for(const m of this.missiles)m.group.visible=false;for(const t of this.tracers)t.visible=false;for(const p of this.smokes)p.life=0;this.smokeBatch.flush();}
  // ---- turret bolts ------------------------------------------------------------
  bolt(){return this.bolts.find(b=>!b.group.visible)||null;}
  placeBolt(art,position,direction){
@@ -79,6 +82,15 @@ export class DreadnoughtFX {
   this.kit.flash(p,1);
  }
  // A dark smoke puff at `position`: `size` m wide when fresh, growing as it rises over `life` seconds.
- smoke(position,size=1.4,life=2.4,rise=2.6){const pool=perfTradeoffs.dreadnoughtFx?this.smokes.length>>1:this.smokes.length;if(this.smokeCursor>=pool)this.smokeCursor=0;const p=this.smokes[this.smokeCursor];this.smokeCursor=(this.smokeCursor+1)%pool;p.mesh.visible=true;p.mesh.position.copy(position);p.age=0;p.life=life;p.size=size;p.rise=rise*.6;p.lift=rise*.5;p.drift.set((Math.random()-.5)*.25,0,(Math.random()-.5)*.25);} // smoke starts slowly and is carried upward ever faster (a rising column, not a spreading haze)
- update(dt){this.time+=dt;this.base.update(dt);for(const p of this.smokes){if(!p.mesh.visible)continue;p.age+=dt;const k=p.age/p.life;if(k>=1){p.mesh.visible=false;continue;}p.rise+=p.lift*dt;p.mesh.position.y+=p.rise*dt;p.mesh.position.addScaledVector(p.drift,dt);p.mesh.scale.setScalar(p.size*(1+k*2.2));p.mesh.material.opacity=Math.min(1,k*8)*(1-k)*.7;}}
+ smoke(position,size=1.4,life=2.4,rise=2.6){const pool=perfTradeoffs.dreadnoughtFx?this.smokes.length>>1:this.smokes.length;if(this.smokeCursor>=pool)this.smokeCursor=0;const p=this.smokes[this.smokeCursor];this.smokeCursor=(this.smokeCursor+1)%pool;p.position.copy(position);p.age=0;p.life=life;p.size=size;p.rise=rise*.6;p.lift=rise*.5;p.drift.set((Math.random()-.5)*.25,0,(Math.random()-.5)*.25);} // smoke starts slowly and is carried upward ever faster (a rising column, not a spreading haze)
+ update(dt){
+  this.time+=dt;this.base.update(dt);
+  for(const p of this.smokes){
+   if(p.age>=p.life)continue;
+   p.age+=dt;const k=p.age/p.life;if(k>=1)continue;
+   p.rise+=p.lift*dt;p.position.y+=p.rise*dt;p.position.addScaledVector(p.drift,dt);
+   this.smokeBatch.add(p.position,p.size*(1+k*2.2),Math.min(1,k*8)*(1-k)*.7);
+  }
+  this.smokeBatch.flush();
+ }
 }

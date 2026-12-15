@@ -1,5 +1,6 @@
+import {sfx} from './sfx.js?v=r357x';
 import * as THREE from './vendor/three.module.js';
-import {EvacRaider} from './evac-raider.js?v=r356x';
+import {EvacRaider} from './evac-raider.js?v=r357x';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=mireguard-pairs-260';
 import {SKITTER} from './skitter-config.js?v=521';
 import {SkitterModel} from './skitter-model.js?v=496';
@@ -162,7 +163,7 @@ export class Skitter extends EvacRaider{
  updateStrike(dt,feet){const c=this.config.strike,t=this.clock;
   if(feet&&t<c.windup)this.turnToward(V(feet.x-this.root.position.x,0,feet.z-this.root.position.z),dt*1.6);
   if(t>=c.windup&&t<c.windup+c.active){const p=this.root.position,step=V(this.heading.x,0,this.heading.z).normalize().multiplyScalar(c.lunge*dt/c.active);p.add(step);if(this.surface.kind==='roof'){const b=this.surface.box;p.x=clamp(p.x,b.minX+.6,b.maxX-.6);p.z=clamp(p.z,b.minZ+.6,b.maxZ-.6);}
-   if(!this.strikeHit){this.strikeHit=true;this.slashAge=0;this.clawHit(this.clawPoint(),c.hit,c.damage,c.knock,c.lift,c.cone);}}
+   if(!this.strikeHit){sfx.play('skitterClaw',{at:this.root.position});this.strikeHit=true;this.slashAge=0;this.clawHit(this.clawPoint(),c.hit,c.damage,c.knock,c.lift,c.cone);}}
   this.settle();if(t>=c.windup+c.active+c.recover){this.cooldown=c.cooldown;this.setMode('chase');}}
  clawPoint(){return this.root.position.clone().addScaledVector(V(this.heading.x,0,this.heading.z).normalize(),this.config.span*.32).addScaledVector(this.up,1);}
  clawHit(center,radius,damage,knock,lift,cone=-1){let hit=false;
@@ -178,8 +179,8 @@ export class Skitter extends EvacRaider{
    const d=V(this.pounceTarget.x-p.x,0,this.pounceTarget.z-p.z);if(d.length()>c.max)this.pounceTarget.copy(p).addScaledVector(d.normalize(),c.max);this.turnToward(V(this.pounceTarget.x-p.x,0,this.pounceTarget.z-p.z),dt*1.4);}
   this.pounceTarget.y=this.surface.kind==='roof'?this.surface.box.top:this.groundHeight(this.pounceTarget.x,this.pounceTarget.z);
   if(this.surface.kind==='roof'){const b=this.surface.box;this.pounceTarget.x=clamp(this.pounceTarget.x,b.minX+.8,b.maxX-.8);this.pounceTarget.z=clamp(this.pounceTarget.z,b.minZ+.8,b.maxZ-.8);}
-  this.settle();if(this.clock>=c.windup){this.pounceCooldown=c.cooldown;this.launch(this.pounceTarget,this.surface.kind==='roof'?{kind:'roof',box:this.surface.box}:{kind:'ground'},true);}}
- pounceImpact(){const c=this.config.pounce;this.clawHit(this.root.position.clone().add(V(0,1,0)),c.radius,c.damage,c.knock,c.lift);this.slashAge=0;}
+  this.settle();if(this.clock>=c.windup){sfx.play('skitterLeap',{at:this.root.position});this.pounceCooldown=c.cooldown;this.launch(this.pounceTarget,this.surface.kind==='roof'?{kind:'roof',box:this.surface.box}:{kind:'ground'},true);}}
+ pounceImpact(){sfx.play('skitterLand',{at:this.root.position});const c=this.config.pounce;this.clawHit(this.root.position.clone().add(V(0,1,0)),c.radius,c.damage,c.knock,c.lift);this.slashAge=0;}
  // ---- damage -------------------------------------------------------------------------------------------
  modifyDamage(power,point,part){if(this.dead)return 0;if((this.flinchLock||0)<=0){this.flinch=this.config.flinch;this.flinchLock=this.config.flinchCooldown;}return power*(part==='head'?this.config.headMultiplier:1);}
  stun(seconds){if(this.dead)return;this.stunRemaining=Math.max(this.stunRemaining,seconds*this.config.stunScale);if(this.mode==='strike'||this.mode==='pounce')this.setMode('chase');this.ring.visible=this.ringFill.visible=false;}

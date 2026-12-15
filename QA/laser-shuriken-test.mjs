@@ -13,7 +13,7 @@ function robot(x,z){
 }
 const target=robot(0,10);
 const world=new ShurikenWorld(config,{getSections:()=>[],getEnemies:()=>units});
-const hero={scene:new THREE.Scene(),character:{hand:()=>hand,world:()=>new THREE.Vector3(hand.x,hand.y-.9,hand.z)},shurikenWorld:world,getDashEnemies:()=>units,
+const hero={root:new THREE.Group(),scene:new THREE.Scene(),character:{hand:()=>hand,world:()=>new THREE.Vector3(hand.x,hand.y-.9,hand.z)},shurikenWorld:world,getDashEnemies:()=>units,
  shurikenEffects:{tone(){}},aim:()=>new THREE.Vector3(0,Math.max(hand.y+.264,hand.y-.9+.3+.25+3*.55*.72),80),hit:(hit,power,kind)=>events.push({unit:hit.unit,power,kind})};
 const star=new LaserShuriken(hero,config.laserStar);
 assert.equal(star.radius,.9);
@@ -32,11 +32,12 @@ step(1,true);assert.equal(star.host,target);step(60);assert(events.filter(e=>e.k
 target.entity.root.position.x+=1;step(1);assert.equal(star.mesh.position.x,1);
 hand.x=10;const second=robot(5.5,star.mesh.position.z/2);step(1,true);assert.equal(star.state,'returning');step(90);
 assert.equal(star.state,'ready');assert.equal(events.filter(e=>e.unit===second&&e.power===100).length,1);
-step(1,true);assert(star.power<.1);step(5);step(1,true);assert.equal(star.state,'grinding');assert.equal(star.host,null);
+step(Math.ceil(config.laserStar.cooldown*120));step(1,true);assert(star.power<.1);step(5);step(1,true);assert.equal(star.state,'grinding');assert.equal(star.host,null);
 step(250);assert(['returning','ready'].includes(star.state));star.reset();assert(!star.mesh.visible);
 console.log('PASS full and tap charge, stop grace, grinding, moving host, hover timeout and one return hit along repositioned path');
 
 for(const [x,z,chargeFrames] of [[0,0,120],[50,39,18]]){
+ step(Math.ceil(config.laserStar.cooldown*120));
  const floor=terrainHeight(x,z);
  hand.set(x,floor+3,z);
  hero.aim=()=>new THREE.Vector3(x,floor-1,z);
@@ -107,11 +108,11 @@ console.log('PASS street and raised terrain impacts preserve blade tilt and show
   assert(calls[0].v<.25,'starts quiet');assert(Math.abs(calls.at(-1).v-1)<1e-9,'full volume at max charge');
   assert(calls.every((c,i)=>i===0||c.v>=calls[i-1].v-1e-9),'volume never drops while charging');
   assert(plays.some(p=>p.name==='shurikenWind'),'the charge starts the wind-up riser');
-  // The same two sounds keep running while the star sits in its grind.
+  // One metallic contact on arrival, with the existing loop uninterrupted.
   plays.length=0;
   s.update(1/120,false);assert.equal(s.state,'flying');
   s.stop();assert.equal(s.state,'grinding');
-  assert.equal(plays.filter(p=>p.name==='shurikenWind').length,1,'grinding restarts the riser once');
+  assert.deepEqual(plays.map(p=>p.name),['shurikenThrow','starContact'],'contact without restarting the charge riser');
   calls.length=0;plays.length=0;
   for(let i=0;i<30;i++)s.update(1/120,false);
   assert(calls.length>0&&calls.every(c=>c.key==='shuriken-charge'&&c.name==='shurikenCharge'),'grinding loops the charge glitch');
@@ -119,5 +120,5 @@ console.log('PASS street and raised terrain impacts preserve blade tilt and show
   s.recall();calls.length=0;s.update(1/120,false);
   assert.equal(calls.length,0,'recall cuts the grind loop');
  }finally{sfx.loop=orig;sfx.play=origPlay;}
- console.log('PASS digital shuriken charge and grind share the glitch loop and wind-up riser');
+ console.log('PASS digital shuriken charge and grind share one glitch loop with separate attack transients');
 }

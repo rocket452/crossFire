@@ -1,16 +1,16 @@
 import * as THREE from './vendor/three.module.js';
-import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r356x';
-import {PYROCLAST} from './pyroclast-config.js?v=r356x';
-import {buildPyroclast} from './pyroclast-model.js?v=r356x';
-import {PyroclastFX,FlameTornado,flame,meteorTail,fireballTail,FIRE} from './pyroclast-fx.js?v=r356x';
-import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=r356x';
-import {glowBillboard} from './lightning-kit.js?v=r356x';
-import {PyroclastRig} from './pyroclast-rig.js?v=r356x';
-import {applyTexturedPyroclast} from './pyroclast-textured.js?v=r356x';
-import {PyroclastJets} from './pyroclast-jets.js?v=r356x';
-import {modelOptions} from './model-options.js?v=r356x';
-import {sfx} from './sfx.js?v=r356x';
-import {PyroclastDuel} from './pyroclast-duel.js?v=r356x';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r357x';
+import {PYROCLAST} from './pyroclast-config.js?v=r357x';
+import {buildPyroclast} from './pyroclast-model.js?v=r357x';
+import {PyroclastFX,FlameTornado,flame,meteorTail,fireballTail,FIRE} from './pyroclast-fx.js?v=r357x';
+import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=r357x';
+import {glowBillboard} from './lightning-kit.js?v=r357x';
+import {PyroclastRig} from './pyroclast-rig.js?v=r357x';
+import {applyTexturedPyroclast} from './pyroclast-textured.js?v=r357x';
+import {PyroclastJets} from './pyroclast-jets.js?v=r357x';
+import {modelOptions} from './model-options.js?v=r357x';
+import {sfx} from './sfx.js?v=r357x';
+import {PyroclastDuel} from './pyroclast-duel.js?v=r357x';
 
 const moteGeometry=new THREE.SphereGeometry(1,6,4);
 const UP=new THREE.Vector3(0,1,0),_vA=new THREE.Vector3(),_vB=new THREE.Vector3(),_vC=new THREE.Vector3();
@@ -240,7 +240,7 @@ export class Pyroclast {
   this.clearTornadoWarnings();this.tornadoSpots=null;this.rig.kick('torso',4.2,0,0);
   _vA.set(this.root.position.x,this.root.position.y+2,this.root.position.z);
   this.fx.flash(_vA,.75);this.fx.kit.glow(_vA,{size:6.5,life:.32,grow:1.4,color:FIRE.orange,peak:.75});
-  this.wallAge=0;this.wallFocus=focus;
+  sfx.play('pyroVortex',{at:this.root.position});this.wallAge=0;this.wallFocus=focus;
   {const pc=focus?this.heroPosition(focus):this.root.position;this.wallAway=new THREE.Vector3(this.root.position.x-pc.x,0,this.root.position.z-pc.z);if(this.wallAway.lengthSq()<1e-4)this.wallAway.set(Math.sin(this.root.rotation.y),0,Math.cos(this.root.rotation.y));this.wallAway.normalize();
    const side=new THREE.Vector3(-this.wallAway.z,0,this.wallAway.x);spots.sort((a,b)=>a.clone().sub(pc).dot(side)-b.clone().sub(pc).dot(side));}   // left-to-right, so each funnel takes the slot nearest it and none cross
   spots.forEach((start,i)=>{
@@ -378,7 +378,7 @@ export class Pyroclast {
   return best;
  }
  beginDash(dir){
-  const d=this.duel;d.beginDash(this.root.position,dir);this.stats.dashes=(this.stats.dashes||0)+1;
+  sfx.play('pyroDash',{at:this.root.position});const d=this.duel;d.beginDash(this.root.position,dir);this.stats.dashes=(this.stats.dashes||0)+1;
   _vA.set(this.root.position.x,this.root.position.y+this.config.height*.5,this.root.position.z);
   this.fx.flash(_vA,.95);this.fx.kit.glow(_vA,{size:6,life:.32,grow:1.6,color:FIRE.hot,peak:.9});
   this.fx.kit.spark(_vB.set(this.root.position.x,this.root.position.y+1.2,this.root.position.z),26,8.5,2,{life:.52,size:.16,sizeSpread:.18,gravity:-2});
@@ -388,7 +388,7 @@ export class Pyroclast {
  // A mission can send him somewhere with the same Flare Dash look (flash, lean, jet burst, sparks) and the same dash speed
  // as his duel dash. It only draws the dash; the mission moves him. dir is the flat heading.
  beginScriptedDash(dir){
-  this.scriptedDash={x:dir.x,z:dir.z};
+  sfx.play('pyroDash',{at:this.root.position});this.scriptedDash={x:dir.x,z:dir.z};
   _vA.set(this.root.position.x,this.root.position.y+this.config.height*.5,this.root.position.z);
   this.fx.flash(_vA,.95);this.fx.kit.glow(_vA,{size:6,life:.32,grow:1.6,color:FIRE.hot,peak:.9});this.fx.puff(_vA,2.8,.45,2.2);this.rig.kick('torso',3.4,0,0);
  }
@@ -657,6 +657,7 @@ export class Pyroclast {
     const g=m.landing.y;
     this.fx.explosion(m.landing,m.radius*1.25,{groundY:g,shock:!m.finale});this.stats.explosions++;
     this.meteorFX.impact(m.landing,m.radius,g,{ring:!m.finale});
+    if(!m.finale)sfx.play('pyroMeteor',{at:m.landing});
     if(m.finale){this.fx.explosion(m.landing.clone().add(new THREE.Vector3(0,3,0)),m.radius*1.65,{ground:false});
      this.spawnShockwave(m.landing);
      this.fx.kit.glow?.(m.landing,{size:m.radius*3,life:.55,grow:1.4,color:FIRE.hot,peak:1});

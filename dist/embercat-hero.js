@@ -1,6 +1,7 @@
+import {sfx} from './sfx.js?v=r357x';
 import * as THREE from './vendor/three.module.js';
-import {EmbercatCharacter} from './embercat-character.js?v=firecat-flight-254';
-import {SolaraFireTrail} from './solara-fire-trail.js?v=firecat-flight-254';
+import {EmbercatCharacter} from './embercat-character.js?v=r357x';
+import {SolaraFireTrail} from './solara-fire-trail.js?v=r357x';
 export const EMBERCAT=Object.freeze({speed:33.8,landingSpeed:28.6,orbitRate:.312,flightTrailLifeScale:2.5,cruiseClearance:7,airSeconds:6,castSeconds:7,transformSeconds:.8,chargeSeconds:.45,shotCooldown:1.1,shotSpeed:48,shotDamage:65,shotLife:4,range:160,maxShots:8,surfaceCheckSeconds:.25});
 export class EmbercatHero {
  constructor(scene,model,{getUnits,getLanding,clearFlight,trace,onHit,groundHeight=()=>.08,cruiseHeight=45,bounds={minX:-56,maxX:56,minZ:-56,maxZ:56}}){
@@ -22,7 +23,7 @@ export class EmbercatHero {
   }else if(this.mode==='transform-human'){if(this.phaseTime>=c.transformSeconds){this.enter('casting');this.cooldown=.35;}}
   else if(this.mode==='casting'){
    const valid=this.validSurface(center,dt);if(!valid||valid.distanceTo(this.landing)>.2){this.enter('transform-cat');this.charge=0;}else if(this.phaseTime>=c.castSeconds){this.enter('transform-cat');this.charge=0;}
-   else if(target&&target.d<c.range&&this.cooldown<=0){this.charge+=dt;if(this.charge>=c.chargeSeconds){this.release=1;this.art.pose(0,time,{cat:false,target:target.p,release:1});const p=this.art.muzzle(),direction=target.p.clone().sub(p).normalize();if(this.shotList.length<c.maxShots){this.shotList.push({p:p.clone(),direction,age:0});this.shots++;}this.cooldown=c.shotCooldown;this.charge=0;}}else this.charge=0;
+   else if(target&&target.d<c.range&&this.cooldown<=0){this.charge+=dt;if(this.charge>=c.chargeSeconds){this.release=1;this.art.pose(0,time,{cat:false,target:target.p,release:1});const p=this.art.muzzle(),direction=target.p.clone().sub(p).normalize();if(this.shotList.length<c.maxShots){sfx.play('emberCast',{at:p});this.shotList.push({p:p.clone(),direction,age:0});this.shots++;}this.cooldown=c.shotCooldown;this.charge=0;}}else this.charge=0;
   }else if(this.mode==='transform-cat'){if(this.phaseTime>=c.transformSeconds)this.enter('takeoff');}
   else if(this.mode==='takeoff'){this.move(new THREE.Vector3(this.root.position.x,this.cruiseHeight,this.root.position.z),c.speed,dt);if(Math.abs(this.root.position.y-this.cruiseHeight)<.1)this.enter('air-run');}
   this.velocity.copy(this.root.position).sub(before).divideScalar(dt||1);const cat=['air-run','landing','takeoff','transform-cat'].includes(this.mode),facing=cat&&this.velocity.lengthSq()>.1?this.velocity:target?.p.clone().sub(this.root.position);let turn=0;if(facing){const yaw=Math.atan2(facing.x,facing.z);turn=Math.atan2(Math.sin(yaw-this.root.rotation.y),Math.cos(yaw-this.root.rotation.y));this.root.rotation.y+=turn*(1-Math.exp(-5*dt));}

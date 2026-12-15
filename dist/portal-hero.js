@@ -1,11 +1,12 @@
+import {sfx} from './sfx.js?v=r357x';
 import * as THREE from './vendor/three.module.js';
-import {RiftSpell,RIFT_CAST_SECONDS} from './rift-spell.js?v=rift-cast-55';
-import {PortalEnergy} from './portal-energy.js?v=rift-energy-53';
-import {findPortalRescue,choosePortalExit,roadPortalPositions} from './portal-policy.js?v=rift-47';
+import {RiftSpell,RIFT_CAST_SECONDS} from './rift-spell.js?v=r357x';
+import {PortalEnergy} from './portal-energy.js?v=r357x';
+import {findPortalRescue,choosePortalExit,roadPortalPositions} from './portal-policy.js?v=r357x';
 const UP=new THREE.Vector3(0,1,0),FORWARD=new THREE.Vector3(0,0,1);
 const SHOT_INTERVAL=.25,BOLT_SPEED=65,TRACE_LIMIT=8;
 export const PERSONAL_TELEPORT_TRACE=Object.freeze({speed:160,minDuration:.22,maxDuration:.38,fade:.10,length:6,radius:.045,pathRadius:.025});
-import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-238';
+import {HumanoidCharacter} from './humanoid-character.js?v=r357x';
 export class PortalHero {
  constructor(scene,model,spec,{characterModel=null,getRobot,getUnits,getThreats,traceThreat,traceBolt,isExitClear,onTeleport,onBoltHit,onEvent=()=>{},getTravelPositions=roadPortalPositions}){
   Object.assign(this,{scene,spec,getRobot,getUnits,getThreats,traceThreat,traceBolt,isExitClear,onTeleport,onBoltHit,onEvent,getTravelPositions});this.root=new THREE.Group();this.root.name='Rift Warden';scene.add(this.root);this.nodes={};model.scene.updateMatrixWorld(true);
@@ -35,7 +36,7 @@ export class PortalHero {
  openPortal(kind,position,normal,radius){
   if(this.portals.length>=12)return null;const group=new THREE.Group();group.position.copy(position);group.quaternion.setFromUnitVectors(FORWARD,normal.clone().normalize());this.scene.add(group);const spin=new THREE.Group();group.add(spin);const outer=new THREE.Mesh(this.ringGeometry,this.ringMaterial),inner=new THREE.Mesh(this.ringGeometry,this.innerMaterial),disc=new THREE.Mesh(this.discGeometry,this.discMaterial);inner.scale.setScalar(.83);inner.position.z=.025;spin.add(outer,inner);group.add(disc);disc.visible=kind!=='transport-preview';
   const ticks=new THREE.InstancedMesh(this.tickGeometry,this.ringMaterial,6);for(let i=0;i<6;i++){const a=i*Math.PI/3;this.dummy.position.set(Math.cos(a)*.87,Math.sin(a)*.87,.04);this.dummy.rotation.set(0,0,a);this.dummy.scale.setScalar(1);this.dummy.updateMatrix();ticks.setMatrixAt(i,this.dummy.matrix);}spin.add(ticks);
-  const p={id:'rift-'+(++this.sequence),kind,position:position.clone(),normal:normal.clone(),radius,createdAt:this.time,expiresAt:this.time+(kind.startsWith('travel-')?1.5:5),group,spin,disc,ticks,shotClock:0};if(kind==='attack'){p.energy=this.portalEnergy.create(group);this.portalEnergy.update(p.energy,0,0);}this.portals.push(p);this.portalsOpened++;this.emit(position,10,radius*.7);return p;
+  const p={id:'rift-'+(++this.sequence),kind,position:position.clone(),normal:normal.clone(),radius,createdAt:this.time,expiresAt:this.time+(kind.startsWith('travel-')?1.5:5),group,spin,disc,ticks,shotClock:0};if(kind==='attack'){p.energy=this.portalEnergy.create(group);this.portalEnergy.update(p.energy,0,0);}sfx.play('riftOpen',{at:position});this.portals.push(p);this.portalsOpened++;this.emit(position,10,radius*.7);return p;
  }
  emit(position,count,spread=1){for(let i=0;i<count;i++){if(this.sparks.length>=120)this.sparks.shift();const a=i*2.399+this.sequence;this.sparks.push({p:position.clone(),v:new THREE.Vector3(Math.cos(a)*spread,Math.sin(a*1.7)*spread,Math.sin(a)*spread),life:.35+(i%4)*.1,max:.65});}}
  startTravel(){
@@ -81,7 +82,7 @@ export class PortalHero {
   if(this.bolts.length>=64)return;
   const dir=target.clone().sub(from).normalize();
   if(dir.lengthSq()<.5)return;
-  this.bolts.push({position:from,dir,power,life:2,age:0,sparkClock:0,seed:this.shots*2.399});
+  sfx.play('riftBolt',{at:from});this.bolts.push({position:from,dir,power,life:2,age:0,sparkClock:0,seed:this.shots*2.399});
   this.shots++;this.emit(from,1,.3);
  }
  fireBolt(portal){

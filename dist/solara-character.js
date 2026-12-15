@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
-import {SolaraAnimation} from './solara-animation.js?v=surfer-37';
-import {createFemaleHeroBody} from './female-hero-body.js?v=rainbow-solara-body-280';
+import {SolaraAnimation} from './solara-animation.js?v=r357x';
+import {createFemaleHeroBody} from './female-hero-body.js?v=r357x';
 export class SolaraCharacter {
  constructor(root,humanoid,model,spec,{variant='solara'}={}){
   this.root=root;this.character=createFemaleHeroBody(humanoid,variant);this.character.variant=variant;root.add(this.character.root);this.animation=new SolaraAnimation();this.handTargets={};this.armNormals={};this.armRotations={};this.footTargets={};this.lastHead=null;this.parts=[];this.flameUniform={value:0};

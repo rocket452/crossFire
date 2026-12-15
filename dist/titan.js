@@ -1,8 +1,9 @@
+import {sfx} from './sfx.js?v=r357x';
 import * as THREE from './vendor/three.module.js';
-import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r356x';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r357x';
 import {TITAN} from './titan-config.js?v=511';
-import {TitanFX,TITAN_HOT} from './titan-fx.js?v=r356x';
-import {segmentBoxFraction} from './combat-collision.js?v=r356x';
+import {TitanFX,TITAN_HOT} from './titan-fx.js?v=r357x';
+import {segmentBoxFraction} from './combat-collision.js?v=r357x';
 import {buildTitanMoves} from './titan-moves.js?v=489';
 import {cyberpunkTitan} from './titan-cyber.js?v=499';
 
@@ -276,7 +277,7 @@ export class TitanBoss {
    for(const f of ['footL','footR']){const p=this.bones[f].getWorldPosition(new THREE.Vector3());this.fx.kit.kit.glow(p,{size:3.4,life:.08,color:TITAN_HOT,peak:.9});if(Math.random()<dt*30)this.fx.kit.puff(p.clone().add(new THREE.Vector3(0,-1.5,0)),2.2,.35,-6);}
    if(u>=1){
     s.phase='land';this.root.position.y=g;this.play('Backflip',{time:I.resume,timeScale:1,restart:true,fade:0});
-    const p=this.root.position.clone();this.fx.kit.explosion(p,9,{scorch:false});this.fx.kit.decal('scorch',p,6,5);this.impact(p,8,null);
+    const p=this.root.position.clone();sfx.play('titanLand',{at:p});this.fx.kit.explosion(p,9,{scorch:false});this.fx.kit.decal('scorch',p,6,5);this.impact(p,8,null);
     this.ring={center:p,radius:this.config.backflip.ring.start,hit:new Set(),power:I.ringPower};
     this.options.onEvent?.('TITAN-06 has landed!');
    }
@@ -340,7 +341,7 @@ export class TitanBoss {
   for(const [i,t] of c.footfalls.entries()){
    const crossed=forward?(after>=before?t>before&&t<=after:t>before||t<=after):(after<=before?t<before&&t>=after:t<before||t>=after);if(!crossed)continue;
    const foot=this.bones[i?'footR':'footL'].getWorldPosition(new THREE.Vector3());foot.y=this.groundAt(foot.x,foot.z);
-   this.stats.stomps++;this.fx.kit.puff(foot.clone().add(new THREE.Vector3(0,.4,0)),2.6,.5,2);this.fx.kit.decal('shock',foot,1.4,.4);
+   sfx.play('titanStep',{at:foot,rate:.69});this.stats.stomps++;this.fx.kit.puff(foot.clone().add(new THREE.Vector3(0,.4,0)),2.6,.5,2);this.fx.kit.decal('shock',foot,1.4,.4);
    this.hurtArea(foot,this.config.run.stompRadius,c.stompPower,{groundOnly:true,key:'stomp',interval:.5,knock:10,lift:6,attack:'stomp'});
    this.impact(foot,1.6,null);
   }
@@ -402,7 +403,7 @@ export class TitanBoss {
    const start=ground.clone().add(new THREE.Vector3(Math.sin(this.root.rotation.y+this.armYaw),0,Math.cos(this.root.rotation.y+this.armYaw)).multiplyScalar(6));
    this.fx.setLane(start,start.clone().addScaledVector(lane.lengthSq()?lane:UP,Math.min(c.maxRange,start.distanceTo(flat(P.aim).setY(start.y))+6)),{opacity:Math.min(1,ct/.5),lock:P.locked?1:0});
    if(ct>=c.launchAt){
-    P.launched=true;this.fx.setLane(null);const f=this.fist;
+    sfx.play('titanFist',{at:this.root.position});P.launched=true;this.fx.setLane(null);const f=this.fist;
     f.state='out';f.pos.copy(from);f.dir.copy(P.aim).add(new THREE.Vector3(0,.6,0)).sub(from).normalize();f.travel=0;f.damage=0;f.hit.clear();f.legs=0;f.vel.set(0,0,0);
     f.time=0;f.hits=0;f.hitAt.clear();f.target=this.target;f.smashAt=0;f.smashes=0;
     this.options.onEvent?.('TITAN-06\'s rocket fist is hunting you!');
@@ -497,7 +498,7 @@ export class TitanBoss {
    if(tp){B.dist=this.flatDistance(tp);B.aimY=tp.y;B.sign=B.sign??(this.random()<.5?-1:1);
     const start=this.root.rotation.y-B.sign*c.sweep/2,sight=new THREE.Vector3(Math.sin(start)*B.dist,0,Math.cos(start)*B.dist).add(this.root.position);sight.y=B.aimY;this.fx.setSight(lens,sight);}
    if(ct>=c.beamStart){
-    this.lensCharging=false;this.fx.setSight(null);B.phase='beam';B.t=0;B.duration=this.overdrive?c.overdriveSeconds:c.beamSeconds;
+    this.lensCharging=false;this.fx.setSight(null);sfx.play('titanBeam',{at:lens});B.phase='beam';B.t=0;B.duration=this.overdrive?c.overdriveSeconds:c.beamSeconds;
     B.center=tp?this.bearing(tp):this.root.rotation.y;B.sign=B.sign??1;B.dist=B.dist??30;B.aimY=B.aimY??this.root.position.y+1.5;
     act.timeScale=(c.beamEnd-c.beamStart)/B.duration;
    }
@@ -535,7 +536,7 @@ export class TitanBoss {
   while(ct>=c.fireStart+K.fired*interval&&c.fireStart+K.fired*interval<=c.fireEnd){K.fired++;this.fireRound(muzzle,tp);}
  }
  fireRound(muzzle,tp){
-  const c=this.config.kneelFire;this.stats.rounds++;this.fx.muzzleFlash(muzzle);
+  const c=this.config.kneelFire;sfx.play('titanShot',{at:muzzle});this.stats.rounds++;this.fx.muzzleFlash(muzzle);
   let aim;
   if(tp&&this.flatDistance(tp)>=c.minRange){const v=this.target.entity?.motion?.velocity||this.target.entity?.velocity,t=muzzle.distanceTo(tp)/c.speed;aim=tp.clone();if(v)aim.add(new THREE.Vector3(v.x||0,v.y||0,v.z||0).multiplyScalar(t*c.lead));}
   else{const y=this.root.rotation.y;aim=this.root.position.clone().add(new THREE.Vector3(Math.sin(y),0,Math.cos(y)).multiplyScalar(c.minRange+6));}
@@ -599,7 +600,7 @@ export class TitanBoss {
    this.root.position.y=this.groundAt(this.root.position.x,this.root.position.z);
    if(u>=1){
     F.landed=true;F.airborne=false;const p=F.to.clone();
-    this.fx.kit.explosion(p,8,{scorch:false});this.fx.kit.decal('scorch',p,6,5);this.impact(p,7,null);
+    sfx.play('titanLand',{at:p});this.fx.kit.explosion(p,8,{scorch:false});this.fx.kit.decal('scorch',p,6,5);this.impact(p,7,null);
     this.hurtArea(p.clone().add(new THREE.Vector3(0,1,0)),c.crushRadius,c.crushPower,{groundOnly:true,knock:16,lift:12,attack:'backflip'});
     this.ring={center:p,radius:c.ring.start,hit:new Set()};
    }

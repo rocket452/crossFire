@@ -1,6 +1,22 @@
 # Sound effects
 
-`dist/sfx.js` owns the game's shared WebAudio player. Clips live in `dist/audio/sfx/`, which the repository ignores (`.gitignore` → `dist/audio/`), so the public checkout holds the playback code and documentation while the audio files ship with the private build. Missing files are harmless: `Sfx.load` caches a `null` buffer and the game stays silent.
+The game shares one Web Audio player in `dist/sfx.js`. Supplied recordings stay in the private build under `dist/audio/sfx/`. The public checkout includes original synthesized sounds in `dist/sfx/arcade/`. Files load on demand and share decoded buffers by URL. Attack cues with private recordings try those recordings first and use the matching synthesized sound if loading or decoding fails.
+
+## Arcade attack sounds
+
+The 58 MP3s cover 42 additional game events and fallbacks for 50 existing events. See `dist/arcade-sounds.js` for the event names, files, mix and minimum gaps. Regenerate with `python source/build_arcade_sfx.py` using NumPy, SciPy and FFmpeg. All synthesis happens offline.
+
+| Character or group | Audible distinctions |
+| --- | --- |
+| Volt Rush, Kage | Electric snaps and bass punch, metallic throws, ricochets and grinding contacts |
+| Luxmancer, Violet Sentinel, Rift Warden | Solar chords, resonant force beams, portal openings and shorter projectile ticks |
+| Cinder Fang, Rainbow Star, Mochi Pink | Fire crackle, rising prismatic tones and bright bubble chimes |
+| Vampire Flyer | Claw sequence and finisher, tag, dash, drain, mist, dive, bomb release and detonation |
+| Raiders, drones and infantry | Short bursts with pitch variation and distance falloff |
+| Sentinels, Skitter, Mireguard, Ronin | Slams, leap and landing, mechanical shots and sweeping blade waves |
+| Titan, Bastion, Walker, Dreadnought, Pyroclast | Heavy impacts, pulses, beams, launches, vortex and escalating meteor hits |
+
+The player checks the voice limit again when decoding completes. Priority cues can replace ordinary one-shots. A menu mute invalidates pending sounds. `node QA/arcade-audio-browser.cjs` tests the complete bank, fallback behavior, peak levels, priority and muting in Chromium.
 
 ## Adding a clip
 
@@ -50,11 +66,11 @@ Verification: `node QA/pyroclast-fireball-sound-test.mjs` checks the registry en
 
 ## Pyroclast finale meteor
 
-Every meteor shower ends with one oversized, unspread meteor aimed directly at the target (`meteors.finale`: 7.5 m blast, 2.3 s telegraph, 1.1 s fall, 2.4× scale, double power). When that rock lands, `updateMeteors` calls `sfx.play('pyroclastMeteorFinale',{at:m.landing,volume:1,priority:true})` alongside the second explosion and shock decal. The sound starts on impact rather than during the descent, so the loudest part of the supplied clip lands with the blast; `priority` lets it displace an ordinary voice if the mix is already saturated. Ordinary shower meteors stay silent — they keep their own explosion effects.
+Every meteor shower ends with one oversized, unspread meteor aimed directly at the target (`meteors.finale`: 7.5 m blast, 2.3 s telegraph, 1.1 s fall, 2.4× scale, double power). When that rock lands, `updateMeteors` calls `sfx.play('pyroclastMeteorFinale',{at:m.landing,volume:1,priority:true})` alongside the second explosion and shock decal. The sound starts on impact rather than during the descent, so the loudest part of the supplied clip lands with the blast; `priority` lets it displace an ordinary voice if the mix is already saturated. Ordinary meteors play the shorter, quieter `pyroMeteor` on landing.
 
 Mix: volume 0.7, 520 m range, one-second gap. The supplied file peaks at full scale, so it is mixed below the other clips even though it is the biggest event.
 
-Verification: `node QA/pyroclast-meteor-sound-test.mjs` drives the real `updateMeteors` and checks that only the finale meteor plays, at its landing point, with priority, and not while it is still falling.
+Verification: `node QA/pyroclast-meteor-sound-test.mjs` drives the real `updateMeteors` and checks the two different impact cues, their priority and the silent descent. Pass `--public` to skip the private MP3 header and size check.
 
 ## Luxmancer Light Volley
 
