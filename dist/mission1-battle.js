@@ -1,9 +1,9 @@
 import * as THREE from './vendor/three.module.js';
-import {MissionEnemyWaves} from './mission-enemy-waves.js?v=r260x';
-import {EvacRaiderSquad} from './evac-raider-squad.js?v=r260x';
-import {CombatDrone} from './combat-drone.js?v=r260x';
+import {MissionEnemyWaves} from './mission-enemy-waves.js?v=r301x';
+import {EvacRaiderSquad} from './evac-raider-squad.js?v=r301x';
+import {CombatDrone} from './combat-drone.js?v=r301x';
 import {COMBAT_DRONE} from './combat-drone-config.js?v=r214x';
-import {AstraRonin} from './astra-ronin.js?v=r276x';
+import {AstraRonin} from './astra-ronin.js?v=r303x';
 import {BeamInFX} from './beam-in-fx.js?v=r226x';
 import {Skitter} from './skitter.js?v=r260x';
 import {SKITTER} from './skitter-config.js?v=521';

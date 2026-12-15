@@ -6,7 +6,7 @@ const projEnd=new THREE.Vector3(),projRedirect=new THREE.Vector3(),traceTargetSc
 const tankFrom=new THREE.Vector3(),heliFrom=new THREE.Vector3(),heliRoute=new THREE.Vector3(),shapeOffset=new THREE.Vector3();
 const TANK_SHAPE_HALF={x:1.75,y:1.05,z:2.3},HELI_BODY_HALF={x:1.1,y:1.05,z:2.25},HELI_TAIL_HALF={x:.40,y:.5,z:1.8};
 const EFFECT_KINDS=['smoke','buildingSmoke','flash','spark'],effectCounts={smoke:0,buildingSmoke:0,flash:0,spark:0},damagedUnitScratch=[];
-import {Luxmancer,LuxPlayer} from './luxmancer.js?v=r294x';
+import {Luxmancer,LuxPlayer} from './luxmancer.js?v=r301x';
 import {VampireFlyer,VampirePlayer,predatorColor} from './vampire-flyer.js?v=r294x';
 let vampire=null;
 import {RiftPlayer} from './rift-player.js?v=r294x';
@@ -18,8 +18,8 @@ import {NINJA} from './ninja-motion.js?v=r260x';
 import {AssetCityLighting} from './asset-city-lighting.js?v=r209x';
 import {ASSET_CITY} from './asset-city-config.js?v=311';
 import {AssetCity} from './asset-city.js?v=r207x';
-import {modelOptions} from './model-options.js?v=1';
-import {ModelStrip} from './model-strip.js?v=1';
+import {modelOptions} from './model-options.js?v=r298x';
+import {ModelStrip} from './model-strip.js?v=r298x';
 import {HeroGuide} from './hero-guide.js?v=r250x';
 import {PauseMenu} from './pause-menu.js?v=r260x';
 import {RUNNER_BEAM} from './runner-beam.js?v=r281x';
@@ -40,9 +40,9 @@ import {EffectLightPool} from './effect-light-pool.js?v=r207x';
 import {skipHiddenRootMatrices} from './scene-matrix-update.js?v=475';
 import {ARCOLOGY} from './liberation-arcology.js?v=488';
 import {districtHeroUnits} from './district-hero-units.js?v=r297x';
-import {EvacuationBastionCinematic} from './evacuation-bastion-cinematic.js?v=r260x';
+import {EvacuationBastionCinematic} from './evacuation-bastion-cinematic.js?v=r301x';
 import {EvacuationBastionReinforcement} from './evacuation-bastion-reinforcement.js?v=face1';
-import {BastionTesting} from './bastion-testing.js?v=r260x';
+import {BastionTesting} from './bastion-testing.js?v=r301x';
 import {evacuationCityBuildings,mission1CityBuildings,mission1LaneBuildings,EVAC_CITY_ROADS,MISSION1_CITY_ROADS,MISSION1_HERO_START,addEvacuationDistrictRoads,MISSION1_MAP,mission1MovementBounds,insideMission1Map,clipRoads} from './evac-city-map.js?v=tall-lane';
 import {guardHeroInSmoke} from './kage-smoke.js?v=390';
 import {EVACUATION_CONFIG,EVACUATION_ENTRANCES,EVACUATION_LANDING} from './evacuation-config.js?v=compact-evac-237';
@@ -51,11 +51,11 @@ import {BuildingSmoke} from './building-smoke.js?v=building-smoke-155';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=argus-sustained-205';
 import {EnemySeparation} from './enemy-separation.js?v=r206x';
 import {HeroEnemyContact} from './hero-enemy-contact.js?v=523';
-import {CombatTesting} from './combat-testing.js?v=r294x';
+import {CombatTesting} from './combat-testing.js?v=r303x';
 import {ActorSilhouettes} from './actor-silhouettes.js?v=r206x';
-import {RAIDER_COMBAT} from './evac-raider.js?v=r260x';
+import {RAIDER_COMBAT} from './evac-raider.js?v=r301x';
 import {targetedCivilianGroups} from './civilian-targeting.js?v=415';
-import {NinjaHero} from './ninja-hero.js?v=r294x';
+import {NinjaHero} from './ninja-hero.js?v=r305x';
 import {RobotDeathEffects} from './robot-death-effects.js?v=r238x';
 import {shieldBeamIntersection,frontBarrierHit,absorbDirectionalBarrier} from './hero-defense.js?v=390';
 import {EnemyDamageFlash} from './enemy-damage-flash.js?v=r206x';
@@ -63,8 +63,8 @@ import {HeroMinimap} from './hero-minimap.js?v=r277x';
 import {inputMode} from './input-mode.js?v=device-controls-59';
 import {projectileSilhouette} from './projectile-silhouette.js?v=charged-shuriken-130';
 import {EVAC_ROCKET} from './defense-rocket.js?v=427';
-import {WaveDefense,DEFENSE_UPGRADES,RELAY,RELAY_INTRO,WAVE_DEFENSE_HERO_START,WAVE_DEFENSE_BOUNDS,WAVE_DEFENSE_HIGHWAYS,waveDefenseBuildings,waveDefenseRoads} from './wave-defense.js?v=r260x';
-import {MissionEnemyWaves} from './mission-enemy-waves.js?v=r260x';
+import {WaveDefense,DEFENSE_UPGRADES,RELAY,RELAY_INTRO,WAVE_DEFENSE_HERO_START,WAVE_DEFENSE_BOUNDS,WAVE_DEFENSE_HIGHWAYS,waveDefenseBuildings,waveDefenseRoads} from './wave-defense.js?v=r301x';
+import {MissionEnemyWaves} from './mission-enemy-waves.js?v=r301x';
 import {ESCORT_APPROACH,escortMovementBounds,addEscortApproach} from './evac-approach.js?v=393';
 import {MochiHero,MOCHI} from './mochi-hero.js?v=r206x';
 import {VOLT_STUN,VIOLET_BEAM,VIOLET_ORB} from './hero-powers.js?v=428';
@@ -95,7 +95,7 @@ import {Mission4Battle} from './mission4-battle.js?v=r303x';
 import {MissionDialogue} from './mission-dialogue.js?v=1';
 import {showMissionTitleCard} from './mission-title-card.js?v=1';
 import {Mission2Terrain,MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2MovementBounds} from './mission2-map.js?v=r212x';
-import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSILE_UNIT_BLAST_RADIUS} from './robot-missiles.js?v=r260x';
+import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSILE_UNIT_BLAST_RADIUS} from './robot-missiles.js?v=r301x';
 import {MissileExplosions} from './missile-explosions.js?v=r238x';
 import {PortalHero} from './portal-hero.js?v=397';
 import {SolaraHero} from './solara-hero.js?v=r210x';
@@ -137,11 +137,11 @@ const mission1Mode=liberationMode||defenseMode||mission2Mode||mission3Mode||(new
 document.querySelector('.viewer')?.classList.toggle('is-mission',mission1Mode||mission4Mode);
 // Mission 1 (the EDF-style city battle): the scene=mission-1 option only, not City Liberation or Wave Defense.
 const armyMission=mission2Mode||mission3Mode||(new URLSearchParams(location.search).get('scene')||'mission-1')==='mission-1';
-const {LoadoutStore,debugUnlocked}=loadoutMode||armyMission||mission4Mode?await import('./loadout-store.js?v=r281x'):{};
+const {LoadoutStore,debugUnlocked}=loadoutMode||armyMission||mission4Mode?await import('./loadout-store.js?v=r306x'):{};
 const loadoutStore=loadoutMode?new LoadoutStore():null;
 // Missions: after the hero is chosen, the hero's loadout (saved progress, mission points) is picked and applied in the
 // field through the same wrapper Combat Testing uses.
-const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission||mission4Mode?await Promise.all([import('./testing-loadout.js?v=r281x'),import('./loadout-ui.js?v=r281x'),import('./loadout-catalog.js?v=r281x')]):[];
+const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission||mission4Mode?await Promise.all([import('./testing-loadout.js?v=r306x'),import('./loadout-ui.js?v=r306x'),import('./loadout-catalog.js?v=r306x')]):[];
 // The two towers on the sightline between the player's start (0, 96) and the Walker (0, 0) that are farthest from the player.
 // B02 and B03 stand directly behind the Walker's street: with them gone a 60 m wide lane runs from the Walker north to the map edge, where the second force arrives.
 const MISSION1_CLEARED_TOWERS=['EVAC-ROUTE-TOWER-1','EVAC-ROUTE-TOWER-2','B02','B03'];
@@ -258,7 +258,7 @@ const roster=new HeroRoster({luxAvailable:defenseMode||liberationMode||testingMo
 // Model strips: the hero dialog shows the looks of the heroes being picked and the enemies in this scene; the testing
 // panel shows the chosen hero and enemy. Both refill themselves whenever the selection changes.
 const sceneEnemyIds=()=>testingMode?[{ronin:'ronin',pyroclast:'pyroclast'}[$('test-enemy-preset')?.value]].filter(Boolean):liberationMode?['ronin','pyroclast']:mission2Mode?[]:armyMission?['ronin']:[];
-const modelAvailable=(id,value)=>{try{const a=activeRaiders()?.[id];if(!a)return true;if(id==='ronin'){const m=a.model;return value==='textured'?!!m.textured:value==='shogun'?!!m.shogun:value.startsWith('vanguard')?!!m.vanguard:true;}if(id==='pyroclast')return value!=='textured'||a.texturedAvailable;}catch{}return true;};
+const modelAvailable=(id,value)=>{try{const a=activeRaiders()?.[id];if(!a)return true;if(id==='ronin'){const m=a.model;return value==='textured'?!!m.textured:value.startsWith('vanguard')?!!m.vanguard:true;}if(id==='pyroclast')return value!=='textured'||a.texturedAvailable;}catch{}return true;};
 const modelStrips=[];
 for(const [root,heroIds,note] of [[$('hero-model-options'),()=>roster.draft,''],[$('test-model-options'),()=>[$('test-hero')?.value],'Enemy looks switch at once; hero looks load with the battle.']])if(root)modelStrips.push(new ModelStrip(root,{options:modelOptions,heroIds,enemyIds:sceneEnemyIds,available:modelAvailable,note}));
 const refreshModelStrips=()=>{for(const strip of modelStrips)strip.refresh();};
@@ -1327,7 +1327,7 @@ async function initialize(){try{const [g,data,infantryModel,infantryMotion,cockp
  // Mochi Pink's textured model (a separate private file); without it she keeps the colored humanoid body.
  const mochiTexturedModel=await new GLTFLoader().loadAsync('city-assets/licensed-characters/mochi-model.glb?v=1').catch(()=>null);
  const [roninTexturedModel,pyroclastTexturedModel]=await Promise.all([testingMode||liberationMode||armyMission?new GLTFLoader().loadAsync('city-assets/licensed-characters/ronin-model.glb?v=1').catch(()=>null):null,
-  testingMode||liberationMode?new GLTFLoader().loadAsync('city-assets/licensed-characters/pyroclast-model.glb?v=1').catch(()=>null):null]);
+  testingMode||liberationMode?new GLTFLoader().loadAsync('city-assets/licensed-characters/pyroclast-model.glb?v=3').catch(()=>null):null]);
  const vanguardModel=testingMode||liberationMode||armyMission?await new GLTFLoader().loadAsync('city-assets/forge-mecha/vanguard-07-starfox.glb?v=500').catch(error=>{console.warn('VANGUARD-07 unavailable; the Astra Ronin keeps its original look.',error);return null;}):null;const dreadnoughtModel=testingMode||liberationMode||mission2Mode?await new GLTFLoader().loadAsync('city-assets/quaternius/imperial-dreadnought.glb?v=501').catch(error=>{console.warn('DREADNOUGHT unavailable; its preset is disabled.',error);document.querySelector('#test-enemy-preset option[value=dreadnought]')?.remove();return null;}):null;const titanModel=testingMode||liberationMode||mission4Mode?await import('./forge-mecha.js?v=487').then(m=>m.loadForgeMecha(new GLTFLoader(),'titan-06')).catch(error=>{console.warn('TITAN-06 unavailable; its preset is disabled.',error);return null;}):null;extract(g);if(cyberpunkCity){const [cityModel,cityManifest]=await Promise.all([new GLTFLoader().loadAsync(ASSET_CITY.modelUrl),fetch(ASSET_CITY.manifestUrl).then(r=>{if(!r.ok)throw Error('City asset manifest unavailable');return r.json();})]);assetCity=new AssetCity(cityModel,cityManifest);}layout=testingMode?{...data,buildings:COMBAT_ARENA.buildings.map((position,i)=>({...data.buildings[i],id:'TEST-'+i,...position,floors:position.floors??12}))}:districtMode?{...data,buildings:assetCity.fitEvacuationBuildings(defenseMode?waveDefenseBuildings(mission1CityBuildings(data.buildings)):(mission1Mode?(armyMission?(list=>{const all=mission1CityBuildings(list).concat(mission1LaneBuildings()).filter(t=>!MISSION1_CLEARED_TOWERS.includes(t.id)&&insideMission1Map(t));return mission2Mode?mission2CityBuildings(all):all;}):mission1CityBuildings):evacuationCityBuildings)(data.buildings))}:data;
 // Mission 3 starts in a burning street: the buildings right in front of the hero are cleared and left as burning rubble.
 if(mission3Mode){const start=MISSION1_HERO_START,zone={halfWidth:45,ahead:85,minBehind:5},kept=[],cleared=[];for(const b of layout.buildings){const dz=start.z-b.z,inFront=dz>=zone.minBehind&&dz<=zone.ahead&&Math.abs(b.x-start.x)<=zone.halfWidth,flankCover=b.floors<=4&&Math.abs(b.x-start.x)>26,ruined=!inFront&&b.floors>4&&Math.hypot(b.x-start.x,b.z-start.z)>40&&((Math.abs(Math.round(b.x*7+b.z*13))%10)<3);(inFront&&!flankCover||ruined?cleared:kept).push(b);}layout={...layout,buildings:kept};mission3ClearedBuildings=cleared;}
@@ -1472,7 +1472,7 @@ if(defenseMode||liberationMode||testingMode||armyMission){
 const axoModel=null;axo=new AxolotlHero(scene,{model:axoModel,getUnits:()=>unitDamage.units,groundHeight:terrainHeight,bounds:testingMode?COMBAT_ARENA.movementBounds:convoyMode?convoyConfig.map.bounds:districtMode?districtMovementBounds():{minX:-56,maxX:56,minZ:-56,maxZ:56},getFlightHeight:axoFlightHeight,isClear:(a,b)=>!traceImpact(new THREE.Vector3(a.x,a.y+.65,a.z),new THREE.Vector3(b.x,b.y+.65,b.z),{sections:physics.chunks,ground:false,radius:1}),trace:(a,b)=>traceWorld(a,b,{allied:true,radius:.08}),onHit:(hit,power)=>damageRobotHit(hit,power,'frost')});
 ember=new EmbercatHero(scene,female,{getUnits:()=>unitDamage.units,getLanding:emberLanding,bounds:testingMode?COMBAT_ARENA.movementBounds:convoyMode?convoyConfig.map.bounds:districtMode?districtMovementBounds():{minX:-56,maxX:56,minZ:-56,maxZ:56},groundHeight:terrainHeight,cruiseHeight:Math.max(25,...layout.buildings.map(b=>b.floors*3+EMBERCAT.cruiseClearance)),clearFlight:(a,b)=>!traceImpact(a,b,{sections:physics.chunks,ground:false,radius:.12}),trace:(a,b)=>traceWorld(a,b,{radius:.28,allied:true}),onHit:(hit,p,power)=>{if(hit.orb)return bastionTest()?.boss.applyHit(hit,power,'ember-'+simTime)||0;if(hit.missile)return hurtAnyMissile(hit.missile,power,'ember');if(hit.unit?.kind==='robot'&&hit.unit.alive)return damageRobotHit(hit,power,'fire');if(hit.section)physics.impact(p,6,1.3,hit.section,{source:'cinder-fang'});return 0;}});
 
-if(testingMode){runner.motion.bounds={...COMBAT_ARENA.movementBounds};runner.dash.bounds={...COMBAT_ARENA.dashBounds};ninja.motion.body.bounds={...COMBAT_ARENA.movementBounds};const shogunModel=await new GLTFLoader().loadAsync('city-assets/licensed-robots/ronin-shogun.glb?v=310').catch(error=>{console.warn('Shogun unavailable; using original Ronin.',error);return null;});testingArena=new CombatTesting(scene,unitDamage,{spiderModel,titanModel,vanguardModel,roninTexturedModel,pyroclastTexturedModel,onTitanImpact:titanImpact,dreadnoughtModel,onDreadnoughtImpact:dreadnoughtImpact,isRooftopHero,getBuildingBoxes:climbableBuildingBoxes,groundHeight:(x,z)=>terrainHeight(x,z),shogunModel,drone:droneCombatOptions(),rainLanding:pyroclastGround,onBastionDeathBlast:bastionDeathBlast,onRoninBuildingStrike:spec=>damageRoninBuildings(physics,spec),onBastionRainImpact:(point,radius,power,hit)=>{physics.impact(point,32,radius,hit?.section||null,{source:'bastion'});},onSentinelSlam:sentinelSlamShake,sound:(a,b)=>runner.feedback.electricalCue(runner.preferences.sound,a,b,.024),onPyroclastImpact:pyroclastImpact,getBuildings:()=>layout.buildings,isMireguardPathClear:(a,b)=>[.12,.45,.8].every(f=>!traceImpact(new THREE.Vector3(a.x,a.y+MIREGUARD.height*f,a.z),new THREE.Vector3(b.x,b.y+MIREGUARD.height*f,b.z),{sections:physics.chunks,ground:false,radius:MIREGUARD.bodyRadius})),onBastionImpact:hit=>{if(hit.section)physics.impact(new THREE.Vector3().copy(hit.point),18,3.8,hit.section,{source:'bastion'});},bastionConfig:await fetch('bastion-config.json?v=chest-1.5').then(r=>r.json()),onEvent:feed,getHeroes:()=>[runner,hero,solara,portalHero,mochi,ninja,prism,axo,ember,lux,vampire].filter(Boolean).filter(Boolean),readConfig:()=>({walker:$('test-walker').checked,drones:$('test-drones').value,preset:$('test-enemy-preset').value}),visible:(a,b)=>!traceImpact(a,b,{sections:physics.chunks,ground:false}),trace:traceRaiderProjectile,redirect:(p,a,b)=>portalHero?.redirect(p,a,b),isPathClear:(a,b)=>!traceImpact(new THREE.Vector3(a.x,a.y+1.3,a.z),new THREE.Vector3(b.x,b.y+1.3,b.z),{sections:physics.chunks,ground:false,radius:1.45*RAIDER_COMBAT.modelScale}),onHeroHit:(u,p)=>u.entity.receiveEyeHit?.(p),onDebris:spec=>physics.addWreck(spec),onRemoveDebris:body=>{robotDeathEffects.removePart(body);physics.removeWreck(body);},onDeath:(p,o)=>robotDeathEffects.explode(p,o),onWreck:registerRobotWreck});resetTestingEnemies();if(practiceMode)practiceArena=new PracticeArena({scene,camera,renderer,physics,unitDamage,chunkBatches,buildings:layout.buildings,bounds:COMBAT_ARENA.bounds,onEvent:feed});}
+if(testingMode){runner.motion.bounds={...COMBAT_ARENA.movementBounds};runner.dash.bounds={...COMBAT_ARENA.dashBounds};ninja.motion.body.bounds={...COMBAT_ARENA.movementBounds};testingArena=new CombatTesting(scene,unitDamage,{spiderModel,titanModel,vanguardModel,roninTexturedModel,pyroclastTexturedModel,onTitanImpact:titanImpact,dreadnoughtModel,onDreadnoughtImpact:dreadnoughtImpact,isRooftopHero,getBuildingBoxes:climbableBuildingBoxes,groundHeight:(x,z)=>terrainHeight(x,z),drone:droneCombatOptions(),rainLanding:pyroclastGround,onBastionDeathBlast:bastionDeathBlast,onRoninBuildingStrike:spec=>damageRoninBuildings(physics,spec),onBastionRainImpact:(point,radius,power,hit)=>{physics.impact(point,32,radius,hit?.section||null,{source:'bastion'});},onSentinelSlam:sentinelSlamShake,sound:(a,b)=>runner.feedback.electricalCue(runner.preferences.sound,a,b,.024),onPyroclastImpact:pyroclastImpact,getBuildings:()=>layout.buildings,isMireguardPathClear:(a,b)=>[.12,.45,.8].every(f=>!traceImpact(new THREE.Vector3(a.x,a.y+MIREGUARD.height*f,a.z),new THREE.Vector3(b.x,b.y+MIREGUARD.height*f,b.z),{sections:physics.chunks,ground:false,radius:MIREGUARD.bodyRadius})),onBastionImpact:hit=>{if(hit.section)physics.impact(new THREE.Vector3().copy(hit.point),18,3.8,hit.section,{source:'bastion'});},bastionConfig:await fetch('bastion-config.json?v=chest-1.5').then(r=>r.json()),onEvent:feed,getHeroes:()=>[runner,hero,solara,portalHero,mochi,ninja,prism,axo,ember,lux,vampire].filter(Boolean).filter(Boolean),readConfig:()=>({walker:$('test-walker').checked,drones:$('test-drones').value,preset:$('test-enemy-preset').value}),visible:(a,b)=>!traceImpact(a,b,{sections:physics.chunks,ground:false}),trace:traceRaiderProjectile,redirect:(p,a,b)=>portalHero?.redirect(p,a,b),isPathClear:(a,b)=>!traceImpact(new THREE.Vector3(a.x,a.y+1.3,a.z),new THREE.Vector3(b.x,b.y+1.3,b.z),{sections:physics.chunks,ground:false,radius:1.45*RAIDER_COMBAT.modelScale}),onHeroHit:(u,p)=>u.entity.receiveEyeHit?.(p),onDebris:spec=>physics.addWreck(spec),onRemoveDebris:body=>{robotDeathEffects.removePart(body);physics.removeWreck(body);},onDeath:(p,o)=>robotDeathEffects.explode(p,o),onWreck:registerRobotWreck});resetTestingEnemies();if(practiceMode)practiceArena=new PracticeArena({scene,camera,renderer,physics,unitDamage,chunkBatches,buildings:layout.buildings,bounds:COMBAT_ARENA.bounds,onEvent:feed});}
 if(districtMode){
  const [bossConfig,transportConfig]=await Promise.all([fetch('bastion-config.json?v=chest-1.5').then(r=>r.json()),fetch('evacuation-reinforcement-config.json?v=r119x').then(r=>r.json())]);
  bossConfig.appearance='cyberpunk';bossConfig.dilation.enabled=false;bossConfig.debug.enabled=false;bossConfig.rain.bounds=[districtBounds.minX+8,districtBounds.maxX-8];
@@ -1621,7 +1621,7 @@ function testingEnemies(){const heroes=new Set([runner,ninja,lux,hero,solara,por
 async function openTestingLoadout({heroPicker=false}={}){
  const id=$('test-hero').value;if(!heroPicker&&!TESTING_LOADOUT_HEROES.includes(id))return;
  if(!testingLoadoutScreen){
-  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=r281x'),import('./loadout-ui.js?v=r281x'),import('./liberation-ui.js?v=r281x')]);
+  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=r306x'),import('./loadout-ui.js?v=r306x'),import('./liberation-ui.js?v=r306x')]);
   testingLoadoutUI=new EffectsUI(viewer,scene,{release(){},resume(){},restart(){}});testingLoadoutUI.reset();
   testingLoadout=new TestingLoadout({enemies:testingEnemies,damage:unitDamage,applyHit:(hit,power,kind)=>damageRobotHit(hit,power,kind,true),
    visible:(a,b)=>!traceImpact(a,b,{sections:physics.chunks,ground:false}),ring:(p,r,c)=>testingLoadoutUI.ring(p,r,c),arc:(a,b,c)=>testingLoadoutUI.arc(a,b,c),

@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {WAVE_DEFENSE_BOUNDS,RELAY} from './wave-defense.js?v=r260x';
+import {WAVE_DEFENSE_BOUNDS,RELAY} from './wave-defense.js?v=r301x';
 import {DefenseRocket,EVAC_ROCKET} from './defense-rocket.js?v=427';
 import {Mireguard} from './mireguard.js?v=r276x';
 import {Skitter} from './skitter.js?v=r260x';

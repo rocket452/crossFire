@@ -9,7 +9,7 @@ export const MODEL_CHOICES=Object.freeze({
  volt:{kind:'hero',name:'Volt Rush',apply:'reload',fallback:'armored',choices:[['armored','Armored'],['classic','Classic block model']]},
  violet:{kind:'hero',name:'Violet Sentinel',apply:'reload',fallback:'armored',choices:[['armored','Armored'],['classic','Classic block model']]},
  rift:{kind:'hero',name:'Rift Warden',apply:'reload',fallback:'armored',choices:[['armored','Armored'],['classic','Classic block model']]},
- ronin:{kind:'enemy',name:'Astra Ronin',apply:'live',fallback:'textured',choices:[['textured','Textured (new model)'],['vanguard','ASTRA MK-II — low-poly samurai'],['vanguard-07','VANGUARD-07 — previous look'],['original','Original — sword & shield'],['shogun','Shogun — alternate model']]},
+ ronin:{kind:'enemy',name:'Astra Ronin',apply:'live',fallback:'textured',choices:[['textured','Textured (new model)'],['vanguard','ASTRA MK-II — low-poly samurai'],['vanguard-07','VANGUARD-07 — previous look'],['original','Original — sword & shield']]},
  pyroclast:{kind:'enemy',name:'Pyroclast',apply:'live',fallback:'textured',choices:[['textured','Textured (new model)'],['original','Original rigid-part model']]}
 });
 const KEY='crossfire.models.v1';

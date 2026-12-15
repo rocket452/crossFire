@@ -24,6 +24,7 @@ export const SFX_FILES={
  photonTorpedo:['photon_torpedo_launch.mp3'], // Dreadnought photon torpedo launch (supplied futuristic grenade launcher)
  missileLaunch:['missile_launch_01.wav','missile_launch_03_rocket.ogg'],
  gatlingShot:['gatling_gun_loop_grain_01.wav','gatling_gun_loop_grain_02.wav','gatling_gun_loop_grain_03.wav'],
+ bastionShot:['bastion_shot.wav'], // Bastion forearm gatling shot (supplied)
  gatlingBurst:['gatling_gun_burst_02.wav','gatling_gun_burst_01.wav'],
  beamCannon:['beam_cannon_01.ogg','beam_cannon_02.ogg','beam_cannon_03.wav','beam_cannon_04.ogg'],
  walkerBeam:['walker_beam_02.wav'], // Siege Walker's beam cannon firing: one 7 s clip, started when the beam fires
@@ -89,7 +90,7 @@ export const SFX_FILES={
 };
 Object.assign(DEFAULTS,{
  tankCannon:{volume:.7,range:420,gap:.2,spread:.04},eyeLaser:{volume:.45,range:420,gap:.09,spread:.05},droneGun:{volume:.5,range:260,gap:1.1,spread:0},heavyCannon:{volume:.85,range:520,gap:.2,spread:.05},photonTorpedo:{volume:.5,range:320,gap:.08,spread:.08},
- missileLaunch:{volume:.5,range:320,gap:.07,spread:.08},gatlingShot:{volume:.3,range:260,gap:.05,spread:.1},gatlingBurst:{volume:.5,range:300,gap:.4,spread:.04},
+ missileLaunch:{volume:.5,range:320,gap:.07,spread:.08},gatlingShot:{volume:.3,range:260,gap:.05,spread:.1},bastionShot:{volume:.5,range:300,gap:.05,spread:.04},gatlingBurst:{volume:.5,range:300,gap:.4,spread:.04},
  beamCannon:{volume:.6,range:480,gap:.2,spread:.05},helicopterRotor:{volume:.35,range:320,gap:0,spread:0},helicopterGun:{volume:.5,range:300,gap:.5,spread:.03},
  walkerBeam:{volume:.8,range:560,gap:1,spread:0},walkerBeamCharge:{volume:.8,range:560,gap:1,spread:0},
  infantryGun:{volume:.3,range:200,gap:.3,spread:.08},

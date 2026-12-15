@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r260x';
+import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r301x';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r238x';
 import {scaledCount} from './mission-difficulty.js?v=r239x';
 import {Dreadnought} from './dreadnought.js?v=r261x';

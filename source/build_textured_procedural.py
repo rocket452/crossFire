@@ -62,12 +62,12 @@ RONIN2_RIGHT = {
     'right-toe': ('right-foot', (.20, .05, .15), (.20, .04, .28)),
 }
 PYRO_LEFT = {
-    'shoulderL': ('torso', (.13, 1.21, .10)),
-    'elbowL': ('shoulderL', (.36, 1.21, .10)),
-    'handL': ('elbowL', (.58, 1.21, .10), (.71, 1.20, .10)),
-    'hipL': ('pelvis', (.09, .86, .07)),
-    'kneeL': ('hipL', (.15, .50, .05)),
-    'ankleL': ('kneeL', (.20, .14, .02), (.20, .04, .22)),
+    'shoulderL': ('torso', (.21, 1.24, .085)),
+    'elbowL': ('shoulderL', (.42, 1.225, .085)),
+    'handL': ('elbowL', (.555, 1.205, .10), (.705, 1.20, .10)),
+    'hipL': ('pelvis', (.115, .845, .105)),
+    'kneeL': ('hipL', (.155, .48, .105)),
+    'ankleL': ('kneeL', (.18, .16, .075), (.18, .05, .24)),
 }
 CONFIGS = {
     # Astra Ronin, second supplied mesh. The Ronin's "right" side is +x.
@@ -100,13 +100,13 @@ CONFIGS = {
     'pyroclast': {
         'name': 'Pyroclast (textured)',
         'joints': {
-            'pelvis': (None, (0, .92, .08)),
-            'torso': ('pelvis', (0, 1.02, .10)),
-            'head': ('torso', (0, 1.31, .10), (0, 1.62, .10)),
+            'pelvis': (None, (0, .91, .09)),
+            'torso': ('pelvis', (0, 1.03, .085)),
+            'head': ('torso', (0, 1.31, .105), (0, 1.62, .105)),
             **PYRO_LEFT,
             **mirrored(PYRO_LEFT, lambda n: n.endswith('L'), lambda n: n[:-1] + 'R'),
         },
-        'coat': {'bone': 'pelvis', 'legs': [('hipL', 'kneeL', 'ankleL'), ('hipR', 'kneeR', 'ankleR')], 'below': .98, 'inner': .1, 'outer': .17},
+        'coat': {'bone': 'pelvis', 'legs': [('hipL', 'kneeL', 'ankleL'), ('hipR', 'kneeR', 'ankleR')], 'below': .88, 'inner': .09, 'outer': .15},
         'triangles': 18000,
     },
 }
