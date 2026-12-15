@@ -8,7 +8,7 @@ import {RiftPlayer} from './rift-player.js?v=r294x';
 import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=1';
 import {juice,JUICE} from './juice.js?v=r260x';
 import {scorch} from './scorch-marks.js?v=r238x';
-import {sfx} from './sfx.js?v=r260x';
+import {sfx} from './sfx.js?v=r261x';
 import {HoldSound} from './hold-sound.js?v=r260x';
 
 const spells={
@@ -271,6 +271,7 @@ export class Luxmancer {
     this.effects.burst(shot.kind,hit.point,shot.v,true);
     // The supplied spell strike is the lock-on volley's detonation, one per comet that actually lands.
     if(shot.kind==='comet')sfx.play('luxVolleyImpact',{at:hit.point,volume:1});
+    else if(shot.kind==='lance')sfx.play('luxLanceImpact',{at:hit.point,volume:1,priority:true});
    }
    if(hit?.unit&&shot.pierce>0){this.liberation?.events.emit('penetration',{shot,hit});shot.pierce--;shot.pierced.add(hit.unit);shot.power*=shot.falloff??1;p.copy(hit.point);continue;}
    if(hit||shot.life<=0){this.liberation?.events.emit('projectileExpired',{shot,hit});this.recycle(shot);this.shots.splice(i,1);continue;}
@@ -461,12 +462,12 @@ export class LuxPlayer extends RiftPlayer {
   const lanceHeld=(this.keys.has('Fire')||this.keys.has('KeyF'))&&h.allows('sunlance');this.gateLoadout();
   const sprinting=this.grounded&&h.solarMode!=='flight'&&h.solarMode!=='landing'
    &&(this.keys.has('ShiftLeft')||this.keys.has('ShiftRight'));
-  const channeling=this.solarMovement(dt,sprinting||!lanceHeld,sprinting);
+  const channeling=this.solarMovement(dt,!lanceHeld,sprinting);
   this.frame();
   if(this.roofMarker){
    const feet=h.root.position;
    const roof=this.roofBelow(feet.x,feet.z,feet.y+.06,feet.y-.22);
-   this.updateSolarBlink(dt,!channeling&&(sprinting||!lanceHeld),roof?.section?.building);
+   this.updateSolarBlink(dt,!channeling&&!lanceHeld,roof?.section?.building);
   }
   h.solarEffects.update(dt,h.root.position,h.solarMode,h.windup);
   const sprayClock=h.cool.spray>0?h.cool.spray-dt:0;

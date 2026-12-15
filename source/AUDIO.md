@@ -36,6 +36,12 @@ The world simulation keeps running behind the title, so the walker's opening bar
 
 Verification: `node QA/title-screen-sound-test.mjs` covers the mute switch (including stopping live voices), the battle wiring and the load order, and `node QA/menu-music-test.mjs` still covers autoplay blocking, persistence across menus and stopping for missions.
 
+The user-supplied `shortenedTheme-_1_.wav` is the looping title and menu score, loaded from `dist/audio/title-theme.wav`. It is a 153.216-second stereo 48 kHz, 16-bit WAV. Keep it in the ignored private audio directory; do not commit it to public GitHub.
+
+## Mission 4 music
+
+Mission 4 uses the user-supplied `Resonant Dawn.wav` as its looping theme. The 143-second stereo 48 kHz, 16-bit WAV is loaded from `dist/audio/mission4-theme.wav` at half music volume, fades in when the player deploys, and fades out when the mission ends. Keep the runtime file in the ignored private audio directory; do not commit it to public GitHub.
+
 ## Pyroclast fireball
 
 `Pyroclast.launchFireball` calls `sfx.play('pyroclastFireball',{at:from,volume:hand==='R'?.9:.8})`, playing once per projectile from the hand that releases it. The volley throws three fireballs 0.42 s apart, so the `gap` stays at 0.12 s to give every throw its own transient while the tails overlap naturally. Range is 320 m, matching the height Pyroclast fights at.
@@ -54,13 +60,13 @@ Verification: `node QA/pyroclast-meteor-sound-test.mjs` drives the real `updateM
 
 Holding E locks targets; releasing it (or filling the lock cap / 1.4 s hold window) fires one comet per locked target in a fan. The supplied clip plays once for the whole release — the first projectile carries it and the rest pass `sound:false` — so a four- or eight-target volley does not stack identical copies of the same 3.25 s clip on top of each other. It starts at the casting hand, so it follows the hero through the mix, and uses `priority` so it is not lost when the voice cap is busy.
 
-Sunlance plays its own `luxLance` clip; Sunburst keeps the `laserRetro` report.
+Sunlance has a short custom `luxLance` release crack and a separate `luxLanceImpact` sound on every collision, spatialized at `hit.point`; Sunburst keeps the `laserRetro` report. The impact is an original 1.24 s crystalline flare over a descending bass thump, written as mono 48 kHz/16-bit WAV. `source/generate_sunlance_sounds.py` recreates both private Sunlance clips; generated WAVs stay in ignored `dist/audio/sfx/` and out of public GitHub.
 
 Each comet that lands plays `sfx.play('luxVolleyImpact',{at:hit.point,volume:1})` inside `stepShots`, so the supplied spell strike is heard where the comet detonates (not at the casting hand). Only `kind==='comet'` triggers it, so Sunlance and Sunburst keep their own impact reports. The small gap keeps a simultaneous fan from stacking into clipping.
 
 Mix: volume 0.75, 300 m range, 0.25 s gap, 5% pitch spread. The detonation uses volume 0.8, 300 m range, 0.06 s gap, 5% pitch spread.
 
-Verification: `node QA/luxmancer-volley-sound-test.mjs` checks the registry and mix of both clips, the private WAV headers, durations and normalized peaks, one clip for a four-target volley with all four comets still spawned, the unchanged reports for the other spells, and that a landed comet plays one detonation at its impact point while Sunlance does not.
+Verification: `node QA/luxmancer-volley-sound-test.mjs` checks the registry and private Sunlance impact WAV, its placement at the beam collision, the volley clips and mix, one clip for a four-target volley with all four comets still spawned, and that a landed comet plays one detonation at its impact point.
 
 ## Luxmancer Solar Cannon charge
 

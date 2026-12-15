@@ -8,17 +8,20 @@ import {TitanBoss} from './titan.js?v=r244x';
 import {BeamInFX} from './beam-in-fx.js?v=r206x';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r238x';
 import {cloneSkinned} from './humanoid-character.js?v=overall-performance-238';
+import {MissionMusic} from './mission-music.js?v=r260x';
+import {MissionDialogue} from './mission-dialogue.js?v=1';
 
 // Mission 4 — Last Lift. The wave-defense map and rocket, with a different enemy script: packs of three Mireguards walk in
 // from random angles toward the rocket, Skitters climb in from the map edges and hunt the player, and once the timer runs
 // out and the rocket has lifted off, four TITAN-06 units beam down around the middle of the map to finish the fight.
 export const MISSION4=Object.freeze({
+ music:'./audio/mission4-theme.wav?v=1',
  prepSeconds:4,
  defendSeconds:150,                                // the rocket lifts off when this runs out
  mireguards:{headFlinchCooldown:4,aggro:90,rocketRange:.5,pool:15,size:3,first:6,gap:22,gapMin:12,gapShrink:1.5,cap:9,minRadius:140,maxRadius:175,edgeSpacing:14,walkSpeed:7,standoff:16,recycle:10},
  skitters:{pool:6,first:18,gap:12,gapMin:6.5,gapShrink:.6,cap:4,edgeInset:6,health:.8,recycle:6},
  titans:{count:4,ring:34,telegraph:2.5,health:2600,heroPowerScale:10,speedScale:1},
- victoryDelay:5
+ victoryDelay:9
 });
 const TAU=Math.PI*2;
 const bounds=WAVE_DEFENSE_BOUNDS;
@@ -28,6 +31,8 @@ const relayFlashSeconds=.24;
 export class Mission4Battle {
  constructor(scene,damage,options){
   Object.assign(this,{scene,damage,options,onEvent:options.onEvent||(()=>{}),getTargets:options.getTargets,walker:options.walker});
+  this.dialogue=options.dialogue||new MissionDialogue({host:options.viewer});
+  this.music=new MissionMusic(MISSION4.music,{volume:.5});
   // The rocket and its relay unit are the wave-defense ones, but this mission needs no Bruiser squads or drones.
   this.members=[];this.flightDrones=[];this.drones=[];this.alerts=[];this.upgrades=new Set();this.upgradePending=false;this.wave=1;this.group=0;
   this.rocket=new DefenseRocket(scene,RELAY);
@@ -56,6 +61,7 @@ export class Mission4Battle {
   this.reset();
  }
  reset(){
+  this.dialogue?.clear();this.prepLineShown=false;this.exportLineShown=false;this.cleanupDialogueShown=false;
   this.relayFlashRemaining=0;this.relayFlash=0;this.rocket.reset();this.launchElapsed=0;this.victoryRemaining=null;this.upgrades.clear();
   this.relay.shapes=this.rocket.shapes;this.relay.health=this.relay.maxHealth;this.relay.alive=true;
   this.walker.dead=true;this.walker.root.visible=false;if(this.walker.combatUnit){this.walker.combatUnit.alive=false;this.walker.combatUnit.shapes=[];}
@@ -80,6 +86,7 @@ export class Mission4Battle {
  finish(won){
   if(this.ended)return;
   this.phase=won?'won':'lost';
+  this.music?.stop(3);
   if(!won){this.relay.entity.root.visible=false;this.relay.alive=false;this.relay.health=0;}
   this.options.status(this);this.options.finish(won);
  }
@@ -214,11 +221,13 @@ export class Mission4Battle {
  }
  // ---- update -----------------------------------------------------------------------------------------
  update(dt,time){
-  if(this.ended)return;
+  if(this.ended){this.dialogue?.update(dt);return;}
+  this.dialogue?.update(dt);
   this.time=time;this.clock+=dt;
   if(!this.relay.alive&&this.stage!=='launching'&&this.stage!=='titans'&&this.stage!=='fight'){this.finish(false);return;}
   const K=MISSION4;
   if(this.stage==='prep'){
+   if(!this.prepLineShown&&this.clock>=.5){this.prepLineShown=true;this.dialogue.show(MissionDialogue.line('m4.prep'));}
    if(this.clock>=K.prepSeconds){this.stage='defend';this.phase='active';this.onEvent('Hold the rocket for '+K.defendSeconds+' seconds.');}
   }else if(this.stage==='defend'){
    this.defendLeft=Math.max(0,this.defendLeft-dt);
@@ -234,6 +243,7 @@ export class Mission4Battle {
     this.relay.alive=false;this.relay.shapes=[];this.rocket.root.visible=false;this.rocket.padExhaust.visible=false;
     this.stage='titans';this.phase='titans';this.titanTimer=K.titans.telegraph;this.warnTitans();
     this.onEvent('Evacuation rocket cleared the city.');
+    if(!this.exportLineShown){this.exportLineShown=true;this.dialogue.show(MissionDialogue.line('m4.export'));}
    }
   }else if(this.stage==='titans'){
    this.titanTimer-=dt;{const k=1-Math.max(0,this.titanTimer)/MISSION4.titans.telegraph;for(const g of this.warnMeshes||[]){g.col.scale.x=g.col.scale.z=9*(1-.85*k);g.col.material.opacity=.25+.55*k;g.ring.material.opacity=.4+.4*Math.sin(this.clock*14);}}
@@ -241,7 +251,7 @@ export class Mission4Battle {
   }else if(this.stage==='fight'){
    const done=this.titans.length&&this.titans.every(t=>t.spawned&&t.dead);
    if(done){
-    if(this.victoryRemaining===null)this.victoryRemaining=K.victoryDelay;else this.victoryRemaining=Math.max(0,this.victoryRemaining-dt);
+    if(this.victoryRemaining===null){this.victoryRemaining=K.victoryDelay;if(!this.cleanupDialogueShown){this.cleanupDialogueShown=true;this.dialogue.play([MissionDialogue.line('m4.cleanup.1'),MissionDialogue.line('m4.cleanup.2',{delay:3})]);}}else this.victoryRemaining=Math.max(0,this.victoryRemaining-dt);
     if(this.victoryRemaining<=1e-8){this.finish(true);return;}
    }
   }

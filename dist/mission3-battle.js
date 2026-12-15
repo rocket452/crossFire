@@ -3,7 +3,8 @@ import {Pyroclast} from './pyroclast.js?v=r294x';
 import {DUEL} from './pyroclast-duel.js?v=r294x';
 import {PyroclastHeatHud} from './pyroclast-heat-hud.js?v=r279x';
 import {PYROCLAST} from './pyroclast-config.js?v=r294x';
-import {Mission1Battle} from './mission1-battle.js?v=r276x';
+import {Mission1Battle} from './mission1-battle.js?v=r302x';
+import {MissionDialogue} from './mission-dialogue.js?v=1';
 import {MissionMusic} from './mission-music.js?v=r260x';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
 import {CityFire,RubbleField,Volcano,LavaSpawn} from './mission3-volcano.js?v=r299x';
@@ -42,11 +43,7 @@ export const MISSION3=Object.freeze({
   volcanoBallInterval:.48,
   maxLavaSpawns:8,
   phase3MaxLavaSpawns:6,
-  reportDelay:8,
-  lineDescend:"Like what I've done with the place?",
-  lineRumble:'Feel the earth break!',
-  lineErupt:'Shatter my magma core if you dare!',
-  linePhase3:'Enough games — BURN!'
+  reportDelay:13
 });
 const MISSION3_PYROCLAST=Object.freeze({
   pauseSeconds:1.5,
@@ -93,6 +90,7 @@ export class Mission3Intro {
 export class Mission3Battle {
   constructor(scene, damage, options) {
     Object.assign(this, {scene, damage, options, onEvent:options.onEvent||(()=>{})});
+    this.dialogue=options.dialogue||new MissionDialogue({host:options.viewer});
     this.bounds=mission1MovementBounds(6);
     this.center=new THREE.Vector3((this.bounds.minX+this.bounds.maxX)/2,0,(this.bounds.minZ+this.bounds.maxZ)/2);
     this.groundY=options.groundHeight?.(this.center.x,this.center.z)??.08;
@@ -158,8 +156,7 @@ export class Mission3Battle {
     for(const spawn of this.lavaSpawns)spawn.destroy();
     this.lavaSpawns.length=0;
     this.fire?.setEnabled(false);
-    this.dialogue?.remove();
-    this.dialogue=null;
+    this.dialogue?.clear();this.burnoutLineShown=false;
     this.banner?.remove();
     this.banner=null;
     // Pyroclast is the boss of this mission; the Siege Walker stays out of it.
@@ -203,12 +200,12 @@ export class Mission3Battle {
       this.pyro.sync();
       if(this.timer>=MISSION3.descendSeconds){
         this.pyro.velocity.set(0,0,0);
-        this.line(MISSION3.lineDescend);
+        this.line(MissionDialogue.line('m3.descend'));
         this.pause(MISSION3.hoverSeconds);
         this.phase='battle';
       }
     }else if(this.phase==='battle'){
-      if(this.volcanoInterrupted&&!this.shatterApplied){this.shatterApplied=true;this.pyro.duel?.startBurnout();this.pyro.beginBurnout();this.onEvent('Volcanic core shattered — Pyroclast crashes into Burnout!');}
+      if(this.volcanoInterrupted&&!this.shatterApplied){this.shatterApplied=true;this.pyro.duel?.startBurnout();this.pyro.beginBurnout();this.announceBurnout();this.onEvent('Volcanic core shattered — Pyroclast crashes into Burnout!');}
       const unit=this.pyro.combatUnit;
       if(!this.volcanoTriggered&&unit?.alive&&!this.pyro.ragdoll&&!this.pyro.duel?.burnedOut&&unit.health<=unit.maxHealth*MISSION3.halfHealth)this.beginVolcano();
     }else if(this.phase==='zip'){
@@ -219,7 +216,7 @@ export class Mission3Battle {
       this.pyro.sync();
       if(this.timer>=MISSION3.zipSeconds){
         this.pyro.root.position.copy(this.zipTarget);
-        this.line(MISSION3.lineRumble);
+        this.line(MissionDialogue.line('m3.rumble'));
         this.onEvent('The ground buckles and splits under the city centre.');
         if(this.volcanoMusic){this.music?.stop(1.5);this.volcanoMusic.play();}
         this.volcano.rise(MISSION3.volcanoRiseSeconds);
@@ -230,7 +227,7 @@ export class Mission3Battle {
       if(!this.eruptionAnnounced&&this.volcano.erupting){
         this.eruptionAnnounced=true;
         this.eruptionShotClock=MISSION3.eruptionShotInterval;
-        this.line(MISSION3.lineErupt);
+        this.line(MissionDialogue.line('m3.erupt'));
         this.onEvent('Destroy 4 Lava Spawns to shatter the eruption!');
       }
       if(this.volcano.erupting&&this.pyro.combatUnit?.alive&&!this.pyro.ragdoll){
@@ -248,7 +245,7 @@ export class Mission3Battle {
       this.pyro.sync();
     }else if(this.phase==='resume'){
       this.timer+=dt;
-      if(this.timer>=MISSION3.resumeSeconds){this.phase='battle';this.pyro.setEnraged(true);if(this.volcanoInterrupted&&!this.shatterApplied){this.shatterApplied=true;this.pyro.duel?.startBurnout();this.pyro.beginBurnout();this.onEvent('Volcanic core shattered — Pyroclast crashes into Burnout!');}}
+      if(this.timer>=MISSION3.resumeSeconds){this.phase='battle';this.pyro.setEnraged(true);if(this.volcanoInterrupted&&!this.shatterApplied){this.shatterApplied=true;this.pyro.duel?.startBurnout();this.pyro.beginBurnout();this.announceBurnout();this.onEvent('Volcanic core shattered — Pyroclast crashes into Burnout!');}}
     }
     this.volcano.update(dt,time);
     for(const spawn of this.lavaSpawns)spawn.update(dt,time,hero);
@@ -274,9 +271,11 @@ export class Mission3Battle {
     this.pause(MISSION3.resumeSeconds);
     this.phase='resume';
     this.timer=0;
-    this.line(MISSION3.linePhase3);
+    this.line(MissionDialogue.line('m3.phase3'));
     this.onEvent(this.volcanoInterrupted?'The volcano shatters! Pyroclast enters Inferno Phase!':'The volcano sinks. Pyroclast enters Inferno Phase!');
   }
+
+  announceBurnout(){if(this.burnoutLineShown)return;this.burnoutLineShown=true;this.line(MissionDialogue.line('m3.burnout'));}
   onMeteorLand(point,finale) {
     if(!this.phase3||this.result)return;
     if(finale){this.phase3SpawnCredits=2;}
@@ -327,6 +326,7 @@ export class Mission3Battle {
     this.volcanoMusic?.stop(4);
     this.onEvent('Mission complete — Pyroclast is defeated.');
     this.showBanner('MISSION COMPLETE','Pyroclast is defeated.');
+    this.dialogue.play([MissionDialogue.line('m3.defeat.1'),MissionDialogue.line('m3.defeat.2',{delay:3.5}),MissionDialogue.line('m3.defeat.3',{delay:3})]);
     this.options.onMissionComplete?.();
     this.reportIn=MISSION3.reportDelay;
   }
@@ -360,22 +360,13 @@ export class Mission3Battle {
   container(){return this.options.viewer||(typeof document!=='undefined'?document.getElementById('viewport'):null);}
   showBanner(title,subtitle){return Mission1Battle.prototype.showBanner.call(this,title,subtitle);}
   stepDialogue(dt){return Mission1Battle.prototype.stepDialogue.call(this,dt);}
+  showDialogue(text,speaker='PYROCLAST'){this.dialogue?.show(typeof text==='string'?{speaker,text,seconds:MISSION3.dialogueSeconds}:{seconds:MISSION3.dialogueSeconds,...text});}
 
   // Pyroclast's lines use the mission dialogue box with his own portrait and name.
-  line(text) {
-    (this.lines ||= []).push(text);
-    const parent=this.container();
-    if(!parent||typeof document==='undefined')return;
-    this.dialogue?.remove();
-    const box=document.createElement('div');
-    box.className='mission-dialogue';
-    box.setAttribute('role','status');
-    box.setAttribute('aria-live','polite');
-    box.innerHTML='<svg class="mission-portrait" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="6" fill="#2a0d06"/><path d="M32 6c8 10 17 16 17 28a17 17 0 0 1-34 0c0-8 5-12 8-20 2 6 4 8 9 8-2-6 0-12 0-16z" fill="#ff5a1f"/><path d="M32 30c4 5 7 8 7 13a7 7 0 0 1-14 0c0-4 3-6 4-10 1 3 2 4 3 4-1-3 0-5 0-7z" fill="#ffd27a"/></svg><div><b>PYROCLAST</b><p></p></div>';
-    box.querySelector('p').textContent=text;
-    parent.append(box);
-    this.dialogue=box;
-    this.dialogueLeft=MISSION3.dialogueSeconds;
+  line(line,speaker='PYROCLAST') {
+    const item=typeof line==='string'?{speaker,text:line,seconds:MISSION3.dialogueSeconds}:{seconds:MISSION3.dialogueSeconds,...line};
+    (this.lines ||= []).push(item.text);
+    this.showDialogue(item);
   }
 
   diagnostics() {

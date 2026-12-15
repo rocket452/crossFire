@@ -51,6 +51,7 @@ export class VoltBomb{
   if(!this.ready)return null;
   const arc=bombArc(origin,direction,{ground:this.ground,collide:this.collide,config:this.config});
   this.flight={arc,t:0,spin:0};this.cooldown=this.config.cooldown;this.trailPoints=[];
+  this.bomb.position.copy(origin);
   const c=arc.landing;this.mark.position.set(c.x,c.y+.06,c.z);this.mark.scale.setScalar(this.config.radius);this.mark.visible=true;this.root.visible=true;this.bomb.visible=true;this.trail.visible=true;
   return c.clone();
  }
@@ -81,9 +82,11 @@ export class VoltBomb{
    this.trailPoints.unshift(p.clone());if(this.trailPoints.length>this.config.trailLength)this.trailPoints.pop();
    const arr=this.trailGeo.attributes.position.array;for(let k=0;k<this.config.trailLength;k++){const q=this.trailPoints[Math.min(k,this.trailPoints.length-1)]||p;arr[k*3]=q.x+(k?(Math.random()-.5)*.12:0);arr[k*3+1]=q.y+(k?(Math.random()-.5)*.12:0);arr[k*3+2]=q.z+(k?(Math.random()-.5)*.12:0);}
    this.trailGeo.attributes.position.needsUpdate=true;
+   const hit=this.collide?.(this.trailPoints[1]||a,p);
+   if(hit?.point){const center=new THREE.Vector3(hit.point.x,hit.point.y,hit.point.z);this.flight=null;this.detonate(center);}
    const pulse=.5+.5*Math.sin(f.t*14);this.ring.material.opacity=.6+.4*pulse;this.disc.material.opacity=.12+.12*pulse;this.inner.scale.setScalar(.35+.65*Math.min(1,f.t/Math.max(.1,f.arc.time)));
-   if(idx>=pts.length-1&&f.arc.landed){const center=f.arc.landing;this.flight=null;this.detonate(center);}
-   else if(f.t>this.config.fuse){this.flight=null;this.detonate(f.arc.landing);}
+   if(this.flight&&idx>=pts.length-1&&f.arc.landed){const center=f.arc.landing;this.flight=null;this.detonate(center);}
+   else if(this.flight&&f.t>this.config.fuse){this.flight=null;this.detonate(f.arc.landing);}
   }
   const b=this.boom;
   if(b){

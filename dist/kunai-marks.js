@@ -1,5 +1,5 @@
 import {Group,Mesh,MeshBasicMaterial,OctahedronGeometry,Vector3} from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=r260x';
+import {sfx} from './sfx.js?v=r261x';
 import {juice} from './juice.js?v=r260x';
 
 export const KUNAI_MARKS_REQUIRED=3;

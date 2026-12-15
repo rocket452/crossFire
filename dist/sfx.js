@@ -39,7 +39,8 @@ export const SFX_FILES={
  shurikenReturn:['shuriken_return_01.wav'],
  kunaiThrow:['kunai_throw_whoosh.mp3'], // Kage's kunai release (kage-attacks.js)
  dreadnoughtEngine:['dreadnought_engine.mp3'], // Dreadnought's growling engine: a quiet 1-minute loop while it is active
- luxLance:['lux_lance_ping.mp3'], // Luxmancer Sunlance (long-range piercing shot) release
+ luxLance:['luxmancer_sunlance_fire.wav'], // custom bright crack as Sunlance releases
+ luxLanceImpact:['luxmancer_sunlance_impact.wav'], // custom crystalline, bass-backed beam impact
  luxBlink:['lux_blink_portal_jump.mp3'], // Luxmancer Solar Blink teleport (out and back)
  healthPickup:['health_pickup_recharge.wav'], // health powerup collected (mission-hero-health.js)
  voltShock:['volt_rush_shock_electricity.mp3'], // Volt Rush Shock (Overload stun) cast
@@ -111,6 +112,7 @@ Object.assign(DEFAULTS,{
  luxCannonCharge:{volume:.7,range:320,gap:0,spread:0},
  luxCannonImpact:{volume:.9,range:400,gap:.2,spread:.04},
  luxVolleyImpact:{volume:.8,range:300,gap:.06,spread:.05},
+ luxLanceImpact:{volume:.88,range:440,gap:.08,spread:.025},
  droneEngine:{volume:.22,range:140,gap:0,spread:0},luxLockPing:{volume:.7,range:300,gap:.12,spread:.03},luxSunburst:{volume:.7,range:260,gap:.06,spread:.04},voltBombThrow:{volume:.85,range:300,gap:.3,spread:.03},voltBombBlast:{volume:.95,range:420,gap:.3,spread:.03},voltStrikeBolt:{volume:.95,range:420,gap:.5,spread:.03},voltStrikeBuild:{volume:.85,range:320,gap:.5,spread:.03},voltOrb:{volume:.7,range:280,gap:.5,spread:.04}
 });
 export const SFX_DEFAULTS=DEFAULTS;
