@@ -271,8 +271,8 @@ export function buildPyroclast(height=4.4){
  }
  // The flame head: a large cel-shaded flame rising behind the mask, a second layer swept back, and
  // small flecks drifting around it.
- const crown=celFlame(.66*.7,.86*.7,{seed:1.3,speed:1});crown.position.set(0,.09,-.06);head.add(crown);flames.push(crown);keep.add(crown);
- const crownBack=celFlame(.5*.7,.72*.7,{seed:4.7,speed:1.15});crownBack.position.set(0,.1,-.17);head.add(crownBack);flames.push(crownBack);keep.add(crownBack);
+ const crown=celFlame(.66,.86,{seed:1.3,speed:1});crown.position.set(0,.09,-.06);head.add(crown);flames.push(crown);keep.add(crown);
+ const crownBack=celFlame(.5,.72,{seed:4.7,speed:1.15});crownBack.position.set(0,.1,-.17);head.add(crownBack);flames.push(crownBack);keep.add(crownBack);
  const flecks=[];
  for(let i=0;i<5;i++){const f=celFlame(.07,.1,{seed:i*2.3,speed:1.6,tongues:0});head.add(f);flames.push(f);keep.add(f);flecks.push({mesh:f,phase:i*1.26,radius:.24+.05*(i%2),height:.16+.1*(i%3)});}
 

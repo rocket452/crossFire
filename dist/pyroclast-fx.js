@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {LightningKit} from './lightning-kit.js?v=r352x';
+import {LightningKit} from './lightning-kit.js?v=r207x';
 
 // Fire visuals for Pyroclast: procedural flame billboards, tornado funnels, ground decals,
 // explosions and a shared glow/spark pool. Gameplay lives in pyroclast.js.
@@ -152,7 +152,7 @@ export class PyroclastFX {
   p.mesh.visible=true;p.mesh.position.copy(position);p.age=0;p.life=life;p.size=size;p.rise=rise;p.mesh.material.uniforms.seed.value=Math.random()*10;
  }
  flash(position,level){if(level>=this.flashLevel*.6){this.flashLevel=Math.max(this.flashLevel,level);this.flashPos.copy(position);}}
- explosion(point,radius,{ground=true,scorch=true,groundY=null,shock=true}={}){
+ explosion(point,radius,{ground=true,scorch=true,groundY=null}={}){
   const p=_tmp.copy(point);
   this.kit.glow(p,{size:radius*1.15,life:.22,grow:1.25,color:FIRE.hot,peak:.9});
   this.kit.glow(p,{size:radius*2.5,life:.55,grow:.65,color:FIRE.orange,peak:.62});
@@ -160,7 +160,7 @@ export class PyroclastFX {
   this.kit.glow(_tmp2,{size:radius*3.3,life:.92,grow:.32,color:FIRE.red,peak:.45});
   for(let i=0;i<6;i++){_tmp2.set(p.x+(Math.random()-.5)*radius*.9,p.y+Math.random()*radius*.3,p.z+(Math.random()-.5)*radius*.9);this.puff(_tmp2,radius*(.55+Math.random()*.45),.55+Math.random()*.35,radius*1.4);}
   this.kit.spark(p,Math.round(52+radius*12),radius*3.5,radius*1.6,{life:.7,lifeSpread:.5,size:.12,sizeSpread:.18,gravity:14});
-  if(ground){_tmp2.copy(p);if(groundY!==null)_tmp2.y=groundY;const near=p.y-_tmp2.y<radius*.8;if(shock)this.decal('shock',_tmp2,radius*.45*(near?1:.6),.45);if(scorch&&near)this.decal('scorch',_tmp2,radius*.95,4);}
+  if(ground){_tmp2.copy(p);if(groundY!==null)_tmp2.y=groundY;const near=p.y-_tmp2.y<radius*.8;this.decal('shock',_tmp2,radius*.45*(near?1:.6),.45);if(scorch&&near)this.decal('scorch',_tmp2,radius*.95,4);}
   this.flash(p,1);
  }
  update(dt){

@@ -11,7 +11,7 @@ export class DreadnoughtBruiser {
  constructor(scene,damage,options,{id,energyEffects}){
   this.label='Bruiser';this.falling=false;this.velocity=new THREE.Vector3();this.ground=()=>.1;this.stub={velocity:{set:(x,y,z)=>this.velocity.set(x,y,z)}};
   const self=this;
-  this.b=new SpiderBruiser(scene,damage,{...options.bruiser,id,getTargets:options.getTargets,energyEffects,moveSpeed:BRUISER_DROP.moveSpeed,initialCooldown:2,
+  this.b=new SpiderBruiser(scene,damage,{...options.bruiser,id,getTargets:options.getTargets,onBunkerShieldHit:options.onBunkerShieldHit||options.bruiser?.onBunkerShieldHit,energyEffects,moveSpeed:BRUISER_DROP.moveSpeed,initialCooldown:2,
    objective:()=>self.objective()});
  }
  // Walk to a firing position short of the nearest living target. Rocks and towers in the way no longer pin it in place: when the straight

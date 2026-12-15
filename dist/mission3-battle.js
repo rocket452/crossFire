@@ -1,13 +1,13 @@
 import * as THREE from './vendor/three.module.js';
-import {Pyroclast} from './pyroclast.js?v=r352x';
-import {DUEL} from './pyroclast-duel.js?v=r352x';
-import {PyroclastHeatHud} from './pyroclast-heat-hud.js?v=r352x';
-import {PYROCLAST} from './pyroclast-config.js?v=r352x';
-import {Mission1Battle} from './mission1-battle.js?v=r352x';
-import {MissionDialogue} from './mission-dialogue.js?v=r352x';
-import {MissionMusic} from './mission-music.js?v=r352x';
-import {mission1MovementBounds} from './evac-city-map.js?v=r352x';
-import {CityFire,RubbleField,Volcano,LavaSpawn} from './mission3-volcano.js?v=r352x';
+import {Pyroclast} from './pyroclast.js?v=r308x';
+import {DUEL} from './pyroclast-duel.js?v=r294x';
+import {PyroclastHeatHud} from './pyroclast-heat-hud.js?v=r279x';
+import {PYROCLAST} from './pyroclast-config.js?v=r294x';
+import {Mission1Battle} from './mission1-battle.js?v=r307x';
+import {MissionDialogue} from './mission-dialogue.js?v=r307x';
+import {MissionMusic} from './mission-music.js?v=r260x';
+import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
+import {CityFire,RubbleField,Volcano,LavaSpawn} from './mission3-volcano.js?v=r300x';
 
 // Mission 3 — Inferno. Pyroclast descends on a burning city. At half health he zips to the middle of the map, raises a
 // volcano and rains telegraphed lava for ten seconds; every lava ball leaves a LavaSpawn behind. Then the fight resumes.
@@ -22,10 +22,8 @@ export const MISSION3=Object.freeze({
   hoverSeconds:1.2,
   dialogueSeconds:5,
   // Pyroclast's attacks do ten times their base power against the mission hero, the same as Mission 2 (it was 2, which made a
-  // fireball cost about 2 of the hero's 120 health on Frontline). Difficulty still scales it: easy .4, normal .6, hard 1, zero hour 2.2.
+  // fireball cost about 2 of the hero's 120 health on Frontline). Difficulty still scales it: recon .6, frontline 1, overrun 1.5, zero hour 2.2.
   heroPowerScale:10,
-  // Standing building fires: touching a flame column burns the hero (power x heroPowerScale x difficulty), at most once per interval.
-  cityFire:{power:.5,interval:.6,reach:.8,knock:6,lift:3},
   halfHealth:.5,
   zipSeconds:.5,
   zipLerp:14,
@@ -146,7 +144,6 @@ export class Mission3Battle {
     this.volcanoTriggered=false;
     this.eruptionAnnounced=false;
     this.volcanoInterrupted=false;
-    this.pyro.volcanoPose=false;
     this.shatterApplied=false;
     this.phase3=false;
     this.eruptionKills=0;
@@ -188,7 +185,6 @@ export class Mission3Battle {
     this.time=time;this.intro?.update(dt);
     if(this.phase==='waiting'){this.stepDialogue(dt);return;}
     this.fire.update(dt,time);
-    if(this.phase==='battle')this.burnHeroesInFlames();
     this.rubble.update(dt,time);
     // The duel kit only runs in the open fight; the descent, the volcano and the zip are scripted.
     this.pyro.duelActive=this.phase==='battle';
@@ -213,15 +209,12 @@ export class Mission3Battle {
       const unit=this.pyro.combatUnit;
       if(!this.volcanoTriggered&&unit?.alive&&!this.pyro.ragdoll&&!this.pyro.duel?.burnedOut&&unit.health<=unit.maxHealth*MISSION3.halfHealth)this.beginVolcano();
     }else if(this.phase==='zip'){
-      // He flies there with the Flare Dash look and his dash speed (the same burst profile: fast in the middle, soft at both ends).
       this.timer+=dt;
-      const u=Math.min(1,this.timer/this.zipDuration),f=u*u*(3-2*u);
-      this.pyro.root.position.lerpVectors(this.zipFrom,this.zipTarget,f);
+      const k=1-Math.exp(-MISSION3.zipLerp*dt);
+      this.pyro.root.position.lerp(this.zipTarget,k);
       this.pyro.velocity.set(0,0,0);
-      this.pyro.stepScriptedDash();
       this.pyro.sync();
-      if(this.timer>=this.zipDuration){
-        this.pyro.endScriptedDash();
+      if(this.timer>=MISSION3.zipSeconds){
         this.pyro.root.position.copy(this.zipTarget);
         this.line(MissionDialogue.line('m3.rumble'));
         this.onEvent('The ground buckles and splits under the city centre.');
@@ -234,6 +227,7 @@ export class Mission3Battle {
       if(!this.eruptionAnnounced&&this.volcano.erupting){
         this.eruptionAnnounced=true;
         this.eruptionShotClock=MISSION3.eruptionShotInterval;
+        this.line(MissionDialogue.line('m3.erupt'));
         this.onEvent('Destroy 4 Lava Spawns to shatter the eruption!');
       }
       if(this.volcano.erupting&&this.pyro.combatUnit?.alive&&!this.pyro.ragdoll){
@@ -261,21 +255,15 @@ export class Mission3Battle {
 
   beginVolcano() {
     this.volcanoTriggered=true;
-    this.pyro.volcanoPose=true;
     this.phase='zip';
     this.timer=0;
     this.pause(1e9);
     this.zipTarget=new THREE.Vector3(this.center.x,this.groundY+MISSION3.volcanoHeight+MISSION3.hoverAboveCrater+4,this.center.z);
-    this.zipFrom=this.pyro.root.position.clone();
-    const flat=this.zipTarget.clone().sub(this.zipFrom).setY(0);if(flat.lengthSq()<1e-4)flat.set(0,0,1);flat.normalize();
-    this.zipDuration=Math.max(.35,this.zipFrom.distanceTo(this.zipTarget)/this.pyro.dashSpeed());
-    this.pyro.beginScriptedDash(flat);
     this.onEvent('Pyroclast is rising above the city centre!');
   }
 
   endVolcano({interrupted=false}={}) {
     if(this.result)return;
-    this.pyro.volcanoPose=false;
     if(this.volcanoMusic){this.volcanoMusic.stop(2);this.music?.play();}
     this.phase3=true;
     this.volcanoInterrupted=this.volcanoInterrupted||!!interrupted;
@@ -287,15 +275,6 @@ export class Mission3Battle {
     this.onEvent(this.volcanoInterrupted?'The volcano shatters! Pyroclast enters Inferno Phase!':'The volcano sinks. Pyroclast enters Inferno Phase!');
   }
 
-  // The city's standing fires hurt a hero who touches them (once per interval, whatever number of flames overlap).
-  burnHeroesInFlames(){
-    const F=MISSION3.cityFire;
-    for(const u of this.pyro.targets()){
-      if(!u.alive||!u.shapes?.length)continue;
-      const p=this.pyro.heroPosition(u);
-      if(this.fire.flameAt(p,F.reach))this.pyro.hurtHeroes(p,.5,F.power,{knock:F.knock,lift:F.lift,key:'cityfire',interval:F.interval});
-    }
-  }
   announceBurnout(){if(this.burnoutLineShown)return;this.burnoutLineShown=true;this.line(MissionDialogue.line('m3.burnout'));}
   onMeteorLand(point,finale) {
     if(!this.phase3||this.result)return;

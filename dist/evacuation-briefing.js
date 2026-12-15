@@ -216,8 +216,7 @@ export class EvacuationBriefing {
   this.dialog.querySelector('h2').focus();
  }
  showMissionWait(hero){
-  const name=HEROES.find(entry=>entry.id===hero)?.name||'Hero';
-  this.dialog.innerHTML=`<div class="evac-briefing-inner mission-handoff-wait" role="status"><i aria-hidden="true"></i><div><h2>Preparing ${name}</h2><p>Your hero is selected. The mission will open as soon as it finishes loading.</p></div></div>`;
+  this.dialog.innerHTML=`<div class="evac-briefing-inner mission-handoff-wait" role="status"><i aria-hidden="true"></i><div><h2>Loading</h2></div></div>`;
  }
  preselectHero(id){
   if(!HEROES.some(hero=>hero.id===id)||!this.pending||this.preselectedHero)return false;
