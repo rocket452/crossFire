@@ -1,14 +1,14 @@
 import {ENEMY_ALERT,inFrontOfEnemy} from './enemy-alert.js?v=421';
-import {fearDirection,tickFear} from './enemy-fear.js?v=r348x';
-import {legacySound} from './audio-options.js?v=r348x';
+import {fearDirection,tickFear} from './enemy-fear.js?v=r349x';
+import {legacySound} from './audio-options.js?v=r349x';
 import * as THREE from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=r348x';
+import {sfx} from './sfx.js?v=r349x';
 import * as CANNON from './vendor/cannon-es.js';
 import {segmentBoxFraction} from './combat-collision.js';
-import {COMBAT_DRONE} from './combat-drone-config.js?v=r348x';
-import {DroneFlight} from './combat-drone-flight.js?v=r348x';
-import {DroneGun} from './combat-drone-gun.js?v=r348x';
-import {buildCombatDrone} from './combat-drone-model.js?v=r348x';
+import {COMBAT_DRONE} from './combat-drone-config.js?v=r349x';
+import {DroneFlight} from './combat-drone-flight.js?v=r349x';
+import {DroneGun} from './combat-drone-gun.js?v=r349x';
+import {buildCombatDrone} from './combat-drone-model.js?v=r349x';
 
 const vector=values=>new CANNON.Vec3(...values);
 const half=size=>vector(size.map(value=>value/2));

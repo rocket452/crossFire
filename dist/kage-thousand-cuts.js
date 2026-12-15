@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=r348x';
-import {juice} from './juice.js?v=r348x';
+import {sfx} from './sfx.js?v=r349x';
+import {juice} from './juice.js?v=r349x';
 
 // ───────────────────────── Kage ultimate: THOUSAND CUTS ─────────────────────────
 // Every point of damage Kage deals to an enemy lays a "shadow mark" on it (stacking, expiring, capped). The ultimate

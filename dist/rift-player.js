@@ -1,6 +1,6 @@
 import {Vector3,MathUtils,RingGeometry,MeshBasicMaterial,Mesh,DoubleSide,AdditiveBlending,NormalBlending} from './vendor/three.module.js';
-import {ManualHeroControls} from './manual-hero-controls.js?v=r348x';
-import {segmentBoxFraction} from './combat-collision.js?v=r348x';
+import {ManualHeroControls} from './manual-hero-controls.js?v=r349x';
+import {segmentBoxFraction} from './combat-collision.js?v=r349x';
 
 const UP=new Vector3(0,1,0);
 const ROOF_AIM_MARGIN=1.15,ROOF_EDGE_MARGIN=1.25,ROOF_AIM_HEIGHT=4;

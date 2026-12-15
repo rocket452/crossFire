@@ -1,16 +1,16 @@
 import * as THREE from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=r348x';
-import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r348x';
-import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r348x';
-import {scaledCount} from './mission-difficulty.js?v=r348x';
+import {sfx} from './sfx.js?v=r349x';
+import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r349x';
+import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r349x';
+import {scaledCount} from './mission-difficulty.js?v=r349x';
 import {Dreadnought} from './dreadnought.js?v=mission2-gradual-climb-1';
-import {MissionMusic} from './mission-music.js?v=r348x';
-import {Mission1Battle} from './mission1-battle.js?v=r348x';
-import {MissionDialogue} from './mission-dialogue.js?v=r348x';
-import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=r348x';
-import {lodStep,perfTradeoffs} from './perf-tradeoffs.js?v=r348x';
-import {buildHeavyMissile,flickerMissile,MissileSmoke,MISSILE_SCALE} from './mission2-missile.js?v=r348x';
-import {segmentBoxFraction} from './combat-collision.js?v=r348x';
+import {MissionMusic} from './mission-music.js?v=r349x';
+import {Mission1Battle} from './mission1-battle.js?v=r349x';
+import {MissionDialogue} from './mission-dialogue.js?v=r349x';
+import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=r349x';
+import {lodStep,perfTradeoffs} from './perf-tradeoffs.js?v=r349x';
+import {buildHeavyMissile,flickerMissile,MissileSmoke,MISSILE_SCALE} from './mission2-missile.js?v=r349x';
+import {segmentBoxFraction} from './combat-collision.js?v=r349x';
 // Mission 2 — Dreadnought fleet. Four DREADNOUGHT battleships cruise in from the open ground north of the city in
 // formation. Each one joins the fight (its full boss AI) when it crosses its engagement line; the mission is won when
 // all four are down.
