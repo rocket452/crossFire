@@ -9,7 +9,7 @@ import {PyroclastRig} from './pyroclast-rig.js?v=r247x';
 import {applyTexturedPyroclast} from './pyroclast-textured.js?v=r249x';
 import {PyroclastJets} from './pyroclast-jets.js?v=r244x';
 import {modelOptions} from './model-options.js?v=1';
-import {sfx} from './sfx.js?v=r261x';
+import {sfx} from './sfx.js?v=r313x';
 import {PyroclastDuel} from './pyroclast-duel.js?v=r294x';
 
 const moteGeometry=new THREE.SphereGeometry(1,6,4);

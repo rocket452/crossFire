@@ -31,7 +31,9 @@ export function riftRoofTarget(feet,from,to,{trace,roofBelow,getBuilding,buildin
  }
  // Open-terrain structures (desert ruins, spires, mesas) are plain boxes: any flat top can be blinked onto.
  let topBox=null;
+ const occupiedTop=t=>feet.x>=t.minX&&feet.x<=t.maxX&&feet.z>=t.minZ&&feet.z<=t.maxZ&&Math.abs(feet.y-(t.top+.08))<1.25;
  for(const t of tops){
+  if(occupiedTop(t))continue;
   const top=t.top,depth=Math.min(facadeDepth(top),Math.max(1.5,top));
   const center={x:(t.minX+t.maxX)/2,y:top+(ROOF_AIM_HEIGHT-depth)/2,z:(t.minZ+t.maxZ)/2};
   const half={x:(t.maxX-t.minX)/2+ROOF_AIM_MARGIN,y:(depth+ROOF_AIM_HEIGHT)/2,z:(t.maxZ-t.minZ)/2+ROOF_AIM_MARGIN};
@@ -45,6 +47,7 @@ export function riftRoofTarget(feet,from,to,{trace,roofBelow,getBuilding,buildin
   const p=from.clone().lerp(to,hit.t).addScaledVector(to.clone().sub(from).normalize(),.4);let best=null;
   for(const t of tops){
    if(p.x<t.minX||p.x>t.maxX||p.z<t.minZ||p.z>t.maxZ||t.top<p.y-.5||t.top-feet.y>ROOF_BLINK_HEIGHT)continue;
+   if(occupiedTop(t))continue;
    if(!best||t.top>best.top)best=t;
   }
   if(best){topBox=best;aim=p;}
@@ -87,8 +90,8 @@ function roofLanding(building,aim,feet,roofBelow,isClear,onOutOfRange){
  if(outOfRange)onOutOfRange();
  return null;
 }
-function roofHighlight(scene,color){
- const rim=new RingGeometry(Math.SQRT1_2-.026,Math.SQRT1_2,4,1,Math.PI/4).rotateX(-Math.PI/2);
+function roofHighlight(scene,color,thickness=.026){
+ const rim=new RingGeometry(Math.SQRT1_2-thickness,Math.SQRT1_2,4,1,Math.PI/4).rotateX(-Math.PI/2);
  const marker=new Mesh(rim,new MeshBasicMaterial({
   color,opacity:.9,transparent:true,side:DoubleSide,depthTest:false,depthWrite:false,toneMapped:false
  }));
@@ -107,7 +110,7 @@ export class RiftPlayer extends ManualHeroControls {
   });
   this.taps=new Set();
   this.boomTuning={lift:1.34,overheadClearance:.075};
-  this.roofMarker=roofHighlight(hero.scene,bindings?.roofColor??'#beff66');
+  this.roofMarker=roofHighlight(hero.scene,bindings?.roofColor??'#beff66',bindings?.roofThickness??.026);
  }
  press(key){super.press(key);this.taps.add(key);}
  clear(){super.clear();this.taps.clear();this.roofMarker.visible=false;this.hud.removeAttribute('data-roof-target');}

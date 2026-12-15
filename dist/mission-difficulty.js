@@ -2,10 +2,10 @@
 // Combat Drones a mission fields (`enemies`, a count multiplier). Health orbs drop and heal the same on every level.
 // The choice is saved in localStorage and read when a mission starts.
 export const DIFFICULTIES=Object.freeze([
- {id:'recon',name:'Recon',icon:'◌',color:'#7fe3a8',damage:.6,enemies:1,blurb:'Scout the invasion. Robots hit 40% softer. Health orbs work as normal.'},
- {id:'frontline',name:'Frontline',icon:'◐',color:'#58b8ff',damage:1,enemies:1,blurb:'The standard fight. Damage taken as designed.'},
- {id:'overrun',name:'Overrun',icon:'◍',color:'#ffb347',damage:1.5,enemies:1.25,blurb:'The city is swarmed: a quarter more Bruisers and Drones, and robots hit 50% harder. Health orbs work as normal.'},
- {id:'zero-hour',name:'Zero Hour',icon:'●',color:'#ff4d5e',damage:2.2,enemies:1.5,blurb:'Last stand: half again as many Bruisers and Drones, and robots hit more than twice as hard. Health orbs work as normal.'}
+ {id:'recon',name:'Easy',icon:'◌',color:'#7fe3a8',damage:.6,enemies:1,blurb:'Damage taken is 40% below Normal. Health orbs work as normal.'},
+ {id:'frontline',name:'Normal',icon:'◐',color:'#58b8ff',damage:1,enemies:1,blurb:'Normal is the standard for damage taken. Easy, Hard and Zero Hour adjust damage from this baseline.'},
+ {id:'overrun',name:'Hard',icon:'◍',color:'#ffb347',damage:1.5,enemies:1.25,blurb:'Damage taken is 50% above Normal, with a quarter more Bruisers and Drones. Health orbs work as normal.'},
+ {id:'zero-hour',name:'Zero Hour',icon:'●',color:'#ff4d5e',damage:2.2,enemies:1.5,blurb:'Damage taken is 120% above Normal, with half again as many Bruisers and Drones. Health orbs work as normal.'}
 ]);
 export const DEFAULT_DIFFICULTY='frontline',STORAGE_KEY='crossfire.difficulty';
 export const difficultyById=id=>DIFFICULTIES.find(entry=>entry.id===id)||DIFFICULTIES.find(entry=>entry.id===DEFAULT_DIFFICULTY);

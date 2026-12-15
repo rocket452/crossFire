@@ -42,6 +42,7 @@ export const SFX_FILES={
  dreadnoughtEngine:['dreadnought_engine.mp3'], // Dreadnought's growling engine: a quiet 1-minute loop while it is active
  luxLance:['luxmancer_sunlance_fire.wav'], // custom bright crack as Sunlance releases
  luxLanceImpact:['luxmancer_sunlance_impact.wav'], // custom crystalline, bass-backed beam impact
+ energyHitConfirmation:['energyHitConfirmation.wav'], // the single Sunlance hit-confirm sound
  luxBlink:['lux_blink_portal_jump.mp3'], // Luxmancer Solar Blink teleport (out and back)
  healthPickup:['health_pickup_recharge.wav'], // health powerup collected (mission-hero-health.js)
  voltShock:['volt_rush_shock_electricity.mp3'], // Volt Rush Shock (Overload stun) cast
@@ -99,7 +100,7 @@ Object.assign(DEFAULTS,{
  shurikenThrow:{volume:.8,range:320,gap:.2,spread:.03},
  shurikenReturn:{volume:.75,range:320,gap:.2,spread:.02},
  kunaiThrow:{volume:.6,range:220,gap:.06,spread:.06},
- dreadnoughtEngine:{volume:.12,range:700,gap:0,spread:0},luxLance:{volume:.8,range:520,gap:.1,spread:.03},luxBlink:{volume:.8,range:360,gap:.15,spread:0},voltShock:{volume:.8,range:360,gap:.2,spread:.03},healthPickup:{volume:.8,range:200,gap:.1,spread:0},
+ dreadnoughtEngine:{volume:.12,range:700,gap:0,spread:0},luxLance:{volume:.8,range:520,gap:.1,spread:.03},energyHitConfirmation:{volume:.85,range:520,gap:.08,spread:0},luxBlink:{volume:.8,range:360,gap:.15,spread:0},voltShock:{volume:.8,range:360,gap:.2,spread:.03},healthPickup:{volume:.8,range:200,gap:.1,spread:0},
  voltArc:{volume:.3,range:200,gap:0,spread:0},
  voltBeam:{volume:.55,range:300,gap:0,spread:0},
  voltDashLoop:{volume:.5,range:300,gap:0,spread:0},voltDash:{volume:.7,range:300,gap:.35,spread:.04},

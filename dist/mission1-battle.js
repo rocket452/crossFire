@@ -10,7 +10,7 @@ import {SKITTER} from './skitter-config.js?v=521';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
 import {EVACUATION_LANDING as center} from './evacuation-config.js?v=compact-evac-237';
 import {MissionMusic} from './mission-music.js?v=r260x';
-import {MissionDialogue} from './mission-dialogue.js?v=1';
+import {MissionDialogue} from './mission-dialogue.js?v=r313x';
 import {scaledCount} from './mission-difficulty.js?v=r239x';
 import {perfTradeoffs,lodStep} from './perf-tradeoffs.js?v=r207x';
 

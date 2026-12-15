@@ -1,7 +1,7 @@
 // Vampire bat-flight animation controller: beat cadence, glide/dive holds, and bounded frame deltas.
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),assert=require('assert/strict');
 const dist=path.join(__dirname,'../dist');
-(async()=>{const b=await chromium.launch();const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+(async()=>{const b=await chromium.launch({executablePath:process.env.PW_CHROMIUM_PATH||undefined});const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
  await p.route('**/*',r=>{const u=new URL(r.request().url());if(u.pathname==='/')return r.fulfill({body:'<!doctype html>',contentType:'text/html'});const file=path.join(dist,u.pathname);if(!fs.existsSync(file))return r.abort();r.fulfill({body:fs.readFileSync(file),contentType:'text/javascript'});});
  await p.goto('http://x.test/');const out=await p.evaluate(async()=>{const T=await import('/vendor/three.module.js'),{VampireFlyer,VAMPIRE}=await import('/vampire-flyer.js');
  const h={heading:new T.Vector3(0,0,1),speed:22,batT:0,flapW:1,trailT:0,bat:{position:new T.Vector3()},batAction:{time:0,weight:0,getClip:()=>({duration:1}),setEffectiveWeight(w){this.weight=w;}},batMixer:{update(){}},trail(){this.trails=(this.trails||0)+1;}};

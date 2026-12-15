@@ -2,7 +2,7 @@ import {Vector3,Mesh,SphereGeometry,MeshBasicMaterial,AdditiveBlending} from './
 import {SOLAR_CONFIG} from './lux-solar.js?v=r207x';
 import {SunfallFx} from './sunfall-fx.js?v=r230x';
 import {SolarCannonFx} from './solar-cannon-fx.js?v=7';
-import {sfx} from './sfx.js?v=r301x';
+import {sfx} from './sfx.js?v=r313x';
 // Luxmancer in City Liberation Loadout: the Sunfall ultimate, the selected ability variants and passive perks on the
 // run's LoadoutCombat. Energy costs, charge/lock/recharge times and lock rules are retuned through the hero's hooks.
 const vec=p=>new Vector3().copy(p);
@@ -212,7 +212,7 @@ export function installLux(combat,hero){
   dispose(){run.build.reduction=null;cannon.dispose();cfx.dispose();sunfx.dispose();combat.cannon=null;combat.cooldownOf=null;}
  };
  // Read by the action bar for the ultimate's cooldown sweep (Sunfall and Solar Cannon keep their own timers).
- combat.holdUltimates=sec=>{state.cooldown=Math.max(state.cooldown,sec);state.cannonCooldown=Math.max(state.cannonCooldown,sec);};
+ combat.holdUltimate=(id,sec)=>{if(id==='sunfall')state.cooldown=Math.max(state.cooldown,sec);else if(id==='solar-cannon')state.cannonCooldown=Math.max(state.cannonCooldown,sec);};
  combat.cooldownOf=id=>id==='sunfall'?state.cooldown:id==='solar-cannon'?state.cannonCooldown:0;
  combat.handlers.push(handler);return handler;
 }
