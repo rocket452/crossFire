@@ -1,4 +1,4 @@
-import {HumanoidCharacter} from './humanoid-character.js?v=r366x';
+import {HumanoidCharacter} from './humanoid-character.js?v=r367x';
 // Solara and Rainbow Star use the same supplied mesh, rig, proportions and finish.
 // Each hero owns her materials so element shaders and palette changes remain independent.
 export const FEMALE_HERO_BODY=Object.freeze({height:2.59,roughness:.48,metalness:.28});

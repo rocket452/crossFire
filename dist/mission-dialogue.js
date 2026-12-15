@@ -10,7 +10,14 @@ const PORTRAITS=Object.freeze({
 const SPEAKERS=new Set(['UNIT 0417','UNIT 0262','SUPERVISOR','PYROCLAST']);
 
 export class MissionDialogue{
- constructor({host=null,onLine=()=>{}}={}){this.host=host;this.onLine=onLine;this.element=null;this.remaining=0;this.queue=[];this.queueElapsed=0;this.history=[];}
+ constructor({host=null,onLine=()=>{}}={}){this.host=host;this.onLine=onLine;this.element=null;this.remaining=0;this.queue=[];this.queueElapsed=0;this.history=[];this.skippable=false;
+  // After a mission is over (the owning mission sets `skippable`) any key or click moves on to the next line, or closes the last one.
+  if(typeof window!=='undefined'&&window.addEventListener){const go=e=>{if(this.skippable&&this.element&&!e.repeat)this.skip();};window.addEventListener('keydown',go);window.addEventListener('pointerdown',go);}}
+ skip(){
+  if(this.queueIndex<this.queue.length){this.queueElapsed=Math.max(this.queueElapsed,this.nextAt);this.advanceQueue();return true;}
+  if(this.element){this.element.remove();this.element=null;this.remaining=0;return true;}
+  return false;
+ }
  show({speaker='UNIT 0262',text='',seconds=DEFAULT_SECONDS}={}){
   const who=SPEAKERS.has(speaker)?speaker:'UNIT 0262';this.history.push({speaker:who,text,seconds});this.onLine({speaker:who,text,seconds});
   if(typeof document==='undefined'||!document.createElement)return;

@@ -1,18 +1,18 @@
 import * as THREE from './vendor/three.module.js';
-import {MissionEnemyWaves} from './mission-enemy-waves.js?v=r366x';
-import {EvacRaiderSquad} from './evac-raider-squad.js?v=r366x';
-import {CombatDrone} from './combat-drone.js?v=r366x';
-import {COMBAT_DRONE} from './combat-drone-config.js?v=r366x';
-import {AstraRonin} from './astra-ronin.js?v=r366x';
-import {BeamInFX} from './beam-in-fx.js?v=r366x';
-import {Skitter} from './skitter.js?v=r366x';
+import {MissionEnemyWaves} from './mission-enemy-waves.js?v=r367x';
+import {EvacRaiderSquad} from './evac-raider-squad.js?v=r367x';
+import {CombatDrone} from './combat-drone.js?v=r367x';
+import {COMBAT_DRONE} from './combat-drone-config.js?v=r367x';
+import {AstraRonin} from './astra-ronin.js?v=r367x';
+import {BeamInFX} from './beam-in-fx.js?v=r367x';
+import {Skitter} from './skitter.js?v=r367x';
 import {SKITTER} from './skitter-config.js?v=521';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
 import {EVACUATION_LANDING as center} from './evacuation-config.js?v=compact-evac-237';
-import {MissionMusic} from './mission-music.js?v=r366x';
+import {MissionMusic} from './mission-music.js?v=r367x';
 import {MissionDialogue} from './mission-dialogue.js?v=npc-dialogue-ui-1';
-import {scaledCount} from './mission-difficulty.js?v=r366x';
-import {perfTradeoffs,lodStep} from './perf-tradeoffs.js?v=r366x';
+import {scaledCount} from './mission-difficulty.js?v=r367x';
+import {perfTradeoffs,lodStep} from './perf-tradeoffs.js?v=r367x';
 
 // Mission 1 — an EDF-style city battle. The Siege Walker stands in the middle of the district with Bruisers and
 // Combat Drones, already fighting an allied force of tanks, soldiers and helicopters. The player joins from far away.
@@ -242,7 +242,7 @@ export class Mission1Battle extends MissionEnemyWaves {
  // ---- HUD
  container(){return this.options.viewer||document.getElementById('viewport');}
  showDialogue(line,speaker='UNIT 0262'){this.dialogue?.show(typeof line==='string'?{speaker,text:line,seconds:MISSION1.dialogueSeconds}:{seconds:MISSION1.dialogueSeconds,...line});}
- stepDialogue(dt){this.dialogue?.update(dt);}
+ stepDialogue(dt){if(this.dialogue)this.dialogue.skippable=!!this.result;this.dialogue?.update(dt);}
  updatePostRoll(dt){if(!this.postRollOverlay||this.postRollReported)return;this.postRollElapsed+=dt;if(this.postRollElapsed>=1.5-1e-8){this.banner?.remove();this.banner=null;this.postRollOverlay.classList.add('is-fading');}if(this.postRollElapsed>=MISSION1.postRollSeconds-1e-8){this.postRollReported=true;this.postRollOverlay.remove();this.postRollOverlay=null;this.options.onMissionReport?.();}}
  showBanner(title,subtitle){
   const parent=this.container();if(!parent)return;this.banner?.remove();

@@ -1,8 +1,8 @@
-import {axolotlModel} from './axolotl-model.js?v=r366x';
+import {axolotlModel} from './axolotl-model.js?v=r367x';
 import * as THREE from './vendor/three.module.js';
-import {SolaraSteering} from './solara-steering.js?v=r366x';
-import {SolaraIcePath} from './solara-ice-path.js?v=r366x';
-import {SolaraIceForming} from './solara-ice-forming.js?v=r366x';
+import {SolaraSteering} from './solara-steering.js?v=r367x';
+import {SolaraIcePath} from './solara-ice-path.js?v=r367x';
+import {SolaraIceForming} from './solara-ice-forming.js?v=r367x';
 export const AXO=Object.freeze({speed:20,range:18,coneDegrees:28,breathSeconds:1.6,cooldown:2.4,damagePerSecond:30,chillSeconds:3,slow:.35,bossSlow:.15,pathLife:9.6,maxPath:192,hoverHeight:6,attackHeight:4,orbitRadius:10,climbSpeed:8,roofClearance:3,planSeconds:.4,breathParticles:120,breathWidth:3.2});
 // Shared enemy controllers retain their original methods; chilling never stacks.
 export class AxolotlHero {
