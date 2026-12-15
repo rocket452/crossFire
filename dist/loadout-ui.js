@@ -1,5 +1,5 @@
 import {controls} from './controls.js?v=r363x';
-import {LiberationUI,roundClock} from './liberation-ui.js?v=r363x';
+import {LiberationUI,roundClock} from './liberation-ui.js?v=r364x';
 import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=digital-shuriken-damage-1';
 import {validateLoadout,loadoutComplete,debugAvailable,debugSettings,setDebug,debugInvincible} from './loadout-store.js?v=r363x';
 import {HEROES as ROSTER} from './hero-roster.js?v=r363x';

@@ -7,7 +7,7 @@ import {SKITTER} from './skitter-config.js?v=521';
 import {TitanBoss} from './titan.js?v=r363x';
 import {BeamInFX} from './beam-in-fx.js?v=r363x';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r363x';
-import {cloneSkinned} from './humanoid-character.js?v=overall-performance-238';
+import {cloneSkinned} from './humanoid-character.js?v=r364x';
 import {MissionMusic} from './mission-music.js?v=r363x';
 import {MissionDialogue} from './mission-dialogue.js?v=npc-dialogue-ui-1';
 

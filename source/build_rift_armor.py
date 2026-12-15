@@ -153,7 +153,7 @@ if __name__=='__main__':
         'circuit cyan':('859a44',.5,0)
     })
     torso()
-    armor.limbs()
+    armor.limbs(shin_emblem=loop_emblem)
     hood()
     coat()
     armor.output(source,destination,name='Rift Warden',mesh_name='RiftWardenArmor',

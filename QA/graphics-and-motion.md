@@ -30,7 +30,35 @@ The following counts were stable across three runs at 800 × 450. Each draw coun
 
 The hand finished at the same coordinates. The animation test also checks a skinned vertex, stride continuity, interrupted blends, hand attachments, camera recovery at 20–120 Hz and infantry counts. The four particle batches submit 160 triangles for 80 particles and no draws after expiry. Each particle was previously a 20-triangle icosahedron. Transparent puffs now blend in batch order, which can change the look of overlapping smoke.
 
-Full missions require the private asset build. These measurements cover rendering work in controlled scenes. Actual frame time, GPU fill cost, audio balance with the private recordings and sustained phone performance still need a device run.
+## Desktop checks with private assets
+
+Use the private models rebuilt with the scripts in `source/` and the converted city. Keep screenshots outside the public checkout.
+
+```sh
+node QA/armor-mesh-test.mjs
+node QA/enemy-damage-flash-test.mjs
+node QA/device-fps-test.mjs
+node QA/licensed-missions.cjs
+```
+
+The mission check uses Chromium with SwiftShader in a 1920 × 1080 viewport. The game's resolution scaling remains active. Each mission loads via the restart path, expands the viewport, checks the WebGL canvas independently of the HUD and exercises the mission controller through victory. It accelerates timers and simulates enemy defeats. Pass mission numbers as arguments for a subset. Set `MISSION_SHOTS` to a private directory for screenshots.
+
+The armor comparison used one running instance each of Volt, Violet, Rift and Lux in a single render pass. Both builds used the same licensed base rig. The baseline used the armor builders and runtime from `f01596d3`.
+
+| Four heroes in one frame | Baseline | Updated |
+| --- | ---: | ---: |
+| Skeleton updates | 50 | 4 |
+| Stored vertices | 27,846 | 23,651 |
+| Triangles | 9,282 | 10,358 |
+| Draw calls | 50 | 50 |
+
+The extra triangles add shoulder and forearm details and character emblems. Indexing reuses vertices with matching normals and skin weights. Each actor retains its own pose and all 17 clips. In the separate 48-panel hit test, two shared materials required 2 temporary copies instead of 72. Each target retains independent flash timing.
+
+### Measure on a desktop GPU
+
+Open the private build with `?fpsTest=1`, enter fullscreen and play a mission. The overlay warms up for five seconds and samples 30 seconds of active play. It shows average FPS, 95th and 99th percentile frame times in milliseconds, final canvas size and the range of render pixel ratios. Paused and hidden intervals are excluded. The sample stays in the browser. Reload for a new run.
+
+Compare the same hero, mission, camera path, quality preset and window size. Check the pixel ratio range alongside frame times because automatic scaling can trade resolution for speed. Software WebGL checks establish rendering work and mission flow only.
 
 ## Optional tests
 

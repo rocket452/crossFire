@@ -5,7 +5,23 @@ function coloredGeometry(source,variant){let entries=geometryCache.get(source);i
  for(let i=0;i<color.count;i++){const r=region?.getX(i)||0,y=position.getY(i),x=position.getX(i);let c=r===1?skin:r===3?dark:r===2?base:base;if(r===1&&y>1.73)c=base;if(r===2&&(Math.abs(x)<.10||Math.abs(x)>.28))c=accent;const shade=.88+.12*Math.min(1,(color.getX(i)+color.getY(i)+color.getZ(i))/3);color.setXYZ(i,c.r*shade,c.g*shade,c.b*shade);}
  geometry.setAttribute('color',color);entries.set(variant,geometry);return geometry;
 }
-export function cloneSkinned(source){const clone=source.clone(true),map=new Map();const pair=(a,b)=>{map.set(a,b);for(let i=0;i<a.children.length;i++)pair(a.children[i],b.children[i]);};pair(source,clone);source.traverse(o=>{if(o.isSkinnedMesh){const target=map.get(o);target.skeleton=new THREE.Skeleton(o.skeleton.bones.map(b=>map.get(b)),o.skeleton.boneInverses);target.bind(target.skeleton,o.bindMatrix);}});return clone;}
+export function cloneSkinned(source){
+ const clone=source.clone(true),map=new Map(),skeletons=new Map();
+ const pair=(a,b)=>{map.set(a,b);for(let i=0;i<a.children.length;i++)pair(a.children[i],b.children[i]);};
+ pair(source,clone);
+ source.traverse(o=>{
+  if(!o.isSkinnedMesh)return;
+  // Multi-material armor uses one rig across all its primitives. Share the
+  // bone texture within this actor, keeping each actor's pose independent.
+  let skeleton=skeletons.get(o.skeleton);
+  if(!skeleton){
+   skeleton=new THREE.Skeleton(o.skeleton.bones.map(bone=>map.get(bone)),o.skeleton.boneInverses);
+   skeletons.set(o.skeleton,skeleton);
+  }
+  map.get(o).bind(skeleton,o.bindMatrix);
+ });
+ return clone;
+}
 // A cool edge light and a warm reflected edge keep the silhouette legible
 // against bright skies and dark streets. A subclass preserves the shader
 // through the material clones used by hit flashes. No extra mesh or pass.

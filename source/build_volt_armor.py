@@ -112,8 +112,23 @@ def body():
                (.014,.919,.105)],'silver','silver edge','B_Pelvis',side=side,ridge=(.060,.988,.122))
 
 
-def limbs():
+def arm_plates(side, prefix):
+    # A swept shoulder shell, lit on the leading edge and on the back facing
+    # the chase camera. Keep its weight entirely above the elbow joint.
+    shoulder = fixed(prefix+'UpperArm')
+    loft([(.153,.010,1.459,.077,.058),(.204,.010,1.465,.089,.077),
+          (.257,.010,1.463,.083,.069),(.272,.010,1.460,.079,.065),
+          (.305,.010,1.442,.066,.048)],
+         ['silver edge','blue','circuit cyan','navy'],shoulder,axis='x',side=side)
+    # A luminous chevron follows the bracer's existing centre ridge.
+    plate([(.560,1.465,.102),(.620,1.435,.117),(.560,1.398,.101),
+           (.594,1.398,.108),(.660,1.435,.116),(.594,1.465,.109)],
+          'circuit cyan','silver edge',prefix+'Forearm',side=side,depth=.008)
+
+
+def limbs(shin_emblem=None):
     for side, prefix in ((1,'B_L_'),(-1,'B_R_')):
+        arm_plates(side, prefix)
         joint = lambda s: fixed(prefix+s)
         loft([(.49,.108,-.008,.065,.062),(.64,.10,-.005,.082,.067),(.86,.086,-.005,.089,.080),
               (.975,.083,0,.078,.067)],['rubber','navy','navy'],joint('Thigh'),side=side)
@@ -126,16 +141,20 @@ def limbs():
         plate([(.046,.53,.061),(.073,.602,.059),(.145,.594,.055),(.175,.506,.071),
                (.19,.423,.078),(.133,.391,.093),(.046,.426,.066)],
               'silver','silver edge',prefix+'Calf',side=side,ridge=(.113,.492,.112))
-        plate([(.156,.392,.096),(.189,.388,.088),(.218,.316,.066),(.189,.331,.092),
-               (.224,.222,.067),(.153,.314,.105),(.180,.305,.101)],
-              'circuit cyan','blue',prefix+'Calf',side=side)
+        if shin_emblem:
+            shin_emblem(.125*side,.313,.079,.037,prefix+'Calf')
+        else:
+            plate([(.156,.392,.096),(.189,.388,.088),(.218,.316,.066),(.189,.331,.092),
+                   (.224,.222,.067),(.153,.314,.105),(.180,.305,.101)],
+                  'circuit cyan','blue',prefix+'Calf',side=side)
         loft([(.13,.012,1.423,.074,.055),(.196,.013,1.432,.079,.074),(.263,.012,1.43,.07,.06),
               (.288,.013,1.421,.058,.042)],['silver edge','blue','navy'],joint('UpperArm'),axis='x',side=side)
         loft([(.249,.013,1.42,.044,.042),(.40,.013,1.42,.047,.043),(.505,.012,1.42,.040,.040)],
              ['navy','rubber'],lambda v:blend(abs(v.x),.455,.505,prefix+'UpperArm',prefix+'Forearm'),axis='x',side=side)
         loft([(.485,.012,1.42,.051,.051),(.53,.013,1.423,.082,.070),(.654,.013,1.423,.094,.089),
+              (.665,.013,1.423,.093,.089),(.683,.013,1.423,.091,.087),
               (.708,.013,1.423,.084,.084),(.728,.013,1.423,.073,.071)],
-             ['silver edge','silver','blue','silver'],joint('Forearm'),axis='x',side=side)
+             ['silver edge','silver','blue','circuit cyan','blue','silver'],joint('Forearm'),axis='x',side=side)
         plate([(.533,1.457,.085),(.552,1.49,.076),(.688,1.485,.08),(.71,1.441,.093),
                (.697,1.375,.096),(.562,1.378,.083)],'blue','navy',prefix+'Forearm',
                side=side,ridge=(.632,1.436,.109))
@@ -197,7 +216,7 @@ def output(rig, path, *, name="Volt Rush", mesh_name="VoltRushArmor", double_sid
         origin=len(binary)
         binary.extend(struct.pack('<'+code*len(data),*data))
         index=len(gltf['bufferViews'])
-        gltf['bufferViews'].append({'buffer':0,'byteOffset':origin,'byteLength':len(binary)-origin,'target':34962})
+        gltf['bufferViews'].append({'buffer':0,'byteOffset':origin,'byteLength':len(binary)-origin,'target':34963 if kind=='SCALAR' else 34962})
         acc={'bufferView':index,'componentType':{'f':5126,'H':5123}[code],'count':len(data)//columns,'type':kind}
         if kind=='VEC3':
             acc.update(min=[min(data[i::3]) for i in range(3)],max=[max(data[i::3]) for i in range(3)])
@@ -219,12 +238,23 @@ def output(rig, path, *, name="Volt Rush", mesh_name="VoltRushArmor", double_sid
         if strength:
             mat.update(emissiveFactor=rgb,extensions={'KHR_materials_emissive_strength':{'emissiveStrength':strength}})
         positions,normals,joints,weights=[],[],[],[]
+        # Index within each material. Preserve hard edges and animation seams
+        # by matching position and skin exactly. Blender computes the two
+        # normals on a flat quad separately, so ignore float noise there.
+        lookup,indices={},[]
         for point,normal,skin in vertices:
+            key=(point,tuple(round(n,5) for n in normal),tuple(skin))
+            index=lookup.get(key)
+            if index is not None:
+                indices.append(index)
+                continue
+            indices.append(len(lookup))
+            lookup[key]=len(lookup)
             positions.extend(point)
             normals.extend(normal)
             joints.extend([joint_names[bone] for bone,_ in skin]+[0]*(4-len(skin)))
             weights.extend([w for _,w in skin]+[0]*(4-len(skin)))
-        primitives.append({'material':len(materials),'attributes':{
+        primitives.append({'material':len(materials),'indices':accessor(indices,'H',1,'SCALAR'),'attributes':{
             'POSITION':accessor(positions,'f',3,'VEC3'),'NORMAL':accessor(normals,'f',3,'VEC3'),
             'JOINTS_0':accessor(joints,'H',4,'VEC4'),'WEIGHTS_0':accessor(weights,'f',4,'VEC4')}})
         materials.append(mat)

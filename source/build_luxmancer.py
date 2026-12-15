@@ -50,7 +50,7 @@ armor.MATERIALS.update({
 })
 hooded.loop_emblem=sun
 hooded.torso()
-armor.limbs()
+armor.limbs(shin_emblem=sun)
 hooded.hood()
 hooded.coat(fit=fit_cloak,fabric='cloak',edging='cloak trim',lining='cloak lining',crest=cloak_crest,soften=True)
 for bone,y,z,size in [('B_Head',1.87,.095,.055),('B_Pelvis',.978,.122,.04)]:

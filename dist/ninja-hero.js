@@ -19,7 +19,7 @@ import {traceImpact} from './combat-collision.js?v=r363x';
 import {HeroHurt} from './hero-hurt.js?v=r363x';
 import {HeroRagdoll} from './hero-ragdoll.js?v=r363x';
 import * as THREE from './vendor/three.module.js';
-import {HumanoidCharacter} from './humanoid-character.js?v=r363x';
+import {HumanoidCharacter} from './humanoid-character.js?v=r364x';
 import {NinjaMotion,NINJA} from './ninja-motion.js?v=r363x';
 import {useKageSprint} from './kage-sprint.js?v=r363x';
 import {fixKageElbows} from './kage-elbow.js?v=r363x';

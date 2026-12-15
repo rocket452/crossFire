@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 // Performance trade-off switches (dist/perf-tradeoffs.js): persistence, distant-unit LOD stepping, shadow trimming,
 // the Dreadnought spark scale and the debris limits. The browser wiring is checked by QA/mission-perf-profile.cjs --perf all.
 const store=new Map([['crossfire.perfTradeoffs',JSON.stringify({debris:true,bogus:true})]]);
 globalThis.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};
 const root=new URL('../dist/',import.meta.url).href;
 const T=await import(root+'vendor/three.module.js');
-const {perfTradeoffs,PERF_TRADEOFFS,perfTradeoffsHtml,lodStep,lodTick,lodFocus,trimShadows}=await import(root+'perf-tradeoffs.js?v=r340x');
+// Use the exact module instance the simulation imports after each cache retag.
+const worldSource=readFileSync(new URL('destruction.js',root),'utf8');
+const [,perfModule]=worldSource.match(/from ['"](\.\/perf-tradeoffs\.js[^'"]*)['"]/);
+const {perfTradeoffs,PERF_TRADEOFFS,perfTradeoffsHtml,lodStep,lodTick,lodFocus,trimShadows}=await import(new URL(perfModule,root));
 const {DestructionWorld}=await import(root+'destruction.js');
 const {LightningKit}=await import(root+'lightning-kit.js');
 

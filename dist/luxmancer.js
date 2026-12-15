@@ -1,7 +1,7 @@
 import {LUX_SOLAR_DISC_ENABLED} from './hero-ability-config.js?v=r363x';
 import * as T from './vendor/three.module.js';
 const THREE_clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-238';
+import {HumanoidCharacter} from './humanoid-character.js?v=r364x';
 import {HeroRagdoll} from './hero-ragdoll.js?v=r363x';
 import {LuxEffects} from './luxmancer-effects.js?v=r363x';
 import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=r363x';

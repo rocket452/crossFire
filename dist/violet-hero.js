@@ -8,7 +8,7 @@ import {advanceVioletFlight,VIOLET_TUNING} from './violet-flight.js?v=r363x';
 import {RescuePolicy,interceptPoint} from './hero-defense.js?v=r363x';
 
 import {VioletFlightPose} from './violet-flight-pose.js?v=r363x';
-import {HumanoidCharacter} from './humanoid-character.js?v=r363x';
+import {HumanoidCharacter} from './humanoid-character.js?v=r364x';
 export class VioletHero {
  constructor(scene,gltf,spec,{characterModel=null,getRobot,traceOrb,onOrbHit,onPowerHit=()=>0,redirect=()=>null,onEvent=()=>{},buildings=[],getMissileTarget=()=>null,claimMissile=()=>{}}){
   Object.assign(this,{onPowerHit,redirect,scene,spec,getRobot,traceOrb,onOrbHit,onEvent,buildings,getMissileTarget,claimMissile});this.policy=new RescuePolicy();this.shieldShake=new ShieldShake();

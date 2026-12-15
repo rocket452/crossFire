@@ -3,7 +3,14 @@ import math
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_volt_armor as armor
+
+
+def sentinel(x, y, z, size, bone):
+    outline = [(-1,.82),(0,.12),(1,.82),(.78,.08),(0,-1.27),(-.78,.08)]
+    armor.plate([(x+u*size,y+v*size,z) for u,v in outline],
+                'charged lens','circuit cyan',bone,depth=.012)
 
 
 def torso():
@@ -120,7 +127,7 @@ if __name__=='__main__':
         'charged lens':('f8dcff',.3,2.3),'cape':('58258e',.75,0),'cape trim':('bd6ff0',.57,.35),
     })
     torso()
-    armor.limbs()
+    armor.limbs(shin_emblem=sentinel)
     helmet()
     cape()
     armor.output(source,destination,name='Violet Defender',mesh_name='VioletDefenderArmor',

@@ -264,3 +264,16 @@ The bat is now animated: the user's static bat is skinned to a small wing rig (B
 whose wing angles are sampled from the flap of the user-supplied rigged bat (`bat.fbx`). Rebuild with
 `python source/build_animated_bat.py out.glb 1` (needs Blender's `bpy`, the FBX and the optimised static bat at `/tmp/vb/`).
 `VampireFlyer` plays it with an AnimationMixer (faster when boosting, slow in a dive/glide). The output stays private.
+
+## Desktop armor and animated bat rebuild
+
+Rebuild Volt, Violet, Rift and Lux together from the original licensed humanoid GLB. Their builders share the indexed armor exporter in `build_volt_armor.py`. Keep the outputs in the ignored character directory. Check them with `node QA/armor-mesh-test.mjs` before running the mission checks in `QA/graphics-and-motion.md`.
+
+When the separate static bat is unavailable, use the animated FBX and its matching texture directly. The converter retains the FBX wing rig and fits its orientation to the existing flight controller.
+
+```sh
+blender --factory-startup --disable-autoexec -b --python-exit-code 1 \
+  --python source/build_flight_bat.py -- /private/bat.fbx \
+  /private/textures/vleermuisTexture.jpeg \
+  dist/city-assets/licensed-characters/vampire-bat.glb
+```

@@ -14,6 +14,8 @@ registerHooks({resolve(name, context, next){
 const {GLTFLoader}=await import('../dist/vendor/GLTFLoader.js');
 globalThis.window={document:{documentElement:{dataset:{}}},navigator:{},addEventListener(){},
  matchMedia:query=>({matches:query.includes('fine'),addEventListener(){}})};
+globalThis.document=window.document;
+document.addEventListener=()=>{};
 const {Speedster}=await import('../dist/speedster.js');
 const assetRoot=new URL('../dist/city-assets/',import.meta.url);
 async function load(path){
