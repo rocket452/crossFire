@@ -2,8 +2,8 @@
 // ability name on hover, and the hero's health bar and resource bar (if the hero has one) stacked above the slots.
 // Pure DOM; it only writes to the page when a value changes. Slots come from the real bindings (ninja-hero.js, speedster.js,
 // luxmancer.js); heroes the player cannot control directly show no bar.
-import {abilityById,passiveById} from './loadout-catalog.js?v=r306x';
-import {controls} from './controls.js?v=r260x';
+import {abilityById,passiveById} from './loadout-catalog.js?v=r340x';
+import {controls} from './controls.js?v=r340x';
 export const ACTION_BARS=Object.freeze({
  ninja:{label:'KAGE',resource:null,slots:[
   {key:'Shift',symbol:'⇢',name:'Dash',tip:'Dash toward the reticle (kills reset it)'},
@@ -131,7 +131,7 @@ export class ActionBar{
   // locked(id) greys a slot out without a timer (for example Shadow Arrival until a target carries three marks).
   if(typeof locked==='function')this.bar.slots.forEach((x,i)=>{const n=this.nodes[i];if(!n)return;const was=n.classList.contains('is-locked'),now=!!locked(x.id||x.key);n.classList.toggle('is-locked',now);if(was&&!now){n.classList.remove('is-armed');void n.offsetWidth;n.classList.add('is-armed');setTimeout(()=>n.classList.remove('is-armed'),1000);}});
   if(!resource)return;
-  {const q=resource.second;if(this.res2.hidden===!q)this.res2.hidden=!q;   // second bar: whichever separate-charge ability was used last
+  {const q=resource.second;if(this.res2.hidden!==!q)this.res2.hidden=!q;   // second bar: whichever separate-charge ability was used last
    if(q){const m=Math.max(1,q.max),v=Math.max(0,Math.min(m,q.value)),k=q.name+'|'+Math.round(v)+'/'+Math.round(m)+q.color;if(k!==this.last2){this.last2=k;this.res2Name.textContent=q.name;this.res2Num.textContent=Math.round(v)+' / '+Math.round(m);this.res2Fill.style.width=(v/m*100).toFixed(1)+'%';this.res2Fill.style.background=q.color;}}}
   this.resource.classList.toggle('is-surging',!!resource.surging);
   const max=Math.max(1,resource.max),v=Math.max(0,Math.min(max,resource.value)),key=Math.round(v)+'/'+max+(resource.surging?'s':'');

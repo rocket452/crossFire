@@ -1,8 +1,8 @@
 import * as THREE from './vendor/three.module.js';
-import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r206x';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r340x';
 import {TITAN} from './titan-config.js?v=511';
-import {TitanFX,TITAN_HOT} from './titan-fx.js?v=r244x';
-import {segmentBoxFraction} from './combat-collision.js?v=r210x';
+import {TitanFX,TITAN_HOT} from './titan-fx.js?v=r340x';
+import {segmentBoxFraction} from './combat-collision.js?v=r340x';
 import {buildTitanMoves} from './titan-moves.js?v=489';
 import {cyberpunkTitan} from './titan-cyber.js?v=499';
 
@@ -458,7 +458,7 @@ export class TitanBoss {
   bone.updateMatrixWorld(true);
   const nozzle=this.bones.Muzzle_Rocket_R.getWorldPosition(new THREE.Vector3()),axis=Y.clone().applyQuaternion(q);
   this.fx.setThruster(thrust>0?nozzle:null,f.state==='return'||f.state==='recall'?axis.clone().negate():axis,thrust);
-  if(thrust>0&&Math.random()<dt*20)this.fx.kit.puff(nozzle.clone().addScaledVector(axis,-2.5),1.4,.4,1);
+  if(thrust>0){const tail=nozzle.clone().addScaledVector(axis,-4.2);if(Math.random()<dt*24)this.fx.kit.puff(tail,1.8,.48,1.4);if(Math.random()<dt*32)this.fx.kit.kit.spark(tail,3,2.8,-1.5,{life:.4,size:.12,sizeSpread:.09,gravity:-1,spread:.35});}
   void animPos;
  }
  // Sweep the fist (gauntlet and hand, ~3 m ahead of the elbow pivot) from a to b. A hero takes a heavy knockback

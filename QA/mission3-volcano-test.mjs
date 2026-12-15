@@ -1,10 +1,18 @@
 import assert from 'node:assert/strict';
 // Deterministic randomness so the scattered lava targets repeat between runs.
 let seed = 12345; Math.random = () => ((seed = Math.imul(seed ^ seed >>> 15, 2246822507) + 1013904223 >>> 0) / 4294967296);
-globalThis.document = { getElementById: () => null };
+globalThis.Path2D=class{moveTo(){}bezierCurveTo(){}closePath(){}};
+const gradient=()=>({addColorStop(){}}),context={createLinearGradient:gradient,createRadialGradient:gradient,fill(){},fillRect(){}};
+globalThis.document = { getElementById: () => null,createElement:()=>({getContext:()=>context}) };
 const root = new URL('../dist/', import.meta.url).href;
 const T = await import(root + 'vendor/three.module.js');
-const { Volcano } = await import(root + 'mission3-volcano.js');
+const { Volcano,CityFire } = await import(root + 'mission3-volcano.js');
+
+const cityFire=new CityFire(new T.Scene(),[{x:4,z:-3,footprint:12,floors:10}]);
+cityFire.update(1/60,2);
+assert.equal(cityFire.groundGlows.count,1,'each burning building has an animated ground glow');
+assert.equal(cityFire.fireTips[0].count,8,'instanced flame tongues layer above the main fire sprites');
+assert(cityFire.groundGlows.instanceColor,'firelight flicker is stored per building');
 
 const scene = new T.Scene();
 const bounds = { minX: -80, maxX: 80, minZ: -80, maxZ: 80 };

@@ -1,4 +1,4 @@
-# Zero Hour Heroes
+# Crisis Engine
 
 An autonomous low-poly city battle with observer cameras, optional first-person helicopter control, and live rigid-body destruction. Assets are built directly in Blender with Python; browser rendering uses Three.js and rigid-body simulation uses Cannon-es.
 

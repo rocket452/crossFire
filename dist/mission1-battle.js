@@ -1,18 +1,18 @@
 import * as THREE from './vendor/three.module.js';
-import {MissionEnemyWaves} from './mission-enemy-waves.js?v=r301x';
-import {EvacRaiderSquad} from './evac-raider-squad.js?v=r301x';
-import {CombatDrone} from './combat-drone.js?v=r301x';
-import {COMBAT_DRONE} from './combat-drone-config.js?v=r214x';
-import {AstraRonin} from './astra-ronin.js?v=r303x';
-import {BeamInFX} from './beam-in-fx.js?v=r226x';
-import {Skitter} from './skitter.js?v=r301x';
-import {SKITTER} from './skitter-config.js?v=520';
+import {MissionEnemyWaves} from './mission-enemy-waves.js?v=r345x';
+import {EvacRaiderSquad} from './evac-raider-squad.js?v=r345x';
+import {CombatDrone} from './combat-drone.js?v=r345x';
+import {COMBAT_DRONE} from './combat-drone-config.js?v=r340x';
+import {AstraRonin} from './astra-ronin.js?v=r345x';
+import {BeamInFX} from './beam-in-fx.js?v=r340x';
+import {Skitter} from './skitter.js?v=r345x';
+import {SKITTER} from './skitter-config.js?v=521';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
 import {EVACUATION_LANDING as center} from './evacuation-config.js?v=compact-evac-237';
-import {MissionMusic} from './mission-music.js?v=r260x';
-import {MissionDialogue} from './mission-dialogue.js?v=r307x';
-import {scaledCount} from './mission-difficulty.js?v=r239x';
-import {perfTradeoffs,lodStep} from './perf-tradeoffs.js?v=r207x';
+import {MissionMusic} from './mission-music.js?v=r340x';
+import {MissionDialogue} from './mission-dialogue.js?v=r341x';
+import {scaledCount} from './mission-difficulty.js?v=r340x';
+import {perfTradeoffs,lodStep} from './perf-tradeoffs.js?v=r340x';
 
 // Mission 1 — an EDF-style city battle. The Siege Walker stands in the middle of the district with Bruisers and
 // Combat Drones, already fighting an allied force of tanks, soldiers and helicopters. The player joins from far away.
@@ -21,17 +21,17 @@ import {perfTradeoffs,lodStep} from './perf-tradeoffs.js?v=r207x';
 export const MISSION1=Object.freeze({
  reportDelay:4,bastionDelay:8,musicFadeSeconds:3,bastionMusicSwell:22,dialogueSeconds:5.5,postRollSeconds:14.5,
  // Seconds the field must stay clear before the next phase starts (so a last wreck does not flicker the state).
- clearDelay:2.5,openingDelay:.6,
+ clearDelay:2.5,firstClearLineDelay:2,openingDelay:.6,
  // Breathing room after the Walker force falls before the second force is spawned.
  reinforceDelay:10,
  // Phase 1 enemies, on the 24 m street grid around the Walker at the origin: [x, z] and drones [x, z, altitude].
  bruisers:[[-24,-24],[24,-24],[-24,0],[24,0],[0,-36],
-  // Extra spots filled only on Overrun / Zero Hour (more Bruisers), so the added ones do not stack on the first five.
+  // Extra spots filled only on Zero Hour (more Bruisers), so the added ones do not stack on the first five.
   [-48,-12],[48,-12],[-24,-48],[24,-48]],
  basicBruisers:5,
  // spread across the street and down the length of the map (was a tight cluster 24-36 m apart; the map is only +-72 m wide)
  drones:[[-58,-24,34],[58,-64,38],[0,-104,44],[-48,-144,40],
-  // Extra drones for Overrun / Zero Hour.
+  // Extra drones for Zero Hour.
   [40,-84,36],[-30,-60,42]],
  basicDrones:4,
  // Phase 2 arrives from the far northern edge of the map (see `corridor`).
@@ -73,7 +73,7 @@ export class Mission1Battle extends MissionEnemyWaves {
  constructor(scene,damage,options){
   // Performance switch 8a (fewer units): about half of each enemy group, read when the mission loads.
   const fewer=perfTradeoffs.fewerUnits,half=n=>fewer?Math.ceil(n/2):n;
-  // Overrun and Zero Hour field more Bruisers and Drones (mission-difficulty.js `enemies`); "fewer units" then halves the result.
+  // Zero Hour fields more Bruisers and Drones (mission-difficulty.js `enemies`); "fewer units" then halves the result.
   const nB=Math.min(MISSION1.bruisers.length,scaledCount(MISSION1.basicBruisers)),nD=Math.min(MISSION1.drones.length,scaledCount(MISSION1.basicDrones));
   super(scene,damage,{...options,formationSize:half(nB),droneCount:half(nD),droneBounds:mission1MovementBounds(4)});
   this.options=options;this.damage=damage;this.scene=scene;this.flow=new Mission1Flow();this.dialogue=options.dialogue||new MissionDialogue({host:options.viewer});this.music=new MissionMusic('./audio/hyperchrome-assault.mp3?v=1',{volume:.5});this.bastionMusic=new MissionMusic('./audio/iron-seraph-clash.mp3?v=1',{volume:.55});this.taken=[];
@@ -106,7 +106,7 @@ export class Mission1Battle extends MissionEnemyWaves {
  reset(){
   super.reset?.();
   this.music?.stop();this.bastionMusic?.stop();
-  this.flow?.reset();this.dialogue?.clear();this.postRollOverlay?.remove();this.postRollOverlay=null;this.postRollElapsed=0;this.postRollReported=false;this.walkerWasAlive=false;this.walkerDefeatSpoken=false;this.taken=[];this.hero=null;this.secondSpawned=false;this.bastionReleased=false;this.bastionIn=0;this.announced=false;this.reportIn=0;this.result=null;this.banner?.remove();this.banner=null;
+  this.flow?.reset();this.dialogue?.clear();this.postRollOverlay?.remove();this.postRollOverlay=null;this.postRollElapsed=0;this.postRollReported=false;this.walkerWasAlive=false;this.walkerDefeatSpoken=false;this.firstClearElapsed=0;this.taken=[];this.hero=null;this.secondSpawned=false;this.bastionReleased=false;this.bastionIn=0;this.announced=false;this.reportIn=0;this.result=null;this.banner?.remove();this.banner=null;
   this.reinforcements?.reset();
   for(const drone of this.reinforcementDrones||[])drone.reset();
   this.beamIn?.clear();
@@ -201,7 +201,8 @@ export class Mission1Battle extends MissionEnemyWaves {
   this.time=time;
   this.beamIn?.update(dt);
   if(!this.started)return;
-  const walkerAlive=!!this.options.walker?.combatUnit?.alive;if(walkerAlive)this.walkerWasAlive=true;else if(this.walkerWasAlive&&!this.walkerDefeatSpoken){this.walkerDefeatSpoken=true;this.showDialogue(MissionDialogue.line('m1.walkerDown'));}
+  // 'How... how did I get here?' waits until the whole first force (Walker, Bruisers, Drones) is down, then MISSION1.firstClearLineDelay seconds.
+  if(this.firstAlive()){this.walkerWasAlive=true;this.firstClearElapsed=0;}else if(this.walkerWasAlive&&!this.walkerDefeatSpoken){this.firstClearElapsed=(this.firstClearElapsed||0)+dt;if(this.firstClearElapsed>=MISSION1.firstClearLineDelay){this.walkerDefeatSpoken=true;this.showDialogue(MissionDialogue.line('m1.walkerDown'));}}
   this.bruisers.update(dt,time);this.reinforcements.update(dt,time);
   const targets=this.getTargets();
   // Performance switch 4 (distant unit LOD) can skip far units for a frame; lodStep hands them the skipped time later.

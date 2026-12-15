@@ -44,13 +44,13 @@ function fixture({protectedHero=false,dt=1/60}={}){
  assert.equal(section.scorch,.72,'the hit leaves the destruction system scorch response');
 }
 
-// A full cycle flies above ground and runs fireballs → tornadoes → meteors at any frame rate.
+// A full cycle flies above ground and runs fireballs → tornadoes → fireballs → meteors at any frame rate.
 for(const dt of [1/30,1/60,1/120]){
  const f=fixture({dt}),{pyro,hero,step}=f;pyro.spawn();
  let minClear=Infinity,sawWarn=0,warnBeforeImpact=true,maxTornadoes=0,lifted=false;
  const seen=new Set();
  for(let i=0;i<Math.round(40/dt);i++){
-  if(pyro.stats.attacks>3)break;pyro.update(dt);seen.add(pyro.attack);
+  if(pyro.stats.attacks>4)break;pyro.update(dt);seen.add(pyro.attack);
   const p=pyro.root.position;minClear=Math.min(minClear,p.y-pyro.ground(p.x,p.z));
   maxTornadoes=Math.max(maxTornadoes,pyro.tornadoes.length);
   const warns=pyro.fx.decals.filter(d=>d.kind==='warn').length;sawWarn=Math.max(sawWarn,warns);
@@ -120,7 +120,7 @@ for(const dt of [1/30,1/60,1/120]){
   if(a==='tornadoes'&&s==='windup'&&pyro.state.t>pyro.state.duration*.95)seen.tornadoRaise=Math.min(P.shoulderL.rotation.z,-P.shoulderR.rotation.z);
   if(a==='tornadoes'&&s==='attack'&&pyro.state.t>.2)seen.slam=Math.max(seen.slam??-9,P.torso.rotation.x);
   if(a==='fireballs'&&s==='windup')seen.cock=Math.min(seen.cock??0,P.elbowR.rotation.x);};
- for(let i=0;i<20*60;i++){pyro.update(1/60);watch();}
+ for(let i=0;i<40*60;i++){pyro.update(1/60);watch();}
  assert.deepEqual(hands.slice(0,3),['R','L','R'],'fireballs alternate hands');
  assert(seen.cock<-1.5,'throwing elbow cocked back: '+seen.cock);
  assert(seen.tornadoRaise>1.6,'arms sweep up to summon tornadoes: '+seen.tornadoRaise);
@@ -138,18 +138,18 @@ for(const dt of [1/30,1/60,1/120]){
  console.log('PASS rig: hands',hands.slice(0,3).join(''),'poses',JSON.stringify(Object.fromEntries(Object.entries(seen).map(([a,b])=>[a,+b.toFixed(2)]))));
 }
 
-// The finale meteor tracks its hero mildly: the landing ring creeps toward them at trackSpeed, then locks just before the rock appears.
+// The finale meteor takes its aim once, right before it launches: it fires at where the hero is at that moment.
 {
- const f=fixture(),{pyro,heroUnit}=f;pyro.spawn();const F=PYROCLAST.meteors.finale,center=heroUnit.shapes[0].center;
+ const f=fixture(),{pyro,heroUnit}=f;pyro.spawn();const center=heroUnit.shapes[0].center;
  pyro.target=heroUnit;pyro.spawnMeteor(0,true);const m=pyro.meteors.find(x=>x.finale);assert(m,'finale spawned');
- const start=m.landing.clone();center.set(start.x+30,5,start.z);
+ assert(m.warn.mesh.visible===false,'no telegraph before launch');
  const run=(sec)=>{for(let i=0;i<Math.round(sec*60);i++)pyro.updateMeteors(1/60);};
- run(1);const moved=m.landing.distanceTo(start);
- assert(moved>F.trackSpeed*.9&&moved<F.trackSpeed*1.1,'creeps at the mild tracking speed: '+moved.toFixed(2));
- assert(Math.abs(m.warn.mesh.position.x-m.landing.x)<1e-6&&Math.abs(m.beam.mesh.position.x-m.landing.x)<1e-6,'ring and beam follow the landing point');
- run(m.telegraph-F.lockSeconds-1+.05);const locked=m.landing.clone();center.set(locked.x+30,5,locked.z);run(.4);
- assert(m.landing.distanceTo(locked)<1e-6,'locks before the rock appears');
- console.log('PASS finale meteor mild tracking and lock, crept',moved.toFixed(2),'m in 1 s');
+ const start=m.landing.clone();center.set(start.x+40,5,start.z-25);run(m.telegraph-.2);
+ assert(m.landing.distanceTo(start)<1e-6,'does not chase the hero while gathering');
+ center.set(start.x-35,5,start.z+30);run(.3);
+ assert(m.shown&&Math.hypot(m.landing.x-center.x,m.landing.z-center.z)<1e-3,'aims at the hero position taken at launch');
+ assert(m.warn.mesh.visible,'telegraph appears at launch at the new spot');
+ console.log('PASS finale meteor aims at the launch-time hero position');
 }
 
 // Fireball combo: embers gather into his hands during the windup, before the first throw, and clear afterwards.
@@ -183,7 +183,7 @@ for(const dt of [1/30,1/60,1/120]){
 {
  const f=fixture(),{pyro,heroUnit}=f;pyro.spawn();const c=PYROCLAST.meteors,FX=pyro.meteorFX,hero=heroUnit.shapes[0].center;
  let riftOpen=0,maxBeams=0,fromRift=true,finale=null,debris=0,fires=0,smoke=0;
- for(let i=0;i<24*60;i++){pyro.update(1/60);
+ let after=0;for(let i=0;i<60*60&&after<6*60;i++){pyro.update(1/60);if(finale&&!pyro.meteors.includes(finale))after++;
   riftOpen=Math.max(riftOpen,FX.riftState.open);maxBeams=Math.max(maxBeams,FX.beams.filter(b=>b.active).length);
   for(const m of pyro.meteors){if(m.start.y<c.riftHeight-5)fromRift=false;if(m.finale)finale=m;}
   debris=Math.max(debris,FX.debris.filter(d=>d.mesh.visible).length);fires=Math.max(fires,FX.fires.filter(d=>d.mesh.visible).length);smoke=Math.max(smoke,FX.smoke.filter(d=>d.mesh.visible).length);}
@@ -282,10 +282,23 @@ console.log('PASS pyroclast accepts plain army-unit centres');
  pyro.reset();assert.equal(pyro.finaleFires.length,0,'the fire ends with the mission');
  console.log('PASS finale fire lasts and ragdolls on a direct hit');
 }
-{ // Small meteors are aimed at the hero with a tight scatter; only every third one leads a moving hero.
+{ // Small meteors are aimed at the hero's current position with a tight scatter, even while moving.
  const f=fixture(),{pyro,hero,heroUnit}=f;pyro.spawn();hero.motion.velocity={x:10,z:0};heroUnit.entity.motion=hero.motion;pyro.target=heroUnit;
  const c=PYROCLAST.meteors,center=heroUnit.shapes[0].center,off=[];
  for(let i=0;i<9;i++){pyro.meteors=[];pyro.spawnMeteor(i,false);const m=pyro.meteors.at(-1);off.push([m.landing.x-center.x,Math.hypot(m.landing.x-center.x,m.landing.z-center.z)]);}
- const ahead=(c.telegraph+c.fall)*.8*10;
- assert(off.every(([,d],i)=>i%3===2?Math.abs(d-ahead)<=c.aimSpread+1e-6:d<=c.aimSpread+1e-6),'aimed at the hero (tight scatter); every third leads by '+ahead.toFixed(1)+' m: '+off.map(o=>o[1].toFixed(1)));
- console.log('PASS small meteors aim at the hero, every third leads');}
+ assert(off.every(([,d])=>d<=c.aimSpread+1e-6),'aimed at current hero position (tight scatter), without stale velocity lead: '+off.map(o=>o[1].toFixed(1)));
+ console.log('PASS small meteors aim at the current hero position');}
+
+// The finale leaves no instant ring: a ground shockwave rolls outward, hurts a grounded hero it reaches and passes under a jumping one.
+{
+ const f=fixture(),{pyro,heroUnit}=f;pyro.spawn();const c=PYROCLAST.meteors.finale.shockwave,center=heroUnit.shapes[0].center;
+ pyro.spawnShockwave(new T.Vector3(0,0,0));const w=pyro.shockwaves[0];assert(w&&pyro.scene.children.includes(w.mesh),'shockwave spawned');
+ let hits=0;const orig=pyro.hurtHeroes.bind(pyro);pyro.hurtHeroes=(...a)=>{hits++;return orig(...a);};
+ // a hero standing on the street 30 m out, and a second pass with one jumping over it
+ center.set(30,1,0);for(let i=0;i<60*4;i++)pyro.updateShockwaves(1/60);
+ assert.equal(hits,1,'grounded hero is hit once as the wave passes');
+ w.hit.clear();w.r=c.startRadius;hits=0;center.set(30,1+c.height+1.5,0);for(let i=0;i<60*4;i++)pyro.updateShockwaves(1/60);
+ assert.equal(hits,0,'a hero above the wall is not hit');
+ for(let i=0;i<60*10;i++)pyro.updateShockwaves(1/60);assert.equal(pyro.shockwaves.length,0,'wave removed at max radius');
+ console.log('PASS finale shockwave: expands, hits grounded heroes once, can be jumped');
+}

@@ -67,7 +67,7 @@ assert.equal(hero.shots.length,4,'a full volley fires without releasing the inpu
 p.keys.clear();
 assert.equal(new Set(hero.shots.map(s=>s.target)).size,4);
 for(let i=0;i<120;i++)hero.update(1/60);
-assert.equal(hits.filter(([,damage])=>damage===115).length,4);
+assert.equal(hits.filter(([,damage])=>damage===140).length,4);
 hero.reset();assert.equal(hero.shots.length+hero.locks.length,0);
 assert.equal(hero.effects.streaks.count+hero.effects.sparks.count+hero.effects.bursts.length,0);
 assert.equal(hero.effects.sigil.visible,false);
@@ -208,7 +208,7 @@ assert(Math.abs(hero.shots[0].v.length()-33)<1e-6,'Light Volley flies at half sp
 step(180);
 assert.equal(hero.shots.length,1,'the slower comet stays in flight beyond the old lifetime');
 step(120);
-assert(hits.some(([unit,damage])=>unit===distant&&damage===115),'Light Volley still reaches the far end of lock range');
+assert(hits.some(([unit,damage])=>unit===distant&&damage===140),'Light Volley still reaches the far end of lock range');
 console.log('PASS half-speed Light Volley and long-range impact');
 
 hero.reset();

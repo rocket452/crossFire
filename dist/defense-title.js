@@ -1,7 +1,8 @@
 import {MathUtils,Spherical,Vector3} from './vendor/three.module.js';
-import {OptionsDialog} from './audio-options.js?v=r260x';
-import {menuMusic} from './menu-music.js?v=r307x';
-import {MissionMusic} from './mission-music.js?v=r260x';
+import {OptionsDialog} from './audio-options.js?v=r340x';
+import {embedded} from './mission-handoff.js?v=r340x';
+import {menuMusic} from './menu-music.js?v=r340x';
+import {MissionMusic} from './mission-music.js?v=r340x';
 
 // Cut on shot boundaries. Within each shot the camera eases behind its subject.
 export class DefenseTitle {
@@ -10,11 +11,11 @@ export class DefenseTitle {
  constructor({startRound,rebuild,enter,leave,actors,obstruction,openingDelay=0,subtitle='Wave Defense',orbitSpan=null,music=null,musicThroughMenus=false,fullscreen=()=>{}}){
   Object.assign(this,{startRound,rebuild,enter,leave,actors,obstruction,openingDelay,orbitSpan,fullscreen});
   // Optional start-screen music: plays while the title is open and fades out when the mission starts.
-  this.music=music?new MissionMusic(music,{volume:.5}):null;this.musicThroughMenus=!!(music&&musicThroughMenus);
+  this.music=music&&!embedded()?new MissionMusic(music,{volume:.5}):null;this.musicThroughMenus=!!(music&&musicThroughMenus);
   this.dialog=document.createElement('dialog');
   this.dialog.className='defense-title';
   this.dialog.setAttribute('aria-labelledby','defense-title-heading');
-  this.dialog.innerHTML=`<header><h1 id="defense-title-heading">Zero Hour Heroes</h1>${subtitle?`<p>${subtitle}</p>`:''}</header>
+  this.dialog.innerHTML=`<header><h1 id="defense-title-heading">Crisis Engine</h1>${subtitle?`<p>${subtitle}</p>`:''}</header>
    <div class="defense-title-actions">
     <p class="defense-title-orbit-hint">Drag to rotate</p>
     <button type="button" data-title-start>Press Enter to Start</button>

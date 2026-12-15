@@ -1,6 +1,7 @@
 // Mission 1 / 2 hero health: 120 HP, 45-point cap per hit, 0.35 s safe window, heal clamp, Hero down, orb tiers and the Invincible debug option.
 import assert from 'node:assert/strict';
 const mem={};globalThis.localStorage={getItem:k=>mem[k]??null,setItem:(k,v)=>{mem[k]=String(v);},removeItem:k=>{delete mem[k];}};
+mem["crossfire.difficulty"]="hard"; // the tests below assume 1x damage
 globalThis.location={search:''};
 const el=()=>{const e={hidden:false,style:{},dataset:{},children:[],className:'',textContent:'',offsetWidth:0,classList:{add(){},remove(){}},setAttribute(){},append(...c){e.children.push(...c);},querySelector:()=>el(),set innerHTML(v){e._h=v;}};return e;};
 globalThis.document={createElement:()=>el()};

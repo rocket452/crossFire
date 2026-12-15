@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=r301x';
-import {juice} from './juice.js?v=r301x';
+import {sfx} from './sfx.js?v=r345x';
+import {juice} from './juice.js?v=r345x';
 
 // ───────────────────────── Kage ultimate: THOUSAND CUTS ─────────────────────────
 // Every point of damage Kage deals to an enemy lays a "shadow mark" on it (stacking, expiring, capped). The ultimate
@@ -78,6 +78,8 @@ export class ShadowMarks {
   this.materials=new Map();this.stats={applied:0,expired:0,evicted:0,deaths:0};
  }
  // Only living enemy robots are markable: never civilians, objectives, allies or hidden/phased units.
+ // Without the ability in the loadout there are no marks at all.
+ equipped(){if(this.forceEquipped)return true;const L=this.hero.liberation?.loadout;return !!L&&L.allows('thousand-cuts');} // strict: no loadout means not equipped
  valid(unit){return !!unit&&unit.kind==='robot'&&unit.alive&&!unit.hidden&&!unit.civilian&&!unit.dashPhased&&unit.shapes?.length>0;}
  isElite(unit){return !!(unit.boss||unit.entity?.boss||unit.entity?.isBoss||unit.maxHealth>=this.config.eliteHealth);}
  get size(){return this.marks.size;}
@@ -86,7 +88,7 @@ export class ShadowMarks {
  list(){return [...this.marks.entries()].filter(([u])=>this.valid(u)).map(([unit,mark])=>({unit,mark}));}
  // Adds `stacks` to an enemy (new mark or refresh). Returns the mark, or null if the target is not markable.
  add(unit,stacks=1,ctx={}){
-  if(!this.valid(unit))return null;
+  if(!this.valid(unit)||!this.equipped())return null;
   let mark=this.marks.get(unit);
   if(!mark){
    mark={stacks:0,until:0,lastHit:0,order:0,sprite:null,elite:this.isElite(unit)};this.marks.set(unit,mark);
@@ -189,6 +191,7 @@ export class ThousandCuts {
 
  hud(){
   const hero=this.hero,el=hero.attacks?.panel?.querySelector('[data-ultimate]');if(!el)return;
+  el.hidden=!this.marks.equipped();if(el.hidden)return;
   const marked=this.marks.list().length;
   el.textContent=this.run?'THOUSAND CUTS · '+Math.min(this.run.index,this.run.sequence.length)+' / '+this.run.sequence.length:
    this.ready?'THOUSAND CUTS READY · X · '+marked+' MARKED':'THOUSAND CUTS · '+Math.floor(this.charge*100)+'%';
@@ -219,6 +222,7 @@ export class ThousandCuts {
  // Press: consumes nothing unless there is at least one valid mark.
  activate(){
   const h=this.hero;if(this.run||!h.active)return false;
+  if(!this.marks.equipped()){h.showNotice('THOUSAND CUTS IS NOT IN YOUR LOADOUT');return false;}
   this.marks.step(0);
   if(this.cooldown>0){h.showNotice('THOUSAND CUTS · '+Math.floor(this.charge*100)+'% CHARGED');return false;}
   const origin=h.root.position,range2=this.config.reachRange**2,p=new THREE.Vector3();
@@ -333,6 +337,7 @@ export class ThousandCuts {
  }
  // Debug: marks every markable enemy in range with `stacks` and recharges the ultimate.
  debugMarkAll(stacks=3){
+  if(!this.marks.equipped()){this.hero.showNotice('THOUSAND CUTS IS NOT IN YOUR LOADOUT');return 0;}
   let n=0;for(const unit of this.hero.getDashEnemies()){if(this.marks.valid(unit)&&this.marks.add(unit,stacks,{debug:true}))n++;}
   this.cooldown=0;this.hero.showNotice('DEBUG · '+n+' MARKED · THOUSAND CUTS READY');return n;
  }

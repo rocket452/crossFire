@@ -1,12 +1,13 @@
 import * as THREE from './vendor/three.module.js';
-import {DREADNOUGHT} from './dreadnought-config.js?v=r218x';
-import {DreadnoughtModel} from './dreadnought-model.js?v=r238x';
-import {DreadnoughtFX} from './dreadnought-fx.js?v=r301x';
-import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r119x';
-import {DreadnoughtDebris} from './dreadnought-debris.js?v=r119x';
-import {HullSplit} from './dreadnought-split.js?v=r211x';
-import {segmentBoxFraction} from './combat-collision.js?v=r210x';
-import {sfx} from './sfx.js?v=r301x';
+import {DREADNOUGHT} from './dreadnought-config.js?v=r340x';
+import {DreadnoughtModel} from './dreadnought-model.js?v=r340x';
+import {DreadnoughtFX} from './dreadnought-fx.js?v=r345x';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r340x';
+import {DreadnoughtDebris} from './dreadnought-debris.js?v=r340x';
+import {HullSplit} from './dreadnought-split.js?v=r340x';
+import {segmentBoxFraction} from './combat-collision.js?v=r340x';
+import {sfx} from './sfx.js?v=r345x';
+import {BunkerBarrage} from './dreadnought-bunker-fire.js?v=r345x';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
 // battery at once: four ventral turrets launch slow photon torpedoes with a wide blast, two dorsal gatling deck
 // guns hose any hero who lands on its walkable upper deck (knocking them off), and the main attacks take turns:
@@ -43,8 +44,8 @@ export class Dreadnought {
   this.random=options.random||Math.random;
   this.ship=new DreadnoughtModel(model,config);this.root=this.ship.root;this.root.visible=false;scene.add(this.root);
   this.fx=new DreadnoughtFX(scene);this.fx.setEnabled(false);
-  // It loses track of a hero it has not seen for 15 s and keeps flying the way it last saw them (see target-awareness.js).
-  this.aware=new TargetAwareness({blocked:coverBlocked((a,b,o,r)=>this.options.trace?.(a,b,o,r),this.id),origin:()=>this.ship.point([0,2,2])});
+  // It loses track of a hero it has not seen for 7 s and keeps flying the way it last saw them (see target-awareness.js).
+  this.aware=new TargetAwareness({blocked:coverBlocked((a,b,o,r)=>this.options.trace?.(a,b,o,r),this.id),origin:()=>this.ship.point([0,2,2]),seconds:7});
   this.split=new HullSplit(scene,{groundAt:(x,z)=>this.impactGround(x,z),random:()=>this.random(),smoke:(p,s,l,r)=>this.fx.smoke(p,s,l,r),blast:(p,r)=>this.fx.explosion(p,r,{ground:false})});
   this.debris=new DreadnoughtDebris(scene,{groundAt:(x,z)=>this.groundAt(x,z),random:()=>this.random(),smoke:(p,s,l,r)=>this.fx.smoke(p,s,l,r)});
   // Combat drones the hangar launches. Their owner (Combat Testing / City Liberation) updates them.
@@ -94,7 +95,7 @@ export class Dreadnought {
  // ---- helpers ------------------------------------------------------------------
  groundAt(x,z){return this.options.groundHeight?.(x,z)??0;}
  impactGround(x,z){const p=this.options.rainLanding?.(x,z);return p?p.y:this.groundAt(x,z);}
- targets(){return this.aware.filter((this.options.getTargets?.()||[]).filter(u=>u.alive&&u.shapes?.length));}
+ targets(){const R=this.options.awareRange??Infinity;return this.aware.filter((this.options.getTargets?.()||[]).filter(u=>u.alive&&u.shapes?.length&&(R===Infinity||this.flatDistance(this.heroPosition(u))<=R)));}
  // Always a Vector3: allied soldiers (Missions 1 and 2) carry plain {x,y,z} shape centres.
  heroPosition(u){return new THREE.Vector3().copy(u.shapes[0].center);}
  heroFeet(u){return u.entity?.root?.position.y??this.heroPosition(u).y-1.4;}
@@ -278,6 +279,7 @@ export class Dreadnought {
   }
   this.root.updateMatrixWorld(true);this.updateWrecks(dt);
   this.updateRounds(dt);this.updateMissiles(dt);this.updateTracers(dt);
+  if(this.options.bunkerPoint)(this.bunkerFire||=new BunkerBarrage(this)).update(dt);
   this.ship.update(dt);this.updateDecks();this.sync();this.fx.update(dt);
  }
  enterOverdrive(){
@@ -368,7 +370,7 @@ export class Dreadnought {
    wantYaw=this.attack==='cannon'&&this.beam?this.bearing(this.beam.aim):this.bearing(tp);
   }
   else if(!tp&&!stunned){
-   // No target because it lost sight of every hero for 15 s: keep flying the way it last saw one.
+   // No target because it lost sight of every hero for 7 s: keep flying the way it last saw one.
    const h=this.aware.heading((this.options.getTargets?.()||[]).filter(u=>u.alive&&u.shapes?.length));
    if(h){want.set(p.x+h.x*60,p.y,p.z+h.z*60);wantYaw=Math.atan2(h.x,h.z);}
   }
@@ -397,7 +399,16 @@ export class Dreadnought {
   this.vel.y+=THREE.MathUtils.clamp(wantClimb-this.vel.y,-M.climbAccel*dt,M.climbAccel*dt);
   p.addScaledVector(this.vel,dt);
   // Safety net only (the look-ahead normally keeps it clear): never sink into a roof under the hull.
-  const floor=this.stationHeight(p.x,p.z,true);if(p.y<floor){p.y=Math.min(floor,p.y+Math.max(M.climb*2,3)*dt);this.vel.y=Math.max(this.vel.y,0);} // a bounded emergency lift, never a snap to the roof
+  const floor=this.stationHeight(p.x,p.z,true);if(p.y<floor){
+   // Clipped a tower it chose not to climb: slide out sideways instead of being hoisted onto its roof.
+   const lim=this.groundAt(p.x,p.z)+this.config.cruise+M.climbOver+this.config.clearance+this.keel;
+   let out=false;
+   if(floor>lim){const P=this.hull(p.x,p.z,this.root.rotation.y),PB=hullBounds(P);
+    for(const b of this.options.getBuildingBoxes?.()||[]){if((b.top??36)<=lim||boundsGap(PB,b)>0)continue;
+     const cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2,dx=p.x-cx,dz=p.z-cz,l=Math.hypot(dx,dz)||1;
+     p.x+=dx/l*M.speed*1.5*dt;p.z+=dz/l*M.speed*1.5*dt;this.vel.x=dx/l*M.speed;this.vel.z=dz/l*M.speed;out=true;break;}}
+   if(!out){p.y=Math.min(floor,p.y+Math.max(M.climb*2,3)*dt);this.vel.y=Math.max(this.vel.y,0);}
+  } // a bounded emergency lift, never a snap to the roof
   // Yaw with angular inertia: the turn rate eases toward what the heading error asks for.
   const err=wrap(wantYaw-this.root.rotation.y),wantRate=stunned?0:THREE.MathUtils.clamp(err*.45,-M.turn,M.turn);
   this.yawRate+=THREE.MathUtils.clamp(wantRate-this.yawRate,-M.turnAccel*dt,M.turnAccel*dt);this.root.rotation.y+=this.yawRate*dt;

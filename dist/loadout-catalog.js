@@ -117,13 +117,20 @@ export const ABILITIES=Object.freeze([
    v('shadow-arrival','Shadow Arrival','Mark, vanish, backstab.','Every Kage hit (not only kunai) places a mark. With three marks on one enemy press Q to teleport behind it, no aiming, and strike for 180 dmg (×2.5 from behind).')
   ]},
  {id:'laser-star',hero:'ninja',slot:'ultimate',name:'Digital Shuriken',keys:'Hold right click or G, release, then press twice',touch:'Hold Shuriken, release, tap twice',
-  cost:'None',cooldown:'30 s',kinds:['laser-shuriken','laser-grind'],
+  cost:'None',cooldown:'10 s',kinds:['laser-shuriken','laser-grind'],
   description:'Kage\'s shuriken: charge (0.8 s), throw, stop it to grind (50–110 dmg per second for 2 s), recall it for 100 dmg.',
   mechanics:['Charge sets its size','Stop it in a lane to grind','Recall cuts on the way back'],
   variants:[
    v('classic-shuriken','Digital Shuriken','The star as it is.','Charge, throw, stop it to grind, or recall it. No extra rules.'),
    v('wide-shuriken','Wide Shuriken','A bigger blade.','The shuriken is 60% wider, so its hits and its grind reach a much larger area.',{scale:1.6}),
    v('ricochet-star','Ricochet Shuriken','Bounce it through a pack.','On contact the thrown shuriken bounces to the next enemy within 15 m, up to 3 times, losing 25% each bounce. It can\'t be stopped to grind.',{bounces:3,radius:15,falloff:.75})
+  ]},
+ {id:'thousand-cuts',hero:'ninja',slot:'ultimate',name:'Thousand Cuts',keys:'X',touch:'ULT',
+  cost:'None',cooldown:'45 s (each kill takes 2.5 s off)',kinds:['thousand-cuts'],
+  description:'Everything Kage damages is shadow-marked (stacking, 8 s, up to 12 enemies). Press X to blink between every marked enemy, slashing once per mark, then detonate all the stored damage at once. With no marks it does nothing.',
+  mechanics:['Every hit stacks a shadow mark','Invulnerable while it runs','150 stored per slash, detonating on every target together'],
+  variants:[
+   v('classic-cuts','Thousand Cuts','The ultimate as it is.','Marks last 8 s and stack up to 8 per enemy; each stack is one slash worth 150 stored damage. Kills reduce the cooldown.')
   ]},
  {id:'shadow-strike',hero:'ninja',slot:'basic',name:'Shadow Strike',keys:'Shift',touch:'Dash',
   cost:'None',cooldown:'6 s (resets on a kill)',kinds:['ninja-dash'],
@@ -136,12 +143,12 @@ export const ABILITIES=Object.freeze([
   ]},
  {id:'slash',hero:'ninja',slot:'basic',name:'Slash',keys:'Attack button (LMB / RMB)',touch:'Slash',
   cost:'None',cooldown:'1 s',kinds:['ninja-slash'],
-  description:'A 90° sword cut out to 9 m for 440 dmg. Aim down from the air for a Falling Cut.',
+  description:'A 90° sword cut out to 9 m for 160 dmg. Aim down from the air for a Falling Cut.',
   mechanics:['Aimed cone','Falling Cut from above','Short cooldown'],
   variants:[
-   v('slash','Wide Sweep','The classic cut.','A 90° sword cut out to 9 m for 440 dmg. Aim down from the air for a Falling Cut.'),
+   v('slash','Wide Sweep','The classic cut.','A 90° sword cut out to 9 m for 160 dmg. Aim down from the air for a Falling Cut.'),
    v('thrust','Piercing Thrust','A narrow stab, not a sweep.','The sword thrusts in a 14° line out to 12 m instead of a 90° cut out to 9 m, for 200% damage (880 dmg). Aim down from the air for a Falling Cut.',{cone:14,range:12,damage:2}),
-   v('flurry','Flurry','Hold the key for rapid strikes.','Hold R to keep slashing: a cut every 0.25 s instead of every second, each for 35% damage (154 dmg) in the normal 90° cone.',{cooldown:.25,damage:.35,hold:true})
+   v('flurry','Flurry','Hold the key for rapid strikes.','Hold R to keep slashing: a cut every 0.25 s instead of every second, each for 35% damage (56 dmg) in the normal 90° cone.',{cooldown:.25,damage:.35,hold:true})
   ]},
  // ------------------------------------------------------------------ Luxmancer
  {id:'sunlance',hero:'lux',slot:'basic',name:'Sunlance',keys:'Hold attack button (LMB / RMB)',touch:'Hold Sunlance',
@@ -167,10 +174,10 @@ export const ABILITIES=Object.freeze([
   description:'Lock up to 4 enemies (0.35 s each), release to launch homing comets (115 dmg each).',
   mechanics:['Hold to lock, release to fire','Homing','One comet per lock'],
   variants:[
-   v('homing-comet','Homing Comet','Lock four, fire four.','Hold to lock up to 4 different enemies, release to launch one 115-damage homing comet at each.'),
+   v('homing-comet','Homing Comet','Lock four, fire four.','Hold to lock up to 4 different enemies, release to launch one 140-damage homing comet at each.'),
    v('cluster-comet','Cluster Comet','Each impact scatters.','Each comet deals 75% and splits on impact into 3 sparks that hit enemies within 8 m for 45 dmg each.',{damage:.75,sparks:3,radius:8,spark:45}),
    v('focused-comet','Focused Comet','Every lock on one target.','Locks stack on a single enemy (up to 4 on it) and each comet deals 120%, but you can\'t lock a second enemy.',{damage:1.2}),
-   v('twin-volley','Twin Volley','Double the locks.','Lock up to 8 different enemies (or Dreadnought hardpoints) per volley, one 115-damage comet each. Costs 3 energy per comet, so a full volley is 24.'),
+   v('twin-volley','Twin Volley','Double the locks.','Lock up to 8 different enemies (or Dreadnought hardpoints) per volley, one 140-damage comet each. Costs 3 energy per comet, so a full volley is 24.'),
    v('stacked-lock','Stacked Lock','Lock the same target again.','Any enemy can be locked repeatedly (up to 4 locks in all), one comet per lock. Pile every comet onto one target or spread them as you like.')
   ]},
  {id:'sunfall',hero:'lux',slot:'ultimate',name:'Sunfall',keys:'V',touch:'Sunfall',

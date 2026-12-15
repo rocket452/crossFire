@@ -192,17 +192,22 @@ function makeFireTexture() {
   canvas.width = 128; canvas.height = 192;
   const ctx = canvas.getContext('2d');
   const flame = new Path2D();
-  flame.moveTo(64, 190); flame.bezierCurveTo(17, 143, 44, 118, 36, 84);
-  flame.bezierCurveTo(59, 101, 49, 48, 82, 7); flame.bezierCurveTo(78, 55, 119, 71, 98, 119);
-  flame.bezierCurveTo(123, 145, 99, 177, 64, 190); flame.closePath();
+  flame.moveTo(64, 190); flame.bezierCurveTo(22, 157, 39, 132, 29, 98);
+  flame.bezierCurveTo(44, 108, 49, 82, 48, 57); flame.bezierCurveTo(70, 76, 62, 38, 86, 5);
+  flame.bezierCurveTo(87, 47, 112, 67, 105, 97); flame.bezierCurveTo(126, 79, 116, 130, 99, 145);
+  flame.bezierCurveTo(120, 157, 94, 182, 64, 190); flame.closePath();
   const gradient = ctx.createLinearGradient(0, 190, 0, 8);
-  gradient.addColorStop(0, 'rgba(255,255,220,1)');
-  gradient.addColorStop(.2, 'rgba(255,221,82,.98)');
-  gradient.addColorStop(.56, 'rgba(255,102,16,.88)');
+  gradient.addColorStop(0, 'rgba(255,255,238,1)');
+  gradient.addColorStop(.16, 'rgba(255,239,139,1)');
+  gradient.addColorStop(.43, 'rgba(255,132,24,.94)');
+  gradient.addColorStop(.76, 'rgba(236,48,5,.74)');
   gradient.addColorStop(1, 'rgba(220,28,0,0)');
   ctx.fillStyle = gradient; ctx.fill(flame);
+  const core = ctx.createRadialGradient(64, 164, 2, 64, 145, 48);
+  core.addColorStop(0, 'rgba(255,255,225,.9)'); core.addColorStop(.34, 'rgba(255,206,75,.5)'); core.addColorStop(1, 'rgba(255,100,0,0)');
+  ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = core; ctx.fillRect(13, 83, 102, 109);
   const glow = ctx.createRadialGradient(64, 146, 4, 64, 146, 67);
-  glow.addColorStop(0, 'rgba(255,177,35,.42)'); glow.addColorStop(1, 'rgba(255,65,0,0)');
+  glow.addColorStop(0, 'rgba(255,177,35,.5)'); glow.addColorStop(1, 'rgba(255,65,0,0)');
   ctx.globalCompositeOperation = 'destination-over'; ctx.fillStyle = glow; ctx.fillRect(0, 70, 128, 122);
   const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
@@ -233,16 +238,21 @@ export class CityFire {
     const plane = new THREE.PlaneGeometry(1, 1);
     const fireMaterial = new THREE.MeshBasicMaterial({ map: flameTexture, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false });
     const smokeMaterial = new THREE.MeshBasicMaterial({ map: smokeTexture, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending, toneMapped: false });
-    const fireCount = buildings.length * 4, smokeCount = buildings.length * 6, emberCount = buildings.length * 2;
+    const fireCount = buildings.length * 8, smokeCount = buildings.length * 6, emberCount = buildings.length * 2;
     this.fireLayers = [new THREE.InstancedMesh(plane, fireMaterial, fireCount), new THREE.InstancedMesh(plane, fireMaterial, fireCount)];
     this.fireCores = [new THREE.InstancedMesh(plane, fireMaterial, fireCount), new THREE.InstancedMesh(plane, fireMaterial, fireCount)];
+    this.fireTips = [new THREE.InstancedMesh(plane, fireMaterial, fireCount), new THREE.InstancedMesh(plane, fireMaterial, fireCount)];
     this.smokeLayers = [new THREE.InstancedMesh(plane, smokeMaterial, smokeCount), new THREE.InstancedMesh(plane, smokeMaterial, smokeCount)];
     this.emberLayers = [new THREE.InstancedMesh(plane, fireMaterial, emberCount), new THREE.InstancedMesh(plane, fireMaterial, emberCount)];
-    for (const mesh of [...this.fireLayers, ...this.fireCores, ...this.smokeLayers, ...this.emberLayers]) { mesh.count = 0; mesh.frustumCulled = false; this.group.add(mesh); }
+    const glowGeometry=new THREE.CircleGeometry(1,32).rotateX(-Math.PI/2),glowMaterial=new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.31,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
+    this.groundGlows=new THREE.InstancedMesh(glowGeometry,glowMaterial,buildings.length);this.groundGlows.count=0;this.groundGlows.frustumCulled=false;this.groundGlows.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(buildings.length*3),3);this.group.add(this.groundGlows);
+    this.glowSpots=[];
+    for (const mesh of [...this.fireLayers, ...this.fireCores, ...this.fireTips, ...this.smokeLayers, ...this.emberLayers]) { mesh.count = 0; mesh.frustumCulled = false; this.group.add(mesh); }
     this.dummy = new THREE.Object3D();
     for (const [i, building] of buildings.entries()) {
       const footprint = Math.max(6, building.footprint ?? 10);
       const height = Math.max(12, (building.floors ?? 8) * 3);
+      this.glowSpots.push({x:building.x,z:building.z,y:building.groundY??.12,radius:footprint*.86,phase:i*1.73});
       for (let k = 0; k < 4; k++) {
         const angle = i * 1.73 + k * 2.1;
         const x = building.x + Math.cos(angle) * footprint * .34, z = building.z + Math.sin(angle) * footprint * .34;
@@ -250,12 +260,30 @@ export class CityFire {
         const flameHeight = 7 + Math.min(11, height * .28) * (k === 1 ? 1.12 : .78);
         this.flames.push({ x, z, baseY, phase: i * 1.7 + k * 2.3, width, height: flameHeight });
       }
+      // Broad crossed tongues crown every already-burning building, spreading fire visibly
+      // across its roof while retaining the existing four facade fires below.
+      for (let k = 0; k < 4; k++) {
+        const angle = i * 1.31 + k * Math.PI / 2, spread = footprint * .24;
+        this.flames.push({x:building.x+Math.cos(angle)*spread,z:building.z+Math.sin(angle)*spread,
+          baseY:height*.88,phase:i*2.17+k*1.83,width:footprint*.62,height:Math.max(15,footprint*1.45)});
+      }
       for (let k = 0; k < 6; k++) this.smoke.push({ x: building.x + Math.cos(i + k * 2.1) * footprint * .12, z: building.z + Math.sin(i + k * 2.1) * footprint * .12, baseY: height * (.58 + k * .085), phase: i * 1.4 + k * 2.3, scale: footprint * (.58 + (k % 3) * .09) * (k > 2 ? 1.25 : 1), height: height * (k > 2 ? .6 : .34) });
       for (let k = 0; k < 2; k++) this.embers.push({ x: building.x + Math.cos(i * 1.7 + k * 2.7) * footprint * .2, z: building.z + Math.sin(i * 1.7 + k * 2.7) * footprint * .2, baseY: height * (.42 + k * .12), phase: i * 1.91 + k * 2.8, height: 5 + (i + k) % 5, size: .75 + (i + k) % 3 * .22 });
     }
-    for (const mesh of [...this.fireLayers, ...this.fireCores]) mesh.count = this.flames.length;
+    for (const mesh of [...this.fireLayers, ...this.fireCores, ...this.fireTips]) mesh.count = this.flames.length;
+    this.groundGlows.count=this.glowSpots.length;
     for (const mesh of this.smokeLayers) mesh.count = this.smoke.length;
     for (const mesh of this.emberLayers) mesh.count = this.embers.length;
+  }
+
+  // The first flame whose burning column (billboard width, from its base to its tip) contains the world point, or null.
+  flameAt(p, slack = 0) {
+    if (!this.group.visible) return null;
+    for (const f of this.flames) {
+      const r = f.width * .5 + slack;
+      if (Math.abs(p.x - f.x) < r && Math.abs(p.z - f.z) < r && p.y > f.baseY - slack && p.y < f.baseY + f.height + slack) return f;
+    }
+    return null;
   }
 
   update(dt, time) {
@@ -271,7 +299,16 @@ export class CityFire {
           this.dummy.updateMatrix(); mesh.setMatrixAt(i, this.dummy.matrix);
         };
         place(this.fireLayers[side], 1, 0); place(this.fireCores[side], .43, -flame.height * .04);
+        const tongue=.72+.28*(.5+.5*Math.sin(time*15+flame.phase*2.7+side*1.8));
+        this.dummy.position.set(flame.x+sway*1.45,flame.baseY+flame.height*.72,flame.z-sway*.45);
+        this.dummy.rotation.set(0,angle+Math.sin(time*5.3+flame.phase)*.12,0);
+        this.dummy.scale.set(flame.width*.42*tongue,flame.height*.39*(.82+.18*flicker),1);this.dummy.updateMatrix();this.fireTips[side].setMatrixAt(i,this.dummy.matrix);
       }
+    }
+    for(let i=0;i<this.glowSpots.length;i++){
+      const glow=this.glowSpots[i],pulse=.65+.35*(.5+.5*Math.sin(time*8.5+glow.phase))+.1*Math.sin(time*21+glow.phase*1.9);
+      this.dummy.position.set(glow.x,glow.y,glow.z);this.dummy.rotation.set(0,0,0);this.dummy.scale.set(glow.radius*pulse,1,glow.radius*.72*pulse);this.dummy.updateMatrix();
+      this.groundGlows.setMatrixAt(i,this.dummy.matrix);this.groundGlows.setColorAt(i,_color.setRGB(1,.16+.1*pulse,.012));
     }
     for (let i = 0; i < this.embers.length; i++) {
       const ember = this.embers[i], cycle = (time * .72 + (ember.phase % 3) / 3) % 1;
@@ -295,7 +332,8 @@ export class CityFire {
         this.smokeLayers[side].setMatrixAt(i, this.dummy.matrix);
       }
     }
-    for (const mesh of [...this.fireLayers, ...this.fireCores, ...this.smokeLayers, ...this.emberLayers]) mesh.instanceMatrix.needsUpdate = true;
+    for (const mesh of [...this.fireLayers, ...this.fireCores, ...this.fireTips, ...this.smokeLayers, ...this.emberLayers]) mesh.instanceMatrix.needsUpdate = true;
+    this.groundGlows.instanceMatrix.needsUpdate=true;if(this.groundGlows.instanceColor)this.groundGlows.instanceColor.needsUpdate=true;
   }
 
   setEnabled(enabled) { this.group.visible = enabled; }
@@ -749,10 +787,12 @@ export class Volcano {
     // Meteoric lava bombs + comet tails + dual-ring telegraphs + impact splashes.
     this.ballGeometry = new THREE.IcosahedronGeometry(1.18, 1);
     this.glowGeometry = new THREE.IcosahedronGeometry(2.05, 1);
+    this.coreGeometry = new THREE.IcosahedronGeometry(.62, 1);
     this.tailGeometry = new THREE.ConeGeometry(1.2, 5.4, 8, 1, true);
     this.tailGeometry.translate(0, -2.7, 0);
     this.ballMaterial = new THREE.MeshBasicMaterial({ color: '#ff8a1f' });
     this.glowMaterial = new THREE.MeshBasicMaterial({ color: '#ffe088', transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false });
+    this.coreMaterial = new THREE.MeshBasicMaterial({ color: '#fff3bd', transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false });
     this.tailMaterial = new THREE.MeshBasicMaterial({ color: '#ff5210', transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
     this.ringGeometry = new THREE.RingGeometry(1.6, 2.25, 28).rotateX(-Math.PI / 2);
     this.ringFillGeometry = new THREE.CircleGeometry(1.55, 24).rotateX(-Math.PI / 2);
@@ -813,9 +853,9 @@ export class Volcano {
   }
 
   reset() {
-    for (const ball of this.balls) { this.scene.remove(ball.mesh); this.scene.remove(ball.ring); this.scene.remove(ball.fill); }
+    for (const ball of this.balls) { this.scene.remove(ball.mesh); this.scene.remove(ball.ring); this.scene.remove(ball.innerRing); this.scene.remove(ball.fill);ball.ring.material.dispose();ball.innerRing.material.dispose();ball.fill.material.dispose(); }
     this.balls.length = 0;
-    for (const flash of this.flashes) this.scene.remove(flash.ring);
+    for (const flash of this.flashes) {this.scene.remove(flash.ring);this.scene.remove(flash.inner);this.scene.remove(flash.flare);flash.ring.material.dispose();flash.inner.material.dispose();flash.flare.material.dispose();}
     this.flashes.length = 0;
     for (const ring of this.rings) { this.group.remove(ring.mesh); ring.material.dispose(); }
     this.rings.length = 0;
@@ -928,41 +968,47 @@ export class Volcano {
       (target.y - start.y + .5 * gravity * time * time) / time,
       (target.z - start.z) / time
     );
-    const mesh = new THREE.Mesh(this.ballGeometry, this.ballMaterial);
+    const mesh = new THREE.Mesh(magmaBallReady?.geometry||this.ballGeometry,magmaBallReady?.material||this.ballMaterial);
     mesh.position.copy(start);
     const glow = new THREE.Mesh(this.glowGeometry, this.glowMaterial);
+    const core = new THREE.Mesh(this.coreGeometry,this.coreMaterial);
     const tail = new THREE.Mesh(this.tailGeometry, this.tailMaterial);
-    mesh.add(glow, tail);
+    mesh.add(glow,core,tail);
     this.scene.add(mesh);
-    const ring = new THREE.Mesh(this.ringGeometry, new THREE.MeshBasicMaterial({ color: '#ff5a1f', transparent: true, opacity: .55, depthWrite: false, side: THREE.DoubleSide }));
+    const ring = new THREE.Mesh(this.ringGeometry, new THREE.MeshBasicMaterial({ color: '#ff5a1f', transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     ring.position.set(target.x, this.groundY + .08, target.z);
     const fill = new THREE.Mesh(this.ringFillGeometry, new THREE.MeshBasicMaterial({ color: '#ff8e2b', transparent: true, opacity: .18, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     fill.position.set(target.x, this.groundY + .07, target.z);
     fill.scale.setScalar(.15);
-    this.scene.add(ring, fill);
-    this.balls.push({ mesh, tail, ring, fill, start, target, velocity, time, age: 0, gravity });
+    const innerRing=new THREE.Mesh(this.ringGeometry,new THREE.MeshBasicMaterial({color:'#fff0a6',transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+    innerRing.position.set(target.x,this.groundY+.09,target.z);innerRing.scale.setScalar(.48);
+    this.scene.add(ring,innerRing,fill);
+    this.balls.push({ mesh, glow, core, tail, ring, innerRing, fill, start, target, velocity, time, age: 0, gravity });
   }
 
   impact(ball) {
     this.scene.remove(ball.mesh);
-    this.scene.remove(ball.fill);
+    this.scene.remove(ball.fill);ball.fill.material.dispose();
+    this.scene.remove(ball.innerRing);
     ball.ring.material.opacity = .95;
     ball.ring.scale.setScalar(1.1);
-    this.flashes.push({ ring: ball.ring, age: 0 });
+    ball.innerRing.material.opacity=1;ball.innerRing.scale.setScalar(.35);
+    const flare=new THREE.Mesh(this.coreGeometry,this.coreMaterial.clone());flare.position.copy(ball.target).add(new THREE.Vector3(0,.45,0));flare.scale.set(.35,.22,.35);this.scene.add(flare);
+    this.flashes.push({ ring: ball.ring, inner:ball.innerRing, flare, age: 0 });
     // Spray sparks upward in volcano local coordinates where the meteor strikes.
     const lx = ball.target.x - this.center.x, lz = ball.target.z - this.center.z;
-    for (let s = 0; s < 4; s++) {
+    for (let s = 0; s < 10; s++) {
       const ember = this.embers.find(item => !item.alive);
       if (!ember) break;
       ember.alive = true;
       ember.age = 0;
-      ember.life = .7 + Math.random() * .6;
-      ember.size = .22 + Math.random() * .2;
+      ember.life = .8 + Math.random() * .7;
+      ember.size = .2 + Math.random() * .34;
       ember.mesh.visible = true;
       ember.mesh.position.set(lx, .4, lz);
       ember.mesh.scale.setScalar(ember.size);
-      const a = Math.random() * TAU, sp = 3 + Math.random() * 6;
-      ember.velocity.set(Math.cos(a) * sp, 7 + Math.random() * 7, Math.sin(a) * sp);
+      const a = Math.random() * TAU, sp = 4 + Math.random() * 9;
+      ember.velocity.set(Math.cos(a) * sp, 8 + Math.random() * 10, Math.sin(a) * sp);
       ember.material.opacity = 1;
     }
     this.onImpact(ball.target.clone(), ball);
@@ -1348,10 +1394,15 @@ export class Volcano {
         ball.tail.quaternion.setFromUnitVectors(UP, _dir);
       }
       const k = Math.min(1, ball.age / ball.time);
-      ball.ring.material.opacity = .28 + .6 * k;
-      ball.ring.scale.setScalar(1.4 - .6 * k + .07 * Math.sin(ball.age * 24));
+      const pulse=.5+.5*Math.sin(ball.age*18);
+      ball.glow.scale.setScalar(.88+.18*pulse);
+      ball.core.scale.setScalar(.82+.22*pulse);
+      ball.ring.material.opacity = .38 + .48 * k;
+      ball.ring.scale.setScalar(1.35 - .5 * k + .08 * Math.sin(ball.age * 20));
+      ball.innerRing.material.opacity=.52+.38*pulse;
+      ball.innerRing.scale.setScalar(.36+.12*pulse);
       ball.fill.scale.setScalar(.15 + .85 * k);
-      ball.fill.material.opacity = .12 + .35 * k;
+      ball.fill.material.opacity = .09 + .31 * k;
       if (ball.age >= ball.time || ball.mesh.position.y <= this.groundY + .6) {
         this.impact(ball);
         this.balls.splice(i, 1);
@@ -1363,7 +1414,9 @@ export class Volcano {
       const k = flash.age / .55;
       flash.ring.material.opacity = Math.max(0, .95 * (1 - k));
       flash.ring.scale.setScalar(1.1 + k * 3.6);
-      if (k >= 1) { this.scene.remove(flash.ring); this.flashes.splice(i, 1); }
+      flash.inner.material.opacity=Math.max(0,(1-k)*.9);flash.inner.scale.setScalar(.35+k*1.9);
+      flash.flare.material.opacity=Math.max(0,.9*(1-k));flash.flare.scale.set(.35+k*1.6,.22+k*.75,.35+k*1.6);
+      if (k >= 1) { this.scene.remove(flash.ring);this.scene.remove(flash.inner);this.scene.remove(flash.flare);flash.ring.material.dispose();flash.inner.material.dispose();flash.flare.material.dispose();this.flashes.splice(i, 1); }
     }
 
     if (this.onRumble) {
@@ -1417,6 +1470,8 @@ export class LavaSpawn {
     scene.add(this.root);
     this.combatUnit = damage.add(id, 'robot', this, LAVA_SPAWN_HEALTH);
     this.shapes = [{ center: { x: position.x, y: (position.y ?? 0) + 1, z: position.z }, half: { x: .8, y: 1, z: .8 }, rotation: IDENTITY_ROTATION }];
+    // Lava spawns opt out of the shared shape refresh; keep their live collider on the combat unit.
+    this.combatUnit.shapes = this.shapes;
     this.throwClock = 1.6 + Math.random();
     this.age = 0;
     if (lavaMonsterReady) this.useModel(lavaMonsterReady);
@@ -1473,18 +1528,24 @@ export class LavaSpawn {
 
   animateRig() {
     if(!this.rig)return;
-    const gait=Math.sin(this.walkPhase)*this.walkBlend,lift=Math.max(0,Math.cos(this.walkPhase))*this.walkBlend;
-    this.rig.spine.rotation.x=-.018+Math.sin(this.age*2.1)*.018-this.hitReaction*.06;
-    this.rig.chest.rotation.x=Math.sin(this.age*2.1)*.026-this.hitReaction*.08;
-    this.rig.head.rotation.x=Math.sin(this.age*1.8)*.035+this.hitReaction*.15;
-    this.rig.head.rotation.z=Math.sin(this.age*1.35)*.025;
-    this.rig.upperLegL.rotation.x=.3*gait;this.rig.upperLegR.rotation.x=-.3*gait;
-    this.rig.lowerLegL.rotation.x=.28*lift;this.rig.lowerLegR.rotation.x=.28*Math.max(0,-Math.cos(this.walkPhase))*this.walkBlend;
-    this.rig.footL.rotation.x=-this.rig.lowerLegL.rotation.x*.45;this.rig.footR.rotation.x=-this.rig.lowerLegR.rotation.x*.45;
-    this.rig.shoulderL.rotation.x=-.13*gait;this.rig.shoulderR.rotation.x=.13*gait;
+    const gait=Math.sin(this.walkPhase)*this.walkBlend,liftL=Math.max(0,Math.cos(this.walkPhase))*this.walkBlend,liftR=Math.max(0,-Math.cos(this.walkPhase))*this.walkBlend;
+    const bob=this.walkBlend*(.025+.045*(.5+.5*Math.cos(this.walkPhase*2)));
+    this.rig.hips.position.y=this.rig.hips.userData.restY??(this.rig.hips.userData.restY=this.rig.hips.position.y);
+    this.rig.hips.position.y+=bob;
+    this.rig.spine.rotation.x=-.025+Math.sin(this.age*2.1)*.025-this.hitReaction*.12-this.attackStrength*.08;
+    this.rig.chest.rotation.x=Math.sin(this.age*2.1)*.035-this.hitReaction*.13-this.attackStrength*.12;
+    this.rig.chest.rotation.z=-.07*gait;
+    this.rig.head.rotation.x=Math.sin(this.age*1.8)*.045+this.hitReaction*.2;
+    this.rig.head.rotation.z=Math.sin(this.age*1.35)*.035+.04*gait;
+    this.rig.upperLegL.rotation.x=.5*gait;this.rig.upperLegR.rotation.x=-.5*gait;
+    this.rig.lowerLegL.rotation.x=.62*liftL;this.rig.lowerLegR.rotation.x=.62*liftR;
+    this.rig.footL.rotation.x=-this.rig.lowerLegL.rotation.x*.55;this.rig.footR.rotation.x=-this.rig.lowerLegR.rotation.x*.55;
+    this.rig.shoulderL.rotation.x=-.22*gait;this.rig.shoulderR.rotation.x=.22*gait;
+    this.rig.upperArmL.rotation.x=0;this.rig.upperArmR.rotation.x=0;
+    this.rig.forearmL.rotation.x=0;this.rig.forearmR.rotation.x=0;
     const arm=this.throwSide,side=arm==='R'?1:-1,attack=this.attackStrength;
-    this.rig['shoulder'+arm].rotation.x-=.15*attack;this.rig['shoulder'+arm].rotation.z+=side*.68*attack;
-    this.rig['upperArm'+arm].rotation.x-=.45*attack;this.rig['forearm'+arm].rotation.x+=.12*attack;
+    this.rig['shoulder'+arm].rotation.x-=.22*attack;this.rig['shoulder'+arm].rotation.z+=side*.38*attack;
+    this.rig['upperArm'+arm].rotation.x-=.9*attack;this.rig['forearm'+arm].rotation.x+=.48*attack;
   }
 
   update(dt, time, player) {

@@ -12,7 +12,7 @@ export const DUEL=Object.freeze({
  heat:Object.freeze({
   max:100,start:100,regen:4,regenPauseSeconds:1.0, // Heat per second (briefly paused after taking damage or during burnout)
   heatPerDamage:.055,maxDrainPerHit:15,  // a hit for 100 damage BUILDS 5.5 Heat; one hit never adds more than 15. Full Heat is a burnout.
-  cool:3,restartHeat:30,                 // Heat bleeds off this fast (per second, once he has not been hit for a moment); where it restarts after a burnout
+  cool:0,restartHeat:30,                 // Built Heat never bleeds off; where it restarts after a burnout
   restart:40,burnoutSeconds:3.5,burnoutDamage:1.5, // Heat after a burnout; how long it lasts; damage taken meanwhile (x1.5)
   restSeconds:.6,                      // when he cannot afford any attack he waits this long and tries again
   costs:Object.freeze({fireballs:20,tornadoes:25,meteors:40,dash:15})
@@ -69,7 +69,6 @@ export class PyroclastDuel{
   else{
    // Attack fuel always comes back (a hero hitting him constantly must not starve his tornadoes and meteors); only the built-up Heat waits after a hit before cooling.
    this.heat=Math.min(this.t.heat.max,this.heat+this.t.heat.regen*(this.enraged?1.2:1)*dt);
-   if(this.regenPause<=0)this.built=Math.max(0,this.built-this.t.heat.cool*dt);
   }
   return out;
  }

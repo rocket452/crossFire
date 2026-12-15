@@ -1,10 +1,13 @@
 import {VOLT_CRITICAL_MASS_ENABLED,VOLT_OVERLOAD_ENABLED,VOLT_RESCUE_DASH_ENABLED,LUX_SOLAR_DISC_ENABLED} from './hero-ability-config.js?v=434';
-import {SOLAR_CONFIG} from './lux-solar.js?v=r207x';
-import {HEROES} from './hero-roster.js?v=r206x';
-import {DIFFICULTIES,getDifficulty,setDifficulty} from './mission-difficulty.js?v=r239x';
-import {telemetry} from './telemetry.js?v=r255x';
-import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=r306x';
+import {SOLAR_CONFIG} from './lux-solar.js?v=r340x';
+import {HEROES} from './hero-roster.js?v=r340x';
+import {DIFFICULTIES,getDifficulty,setDifficulty} from './mission-difficulty.js?v=r340x';
+import {menuMusic} from './menu-music.js?v=r340x';
+import {MissionMusic} from './mission-music.js?v=r340x';
+import {telemetry} from './telemetry.js?v=r340x';
+import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=r340x';
 import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=433';
+import {startBackgroundMission,signalHeroReady} from './mission-handoff.js?v=r340x';
 
 const training={
  lux:{tip:'Use the highway sightlines. Aim slightly above distant targets to account for Sunlance drop.',
@@ -110,12 +113,14 @@ export class EvacuationBriefing {
   if(loadout){loadout.onDeploy=(hero,build)=>this.deploy(hero,build);loadout.onBack=()=>this.open('objective');}
   this.onStart=onStart;
   this.liberationMode=liberationMode;this.defenseMode=defenseMode;this.combatOnly=combatOnly;this.armyMission=armyMission;
+  this.loadingMission=false;this.backgroundMission=null;this.backgroundHero=null;this.choiceScene=null;
   this.pending=true;
   this.dialog=document.createElement('dialog');
   this.dialog.className=defenseMode?'evac-briefing defense-briefing':'evac-briefing';
   this.dialog.setAttribute('aria-labelledby','evac-briefing-title');
   this.dialog.addEventListener('cancel',event=>{
    event.preventDefault();
+   if(this.loadingMission)return;
    if(this.practice){this.closePractice();return;}
    if(this.step==='tutorial')this.show('choose');
    else if(this.step==='choose')this.show('objective');
@@ -173,6 +178,14 @@ export class EvacuationBriefing {
    // Another mission lives in its own scene: load it, going straight to hero choice where it has one.
    const url=new URL(location.href);url.searchParams.set('scene',mission.scene);
    if(mission.select)url.searchParams.set('select','1');else url.searchParams.delete('select');
+   if(mission.select&&['mission-1','mission-2','mission-3','mission-4'].includes(mission.scene)){
+    this.loadingMission=true;this.choiceScene=mission.scene;this.backgroundHero=null;
+    this.backgroundMission=startBackgroundMission(url,{
+     onReveal:()=>{this.dialog.close();this.unsubscribe?.();this.unsubscribe=null;this.dialog.remove();const app=document.querySelector('.app');if(app)app.style.visibility='hidden';},
+    });
+    if(this.backgroundMission){this.show('choose');return;}
+    this.loadingMission=false;this.choiceScene=null;
+   }
    location.assign(url);
   };
   const back=this.dialog.querySelector('[data-back]');
@@ -181,6 +194,10 @@ export class EvacuationBriefing {
   if(next)next.onclick=()=>this.show('choose');
   for(const card of this.dialog.querySelectorAll('[data-hero]'))card.onclick=()=>{
    this.hero=card.dataset.hero;
+   if(this.loadingMission){
+    if(this.backgroundHero)return;
+    this.backgroundHero=this.hero;this.pending=false;this.showMissionWait(this.hero);this.backgroundMission?.choose(this.hero);return;
+   }
    if(this.practice){this.deployPractice();return;}
    // Heroes with a loadout screen skip the How-to-play step: the guide sits beside the loadout.
    if(this.heroLoadout&&this.hasLoadout(this.hero)&&this.pending){this.pending=false;this.dialog.close();this.unsubscribe?.();this.unsubscribe=null;this.dialog.remove();this.heroLoadout.open(this.hero);return;}
@@ -197,6 +214,21 @@ export class EvacuationBriefing {
    else this.onStart(this.hero);
   };
   this.dialog.querySelector('h2').focus();
+ }
+ showMissionWait(hero){
+  const name=HEROES.find(entry=>entry.id===hero)?.name||'Hero';
+  this.dialog.innerHTML=`<div class="evac-briefing-inner mission-handoff-wait" role="status"><i aria-hidden="true"></i><div><h2>Preparing ${name}</h2><p>Your hero is selected. The mission will open as soon as it finishes loading.</p></div></div>`;
+ }
+ preselectHero(id){
+  if(!HEROES.some(hero=>hero.id===id)||!this.pending||this.preselectedHero)return false;
+  this.preselectedHero=true;
+  this.hero=id;
+  if(this.heroLoadout&&this.hasLoadout(id)){
+   if(this.dialog.open)this.dialog.close();this.dialog.remove();this.unsubscribe?.();this.unsubscribe=null;this.pending=false;this.heroLoadout.open(id);
+  }else{
+   if(!this.dialog.open)this.open('choose');this.hero=id;this.show('tutorial');
+  }
+  signalHeroReady();return true;
  }
  missionList(){
   return `<p class="evac-briefing-lead">Pick a mission, then choose your hero.</p>
@@ -241,7 +273,8 @@ export class EvacuationBriefing {
    <footer><a href="?scene=battle">Exit to City Battle</a><button type="button" data-next>Choose hero</button></footer>`;
  }
  choices(){
-  return `<div class="evac-briefing-heroes">${(this.practice?['volt','ninja','lux','vampire',...(debugAvailable()?['violet','rift','mochi','prism','ember']:[])]:this.defenseMode?['volt','ninja','violet','rift','lux','vampire']:this.liberationMode?['volt','ninja','lux']:this.armyMission?['volt','ninja','lux','vampire']:['volt','ninja']).map(id=>{
+  const target=this.choiceScene,ids=target?target==='mission-4'?['volt','ninja','violet','rift','lux','vampire']:['volt','ninja','lux','vampire']:(this.practice?['volt','ninja','lux','vampire',...(debugAvailable()?['violet','rift','mochi','prism','ember']:[])]:this.defenseMode?['volt','ninja','violet','rift','lux','vampire']:this.liberationMode?['volt','ninja','lux']:this.armyMission?['volt','ninja','lux','vampire']:['volt','ninja']);
+  return `<div class="evac-briefing-heroes">${ids.map(id=>{
    const hero=HEROES.find(entry=>entry.id===id);
    return `<button type="button" class="evac-briefing-hero" data-hero="${id}" style="--hero-accent:${hero.color}">
     <span class="evac-hero-icon" aria-hidden="true">${hero.icon}</span><strong>${hero.name}</strong>

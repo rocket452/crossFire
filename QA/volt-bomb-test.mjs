@@ -13,6 +13,9 @@ const target=bomb.throw(origin,dir);assert.ok(target&&bomb.mark.visible,'ring ma
 assert.equal(bomb.throw(origin,dir),null,'cannot throw while one is in flight');
 for(let i=0;i<400&&!blasts.length;i++)bomb.update(1/60);
 assert.equal(blasts.length,1,'explodes once on landing');assert.ok(blasts[0][0].distanceTo(target)<1e-6);assert.ok(!bomb.mark.visible);
+let targetLive=false;const hullBomb=new VoltBomb(scene,{ground:()=>0,collide:(a,b)=>targetLive&&b.z<-2.9?{point:{x:b.x,y:b.y,z:b.z}}:null});let hullBlast=null;hullBomb.onExplode=c=>hullBlast=c.clone();
+hullBomb.throw(origin,dir);targetLive=true;for(let i=0;i<120&&!hullBlast;i++)hullBomb.update(1/60);
+assert(hullBlast&&hullBlast.z<-2.8&&hullBlast.z>-3.1&&hullBlast.y>0,'detonates at a moving target collision during flight');
 assert.ok(bomb.sparks.count>0,'detonation emits a burst of instanced sparks');
 assert.ok(bomb.dome.material.opacity<.5&&bomb.dome.material.opacity>0,'blast dome fades during the explosion');
 for(let i=0;i<120;i++)bomb.update(1/60);assert.ok(!bomb.busy,'effect finishes');

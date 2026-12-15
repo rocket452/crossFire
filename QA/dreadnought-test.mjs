@@ -111,7 +111,7 @@ const height=S=>S.root.position.y;
 // its path instead of ploughing into it ----------------------------------------------------------------------------------
 {
  const M=DREADNOUGHT.move,a=hero('a',0,90),tower=section(0,60,20,18,120,18),A=await arena({heroes:[a],sections:[tower]}),S=A.ship;
- S.spawn({x:6,z:-60},0,{intro:'none'});
+ S.spawn({x:6,z:-60},0,{intro:'none'});S.aware.seconds=Infinity;   // this checks the flight round the tower, not the lost-lock timer
  let maxRate=0,maxAccel=0,prev=null,prevV=null,clash=0,closest=Infinity,peak=0;const dt=1/60,top=120;
  A.step(70,dt,()=>{const p=S.root.position.clone(),v=prev?p.clone().sub(prev).setY(0).divideScalar(dt):null;
   if(v&&prevV)maxAccel=Math.max(maxAccel,v.clone().sub(prevV).length()/dt);prevV=v;prev=p;maxRate=Math.max(maxRate,Math.abs(S.yawRate));peak=Math.max(peak,p.y);
@@ -379,14 +379,14 @@ const height=S=>S.root.position.y;
  assert(S.rounds.length===0,'the torpedo burst');assert(other.health===hp,'no friendly fire on the other robot');
  report.torpedoAlly='ok';
 }
-// ---- lost lock: 15 s behind cover drops the target and the ship flies on toward the last-seen bearing ----------------------------
+// ---- lost lock: 7 s behind cover drops the target and the ship flies on toward the last-seen bearing ----------------------------
 {
  const h=hero('a',60,0),A=await arena({heroes:[h]}),S=A.ship;S.spawn({x:0,z:0},0,{intro:'none'});S.state.duration=1e9;A.step(2);
  assert(S.targets().length===1,'visible hero is a target');
  const wall=[{body:{position:{x:30,y:20,z:0},quaternion:{x:0,y:0,z:0,w:1}},size:[4,80,200],state:'intact'}];
  S.options.trace=(a,b)=>{const hit=traceImpact(a,b,{sections:wall,targets:[],radius:.15});return hit;};
- A.step(10,1/30);assert(S.targets().length===1,'10 s behind cover: still locked');
- A.step(8,1/30);assert(S.targets().length===0,'over 15 s behind cover: lock lost');
+ A.step(5,1/30);assert(S.targets().length===1,'5 s behind cover: still locked');
+ A.step(4,1/30);assert(S.targets().length===0,'over 7 s behind cover: lock lost');
  const x0=S.root.position.x;A.step(8,1/30);
  assert(S.root.position.x>x0+.5,'drifts toward the last-seen side ('+(S.root.position.x-x0).toFixed(1)+' m)');
  report.lostLock='ok';

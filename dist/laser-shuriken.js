@@ -1,8 +1,8 @@
 import * as THREE from './vendor/three.module.js';
-import {terrainHeight} from './runner-motion.js?v=r210x';
+import {terrainHeight} from './runner-motion.js?v=r340x';
 import {CodeStar} from './laser-star-code.js?v=3';
-import {juice} from './juice.js?v=r301x';
-import {sfx} from './sfx.js?v=r301x';
+import {juice} from './juice.js?v=r345x';
+import {sfx} from './sfx.js?v=r345x';
 const SOUND_FALLOFF=90;   // metres from Kage at which the shuriken's loop reaches its quiet floor
 const _f=new THREE.Vector3(),_u=new THREE.Vector3(),_n=new THREE.Vector3(),_z=new THREE.Vector3(0,0,1),_y=new THREE.Vector3(0,1,0),_q=new THREE.Quaternion(),_s=new THREE.Quaternion();
 
@@ -16,7 +16,7 @@ const HEAD_CLEARANCE=.25,LIFT_PER_RADIUS=.72,HEAD_TOP=.3;
 // Optional uploaded model for the blade (ignored in public checkouts, so the code-drawn star is the fallback).
 let starModel=null;
 export function loadStarModel(){
- if(!starModel)starModel=typeof fetch==='function'&&typeof location!=='undefined'?fetch('city-assets/licensed-weapons/digital-shuriken.json?v=r206x').then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null);
+ if(!starModel)starModel=typeof fetch==='function'&&typeof location!=='undefined'?fetch('city-assets/licensed-weapons/digital-shuriken.json?v=r340x').then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null);
  return starModel;
 }
 
@@ -122,7 +122,7 @@ export class LaserShuriken {
   if(this.state==='charging'){
    p.copy(this.chargePosition());this.charge=Math.min(c.chargeSeconds,this.charge+dt*(1+(h.liberation?.v('Overclock Chip')||0)/100));
    if(released){
-    this.direction.copy(h.aim()).sub(p).normalize();this.state='flying';this.cd=30;this.travel=0;this.bounces=0;this.bounceFactor=1;h.liberation?.cast('laser-grind',this.c.grindDamage||65,p);
+    this.direction.copy(h.aim()).sub(p).normalize();this.state='flying';this.cd=c.cooldown??10;this.travel=0;this.bounces=0;this.bounceFactor=1;h.liberation?.cast('laser-grind',this.c.grindDamage||65,p);
     this.grace=0;this.seen.clear();this.host=this.recent=null;h.throwPose=.18;if(this.hero.shurikenConfig?.feedback?.sound!==false)sfx.play('shurikenThrow',{at:p,volume:1,priority:true});if(h.active)juice.recoil(.4);
    }
   }

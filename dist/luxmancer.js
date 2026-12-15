@@ -1,20 +1,21 @@
 import {LUX_SOLAR_DISC_ENABLED} from './hero-ability-config.js?v=434';
 import * as T from './vendor/three.module.js';
+const THREE_clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-238';
-import {HeroRagdoll} from './hero-ragdoll.js?v=r206x';
-import {LuxEffects} from './luxmancer-effects.js?v=r207x';
-import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=r207x';
-import {RiftPlayer} from './rift-player.js?v=r294x';
+import {HeroRagdoll} from './hero-ragdoll.js?v=r340x';
+import {LuxEffects} from './luxmancer-effects.js?v=r340x';
+import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=r340x';
+import {RiftPlayer} from './rift-player.js?v=r340x';
 import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=1';
-import {juice,JUICE} from './juice.js?v=r301x';
-import {scorch} from './scorch-marks.js?v=r238x';
-import {sfx} from './sfx.js?v=r301x';
-import {HoldSound} from './hold-sound.js?v=r260x';
+import {juice,JUICE} from './juice.js?v=r345x';
+import {scorch} from './scorch-marks.js?v=r340x';
+import {sfx} from './sfx.js?v=r345x';
+import {HoldSound} from './hold-sound.js?v=r340x';
 
 const spells={
  lance:{speed:205,life:1.8,damage:350,gap:.85,charge:1.5,length:3,width:.12,color:0xffdc53},
  spray:{speed:115,life:.85,damage:19,gap:.0425,spread:Math.tan(Math.atan(.10)*.7),length:.95,width:.09,color:0xffae31},
- comet:{speed:33,life:6,damage:115,gap:4,length:1.65,width:.24,color:0xffef90}
+ comet:{speed:33,life:6,damage:140,gap:4,length:1.65,width:.24,color:0xffef90}
 };
 const lockTime=.35;
 // City Liberation Loadout ultimate (Sunfall). V (Q is Sunburst).
@@ -266,11 +267,11 @@ export class Luxmancer {
    shot.life-=step;
    if(hit){
     hit.cast=shot.cast;this.onHit(hit,new T.Vector3().copy(hit.point),shot.power,shot.kind);
-    if(shot.kind==='lance'&&shot.from&&hit.point.y<1.2)scorch.line({x:shot.from.x,y:hit.point.y,z:shot.from.z},hit.point);
     this.liberation?.solarImpact(shot,hit);
     this.effects.burst(shot.kind,hit.point,shot.v,true);
     // The supplied spell strike is the lock-on volley's detonation, one per comet that actually lands.
     if(shot.kind==='comet')sfx.play('luxVolleyImpact',{at:hit.point,volume:1});
+    else if(shot.kind==='lance')sfx.play('luxLanceImpact',{at:hit.point,volume:1,priority:true});
    }
    if(hit?.unit&&shot.pierce>0){this.liberation?.events.emit('penetration',{shot,hit});shot.pierce--;shot.pierced.add(hit.unit);shot.power*=shot.falloff??1;p.copy(hit.point);continue;}
    if(hit||shot.life<=0){this.liberation?.events.emit('projectileExpired',{shot,hit});this.recycle(shot);this.shots.splice(i,1);continue;}
@@ -335,7 +336,37 @@ export class LuxPlayer extends RiftPlayer {
  canStartBlink(){return this.hero.energy+1e-8>=this.blinkCost();}
  blink(direction,roof=null){if(!this.anchor&&this.blinkCooldown<=0&&!this.canStartBlink()){this.hero.lowEnergyTime=.65;return;}super.blink(direction,roof);}
  tickBlink(dt){super.tickBlink(dt);if(this.hero.liberation?.noBlinkCooldown?.())this.blinkCooldown=0;}
+ get blinkRangeScale(){return 1.3;} // Solar Blink reaches 30% farther than the shared blink
  createBlinkAnchor(){return {};}
+ // Solar Blink can also land on a Dreadnought's upper hull: the same rooftop marker shows on the deck, and the hero then rides it.
+ aimBlink(direction,standingBuilding){
+  const roof=super.aimBlink(direction,standingBuilding);
+  if(roof||this.anchor||this.blinkCooldown>0||!this.canStartBlink())return roof;
+  const deck=this.deckBlinkTarget(direction);
+  if(!deck)return null;
+  this.roofOutOfRange=false;this.roofMarker.visible=true;
+  this.roofMarker.position.set(deck.x,deck.landing.y+.025,deck.z);this.roofMarker.scale.setScalar(deck.width);
+  return deck;
+ }
+ deckBlinkTarget(direction){
+  const decks=(this.getPlatforms?.()||[]).filter(d=>d.isPlatform&&d.id?.startsWith('dreadnought-deck')&&d.isActive?.());
+  if(!decks.length)return null;
+  const eye=this.camera.position.clone().addScaledVector(direction,this.camera.near),feet=this.hero.root.position;
+  let best=null;
+  for(const d of decks){
+   const q=d.body.quaternion,inv=q.clone().invert(),o=eye.clone().sub(d.body.position).applyQuaternion(inv),v=direction.clone().applyQuaternion(inv);
+   const hx=d.size[0]/2,hy=d.size[1]/2,hz=d.size[2]/2,pad=3;
+   // Ray against the slab, padded upward so aiming at the hull just above or beside the deck still counts.
+   let t0=0,t1=260;const lo=[-hx-pad,-hy-pad,-hz-pad],hi=[hx+pad,hy+pad+6,hz+pad],oa=[o.x,o.y,o.z],va=[v.x,v.y,v.z];let ok=true;
+   for(let i=0;i<3&&ok;i++){if(Math.abs(va[i])<1e-6){if(oa[i]<lo[i]||oa[i]>hi[i])ok=false;}else{let a=(lo[i]-oa[i])/va[i],b=(hi[i]-oa[i])/va[i];if(a>b)[a,b]=[b,a];t0=Math.max(t0,a);t1=Math.min(t1,b);if(t0>t1)ok=false;}}
+   if(!ok||(best&&t0>=best.t))continue;
+   const px=THREE_clamp(o.x+v.x*t0,-hx+1.5,hx-1.5),pz=THREE_clamp(o.z+v.z*t0,-hz+1.5,hz-1.5);
+   const landing=new T.Vector3(px,hy+.08,pz).applyQuaternion(q).add(d.body.position);
+   if(Math.hypot(landing.x-feet.x,landing.z-feet.z)>112*this.blinkRangeScale||Math.abs(landing.y-feet.y)>90){this.roofOutOfRange=true;continue;}
+   best={t:t0,landing,x:landing.x,z:landing.z,width:Math.max(3,Math.min(d.size[0],d.size[2])*.6)};
+  }
+  return best;
+ }
  showBlink(from,to,direction,returning){if(!returning)this.hero.spend(SOLAR_CONFIG.attackCosts.blink,'blink');this.hero.liberation?.blink(from,to,returning);sfx.play('luxBlink',{at:from,volume:1,priority:true});this.hero.solarEffects.blink(from,to);this.frame();}
  updateSolarBlink(dt,allowed,standingBuilding){
   this.tickBlink(dt);
@@ -461,12 +492,12 @@ export class LuxPlayer extends RiftPlayer {
   const lanceHeld=(this.keys.has('Fire')||this.keys.has('KeyF'))&&h.allows('sunlance');this.gateLoadout();
   const sprinting=this.grounded&&h.solarMode!=='flight'&&h.solarMode!=='landing'
    &&(this.keys.has('ShiftLeft')||this.keys.has('ShiftRight'));
-  const channeling=this.solarMovement(dt,sprinting||!lanceHeld,sprinting);
+  const channeling=this.solarMovement(dt,!lanceHeld,sprinting);
   this.frame();
   if(this.roofMarker){
    const feet=h.root.position;
    const roof=this.roofBelow(feet.x,feet.z,feet.y+.06,feet.y-.22);
-   this.updateSolarBlink(dt,!channeling&&(sprinting||!lanceHeld),roof?.section?.building);
+   this.updateSolarBlink(dt,!channeling&&!lanceHeld,roof?.section?.building);
   }
   h.solarEffects.update(dt,h.root.position,h.solarMode,h.windup);
   const sprayClock=h.cool.spray>0?h.cool.spray-dt:0;

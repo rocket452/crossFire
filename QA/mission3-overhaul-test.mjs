@@ -26,7 +26,7 @@ const { VampireFlyer, VampirePlayer, VAMPIRE } = await import(root + 'vampire-fl
   for (let i = 0; i < 30; i++) d.step(1 / 60);
   assert.equal(d.built, afterHit, 'Heat stays put briefly after taking a hit');
   for (let i = 0; i < 90; i++) d.step(1 / 60);
-  assert(d.built < afterHit, 'Heat cools once the pause expires');
+  assert.equal(d.built, afterHit, 'Built Heat never bleeds off');
   assert.equal(DUEL.heat.burnoutDamage, 1.5);
   assert.equal(DUEL.heat.burnoutSeconds, 3.5);
   console.log('PASS duel regen pause + burnout x1.5 / 3.5s');

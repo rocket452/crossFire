@@ -1,31 +1,31 @@
-import {juice} from './juice.js?v=r301x';
-import {pitchHeroBoom,heroViewDirection,LookFilter} from './hero-camera.js?v=r294x';
-import {KunaiMarks,KUNAI_MARKS_REQUIRED} from './kunai-marks.js?v=r301x';
-import {LaserShuriken} from './laser-shuriken.js?v=r301x';
+import {juice} from './juice.js?v=r345x';
+import {pitchHeroBoom,heroViewDirection,LookFilter} from './hero-camera.js?v=r340x';
+import {KunaiMarks,KUNAI_MARKS_REQUIRED} from './kunai-marks.js?v=r345x';
+import {LaserShuriken} from './laser-shuriken.js?v=r345x';
 import {HERO_CAMERA} from './hero-camera-config.js?v=shoulder-camera-480';
 import {KageSmoke,guardHeroInSmoke} from './kage-smoke.js?v=390';
-import {KageBombs} from './kage-bombs.js?v=r238x';
+import {KageBombs} from './kage-bombs.js?v=r340x';
 import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=433';
-import {KageAttacks,kageHitPower} from './kage-attacks.js?v=r301x';
+import {KageAttacks,kageHitPower} from './kage-attacks.js?v=r345x';
 import {ChargedShuriken} from './charged-shuriken.js?v=435';
-import {ShurikenWorld} from './shuriken-world.js?v=r210x';
-import {ShurikenEffects} from './shuriken-effects.js?v=r260x';
+import {ShurikenWorld} from './shuriken-world.js?v=r340x';
+import {ShurikenEffects} from './shuriken-effects.js?v=r340x';
 import {KageGlitch} from './kage-glitch.js?v=518';
 import {KageTearField} from './kage-tears.js?v=2';
-import {ThousandCuts} from './kage-thousand-cuts.js?v=r305x';
-import {KageDashCut} from './kage-dash-cut.js?v=r301x';
-import {traceImpact} from './combat-collision.js?v=r210x';
+import {ThousandCuts} from './kage-thousand-cuts.js?v=r345x';
+import {KageDashCut} from './kage-dash-cut.js?v=r345x';
+import {traceImpact} from './combat-collision.js?v=r340x';
 import {HeroHurt} from './hero-hurt.js?v=hero-hurt-118';
-import {HeroRagdoll} from './hero-ragdoll.js?v=r206x';
+import {HeroRagdoll} from './hero-ragdoll.js?v=r340x';
 import * as THREE from './vendor/three.module.js';
 import {HumanoidCharacter} from './humanoid-character.js?v=kage-eyes-558';
-import {NinjaMotion,NINJA} from './ninja-motion.js?v=r301x';
-import {useKageSprint} from './kage-sprint.js?v=r206x';
-import {fixKageElbows} from './kage-elbow.js?v=r206x';
-import {swingArms} from './kage-arm-swing.js?v=r206x';
+import {NinjaMotion,NINJA} from './ninja-motion.js?v=r345x';
+import {useKageSprint} from './kage-sprint.js?v=r340x';
+import {fixKageElbows} from './kage-elbow.js?v=r340x';
+import {swingArms} from './kage-arm-swing.js?v=r340x';
 // Which animation drives Kage's forward run: 'pack' (Explosive LLC Unarmed-Run-Forward, arm swing remapped) or 'ual1-sprint'.
 const KAGE_RUN='pack';
-import {terrainHeight} from './runner-motion.js?v=r210x';
+import {terrainHeight} from './runner-motion.js?v=r340x';
 import {TouchStick} from './touch-stick.js?v=twin-stick-22';
 import {inputMode} from './input-mode.js?v=device-controls-59';
 const UP=new THREE.Vector3(0,1,0),Z=new THREE.Vector3(0,0,1),$=id=>document.getElementById(id);
@@ -275,8 +275,8 @@ export class NinjaHero {
  updateCamera(dt=1/60,snap=false){if(!this.active)return;const base=new THREE.Vector3(Math.sin(this.yaw),0,Math.cos(this.yaw)),side=new THREE.Vector3().crossVectors(UP,base),target=this.cameraFocus(),desired=target.clone().addScaledVector(base,-6.5).addScaledVector(side,HERO_CAMERA.lateralOffset).add(new THREE.Vector3(0,2.94*HERO_CAMERA.heightMultiplier-1.65,0)),safe=p=>{const hit=this.traceWorld(target,p,{sectionsOnly:true});if(hit){const direction=p.clone().sub(target).normalize();p.copy(hit.point).addScaledVector(direction,-.35);}p.y=Math.max(terrainHeight(p.x,p.z)+.4,p.y);return p;};safe(pitchHeroBoom(desired,target,base,this.pitch,{downStart:HERO_CAMERA.defaultPitch}));const follow=snap?1:1-Math.exp(-22*dt),vertical=snap?1:1-Math.exp(-28*dt);this.camera.position.x+=(desired.x-this.camera.position.x)*follow;this.camera.position.z+=(desired.z-this.camera.position.z)*follow;this.camera.position.y+=(desired.y-this.camera.position.y)*vertical;safe(this.camera.position);const direction=heroViewDirection(this.camera,target,this.yaw,this.pitch);this.camera.up.copy(UP);this.camera.lookAt(this.camera.position.clone().addScaledVector(direction,50));}
  // City Liberation Loadout / Combat Testing loadouts: a key for an ability that is not equipped shows why nothing
  // happens (the ability stays gated).
- blockedKey(k){const L=this.liberation?.loadout;if(!L)return;const id={r:'slash',shift:'shadow-strike',f:'kunai',g:'laser-star',[this.shurikenConfig.input.teleportKey]:'shadow-arrival'}[k];
-  if(id&&!this.allows(id))this.showNotice(({slash:'SLASH','shadow-strike':'SHADOW STRIKE',kunai:'KUNAI','laser-star':'DIGITAL SHURIKEN','shadow-arrival':'SHADOW ARRIVAL'})[id]+' IS NOT IN YOUR LOADOUT');}
+ blockedKey(k){const L=this.liberation?.loadout;if(!L)return;const id={r:'slash',shift:'shadow-strike',f:'kunai',g:'laser-star',x:'thousand-cuts',[this.shurikenConfig.input.teleportKey]:'shadow-arrival'}[k];
+  if(id&&!this.allows(id))this.showNotice(({slash:'SLASH','shadow-strike':'SHADOW STRIKE',kunai:'KUNAI','laser-star':'DIGITAL SHURIKEN','thousand-cuts':'THOUSAND CUTS','shadow-arrival':'SHADOW ARRIVAL'})[id]+' IS NOT IN YOUR LOADOUT');}
  showNotice(text){if(!this.active)return;this.dashResetSeconds=1.6;this.notices=(this.notices||0)+1;this.lastNotice=text;this.dashResetNotice.querySelector('span').textContent=text;this.dashResetNotice.hidden=false;}
  clearDashReset(){this.dashResetSeconds=0;this.dashResetNotice.hidden=true;for(const a of this.dashResetNotice.getAnimations())a.cancel();$('ninja-dash').classList.remove('dash-reset');$('ninja-ability-meter').classList.remove('dash-reset');}
  showDashReset(reason){if(!this.active)return;this.dashResetSeconds=1.6;this.dashResetNotices=(this.dashResetNotices||0)+1;this.dashResetNotice.querySelector('span').textContent=reason;this.dashResetNotice.hidden=false;for(const a of this.dashResetNotice.getAnimations())a.cancel();if(!matchMedia('(prefers-reduced-motion:reduce)').matches)this.dashResetNotice.animate([{transform:'translateX(-50%) scale(.8)',opacity:.5},{transform:'translateX(-50%) scale(1.09)',opacity:1,offset:.3},{transform:'translateX(-50%) scale(1)',opacity:1}],{duration:280,easing:'ease-out'});for(const id of ['ninja-dash','ninja-ability-meter']){const node=$(id);node.classList.remove('dash-reset');void node.offsetWidth;node.classList.add('dash-reset');}}
@@ -286,7 +286,7 @@ export class NinjaHero {
  allows(id){const L=this.liberation?.loadout;if(!L)return true;if(id==='shadow-arrival')return L.is('kunai','shadow-arrival');return L.allows(id);}
  gateLoadout(){const L=this.liberation?.loadout,signature=L?[...L.equipped].join():'';if(signature===this.loadoutHud)return;this.loadoutHud=signature;
   for(const el of document.querySelectorAll('.ninja-hotkeys [data-loadout-ability]'))el.hidden=!!L&&!this.allows(el.dataset.loadoutAbility);
-  for(const [id,ability] of [['ninja-fire','kunai'],['ninja-laser','laser-star'],['ninja-dash','shadow-strike'],['ninja-slash','slash'],['ninja-teleport','shadow-arrival']]){const button=document.getElementById(id);if(button)button.hidden=!!L&&!this.allows(ability);}}
+  for(const [id,ability] of [['ninja-fire','kunai'],['ninja-laser','laser-star'],['ninja-ultimate','thousand-cuts'],['ninja-dash','shadow-strike'],['ninja-slash','slash'],['ninja-teleport','shadow-arrival']]){const button=document.getElementById(id);if(button)button.hidden=!!L&&!this.allows(ability);}}
  // A powerful hit knocks him down: throws, charges and the dash stop, input is ignored and the ragdoll owns the body.
  knockdown(velocity){if(!this.enabled||this.motion.active||!this.character)return false;if(this.ragdoll.immune)return 'immune';
   this.laserStar?.reset();this.motion.fallingCut=null;this.shuriken?.cancelCharge();this.attacks?.cancelInput();

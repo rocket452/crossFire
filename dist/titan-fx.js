@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
-import {PyroclastFX} from './pyroclast-fx.js?v=r244x';
-import {glowBillboard} from './lightning-kit.js?v=r207x';
+import {PyroclastFX} from './pyroclast-fx.js?v=r340x';
+import {glowBillboard} from './lightning-kit.js?v=r340x';
 
 // TITAN-06 visuals: chest beam, lens charge, rocket-fist thruster, knuckle-blaster rounds, the rocket-punch aim line
 // and the backflip shockwave ring. Explosions, telegraph/scorch decals, sparks and glows come from the shared
@@ -43,8 +43,8 @@ export class TitanFX {
   this.sight=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,1,6,1,true),new THREE.MeshBasicMaterial({color:'#ff3a1e',...additive,opacity:.7}));
   this.sight.frustumCulled=false;this.sight.visible=false;this.group.add(this.sight);
   // Rocket-fist thruster: flame cone, core and glow, pointing back along the fist's flight.
-  this.flame=new THREE.Mesh(new THREE.ConeGeometry(.9,1,14,1,true),new THREE.MeshBasicMaterial({color:'#3ff0ff',...additive,opacity:.85,side:THREE.DoubleSide}));
-  this.flameCore=new THREE.Mesh(new THREE.ConeGeometry(.4,1,10,1,true),new THREE.MeshBasicMaterial({color:'#eaffff',...additive,opacity:.95}));
+  this.flame=new THREE.Mesh(new THREE.ConeGeometry(1.25,1,16,2,true),new THREE.MeshBasicMaterial({color:'#42dfff',...additive,opacity:.82,side:THREE.DoubleSide}));
+  this.flameCore=new THREE.Mesh(new THREE.ConeGeometry(.62,1,12,2,true),new THREE.MeshBasicMaterial({color:'#fff4cf',...additive,opacity:.98}));
   this.flameGlow=glowBillboard('#3ff0ff',8);
   for(const m of [this.flame,this.flameCore]){m.frustumCulled=false;m.renderOrder=8;}
   this.group.add(this.flame,this.flameCore,this.flameGlow);this.setThruster(null);
@@ -90,8 +90,8 @@ export class TitanFX {
   const on=!!origin&&power>0;this.flame.visible=this.flameCore.visible=this.flameGlow.visible=on;if(!on)return;
   const flicker=power*(.85+.15*Math.sin(this.time*70)*Math.sin(this.time*23)),back=direction.clone().negate(),q=new THREE.Quaternion().setFromUnitVectors(UP,direction);
   // Cones point +Y: aim the tip backwards (the flame trails the fist).
-  for(const [m,len] of [[this.flame,4.2],[this.flameCore,2.6]]){m.quaternion.copy(q);m.scale.set(flicker,len*flicker,flicker);m.position.copy(origin).addScaledVector(back,len*flicker*.5);}
-  this.flameGlow.position.copy(origin);this.flameGlow.scale.setScalar(6*flicker);this.flameGlow.material.uniforms.opacity.value=.8*power;
+  for(const [m,len] of [[this.flame,8.8],[this.flameCore,6.1]]){m.quaternion.copy(q);m.scale.set(flicker,len*flicker,flicker);m.position.copy(origin).addScaledVector(back,len*flicker*.5);}
+  this.flameGlow.position.copy(origin);this.flameGlow.scale.setScalar(9*flicker);this.flameGlow.material.uniforms.opacity.value=.9*power;
  }
  setLane(from,to,{opacity=1,lock=0,width=5.2}={}){
   this.lane.visible=!!from&&opacity>0;if(!this.lane.visible)return;

@@ -1,26 +1,26 @@
 import * as THREE from './vendor/three.module.js';
-import {WAVE_DEFENSE_BOUNDS,RELAY} from './wave-defense.js?v=r301x';
+import {WAVE_DEFENSE_BOUNDS,RELAY} from './wave-defense.js?v=r345x';
 import {DefenseRocket,EVAC_ROCKET} from './defense-rocket.js?v=427';
-import {Mireguard} from './mireguard.js?v=r301x';
-import {Skitter} from './skitter.js?v=r301x';
-import {SKITTER} from './skitter-config.js?v=520';
-import {TitanBoss} from './titan.js?v=r244x';
-import {BeamInFX} from './beam-in-fx.js?v=r206x';
-import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r238x';
+import {Mireguard} from './mireguard.js?v=r345x';
+import {Skitter} from './skitter.js?v=r345x';
+import {SKITTER} from './skitter-config.js?v=521';
+import {TitanBoss} from './titan.js?v=r340x';
+import {BeamInFX} from './beam-in-fx.js?v=r340x';
+import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r340x';
 import {cloneSkinned} from './humanoid-character.js?v=overall-performance-238';
-import {MissionMusic} from './mission-music.js?v=r260x';
-import {MissionDialogue} from './mission-dialogue.js?v=r307x';
+import {MissionMusic} from './mission-music.js?v=r340x';
+import {MissionDialogue} from './mission-dialogue.js?v=r341x';
 
 // Mission 4 — Last Lift. The wave-defense map and rocket, with a different enemy script: packs of three Mireguards walk in
 // from random angles toward the rocket, Skitters climb in from the map edges and hunt the player, and once the timer runs
 // out and the rocket has lifted off, four TITAN-06 units beam down around the middle of the map to finish the fight.
 export const MISSION4=Object.freeze({
- music:'./audio/mission4-theme.wav?v=1',
+ music:'./audio/mission4-theme.mp3?v=1',
  prepSeconds:4,
  defendSeconds:150,                                // the rocket lifts off when this runs out
  mireguards:{headFlinchCooldown:4,aggro:90,rocketRange:.5,pool:15,size:3,first:6,gap:22,gapMin:12,gapShrink:1.5,cap:9,minRadius:140,maxRadius:175,edgeSpacing:14,walkSpeed:7,standoff:16,recycle:10},
  skitters:{pool:6,first:18,gap:12,gapMin:6.5,gapShrink:.6,cap:4,edgeInset:6,health:.8,recycle:6},
- titans:{count:4,ring:34,telegraph:2.5,health:2600,heroPowerScale:10,speedScale:1},
+ titans:{count:4,ring:59.5,telegraph:2.5,health:2600,heroPowerScale:10,speedScale:1},
  victoryDelay:9
 });
 const TAU=Math.PI*2;

@@ -1,4 +1,4 @@
-import {audioOptions} from './audio-options.js?v=r260x';
+import {audioOptions} from './audio-options.js?v=r340x';
 // Sound effects (Kenney Sci-Fi Sounds, CC0). One shared WebAudio player: clips are fetched and decoded on first use, played from
 // buffers with random variant/pitch, attenuated by distance from the listener (the camera) and panned left/right, with a cap
 // on simultaneous voices and a minimum gap per sound so a burst of explosions cannot turn into noise. Everything is optional:
@@ -40,7 +40,10 @@ export const SFX_FILES={
  shurikenReturn:['shuriken_return_01.wav'],
  kunaiThrow:['kunai_throw_whoosh.mp3'], // Kage's kunai release (kage-attacks.js)
  dreadnoughtEngine:['dreadnought_engine.mp3'], // Dreadnought's growling engine: a quiet 1-minute loop while it is active
- luxLance:['lux_lance_ping.mp3'], // Luxmancer Sunlance (long-range piercing shot) release
+ luxLance:['lux_lance_ping.mp3'], // Sunlance release (user-chosen ping)
+ electricHit:['electric_hit_confirmation.wav'], // basic-attack hit confirmation (user-supplied electricHitConfirmation.wav)
+ luxLanceImpact:['energy_hit_confirmation.wav'], // Sunlance hit confirmation (user-supplied energyHitConfirmation.wav)
+ missileAlarm:['missile_incoming_alarm.wav'], // Mission 2: a Dreadnought launches a heavy missile at the bunker
  luxBlink:['lux_blink_portal_jump.mp3'], // Luxmancer Solar Blink teleport (out and back)
  healthPickup:['health_pickup_recharge.wav'], // health powerup collected (mission-hero-health.js)
  voltShock:['volt_rush_shock_electricity.mp3'], // Volt Rush Shock (Overload stun) cast
@@ -77,7 +80,7 @@ export const SFX_FILES={
  // Luxmancer's Light Volley release: a user-supplied 4 s solar burst, trimmed to its 3.25 s of cast and fan roar.
  luxVolley:['luxmancer_volley_02.wav'],
  // Luxmancer Solar Cannon charge: a user-supplied 8 s swell, trimmed to its 7.65 s of audible rise and fall.
- luxCannonCharge:['luxmancer_solar_cannon_charge.wav'],
+ luxCannonCharge:['solar_cannon_charge.wav'],
  // Luxmancer Solar Cannon detonation: the user-supplied 8 s divine blast, trimmed to its 6.8 s of impact and tail.
  luxCannonImpact:['luxmancer_solar_cannon_impact.wav'],
  // Luxmancer Light Volley comet detonation: the user-supplied 3 s spell strike, trimmed to its 1.8 s hit and fizzle.
@@ -85,11 +88,12 @@ export const SFX_FILES={
  gunShot:['gunfire_single_01.wav','gunfire_single_02.wav','gunfire_single_03_recorded.ogg'],
  shotgun:['gunfire_shotgun_01.wav'],
  electricZap:['electric_shock_01.ogg','electric_shock_02.ogg','electric_shock_03.ogg'],
- voltBolt:['electric_shock_01.ogg','electric_shock_02.ogg','electric_shock_03.ogg']
+ // Volt Rush rapid-fire lightning bolt: two supplied clips played in turn, one per shot (speedster.js picks the variant).
+ voltBolt:['volt_bolt_01.wav','volt_bolt_02.wav']
 };
 Object.assign(DEFAULTS,{
  tankCannon:{volume:.7,range:420,gap:.2,spread:.04},eyeLaser:{volume:.45,range:420,gap:.09,spread:.05},droneGun:{volume:.5,range:260,gap:1.1,spread:0},heavyCannon:{volume:.85,range:520,gap:.2,spread:.05},photonTorpedo:{volume:.5,range:320,gap:.08,spread:.08},
- missileLaunch:{volume:.5,range:320,gap:.07,spread:.08},gatlingShot:{volume:.3,range:260,gap:.05,spread:.1},bastionShot:{volume:.5,range:300,gap:.05,spread:.04},gatlingBurst:{volume:.5,range:300,gap:.4,spread:.04},
+ missileLaunch:{volume:.5,range:320,gap:.07,spread:.08},gatlingShot:{volume:.3,range:260,gap:.05,spread:.1},bastionShot:{volume:.5,range:300,gap:0,spread:.04},gatlingBurst:{volume:.5,range:300,gap:.4,spread:.04},
  beamCannon:{volume:.6,range:480,gap:.2,spread:.05},helicopterRotor:{volume:.35,range:320,gap:0,spread:0},helicopterGun:{volume:.5,range:300,gap:.5,spread:.03},
  walkerBeam:{volume:.8,range:560,gap:1,spread:0},walkerBeamCharge:{volume:.8,range:560,gap:1,spread:0},
  infantryGun:{volume:.3,range:200,gap:.3,spread:.08},
@@ -98,6 +102,7 @@ Object.assign(DEFAULTS,{
  shurikenThrow:{volume:.8,range:320,gap:.2,spread:.03},
  shurikenReturn:{volume:.75,range:320,gap:.2,spread:.02},
  kunaiThrow:{volume:.6,range:220,gap:.06,spread:.06},
+ missileAlarm:{volume:.7,range:9999,gap:0,spread:0},
  dreadnoughtEngine:{volume:.12,range:700,gap:0,spread:0},luxLance:{volume:.8,range:520,gap:.1,spread:.03},luxBlink:{volume:.8,range:360,gap:.15,spread:0},voltShock:{volume:.8,range:360,gap:.2,spread:.03},healthPickup:{volume:.8,range:200,gap:.1,spread:0},
  voltArc:{volume:.3,range:200,gap:0,spread:0},
  voltBeam:{volume:.55,range:300,gap:0,spread:0},
@@ -112,6 +117,8 @@ Object.assign(DEFAULTS,{
  luxCannonCharge:{volume:.7,range:320,gap:0,spread:0},
  luxCannonImpact:{volume:.9,range:400,gap:.2,spread:.04},
  luxVolleyImpact:{volume:.8,range:300,gap:.06,spread:.05},
+ electricHit:{volume:.5,range:9999,gap:.07,spread:0},
+ luxLanceImpact:{volume:.88,range:440,gap:.08,spread:.025},
  droneEngine:{volume:.22,range:140,gap:0,spread:0},luxLockPing:{volume:.7,range:300,gap:.12,spread:.03},luxSunburst:{volume:.7,range:260,gap:.06,spread:.04},voltBombThrow:{volume:.85,range:300,gap:.3,spread:.03},voltBombBlast:{volume:.95,range:420,gap:.3,spread:.03},voltStrikeBolt:{volume:.95,range:420,gap:.5,spread:.03},voltStrikeBuild:{volume:.85,range:320,gap:.5,spread:.03},voltOrb:{volume:.7,range:280,gap:.5,spread:.04}
 });
 export const SFX_DEFAULTS=DEFAULTS;

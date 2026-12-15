@@ -1,13 +1,15 @@
-import {Vector3,MathUtils,RingGeometry,MeshBasicMaterial,Mesh,DoubleSide} from './vendor/three.module.js';
-import {ManualHeroControls} from './manual-hero-controls.js?v=r294x';
-import {segmentBoxFraction} from './combat-collision.js?v=r210x';
+import {Vector3,MathUtils,RingGeometry,MeshBasicMaterial,Mesh,DoubleSide,AdditiveBlending,NormalBlending} from './vendor/three.module.js';
+import {ManualHeroControls} from './manual-hero-controls.js?v=r340x';
+import {segmentBoxFraction} from './combat-collision.js?v=r340x';
 
 const UP=new Vector3(0,1,0);
 const ROOF_AIM_MARGIN=1.15,ROOF_EDGE_MARGIN=1.25,ROOF_AIM_HEIGHT=4;
-const ROOF_BLINK_RANGE=112,ROOF_BLINK_HEIGHT=90;
+const ROOF_BLINK_RANGE_BASE=112,ROOF_BLINK_HEIGHT=90;
+let ROOF_BLINK_RANGE=ROOF_BLINK_RANGE_BASE; // set per call from the hero's blinkRangeScale (Luxmancer blinks 30% farther)
 const facadeDepth=top=>MathUtils.clamp(top*.18,ROOF_AIM_HEIGHT,12);
 const RIFT_STEP_HEIGHT=.46;
-export function riftRoofTarget(feet,from,to,{trace,roofBelow,getBuilding,buildings=[],tops=[],standingBuilding,isClear,onOutOfRange=()=>{}}){
+export function riftRoofTarget(feet,from,to,{rangeScale=1,trace,roofBelow,getBuilding,buildings=[],tops=[],standingBuilding,isClear,onOutOfRange=()=>{}}){
+ ROOF_BLINK_RANGE=ROOF_BLINK_RANGE_BASE*rangeScale;
  const hit=trace(from,to,0);
  const direct=hit?.section?.state==='intact'&&getBuilding(hit.section.building);
  if(direct&&direct.id!==standingBuilding){
@@ -88,10 +90,14 @@ function roofLanding(building,aim,feet,roofBelow,isClear,onOutOfRange){
  return null;
 }
 function roofHighlight(scene,color){
- const rim=new RingGeometry(Math.SQRT1_2-.026,Math.SQRT1_2,4,1,Math.PI/4).rotateX(-Math.PI/2);
- const marker=new Mesh(rim,new MeshBasicMaterial({
-  color,opacity:.9,transparent:true,side:DoubleSide,depthTest:false,depthWrite:false,toneMapped:false
- }));
+ // A bold rim, a wide additive glow ring and a faint filled pad, pulsing so the landing spot is easy to spot.
+ const unit=Math.SQRT1_2,ring=(inner,outer)=>new RingGeometry(inner,outer,4,1,Math.PI/4).rotateX(-Math.PI/2);
+ const mat=(opacity,additive)=>new MeshBasicMaterial({color,opacity,transparent:true,side:DoubleSide,depthTest:false,depthWrite:false,toneMapped:false,blending:additive?AdditiveBlending:NormalBlending});
+ const marker=new Mesh(ring(unit-.07,unit),mat(1,false));
+ const glow=new Mesh(ring(unit-.07,unit+.22),mat(.55,true)),pad=new Mesh(ring(0,unit),mat(.16,true));
+ glow.renderOrder=pad.renderOrder=90;marker.add(glow,pad);
+ const pulse=()=>{const k=.5+.5*Math.sin(performance.now()*.006);glow.material.opacity=.4+.4*k;pad.material.opacity=.1+.14*k;};
+ marker.onBeforeRender=pulse;glow.onBeforeRender=pulse;
  marker.renderOrder=91;
  marker.name='Blinkable roof';marker.visible=false;scene.add(marker);return marker;
 }
@@ -234,7 +240,7 @@ export class RiftPlayer extends ManualHeroControls {
   this.roofOutOfRange=false;
   const eye=this.camera.position.clone().addScaledVector(direction,this.camera.near);
   const roof=!this.anchor&&this.blinkCooldown===0&&this.canStartBlink()?riftRoofTarget(this.hero.root.position,eye,
-   eye.clone().addScaledVector(direction,Math.hypot(ROOF_BLINK_RANGE,ROOF_BLINK_HEIGHT)+(this.cameraDistance??7)+12),{
+   eye.clone().addScaledVector(direction,Math.hypot(ROOF_BLINK_RANGE_BASE*(this.blinkRangeScale??1),ROOF_BLINK_HEIGHT)+(this.cameraDistance??7)+12),{rangeScale:this.blinkRangeScale??1,
     trace:this.blocked,roofBelow:this.roofBelow,getBuilding:this.getBuilding,buildings:this.buildings,tops:this.blinkTops?.()||[],standingBuilding,
     onOutOfRange:()=>{this.roofOutOfRange=true;},
     isClear:p=>!this.blocked(p.clone().addScaledVector(UP,.49),p.clone().addScaledVector(UP,2),.48)
@@ -261,7 +267,7 @@ export class RiftPlayer extends ManualHeroControls {
    this.anchor=null;this.blinkCooldown=RIFT.blinkCooldown;
   }else{
    if(this.blinkCooldown>0||!this.canStartBlink())return;
-   to=roof?.landing||this.clamp(from.clone().addScaledVector(direction,RIFT.blinkRange));
+   to=roof?.landing||this.clamp(from.clone().addScaledVector(direction,RIFT.blinkRange*(this.blinkRangeScale??1)));
    if(!roof){
     const collision=this.sweep(from,to);
     if(collision)to.lerp(from,1-Math.max(0,collision.t-.03));

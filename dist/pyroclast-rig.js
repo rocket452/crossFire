@@ -121,6 +121,12 @@ export class PyroclastRig {
    p.curl={L:.95,R:.95};p.hipL=[-.18*u,0,.15];p.hipR=[.25*u,0,-.15];
    p.k={arms:24,torso:22,legs:18};return p;
   }
+  // During Mission 3's volcanic ascent, hold both arms toward the eruption sky.
+  if(c.volcanoPose){
+   const lift=.9+.06*Math.sin(t*2.4),flicker=Math.sin(t*7)*.035;
+   for(const k of ['L','R']){const sd=SIDE[k];p['shoulder'+k]=[-2.55*lift+flicker,0,sd*.62];p['elbow'+k]=[-.32,0,0];p['hand'+k]=[-.18,0,sd*-.08];p.curl[k]=.88;p['hip'+k]=[.08,0,sd*.04];p['knee'+k]=[.2,0,0];p['ankle'+k]=[.72,0,0];}
+   p.torso=[-.12,0,0];p.head=[-.42,0,0];p.k={arms:11,torso:12,legs:18};return p;
+  }
   const a=c.attack,active=s.name==='windup'||s.name==='attack';
   if(a==='fireballs'&&(active||(s.name==='recover'&&c.throw.last&&t-c.throw.last.time<.45))){
    const th=c.throw,lead=.1,w=s.name==='windup'?ease(Math.min(1,s.t/s.duration)):s.name==='recover'?1-ease(Math.min(1,s.t/s.duration)):1;
