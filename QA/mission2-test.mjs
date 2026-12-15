@@ -69,16 +69,21 @@ step(MISSION2.intro.seconds);assert.ok(!battle.intro.active);assert.deepEqual(li
 step(.2);assert.ok(battle.ships.every(s=>s.engaged&&s.ship.mode==='active'&&!s.arrived&&!s.ship.hold&&s.ship.scriptedFlight),'damageable once the cinematic ends, on the scripted approach but targeting and firing normally');assert.ok(MISSION2.cruiseSpeed<=6,'slow approach');
 {const hp=battle.bunker.health;assert.ok(battle.preparing&&battle.preparing.time>2.5,'first heavy missile has begun preparing on its original schedule');
  assert.equal(lines.filter(line=>line.text==="The Shield is holding! Their weapons can't damage it!").length,1,'soldiers react once as the dreadnoughts first shoot the shield');
- assert.ok(!lines.some(line=>line.text==='That missile is huge! We have to stop it!'),'missile warning waits until launch, not preparation');
+ assert.ok(!lines.some(line=>line.text==='That missile is huge! That thing can damage the shield for sure!'),'missile warning waits until launch, not preparation');
  step(2.2);assert.ok(battle.preparing,'large missile is still preparing before it launches');
- assert.ok(!lines.some(line=>line.text==='That missile is huge! We have to stop it!'),'launch warning has not played before launch');
- step(.2);assert.ok(battle.missiles.length>0,'large missile has launched');assert.ok(lines.some(line=>line.text==='That missile is huge! We have to stop it!'),'soldiers warn after the first large missile launches');
+ assert.ok(!lines.some(line=>line.text==='That missile is huge! That thing can damage the shield for sure!'),'launch warning has not played before launch');
+ step(.2);assert.ok(battle.missiles.length>0,'large missile has launched');assert.ok(lines.some(line=>line.text==='That missile is huge! That thing can damage the shield for sure!'),'soldiers warn after the first large missile launches');
  assert.equal(battle.bunker.health,hp,'nothing damages the bunker before a heavy missile arrives');
- const {MissionDialogue}=await import('../dist/mission-dialogue.js');assert.equal(MissionDialogue.line('m2.missile.first').text,'That missile is huge! We have to stop it!');
+ const {MissionDialogue}=await import('../dist/mission-dialogue.js');assert.equal(MissionDialogue.line('m2.missile.first').text,'That missile is huge! That thing can damage the shield for sure!');
  const launched=battle.missiles[0],entry=launched.materials.find(material=>material.material.color);
  assert(entry,'heavy missile has a colored hull material');const undamaged=entry.material.color.clone();
  assert.equal(battle.hurtMissile(launched,1),1);battle.updateMissiles(1/60);
- assert(entry.material.color.r>undamaged.r&&entry.material.color.g<undamaged.g&&entry.material.color.b<undamaged.b,'damaged heavy missile flashes red');}
+ assert(entry.material.color.r>undamaged.r&&entry.material.color.g<undamaged.g&&entry.material.color.b<undamaged.b,'damaged heavy missile flashes red');
+ const shieldHealth=battle.bunker.health,impactStart=battle.bunker.root.position.clone().add(new THREE.Vector3(0,3.5,20));let impactPoint=null;
+ battle.options.onMissileDestroyed=point=>{impactPoint=point.clone();};launched.position.copy(impactStart);launched.previous.copy(impactStart);launched.direction.set(0,0,-1);launched.shieldHit=false;launched.alive=true;launched.age=1;launched.scale=1;
+ battle.updateMissiles(1);assert.equal(launched.alive,false,'the missile detonates when it reaches the shield');
+ assert(impactPoint&&impactPoint.distanceTo(battle.bunker.root.position)>10,'the missile explosion is at the shield surface, not the bunker');
+ assert.equal(battle.bunker.health,shieldHealth-1800,'the shield absorbs the missile impact damage');assert(battle.bunker.shield.hitPulse>0,'the shield shows the heavy impact');}
 step(60);assert.ok(battle.ships.every(s=>s.engaged&&s.ship.mode==='active'),'every ship engages at its line');assert.equal(battle.fleetHud().remaining,4);
 {const r=lines.findIndex(l=>/in range/.test(l.text)),t=lines.findIndex(l=>/Target the dreadnought weapons/.test(l.text));assert.ok(r>=0&&t>r&&lines.filter(l=>/Target the dreadnought weapons/.test(l.text)).length===1,'the weapons tip follows the in-range line once');assert.equal(MISSION2.tipDelay,8);}
 for(const s of battle.ships.slice(0,3))battle.disable(s.ship.combatUnit);step(1);assert.equal(completed,0);assert.equal(battle.fleetHud().remaining,1);

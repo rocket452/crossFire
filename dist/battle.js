@@ -7,7 +7,7 @@ const tankFrom=new THREE.Vector3(),heliFrom=new THREE.Vector3(),heliRoute=new TH
 const TANK_SHAPE_HALF={x:1.75,y:1.05,z:2.3},HELI_BODY_HALF={x:1.1,y:1.05,z:2.25},HELI_TAIL_HALF={x:.40,y:.5,z:1.8};
 import {BattleParticles} from './particle-batch.js';
 const damagedUnitScratch=[];
-import {Luxmancer,LuxPlayer} from './luxmancer.js?v=r359x';
+import {Luxmancer,LuxPlayer} from './luxmancer.js?v=lux-white-shade-1';
 import {VampireFlyer,VampirePlayer,predatorColor} from './vampire-flyer.js?v=r359x';
 let vampire=null;
 import {RiftPlayer} from './rift-player.js?v=r359x';
@@ -22,7 +22,7 @@ import {AssetCity} from './asset-city.js?v=r359x';
 import {modelOptions} from './model-options.js?v=r359x';
 import {ModelStrip} from './model-strip.js?v=r359x';
 import {HeroGuide} from './hero-guide.js?v=r359x';
-import {PauseMenu} from './pause-menu.js?v=r359x';
+import {PauseMenu} from './pause-menu.js?v=restart-confirmation-1';
 import {RUNNER_BEAM} from './runner-beam.js?v=r359x';
 import {WELDING_BEAM,weldStun} from './runner-welder.js?v=r359x';
 import {VOLT_STORM} from './runner-storm.js?v=r359x';
@@ -43,7 +43,7 @@ import {ARCOLOGY} from './liberation-arcology.js?v=488';
 import {districtHeroUnits} from './district-hero-units.js?v=r359x';
 import {EvacuationBastionCinematic} from './evacuation-bastion-cinematic.js?v=r359x';
 import {EvacuationBastionReinforcement} from './evacuation-bastion-reinforcement.js?v=face1';
-import {BastionTesting} from './bastion-testing.js?v=r359x';
+import {BastionTesting} from './bastion-testing.js?v=bastion-rain-anywhere-1';
 import {evacuationCityBuildings,mission1CityBuildings,mission1LaneBuildings,EVAC_CITY_ROADS,MISSION1_CITY_ROADS,MISSION1_HERO_START,addEvacuationDistrictRoads,MISSION1_MAP,mission1MovementBounds,insideMission1Map,clipRoads} from './evac-city-map.js?v=tall-lane';
 import {guardHeroInSmoke} from './kage-smoke.js?v=390';
 import {EVACUATION_CONFIG,EVACUATION_ENTRANCES,EVACUATION_LANDING} from './evacuation-config.js?v=compact-evac-237';
@@ -52,7 +52,7 @@ import {BuildingSmoke} from './building-smoke.js?v=building-smoke-155';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=argus-sustained-205';
 import {EnemySeparation} from './enemy-separation.js?v=r359x';
 import {HeroEnemyContact} from './hero-enemy-contact.js?v=523';
-import {CombatTesting} from './combat-testing.js?v=r359x';
+import {CombatTesting} from './combat-testing.js?v=bastion-rain-anywhere-1';
 import {ActorSilhouettes} from './actor-silhouettes.js?v=r359x';
 import {RAIDER_COMBAT} from './evac-raider.js?v=r359x';
 import {targetedCivilianGroups} from './civilian-targeting.js?v=415';
@@ -88,13 +88,13 @@ import {missionSkyMaterial} from './mission-sky.js?v=1';
 import {MapBackdrop} from './map-backdrop.js?v=b131';
 import {CriticalHitFx} from './critical-hit-fx.js?v=r359x';
 import {addCityBarrier} from './city-barrier.js?v=r359x';
-import {Mission1Battle} from './mission1-battle.js?v=r359x';
+import {Mission1Battle} from './mission1-battle.js?v=mission2-shield-dialogue-1';
 import {tipsHtml} from './mission-tips.js?v=r359x';
 import {MissionHeroHealth} from './mission-hero-health.js?v=r359x';
-import {Mission2Battle} from './mission2-battle.js?v=mission2-dialogue-ui-1';
-import {Mission3Battle} from './mission3-battle.js?v=r361x';
-import {Mission4Battle} from './mission4-battle.js?v=mission4-defeat-screen-1';
-import {MissionDialogue} from './mission-dialogue.js?v=npc-dialogue-ui-1';
+import {Mission2Battle} from './mission2-battle.js?v=mission2-shield-impact-1';
+import {Mission3Battle} from './mission3-battle.js?v=mission2-shield-dialogue-1';
+import {Mission4Battle} from './mission4-battle.js?v=mission2-shield-dialogue-1';
+import {MissionDialogue} from './mission-dialogue.js?v=mission2-shield-dialogue-1';
 import {showMissionTitleCard} from './mission-title-card.js?v=r359x';
 import {Mission2Terrain,MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2MovementBounds} from './mission2-map.js?v=r359x';
 import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSILE_UNIT_BLAST_RADIUS} from './robot-missiles.js?v=r359x';
@@ -104,7 +104,7 @@ import {SolaraHero} from './solara-hero.js?v=r359x';
 import {HeroRoster,HEROES as ROSTER_HEROES} from './hero-roster.js?v=r359x';
 import {getDifficulty} from './mission-difficulty.js?v=r359x';
 import {telemetry} from './telemetry.js?v=r359x';
-import {EvacuationBriefing,evacuationTeam,MISSIONS as BRIEFING_MISSIONS} from './evacuation-briefing.js?v=r359x';
+import {EvacuationBriefing,evacuationTeam,MISSIONS as BRIEFING_MISSIONS} from './evacuation-briefing.js?v=mission-select-return-1';
 import {segmentBoxFraction} from './combat-collision.js?v=r359x';
 import {WalkerSniper,WALKER_SNIPER} from './walker-sniper.js?v=r359x';
 import {RobotEyeBeams} from './robot-eye-beams.js?v=charged-shuriken-130';
@@ -118,7 +118,7 @@ import {scorch} from './scorch-marks.js?v=r359x';
 import {PracticeArena} from './practice-arena.js?v=2';
 import {menuMusic} from './menu-music.js?v=r359x';
 import {MissionMusic} from './mission-music.js?v=r359x';
-import {embeddedMission,signalMissionReady,stopParentMenuMusic,setHeroReceiver} from './mission-handoff.js?v=r359x';
+import {embeddedMission,signalMissionReady,stopParentMenuMusic,setHeroReceiver,returnToMissionSelect} from './mission-handoff.js?v=mission-select-return-1';
 import {ActionBar} from './action-bar.js?v=r359x';
 const testingMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='testing';legacySound.set(!testingMode); // the training arena plays only the recorded effects, not the old synthesized cues
 const practiceMode=testingMode&&new URLSearchParams(location.search).has('practice');let testingArena=null,assetCity=null,testingLoadout=null,testingLoadoutUI=null,testingLoadoutScreen=null,practiceArena=null;
@@ -283,7 +283,8 @@ const pauseMenu=armyMission||liberationMode||defenseMode||testingMode?new PauseM
  canOpen:()=>loaded&&!heroGuide?.isOpen&&!runner?.settingsOpen&&!document.querySelector('dialog[open]')&&![...document.querySelectorAll('.skip-hint')].some(el=>el.offsetParent!==null),
  onOpen:()=>{menuLocked=!!document.pointerLockElement;menuPause=paused;paused=true;keys.clear();heightInput=0;document.exitPointerLock?.();$('pause').textContent='▶';$('pause').setAttribute('aria-label','Resume simulation');},
  onClose:({quitting})=>{if(quitting)return;paused=menuPause;$('pause').textContent=paused?'▶':'Ⅱ';$('pause').setAttribute('aria-label',paused?'Resume simulation':'Pause simulation');if(menuLocked)try{renderer.domElement.requestPointerLock?.()?.catch?.(()=>{});}catch{}},
- onQuit:()=>{feedbackMissionEnd('quit',null);try{sessionStorage.setItem('crossfire.quietTitle','1');}catch{}const url=new URL(location.href);url.search='';location.assign(url);}
+ onQuit:()=>{feedbackMissionEnd('quit',null);try{sessionStorage.setItem('crossfire.quietTitle','1');}catch{}const url=new URL(location.href);url.search='';location.assign(url);},
+ onRestart:restartMission
 }):null;
 // Enemy looks apply to the running actor; hero looks load with the battle (the strip offers the reload).
 modelOptions.onChange(({id,value,apply})=>{if(apply!=='live')return;const actor=activeRaiders()?.[id];if(id==='ronin')actor?.setModelVariant?.(value);else if(id==='pyroclast')actor?.setModelLook?.(value);});
@@ -367,7 +368,7 @@ function updateActionBar(){const id=actionBarHero();actionBar.update(id,id==='vo
 const finalMissionScene=BRIEFING_MISSIONS.filter(m=>m.select&&/^mission-\d+$/.test(m.scene||'')).pop()?.scene||'mission-3';
 const finalMissionMode=(new URLSearchParams(location.search).get('scene')||'mission-1')===finalMissionScene;
 let finalVictoryReport=null;
-const missionReport=armyMission?new MissionReport({host:document.querySelector('.viewer')||document.body,onContinue:()=>finalVictoryReport?openFinalThanks():location.reload()}):null;
+const missionReport=armyMission?new MissionReport({host:document.querySelector('.viewer')||document.body,onContinue:()=>finalVictoryReport?openFinalThanks():returnToMissions()}):null;
 function trackHeroDamage(){
  if(heroDamageTracked||!missionStats)return;heroDamageTracked=true;
  for(const h of [runner,ninja,hero,portalHero,lux,vampire,solara,mochi,prism,axo,ember]){
@@ -403,6 +404,12 @@ const missionFailed=()=>{pauseMenu?.close();sfx.stopLoop('volt-arc');const repor
 const missionReportDue=()=>{if(!pendingMissionReport)return;const report=pendingMissionReport;pendingMissionReport=null;
  try{const wallet=new LoadoutStore();report.banked=report.total;report.wallet=wallet.awardPoints(report.total);}catch(error){console.warn('Mission points could not be banked',error);}
  document.exitPointerLock?.();if(finalMissionMode)finalVictoryReport=report;missionReport.show(report,finalMissionMode?{continueLabel:'Continue'}:undefined);};
+function returnToMissions(){
+ if(returnToMissionSelect())return;
+ missionReport?.hide();finalVictoryReport=null;pendingMissionReport=null;
+ if(evacuationBriefing){resetDistrict();menuMusic.start();evacuationBriefing.open('missions');return;}
+ const url=new URL(location.href);url.searchParams.delete('hero');url.searchParams.delete('select');url.searchParams.delete('embed');location.assign(url.href);
+}
 // Final mission won: congratulations, then the survey (only when feedback is set up). Any failure falls back to the mission list.
 let titleCardActive=false;
 function openFinalThanks(){
@@ -415,12 +422,12 @@ function showFinalThanks(){
    // The mission is over, so the live counters are gone: use the totals from its report.
    if(r){s.context.stats={kills:r.kills,damageDealt:r.damageDealt,damageTaken:r.damageTaken};s.context.missionSeconds=r.seconds;}
    return s;})||null;
-  const goBack=()=>location.reload();
+  const goBack=()=>returnToMissions();
   missionReport.hide();
   m.showFinalThanks({host:document.querySelector('.viewer')||document.body,snapshot,onDone:goBack,
    missionName:BRIEFING_MISSIONS.find(x=>x.scene===finalMissionScene)?.name||'',
    heroes:ROSTER_HEROES.filter(h=>(h.id!=='lux'||roster.luxAvailable)&&(h.id!=='vampire'||roster.vampireAvailable)).map(h=>({id:h.id,name:h.name}))});
- }).catch(error=>{console.warn('Final screen unavailable',error);location.reload();});
+ }).catch(error=>{console.warn('Final screen unavailable',error);returnToMissions();});
 }
 // Feedback box and anonymous play data (feedback.js, telemetry.js, source/FEEDBACK.md). The context is read when the box opens or an event
 // fires. Every hook is wrapped so a telemetry problem can never reach the game, and all of it is inert while FEEDBACK_ENDPOINT is empty.

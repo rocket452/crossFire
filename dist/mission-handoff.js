@@ -1,8 +1,8 @@
 // Keep mission and hero choice on the menu while a same-origin mission frame loads behind it.
-const READY='crossfire-mission-ready',SELECT='crossfire-select-hero',HERO_READY='crossfire-hero-ready',STOP='crossfire-stop-menu-music';
+const READY='crossfire-mission-ready',SELECT='crossfire-select-hero',HERO_READY='crossfire-hero-ready',STOP='crossfire-stop-menu-music',RETURN='crossfire-return-to-missions';
 let receiveHero=null;
 let stopMenuMusic=()=>{};
-window.addEventListener('message',event=>{
+if(typeof window!=='undefined')window.addEventListener('message',event=>{
  if(event.origin!==location.origin||event.source!==window.parent||!event.data)return;
  if(event.data.type===SELECT){receiveHero?.(event.data.hero);return;}
  if(event.data.type===STOP)stopMenuMusic(+event.data.fade||1.2);
@@ -13,7 +13,12 @@ export function setMenuMusicStopper(callback){stopMenuMusic=callback||(()=>{});}
 export function signalMissionReady(){if(embeddedMission())window.parent.postMessage({type:READY},location.origin);}
 export function signalHeroReady(){if(embeddedMission())window.parent.postMessage({type:HERO_READY},location.origin);}
 export function stopParentMenuMusic(fade=1.2){if(embeddedMission())window.parent.postMessage({type:STOP,fade},location.origin);}
-export function startBackgroundMission(url,{onReady,onReveal,onMenuMusicStop,timeout=90000}={}){
+export function returnToMissionSelect(){
+ if(!embeddedMission())return false;
+ window.parent.postMessage({type:RETURN},location.origin);
+ return true;
+}
+export function startBackgroundMission(url,{onReady,onReveal,onMenuMusicStop,onReturnToMissions,timeout=90000}={}){
  if(embeddedMission()||typeof document==='undefined')return null;
  const target=new URL(url,location.href);target.searchParams.set('embed','1');
  const frame=document.createElement('iframe');frame.className='mission-frame';frame.title='Loading selected mission';
@@ -28,6 +33,7 @@ const finish=()=>{closed=true;clearTimeout(timer);window.removeEventListener('me
   if(event.data.type===READY){ready=true;frame.dataset.ready='true';onReady?.();if(selected)frame.contentWindow.postMessage({type:SELECT,hero:selected},location.origin);}
   else if(event.data.type===HERO_READY)reveal();
   else if(event.data.type===STOP){if(onMenuMusicStop)onMenuMusicStop(+event.data.fade||1.2);else stopMenuMusic(+event.data.fade||1.2);}
+  else if(event.data.type===RETURN){finish();frame.remove();window.__suspendRender=false;onReturnToMissions?.();}
  };
  window.addEventListener('message',handle);
  window.__missionHandoff={onMenuMusicStop};
