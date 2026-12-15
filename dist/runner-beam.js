@@ -1,4 +1,4 @@
-import {RUNNER_ENERGY} from './runner-energy.js?v=r359x';
+import {RUNNER_ENERGY} from './runner-energy.js?v=r363x';
 export const RUNNER_BEAM=Object.freeze({range:50.05,drainPerSecond:RUNNER_ENERGY.beamDrainPerSecond,tapSeconds:.08});
 // The beam follows Volt's stored energy (0..1 of the tank): a heavy, thick beam when full, thinning to a weak thread when nearly
 // empty. width multiplies the drawn thickness, damage multiplies what it deals (set both ends of damage to 1 for a purely visual change).

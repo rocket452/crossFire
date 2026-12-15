@@ -1,4 +1,4 @@
-import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=r359x';
+import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=r363x';
 
 // Solara Frost and Frostfin are disabled: their licensed models are not in the build.
 export const DISABLED_HERO_IDS=Object.freeze(['solara','axo']);
