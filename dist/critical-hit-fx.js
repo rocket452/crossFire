@@ -3,7 +3,7 @@ import * as THREE from './vendor/three.module.js';
 // starburst with a shock ring and a few flying sparks, distinct from the red hit flash. Pooled; no allocation per hit,
 // no lights, additive and depth-test-off-free (depthWrite off) so it reads through smoke without costing fill.
 export const CRITICAL_FX=Object.freeze({
- pool:10,seconds:.38,bossSeconds:.62,spikes:8,size:1.5,bossSize:3.6,ringSize:1.15,bossRingSize:2.7,sparks:8,sparkSpeed:7,bossSparkSpeed:13,
+ pool:10,seconds:.38,bossSeconds:.46,spikes:8,size:1.5,bossSize:2.2,ringSize:1.15,bossRingSize:1.5,sparks:8,sparkSpeed:7,bossSparkSpeed:9,
  minMultiplier:1.05,       // damage multiplier that counts as a vulnerable hit
  minGap:.05,               // seconds between bursts at (nearly) the same place, so rapid fire doesn't stack them
  core:'#fff6c8',accent:'#ffb02e'
@@ -53,7 +53,7 @@ export class CriticalHitFx{
    const out=1-Math.pow(1-t,3),fade=1-t*t,size=b.boss?C.bossSize:C.size;
    b.starMesh.rotation.z=b.spin+t*.6;b.starMesh.scale.setScalar(size*b.power*(.35+out*.9));b.starMesh.material.opacity=Math.min(1,fade*1.3);
    b.ringMesh.scale.setScalar((b.boss?C.bossRingSize:C.ringSize)*b.power*(.2+out*1.6));b.ringMesh.material.opacity=fade*.85;
-   b.bossRingMesh.scale.setScalar(C.bossRingSize*b.power*(.1+out*2.25));b.bossRingMesh.material.opacity=b.boss?fade*.78:0;
+   b.bossRingMesh.scale.setScalar(C.bossRingSize*b.power*(.1+out*1.3));b.bossRingMesh.material.opacity=b.boss?fade*.55:0;
    for(const s of b.sparks){s.v.y-=9*dt;s.mesh.position.addScaledVector(s.v,dt);if(camera)s.mesh.quaternion.copy(camera.quaternion);s.mesh.material.opacity=fade;}
   }
  }

@@ -13,7 +13,7 @@ const b=fx.bursts.find(x=>x.active);assert.ok(b.starMesh.material.opacity>0&&b.s
 const ordinarySize=b.starMesh.scale.x;
 fx.update(CRITICAL_FX.seconds,camera);assert.equal(fx.active,0,'burst ends and hides');
 const bossBurst=fx.burst({x:20,y:2,z:0},2,{boss:true});assert(bossBurst.bossRingMesh.visible,'boss weak point gets a second shock ring');
-fx.update(CRITICAL_FX.seconds*.5,camera);assert(bossBurst.starMesh.scale.x>ordinarySize*1.5,'boss vulnerable hit is visibly larger');
+fx.update(CRITICAL_FX.seconds*.5,camera);assert(bossBurst.starMesh.scale.x>ordinarySize*1.3,'boss vulnerable hit is visibly larger');
 assert(bossBurst.sparks.some(s=>s.mesh.position.distanceTo(bossBurst.root.position)>.1),'boss hit throws out dramatic sparks');
 fx.update(CRITICAL_FX.bossSeconds,camera);assert.equal(fx.active,0,'boss burst cleans up');
 for(let i=0;i<40;i++){fx.burst({x:i*5,y:0,z:0},1.5);}
