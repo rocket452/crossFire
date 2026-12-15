@@ -1,16 +1,16 @@
 import * as THREE from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=r346x';
-import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r346x';
-import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r340x';
-import {scaledCount} from './mission-difficulty.js?v=r340x';
-import {Dreadnought} from './dreadnought.js?v=r346x';
-import {MissionMusic} from './mission-music.js?v=r340x';
-import {Mission1Battle} from './mission1-battle.js?v=r346x';
-import {MissionDialogue} from './mission-dialogue.js?v=r341x';
-import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=r340x';
-import {lodStep,perfTradeoffs} from './perf-tradeoffs.js?v=r340x';
-import {buildHeavyMissile,flickerMissile,MissileSmoke,MISSILE_SCALE} from './mission2-missile.js?v=r340x';
-import {segmentBoxFraction} from './combat-collision.js?v=r340x';
+import {sfx} from './sfx.js?v=r347x';
+import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r347x';
+import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r347x';
+import {scaledCount} from './mission-difficulty.js?v=r347x';
+import {Dreadnought} from './dreadnought.js?v=r347x';
+import {MissionMusic} from './mission-music.js?v=r347x';
+import {Mission1Battle} from './mission1-battle.js?v=r347x';
+import {MissionDialogue} from './mission-dialogue.js?v=r347x';
+import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=r347x';
+import {lodStep,perfTradeoffs} from './perf-tradeoffs.js?v=r347x';
+import {buildHeavyMissile,flickerMissile,MissileSmoke,MISSILE_SCALE} from './mission2-missile.js?v=r347x';
+import {segmentBoxFraction} from './combat-collision.js?v=r347x';
 // Mission 2 — Dreadnought fleet. Four DREADNOUGHT battleships cruise in from the open ground north of the city in
 // formation. Each one joins the fight (its full boss AI) when it crosses its engagement line; the mission is won when
 // all four are down.
@@ -25,6 +25,7 @@ export const MISSION2=Object.freeze({
  cruiseSpeed:6,health:4200,bruisers:2,
  tipDelay:8,
  intro:{dialogueTimes:[.3,3,5.6],turnAt:2.8,seconds:8.5},
+ bunkerAssault:{shieldLineAt:12.5},
  missile:{first:10,interval:30,prep:5,speed:13,health:300},
  bunker:{x:0,z:-30,health:9000},
  reportDelay:10,
@@ -33,6 +34,7 @@ export const MISSION2=Object.freeze({
  separation:{radius:68,push:1.6,nudge:.9,maxSpeed:9}
 });
 const MISSION2_MISSILE_HIT_COLOR=new THREE.Color('#fff2c2');
+const BUNKER_SHIELD_CENTER_Y=.5,BUNKER_SHIELD_RADIUS=13.4,BUNKER_SHIELD_UP=new THREE.Vector3(0,1,0);
 const ease=t=>t*t*(3-2*t);
 // Pushes overlapping ships apart (in place). `ships`: objects with root.position and an optional vel (Vector3).
 export function separateShips(ships,dt,S=MISSION2.separation){
@@ -101,8 +103,8 @@ export class Mission2Battle{
   this.ships=model?MISSION2.ships.map((spot,i)=>{
    const drones=this.energyEffects?Array.from({length:perfTradeoffs.fewerUnits?Math.ceil(scaledCount(MISSION2.bruisers)/2):scaledCount(MISSION2.bruisers)},(_,k)=>new DreadnoughtBruiser(scene,damage,options,{id:'mission2-carrier-bruiser-'+i+'-'+k,energyEffects:this.energyEffects})):[];
    this.carrierDrones.push(...drones);
-   const ship=new Dreadnought(scene,damage,models[i],{getTargets:options.getTargets,trace:options.bruiser?.trace,redirect:options.drone?.redirect,visible:options.visible,
-    awareRange:MISSION2.awareRange,bunkerPoint:()=>this.bunker?.root.position,groundHeight:options.groundHeight,rainLanding:options.pyroclastGround,getBuildingBoxes:options.mission2BuildingBoxes||options.titanBuildingBoxes,bounds,drones,
+   const ship=new Dreadnought(scene,damage,models[i],{getTargets:()=>this.bunkerAssault&&this.assaultTarget?[this.assaultTarget]:options.getTargets?.()||[],trace:options.bruiser?.trace,redirect:options.drone?.redirect,visible:options.visible,onBunkerShieldHit:(point,energy)=>this.hitBunkerShield(point,energy),
+    groundHeight:options.groundHeight,rainLanding:options.pyroclastGround,getBuildingBoxes:options.mission2BuildingBoxes||options.titanBuildingBoxes,bounds,drones,
     onImpact:options.onDreadnoughtImpact,onDeath:options.bruiser?.onDeath,onEvent:()=>{},heroPowerScale:MISSION2.heroPowerScale});
    ship.id='evac-raider-dreadnought-'+(i+1);for(const d of drones)d.ground=(x,z)=>ship.impactGround(x,z);
    return {ship,spot,engaged:false,arrived:false};
@@ -110,7 +112,7 @@ export class Mission2Battle{
   for(const s of this.ships)s.bay=this.makeBay(s);
   this.dreadnoughts=this.ships.map(s=>s.ship);
   this.members=this.carrierDrones.map(d=>d.b);this.flightDrones=[];
-  this.dialogue=options.dialogue||new MissionDialogue({host:options.viewer});this.bunker=this.makeBunker();this.missiles=[];this.nextMissile=MISSION2.missile.first;this.missileSequence=0;this.missileSmoke=new MissileSmoke(scene);this.random=options.random||Math.random;
+  this.dialogue=options.dialogue||new MissionDialogue({host:options.viewer});this.bunker=this.makeBunker();this.assaultTarget={id:'mission2-bunker-assault-target',kind:'building',entity:{active:false,root:this.bunker.root},alive:true,shapes:[{part:'bunker',center:this.bunker.root.position.clone().add(new THREE.Vector3(0,4.8,0)),half:{x:8.5,y:4.8,z:8.5},rotation:new THREE.Quaternion()}]};this.missiles=[];this.nextMissile=MISSION2.missile.first;this.missileSequence=0;this.random=options.random||Math.random;
   this.intro=new Mission2Intro({getFleetCenter:()=>this.fleetCenter(),getBunker:()=>this.bunker.root.position,onLine:text=>this.showDialogue(text)});
   this.music=new MissionMusic('./audio/mecha-assault-run.mp3?v=1',{volume:.5});
   this.reset();
@@ -119,26 +121,34 @@ export class Mission2Battle{
  get started(){return this.phase!=='waiting';}
  reset(){
   this.music?.stop();this.phase='waiting';this.hero=null;this.result=null;this.reportIn=0;this.elapsed=0;this.tipIn=null;this.mopUp=false;
-  this.banner?.remove();this.banner=null;this.dialogue?.clear();this.intro?.stop();this.bunker?.reset();this.missiles?.forEach(m=>this.scene.remove(m.mesh));this.missiles=[];this.missileSmoke?.clear();this.nextMissile=MISSION2.missile.first;this.preparing=null;this.destroyedDreadnoughts=0;this.twoDownSpoken=false;
+  this.banner?.remove();this.banner=null;this.dialogue?.clear();this.intro?.stop();this.bunker?.reset();this.bunkerAssault=false;this.shieldHoldingSpoken=false;this.heavyMissileSpoken=false;this.missiles?.forEach(m=>this.scene.remove(m.mesh));this.missiles=[];this.nextMissile=MISSION2.missile.first;this.preparing=null;this.destroyedDreadnoughts=0;this.twoDownSpoken=false;
   const walker=this.options.walker;
   if(walker){walker.dead=true;walker.root.visible=false;if(walker.combatUnit){walker.combatUnit.alive=false;walker.combatUnit.shapes=[];}}
-  for(const s of this.ships||[]){s.ship.reset();s.engaged=false;s.arrived=false;this.placeApproach(s,0);s.ship.root.visible=false;}
+  for(const s of this.ships||[]){s.ship.reset();s.engaged=false;s.arrived=false;s.approachVy=0;this.placeApproach(s,0);s.ship.root.visible=false;}
   for(const d of this.carrierDrones||[])d.reset();this.energyEffects?.reset();
  }
  // Called when the player confirms a character: the fleet appears on the horizon and the opening plays.
  start(id,hero){
   this.hero=hero||null;
   if(this.phase!=='waiting')return false;
-  this.phase='approach';this.elapsed=0;this.missileWarned=false;this.nextMissile=MISSION2.missile.first;this.tipIn=null;this.mopUp=false;this.music.play();
-  this.bunker.root.visible=true;this.bunker.showHud();this.bunker.updateHud();
-  for(const s of this.ships){s.engaged=false;s.arrived=false;this.placeApproach(s,0);s.ship.root.visible=true;}
+  this.phase='approach';this.elapsed=0;this.tipIn=null;this.mopUp=false;this.music.play();
+  this.bunker.root.visible=true;this.bunker.showHud();this.bunker.updateHud();this.bunkerAssault=true;
+  for(const s of this.ships){s.engaged=false;s.arrived=false;s.approachVy=0;this.placeApproach(s,0);s.ship.root.visible=true;}
   this.intro.start();
   this.onEvent('Four Dreadnoughts are approaching the city from the north.');
   return true;
  }
- placeApproach(s,distance){
-  const [x,z0,engage]=s.spot,z=Math.min(engage,z0+distance),ship=s.ship;
-  const y=ship.stationHeight?.(x,z)??46;ship.root.position.set(x,y+Math.sin((this.elapsed||0)*.6+x)*.4,z);ship.root.rotation.set(0,0,0);
+ placeApproach(s,distance,dt=0){
+  const [x,z0,engage]=s.spot,ship=s.ship,p=ship.root.position,M=ship.config?.move;
+  let progress=Math.min(engage-z0,distance);
+  if(dt>0){progress=Math.min(progress,(s.approachDistance||0)+MISSION2.cruiseSpeed*dt);const nextZ=z0+progress,required=ship.stationHeight?.(x,nextZ)??46,bob=Math.sin((this.elapsed||0)*.6+x)*.4,baseY=p.y-bob;if(required>baseY+Math.max(0,s.approachVy||0)*dt+.5)progress=s.approachDistance||0;s.approachDistance=progress;}else s.approachDistance=progress;
+  const z=Math.min(engage,z0+progress),aheadEnd=engage;let target=ship.stationHeight?.(x,z)??46;
+  // Sample the remaining approach and begin climbing before the hull reaches a roof; never snap to a newly intersected building's height.
+  for(let sample=z+24;sample<=aheadEnd;sample+=24)target=Math.max(target,ship.stationHeight?.(x,sample)??target);target=Math.max(target,ship.stationHeight?.(x,aheadEnd)??target);
+  const bob=Math.sin((this.elapsed||0)*.6+x)*.4;
+  if(dt>0){const climb=M?.climb||1.4,accel=M?.climbAccel||.18,want=THREE.MathUtils.clamp((target-p.y)*.3,-climb,climb);s.approachVy=(s.approachVy||0)+THREE.MathUtils.clamp(want-(s.approachVy||0),-accel*dt,accel*dt);let y=p.y+s.approachVy*dt;if((target-p.y)*(target-y)<=0){y=target;s.approachVy=0;}p.y=y;if(ship.vel)ship.vel.y=s.approachVy;}
+  else{p.y=target;s.approachVy=0;if(ship.vel)ship.vel.y=0;}
+  p.x=x;p.y+=bob;p.z=z;ship.root.rotation.set(0,0,0);
   ship.root.updateMatrixWorld(true);return z>=engage;
  }
  fleetCenter(){
@@ -146,19 +156,20 @@ export class Mission2Battle{
   const c=new THREE.Vector3();for(const s of live)c.add(s.ship.root.position);return c.multiplyScalar(1/live.length);
  }
  update(dt,time){
-  this.time=time;this.intro.update(dt);
+  this.time=time;this.intro.update(dt);this.bunker?.shield.update(dt);
   if(this.phase==='waiting'){this.stepDialogue(dt);return;}
   if(this.result){this.stepDialogue(dt);if(this.reportIn>0&&(this.reportIn-=dt)<=0)this.options.onMissionReport?.();return;}
   this.elapsed+=dt;
+  if(!this.shieldHoldingSpoken&&this.elapsed>=MISSION2.bunkerAssault.shieldLineAt){this.shieldHoldingSpoken=true;this.showDialogue(MissionDialogue.line('m2.shield-holding'));}
   this.updateMissiles(dt);
   if(this.tipIn>0){this.tipIn-=dt;if(this.tipIn<=0){this.tipIn=null;this.showDialogue(MissionDialogue.line('m2.tip'));}}
   const targets=this.options.getTargets?.()||[];
   for(const s of this.ships){
    if(!s.arrived){
     if(s.ship.mode==='active'||!s.engaged){
-     const arrived=this.placeApproach(s,this.elapsed*MISSION2.cruiseSpeed);s.ship.ship.setThrust?.(1,.15);
+     const arrived=this.placeApproach(s,this.elapsed*MISSION2.cruiseSpeed,dt);s.ship.ship.setThrust?.(1,.15);
      // Once the cinematic ends every ship is damageable, still on its scripted approach (hold) until its engagement line.
-     if(!s.engaged&&!this.intro.active){s.engaged=true;const p=s.ship.root.position;s.ship.spawn({x:p.x,z:p.z},0,{intro:'none',health:MISSION2.health});s.ship.hold=false;s.ship.scriptedFlight=true;this.placeApproach(s,this.elapsed*MISSION2.cruiseSpeed);}
+     if(!s.engaged&&!this.intro.active){s.engaged=true;const p=s.ship.root.position,y=p.y,vy=s.approachVy||0;s.ship.spawn({x:p.x,z:p.z},0,{intro:'none',health:MISSION2.health});s.ship.root.position.y=y;s.ship.vel.y=vy;s.ship.hold=false;s.ship.scriptedFlight=true;s.ship.root.updateMatrixWorld(true);}
      if(arrived&&s.engaged&&s.ship.mode==='active'){
       s.arrived=true;s.ship.hold=false;s.ship.scriptedFlight=false;
       if(this.ships.filter(o=>o.arrived).length===1){this.showDialogue(MissionDialogue.line('m2.range'));this.tipIn=MISSION2.tipDelay;}
@@ -190,7 +201,20 @@ export class Mission2Battle{
   const beacon=new THREE.Mesh(new THREE.CylinderGeometry(.28,.4,2.8,8),stripe);beacon.position.set(0,8.4,0);root.add(beacon);
   const beaconTip=new THREE.Mesh(new THREE.SphereGeometry(.58,10,8),glass);beaconTip.position.set(0,9.85,0);root.add(beaconTip);
   for(let i=0;i<8;i++){const a=i*Math.PI/4,x=Math.cos(a)*7.1,z=Math.sin(a)*7.1,p=new THREE.Mesh(new THREE.BoxGeometry(.45,2.2,.45),titanium);p.position.set(x,1.8,z);root.add(p);const lamp=new THREE.Mesh(new THREE.BoxGeometry(.16,1.2,.5),neon);lamp.position.set(x,1.9,z);lamp.rotation.y=-a;root.add(lamp);}
-  return{root,health:MISSION2.bunker.health,maxHealth:MISSION2.bunker.health,hud:null,reset(){this.health=this.maxHealth;this.root.visible=false;this.hideHud();},showHud(){if(this.hud||typeof document==='undefined'||!document.createElement)return;const el=document.createElement('div');el.className='mission2-bunker-hud';el.innerHTML='<b>CIVILIAN EVACUATION BUNKER</b><span class="mission2-bunker-value"></span><i><em></em></i>'; (document.getElementById('viewport')||document.body).append(el);this.hud=el;},updateHud(){if(!this.hud)return;const pct=Math.max(0,this.health/this.maxHealth*100);this.hud.querySelector('em').style.width=pct+'%';this.hud.querySelector('.mission2-bunker-value').textContent=Math.ceil(pct)+'%';},hideHud(){this.hud?.remove();this.hud=null;}};
+  const shield=this.makeBunkerShield(root);
+  return{root,shield,health:MISSION2.bunker.health,maxHealth:MISSION2.bunker.health,hud:null,reset(){this.health=this.maxHealth;this.shield.reset();this.root.visible=false;this.hideHud();},showHud(){if(this.hud||typeof document==='undefined'||!document.createElement)return;const el=document.createElement('div');el.className='mission2-bunker-hud';el.innerHTML='<b>CIVILIAN EVACUATION BUNKER</b><span class="mission2-bunker-value"></span><i><em></em></i>'; (document.getElementById('viewport')||document.body).append(el);this.hud=el;},updateHud(){if(!this.hud)return;const pct=Math.max(0,this.health/this.maxHealth*100);this.hud.querySelector('em').style.width=pct+'%';this.hud.querySelector('.mission2-bunker-value').textContent=Math.ceil(pct)+'%';},hideHud(){this.hud?.remove();this.hud=null;}};
+ }
+ makeBunkerShield(root){
+  const group=new THREE.Group();group.name='Mission 2 bunker energy shield';root.add(group);
+  const domeGeo=new THREE.SphereGeometry(BUNKER_SHIELD_RADIUS,36,24,0,Math.PI*2,0,Math.PI/2);
+  const domeMat=new THREE.MeshBasicMaterial({color:'#42ddff',transparent:true,opacity:.075,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
+  const dome=new THREE.Mesh(domeGeo,domeMat);dome.position.y=BUNKER_SHIELD_CENTER_Y;group.add(dome);
+  const latticeMat=new THREE.MeshBasicMaterial({color:'#9af3ff',transparent:true,opacity:.18,wireframe:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
+  const lattice=new THREE.Mesh(domeGeo,latticeMat);lattice.position.y=BUNKER_SHIELD_CENTER_Y;lattice.scale.setScalar(1.003);group.add(lattice);
+  const bands=[];
+  for(const y of [1.2,4.1,7.4,10.4]){const h=y-BUNKER_SHIELD_CENTER_Y,r=Math.sqrt(BUNKER_SHIELD_RADIUS**2-h*h),mesh=new THREE.Mesh(new THREE.TorusGeometry(r,.045,6,96),new THREE.MeshBasicMaterial({color:'#79edff',transparent:true,opacity:.24,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));mesh.rotation.x=Math.PI/2;mesh.position.y=y;group.add(mesh);bands.push(mesh);}
+  const bursts=Array.from({length:8},()=>{const root=new THREE.Group(),ring=new THREE.Mesh(new THREE.TorusGeometry(1,.07,8,40),new THREE.MeshBasicMaterial({color:'#b4fbff',transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false})),wave=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color:'#46dfff',transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false})),sparkMat=new THREE.MeshBasicMaterial({color:'#bdfaff',transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}),sparks=Array.from({length:14},()=>{const mesh=new THREE.Mesh(new THREE.OctahedronGeometry(.11,0),sparkMat);root.add(mesh);return{mesh,velocity:new THREE.Vector3()};});root.add(ring,wave);group.add(root);return{root,ring,wave,sparks,age:1,life:.7};});
+  return{group,domeMat,latticeMat,bands,bursts,pulse:0,time:0,reset(){this.pulse=0;this.time=0;for(const b of this.bursts){b.age=b.life;b.root.visible=false;}this.group.visible=true;},hit(point,energy=1){let b=this.bursts.find(x=>x.age>=x.life);if(!b)b=this.bursts.reduce((old,x)=>x.age>old.age?x:old,this.bursts[0]);b.age=0;b.life=.7;b.root.visible=true;const local=root.worldToLocal(new THREE.Vector3().copy(point)),center=new THREE.Vector3(0,BUNKER_SHIELD_CENTER_Y,0),normal=local.clone().sub(center).normalize();if(normal.lengthSq()<.1)normal.copy(BUNKER_SHIELD_UP);b.ring.position.copy(local);b.ring.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),normal);b.wave.position.copy(local);b.ring.scale.setScalar(.2);b.wave.scale.setScalar(.2);let tangent=new THREE.Vector3().crossVectors(normal,BUNKER_SHIELD_UP);if(tangent.lengthSq()<.01)tangent.set(1,0,0);tangent.normalize();const bitangent=new THREE.Vector3().crossVectors(normal,tangent).normalize();for(let i=0;i<b.sparks.length;i++){const a=i/b.sparks.length*Math.PI*2,radial=tangent.clone().multiplyScalar(Math.cos(a)).addScaledVector(bitangent,Math.sin(a));const s=b.sparks[i];s.mesh.position.copy(local);s.mesh.scale.setScalar(.8+Math.random()*.8);s.velocity.copy(radial).multiplyScalar((5+Math.random()*8)*energy).addScaledVector(normal,(2+Math.random()*5)*energy);}this.pulse=Math.min(1,this.pulse+.8*energy);},update(dt){this.time+=dt;this.pulse*=Math.exp(-4.5*dt);this.domeMat.opacity=.055+this.pulse*.22+.012*Math.sin(this.time*2.4);this.latticeMat.opacity=.12+this.pulse*.55;for(let i=0;i<this.bands.length;i++)this.bands[i].material.opacity=.16+this.pulse*(.35+(i%2)*.12)+.05*Math.sin(this.time*3+i);for(const b of this.bursts){if(b.age>=b.life)continue;b.age+=dt;const k=Math.min(1,b.age/b.life),fade=1-k;b.ring.scale.setScalar(.25+5.4*k);b.ring.material.opacity=.9*fade;b.wave.scale.setScalar(.25+3.6*k);b.wave.material.opacity=.34*fade;for(const s of b.sparks){s.mesh.position.addScaledVector(s.velocity,dt);s.velocity.multiplyScalar(Math.exp(-2.8*dt));s.mesh.material.opacity=.95*fade;s.mesh.scale.multiplyScalar(Math.exp(-1.8*dt));}if(k>=1)b.root.visible=false;}}};
  }
  makeBay(s){
   const hull=s.ship.ship.hull,group=new THREE.Group();group.position.set(0,-.25,-6.72);group.rotation.x=-Math.PI/2;hull.add(group);
@@ -208,10 +232,25 @@ export class Mission2Battle{
  }
  updateMissiles(dt){
   const M=MISSION2.missile;
-  this.missileSmoke.update(dt);
-  if(!this.preparing&&this.elapsed>=this.nextMissile){const eligible=this.ships.filter(s=>s.bay&&s.ship.mode==='active'&&s.ship.combatUnit?.alive);this.nextMissile+=M.interval;if(eligible.length){const chosen=eligible[Math.min(eligible.length-1,Math.floor(this.random()*eligible.length))];this.preparing={bay:chosen.bay,time:0,unit:chosen.ship.combatUnit};this.preparing.bay.missile.visible=true;}}
-  if(this.preparing){const p=this.preparing;p.time+=dt;const k=Math.min(1,p.time/M.prep);for(const d of p.bay.doors)d.hinge.rotation.y=d.angle+d.side*k*.9;p.bay.missile.position.y=.3+k*3.2;if(!p.unit.alive||p.bay.ship.mode!=='active'){p.bay.missile.visible=false;p.bay.doors.forEach(d=>d.hinge.rotation.y=d.angle);this.preparing=null;}else if(p.time>=M.prep){p.bay.group.updateWorldMatrix(true,false);const pos=p.bay.group.localToWorld(new THREE.Vector3(0,3.5,0));const mesh=buildHeavyMissile(),materials=[];mesh.traverse(o=>{if(!o.isMesh)return;o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();for(const m of [].concat(o.material))if(m.color)materials.push({material:m,color:m.color.clone()});});mesh.position.copy(pos);const dir=new THREE.Vector3(MISSION2.bunker.x-pos.x,0,MISSION2.bunker.z-pos.z).normalize();mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);this.scene.add(mesh);const missile={id:'mission2-bunker-missile-'+(++this.missileSequence),alive:true,health:M.health,position:mesh.position,previous:mesh.position.clone(),direction:dir,mesh,materials,radius:1.05,age:0,hitFlash:0,scale:1};this.missiles.push(missile);p.bay.missile.visible=false;p.bay.doors.forEach(d=>d.hinge.rotation.y=d.angle);this.preparing=null;this.onEvent('Dreadnought launched a heavy missile at the evacuation bunker!');sfx.play('missileAlarm',{volume:1,priority:true});if(!this.missileWarned){this.missileWarned=true;this.showDialogue(MissionDialogue.line('m2.missile.first'));}}}
-  for(const m of this.missiles){if(!m.alive)continue;m.previous.copy(m.position);m.age+=dt;m.hitFlash=Math.max(0,m.hitFlash-dt);for(const entry of m.materials||[])entry.material.color.copy(entry.color).lerp(MISSION2_MISSILE_HIT_COLOR,Math.min(1,m.hitFlash/.16));m.scale=1+(MISSILE_SCALE-1)*Math.min(1,m.age/1.5);m.mesh.scale.setScalar(m.scale*(1+m.hitFlash*.35));m.radius=1.05*m.scale;flickerMissile(m.mesh,this.elapsed+m.age);const target=new THREE.Vector3(MISSION2.bunker.x,3.5,MISSION2.bunker.z),want=target.sub(m.position).normalize();m.direction.lerp(want,Math.min(1,dt*.45)).normalize();m.position.addScaledVector(m.direction,M.speed*dt);m.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),m.direction);this.missileSmoke.emit(m,m.position.clone().addScaledVector(m.direction,-.5*m.scale),M.speed*dt,m.scale);if(m.position.distanceTo(new THREE.Vector3(MISSION2.bunker.x,3.5,MISSION2.bunker.z))<8){m.alive=false;this.scene.remove(m.mesh);this.bunker.health=Math.max(0,this.bunker.health-1800);this.bunker.updateHud();this.onEvent('Heavy missile struck the civilian bunker!');if(this.bunker.health<=0)this.failBunker();}}
+  if(!this.preparing&&this.elapsed>=this.nextMissile){const eligible=this.ships.filter(s=>s.bay&&s.ship.mode==='active'&&s.ship.combatUnit?.alive);this.nextMissile+=M.interval;if(eligible.length){const chosen=eligible[Math.min(eligible.length-1,Math.floor(this.random()*eligible.length))];this.preparing={bay:chosen.bay,time:0,unit:chosen.ship.combatUnit};this.preparing.bay.missile.visible=true;if(!this.heavyMissileSpoken){this.heavyMissileSpoken=true;this.showDialogue(MissionDialogue.line('m2.missile.first'));}}}
+  if(this.preparing){const p=this.preparing;p.time+=dt;const k=Math.min(1,p.time/M.prep);for(const d of p.bay.doors)d.hinge.rotation.y=d.angle+d.side*k*.9;p.bay.missile.position.y=.3+k*3.2;if(!p.unit.alive||p.bay.ship.mode!=='active'){p.bay.missile.visible=false;p.bay.doors.forEach(d=>d.hinge.rotation.y=d.angle);this.preparing=null;}else if(p.time>=M.prep){p.bay.group.updateWorldMatrix(true,false);const pos=p.bay.group.localToWorld(new THREE.Vector3(0,3.5,0));const mesh=p.bay.missile.clone(true),materials=[];mesh.traverse(o=>{if(!o.isMesh)return;o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();for(const m of [].concat(o.material))if(m.color)materials.push({material:m,color:m.color.clone()});});mesh.position.copy(pos);const dir=new THREE.Vector3(MISSION2.bunker.x-pos.x,0,MISSION2.bunker.z-pos.z).normalize();mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);this.scene.add(mesh);const missile={id:'mission2-bunker-missile-'+(++this.missileSequence),alive:true,health:M.health,position:mesh.position,previous:mesh.position.clone(),direction:dir,mesh,materials,radius:1.05,age:0,hitFlash:0};this.missiles.push(missile);p.bay.missile.visible=false;p.bay.doors.forEach(d=>d.hinge.rotation.y=d.angle);this.preparing=null;this.bunkerAssault=false;this.onEvent('Dreadnought launched a heavy missile at the evacuation bunker!');sfx.play('missileAlarm',{volume:1,priority:true});}}
+  for(const m of this.missiles){if(!m.alive)continue;m.previous.copy(m.position);m.age+=dt;m.hitFlash=Math.max(0,m.hitFlash-dt);for(const entry of m.materials||[])entry.material.color.copy(entry.color).lerp(MISSION2_MISSILE_HIT_COLOR,Math.min(1,m.hitFlash/.16));m.mesh.scale.setScalar(1+m.hitFlash*.35);const target=new THREE.Vector3(MISSION2.bunker.x,3.5,MISSION2.bunker.z),want=target.sub(m.position).normalize();m.direction.lerp(want,Math.min(1,dt*.45)).normalize();m.position.addScaledVector(m.direction,M.speed*dt);if(!m.shieldHit){const crossing=this.traceBunkerShield(m.previous,m.position,m.radius);if(crossing){m.shieldHit=true;this.hitBunkerShield(crossing.point,1.8);}}m.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),m.direction);if(m.position.distanceTo(new THREE.Vector3(MISSION2.bunker.x,3.5,MISSION2.bunker.z))<8){m.alive=false;this.scene.remove(m.mesh);this.bunker.health=Math.max(0,this.bunker.health-1800);this.bunker.updateHud();this.onEvent('Heavy missile struck the civilian bunker!');if(this.bunker.health<=0)this.failBunker();}}
+ }
+ traceBunkerShield(from,to,radius=0){
+  if(this.result||!this.bunker?.root.visible||!this.bunker.shield.group.visible)return null;
+  const start=new THREE.Vector3().copy(from),end=new THREE.Vector3().copy(to),center=this.bunker.root.position.clone().add(new THREE.Vector3(0,BUNKER_SHIELD_CENTER_Y,0)),delta=end.sub(start),offset=start.sub(center),a=delta.lengthSq(),c=offset.lengthSq()-(BUNKER_SHIELD_RADIUS+radius)**2;
+  if(!a||c<=0)return null;
+  const b=offset.dot(delta),disc=b*b-a*c;if(disc<0)return null;
+  const t=(-b-Math.sqrt(disc))/a;if(t<0||t>1)return null;
+  return{bunkerShield:true,kind:'bunker-shield',t,point:new THREE.Vector3().copy(from).lerp(new THREE.Vector3().copy(to),t)};
+ }
+ hitBunkerShield(point,energy=1){this.bunker?.shield.hit(point,energy);}
+ playerAttackedDreadnought(unit,attacker){
+  if(!unit||!this.ships.some(s=>s.ship.combatUnit===unit))return false;
+  this.bunkerAssault=false;
+  const targets=this.options.getTargets?.()||[];
+  for(const s of this.ships){if(s.ship.mode!=='active')continue;const target=targets.find(u=>u.alive&&u.shapes?.length&&(u.entity===attacker||u.entity?.root===attacker?.root));if(target){s.ship.target=target;s.ship.retarget=3;}}
+  return true;
  }
  traceMissile(from,to,radius=0){let best=null;for(const m of this.missiles){if(!m.alive)continue;const center=m.position.clone().addScaledVector(m.direction,4),previous=m.previous.clone().addScaledVector(m.direction,4),rotation=m.mesh.quaternion,half={x:m.radius,y:4.1,z:m.radius},t=segmentBoxFraction(from,to,center,half,rotation,radius,previous);if(t!==null&&(!best||t<best.t))best={kind:'missile',missile:m,t,point:{x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t,z:from.z+(to.z-from.z)*t}};}return best;}
  hurtMissile(m,power){if(!m?.alive||!(power>0))return 0;const dealt=Math.min(m.health,power);m.health-=dealt;m.hitFlash=.16;if(m.health<=0){m.alive=false;const point=m.position.clone();this.scene.remove(m.mesh);this.options.onMissileDestroyed?.(point,m);this.onEvent('Heavy missile destroyed in a brilliant Sunlance detonation!');}return dealt;}

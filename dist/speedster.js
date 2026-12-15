@@ -1,49 +1,49 @@
-import {ThunderPunch,THUNDER_PUNCH} from './thunder-punch.js?v=blast1';
-import {HoldSound} from './hold-sound.js?v=r340x';
-import {ThunderPunchFX} from './thunder-punch-fx.js?v=r340x';
-import {VoltOvercharge} from './volt-overcharge.js?v=520';
+import {ThunderPunch,THUNDER_PUNCH} from './thunder-punch.js?v=r347x';
+import {HoldSound} from './hold-sound.js?v=r347x';
+import {ThunderPunchFX} from './thunder-punch-fx.js?v=r347x';
+import {VoltOvercharge} from './volt-overcharge.js?v=r347x';
 const SKY_STRIKE_SELF_STUN=1.5;
-import {VoltBomb,VOLT_BOMB} from './volt-bomb.js?v=r340x';
-import {ChargedOrb,CHARGED_ORB} from './charged-orb.js?v=r340x';
-import {debugShootWhileMoving} from './loadout-store.js?v=r340x';
-import {controls,controls as abilityControls} from './controls.js?v=r340x';
-import {LightningBoltFX} from './lightning-bolt-fx.js?v=r340x';
-import {boltRangeFactor} from './volt-bolt-range.js?v=r340x';
+import {VoltBomb,VOLT_BOMB} from './volt-bomb.js?v=r347x';
+import {ChargedOrb,CHARGED_ORB} from './charged-orb.js?v=r347x';
+import {debugShootWhileMoving} from './loadout-store.js?v=r347x';
+import {controls,controls as abilityControls} from './controls.js?v=r347x';
+import {LightningBoltFX} from './lightning-bolt-fx.js?v=r347x';
+import {boltRangeFactor} from './volt-bolt-range.js?v=r347x';
 // Volt's basic attack is a stream of single lightning bolts (about 9 a second), not a held beam. Each bolt is one instant hit worth
 // `damageSeconds` of the old beam (about 90% of its damage per second) and costs the same charge, so it never roots Volt.
 export const BOLT={interval:.11,damageSeconds:.1,pose:.16,moveScale:.45};   // moveScale: run speed multiplier while holding fire (not applied to dashes)
-import {VOLT_CRITICAL_MASS_ENABLED,VOLT_OVERLOAD_ENABLED,VOLT_RESCUE_DASH_ENABLED} from './hero-ability-config.js?v=434';
-import {pitchHeroBoom,heroViewDirection,LookFilter} from './hero-camera.js?v=r340x';
-import {stepAttackMovement} from './runner-attack-stop.js?v=beam-slide-370';
-import {HERO_CAMERA} from './hero-camera-config.js?v=shoulder-camera-480';
-import {RunnerStorm,VOLT_STORM} from './runner-storm.js?v=r340x';
-import {RunnerStormFX} from './runner-storm-fx.js?v=r340x';
-import {CriticalMass,CRITICAL_MASS} from './critical-mass.js?v=mass-charge-369';
-import {CriticalMassFX} from './critical-mass-fx.js?v=mass-charge-369';
-import {HeroHurt} from './hero-hurt.js?v=hero-hurt-118';
-import {HeroRagdoll} from './hero-ragdoll.js?v=r340x';
-import {RunnerWelder,WELDING_BEAM,weldAimPoint} from './runner-welder.js?v=r340x';
-import {inputMode} from './input-mode.js?v=device-controls-59';
+import {VOLT_CRITICAL_MASS_ENABLED,VOLT_OVERLOAD_ENABLED,VOLT_RESCUE_DASH_ENABLED} from './hero-ability-config.js?v=r347x';
+import {pitchHeroBoom,heroViewDirection,LookFilter} from './hero-camera.js?v=r347x';
+import {stepAttackMovement} from './runner-attack-stop.js?v=r347x';
+import {HERO_CAMERA} from './hero-camera-config.js?v=r347x';
+import {RunnerStorm,VOLT_STORM} from './runner-storm.js?v=r347x';
+import {RunnerStormFX} from './runner-storm-fx.js?v=r347x';
+import {CriticalMass,CRITICAL_MASS} from './critical-mass.js?v=r347x';
+import {CriticalMassFX} from './critical-mass-fx.js?v=r347x';
+import {HeroHurt} from './hero-hurt.js?v=r347x';
+import {HeroRagdoll} from './hero-ragdoll.js?v=r347x';
+import {RunnerWelder,WELDING_BEAM,weldAimPoint} from './runner-welder.js?v=r347x';
+import {inputMode} from './input-mode.js?v=r347x';
 import * as THREE from './vendor/three.module.js';
-import {VOLT_STUN} from './hero-powers.js?v=428';
-import {RunnerEnergy,RUNNER_ENERGY} from './runner-energy.js?v=bst1';
-import {VoltMomentum} from './runner-momentum.js?v=r340x';
-import {RunnerHeading} from './runner-heading.js?v=runner-camera-27';
-import {RunnerMotion,terrainHeight} from './runner-motion.js?v=r340x';
-import {RunnerAnimator} from './runner-animation.js?v=runner-ai-7';
-import {RunnerLookPose} from './runner-look-pose.js?v=torso-look-75';
-import {RunnerAI} from './runner-ai.js?v=r340x';
-import {RunnerElectric} from './runner-electric.js?v=r340x';
-import {RunnerBeam,RUNNER_BEAM,beamLook} from './runner-beam.js?v=r340x';
-import {RunnerCharge} from './runner-charge.js?v=instant-lightning-63';
-import {RunnerDash,DASH} from './runner-dash.js?v=r340x';
-import {TouchStick} from './touch-stick.js?v=twin-stick-22';
-import {selectRunnerAim} from './runner-aim.js?v=r340x';
-import {RunnerFeedback} from './runner-feedback.js?v=r340x';
-import {HumanoidCharacter} from './humanoid-character.js?v=r346x';
-import {juice} from './juice.js?v=r346x';
-import {scorch} from './scorch-marks.js?v=r340x';
-import {sfx} from './sfx.js?v=r346x';
+import {VOLT_STUN} from './hero-powers.js?v=r347x';
+import {RunnerEnergy,RUNNER_ENERGY} from './runner-energy.js?v=r347x';
+import {VoltMomentum} from './runner-momentum.js?v=r347x';
+import {RunnerHeading} from './runner-heading.js?v=r347x';
+import {RunnerMotion,terrainHeight} from './runner-motion.js?v=r347x';
+import {RunnerAnimator} from './runner-animation.js?v=r347x';
+import {RunnerLookPose} from './runner-look-pose.js?v=r347x';
+import {RunnerAI} from './runner-ai.js?v=r347x';
+import {RunnerElectric} from './runner-electric.js?v=r347x';
+import {RunnerBeam,RUNNER_BEAM,beamLook} from './runner-beam.js?v=r347x';
+import {RunnerCharge} from './runner-charge.js?v=r347x';
+import {RunnerDash,DASH} from './runner-dash.js?v=r347x';
+import {TouchStick} from './touch-stick.js?v=r347x';
+import {selectRunnerAim} from './runner-aim.js?v=r347x';
+import {RunnerFeedback} from './runner-feedback.js?v=r347x';
+import {HumanoidCharacter} from './humanoid-character.js?v=r347x';
+import {juice} from './juice.js?v=r347x';
+import {scorch} from './scorch-marks.js?v=r347x';
+import {sfx} from './sfx.js?v=r347x';
 export const WALL_ZOOM_OUT=.2;
 // Lightning beam damage is +30% over the tuned base.
 export const VOLT_BEAM_DAMAGE_BONUS=1.3;
@@ -53,7 +53,7 @@ export class Speedster {
   for(const p of spec.parts){const src=model.scene.getObjectByName(p.name);if(!src?.isMesh)throw Error('Missing runner mesh '+p.name);const pivot=new THREE.Vector3(...p.pivot),geometry=src.geometry.clone().applyMatrix4(src.matrixWorld);geometry.translate(-pivot.x,-pivot.y,-pivot.z);const material=src.material.clone();if(['sigil','eyes'].includes(p.name)){material.emissive=new THREE.Color('#5ceaff');material.emissiveIntensity=3;}const mesh=new THREE.Mesh(geometry,material);mesh.castShadow=true;mesh.receiveShadow=true;if(characterModel&&(characterModel.scene.userData.character?.preserveMaterials||!['eyes','sigil'].includes(p.name)))mesh.visible=false;const node=new THREE.Group();node.add(mesh);const parent=p.parent?this.nodes[p.parent]:this.root,parentPivot=p.parent?new THREE.Vector3(...spec.parts.find(q=>q.name===p.parent).pivot):new THREE.Vector3();node.position.copy(pivot).sub(parentPivot);parent.add(node);this.nodes[p.name]=node;}
   this.character=characterModel?new HumanoidCharacter(characterModel,{variant:'volt',height:spec.height}):null;if(this.character)this.root.add(this.character.root);
   this.hurt=new HeroHurt(this.character,this.root);this.ragdoll=new HeroRagdoll(this.character,this.root);this.preferences={sensitivity:1,aimAssist:true,sound:true};try{const saved=JSON.parse(localStorage.getItem('crossfire-runner-controls')||'null');if(saved){if(Number.isFinite(saved.sensitivity))this.preferences.sensitivity=THREE.MathUtils.clamp(saved.sensitivity,.5,2);for(const key of ['aimAssist','sound'])if(typeof saved[key]==='boolean')this.preferences[key]=saved[key];}}catch{}this.settingsOpen=false;this.touchAim=matchMedia('(pointer:coarse)').matches;this.assistedAim=null;this.feedback=new RunnerFeedback(scene);
-  this.punchChargeSound=new HoldSound('./audio/thunder-punch-charge.mp3?v=1',{volume:.7});this.heading=new RunnerHeading();abilityControls.reload=()=>{if(this.active&&this.usesAmmoBar()&&!this.isPaused())this.reloadPending=true;};this.momentum=new VoltMomentum();this.speedFx=null;this.bomb=new VoltBomb(scene,{ground:(x,z)=>terrainHeight(x,z),collide:(a,b)=>this.traceAim?.(a,b,mission2Mode?{radius:.28,allied:true,livingOnly:true}:{sectionsOnly:true})});this.boltFX=new LightningBoltFX(scene);this.boltClock=this.boltPose=0;this.orbShot=new ChargedOrb(scene,{collide:(a,b)=>this.traceAim?.(a,b,{allied:true})});this.orbShot.onImpact=(p,power)=>this.orbBlast(p,power);this.orbHold=null;this.bomb.onExplode=(c,r)=>this.bombBlast(c,r);this.bombPending=false;this.animator=new RunnerAnimator(this.root,this.nodes);this.lookPose=new RunnerLookPose();this.ai=new RunnerAI();this.motion=new RunnerMotion();this.baseRunSpeed=this.motion.runSpeed;this.fx=new RunnerElectric(scene);this.overcharge=new VoltOvercharge(scene,this.fx);this.welder=new RunnerWelder(scene);this.charge=new RunnerCharge();this.playerBeam=new RunnerBeam();this.energy=new RunnerEnergy();this.thunder=new ThunderPunch(scene);this.thunderFX=new ThunderPunchFX(scene);this.onThunderHit=onThunderHit;this.onThunderImpact=onThunderImpact;this.energyReadySeconds=0;this.dash=new RunnerDash({getUnits,getSections,getThreats,traceThreat,onMoveUnit,onPhaseUnit,onEvent,onEnemyHit:(hit,power)=>{const result=onDashHit(hit,power)||{};this.damage+=result.damage||0;this.lastHit='robot';return result;},onRescue:event=>this.feedback.rescue(event,{visible:this.active,sound:this.preferences.sound})});this.stormFX=new RunnerStormFX(scene,camera);this.storm=new RunnerStorm({getUnits,getSections:getStormSections||getSections,onHit:(hit,power,kind)=>{const damage=onStormHit(hit,power,kind)||0;this.damage+=damage;return damage;},onEvent:(e,point)=>{if(e==='blocked')this.feedback.message('ORB LAUNCH BLOCKED · CHARGE REFUNDED');else if(e==='strike'){sfx.play('voltStrikeBolt',{at:point||this.root.position,volume:1,priority:true});juice.trauma(.6,{at:point||this.root.position,range:70,camera:this.camera});if(point)scorch.crater(point);if(point&&this.camera?.position)juice.flash(.55*Math.max(0,1-this.camera.position.distanceTo(point)/90));this.stormFX.sky.sound(this.preferences.sound?this.feedback.audio:null);}
+  this.punchChargeSound=new HoldSound('./audio/thunder-punch-charge.mp3?v=1',{volume:.7});this.heading=new RunnerHeading();abilityControls.reload=()=>{if(this.active&&this.usesAmmoBar()&&!this.isPaused())this.reloadPending=true;};this.momentum=new VoltMomentum();this.speedFx=null;this.bomb=new VoltBomb(scene,{ground:(x,z)=>terrainHeight(x,z),collide:(a,b)=>this.traceAim?.(a,b,{sectionsOnly:true})});this.boltFX=new LightningBoltFX(scene);this.boltClock=this.boltPose=0;this.orbShot=new ChargedOrb(scene,{collide:(a,b)=>this.traceAim?.(a,b,{allied:true})});this.orbShot.onImpact=(p,power)=>this.orbBlast(p,power);this.orbHold=null;this.bomb.onExplode=(c,r)=>this.bombBlast(c,r);this.bombPending=false;this.animator=new RunnerAnimator(this.root,this.nodes);this.lookPose=new RunnerLookPose();this.ai=new RunnerAI();this.motion=new RunnerMotion();this.baseRunSpeed=this.motion.runSpeed;this.fx=new RunnerElectric(scene);this.overcharge=new VoltOvercharge(scene,this.fx);this.welder=new RunnerWelder(scene);this.charge=new RunnerCharge();this.playerBeam=new RunnerBeam();this.energy=new RunnerEnergy();this.thunder=new ThunderPunch(scene);this.thunderFX=new ThunderPunchFX(scene);this.onThunderHit=onThunderHit;this.onThunderImpact=onThunderImpact;this.energyReadySeconds=0;this.dash=new RunnerDash({getUnits,getSections,getThreats,traceThreat,onMoveUnit,onPhaseUnit,onEvent,onEnemyHit:(hit,power)=>{const result=onDashHit(hit,power)||{};this.damage+=result.damage||0;this.lastHit='robot';return result;},onRescue:event=>this.feedback.rescue(event,{visible:this.active,sound:this.preferences.sound})});this.stormFX=new RunnerStormFX(scene,camera);this.storm=new RunnerStorm({getUnits,getSections:getStormSections||getSections,onStrikeBuildings:onStormStrikeBuildings,onHit:(hit,power,kind)=>{const damage=onStormHit(hit,power,kind)||0;this.damage+=damage;return damage;},onEvent:(e,point)=>{if(e==='blocked')this.feedback.message('ORB LAUNCH BLOCKED · CHARGE REFUNDED');else if(e==='strike'){sfx.play('voltStrikeBolt',{at:this.root.position,volume:1,priority:true});juice.trauma(.6,{at:point||this.root.position,range:70,camera:this.camera});if(point)scorch.crater(point);if(point&&this.camera?.position)juice.flash(.55*Math.max(0,1-this.camera.position.distanceTo(point)/90));this.stormFX.sky.sound(this.preferences.sound?this.feedback.audio:null);}
   // The supplied ball-lightning clip starts at the orb's release point; the other storm events keep the short electrical cue.
   else if(e==='launch'){sfx.play('voltOrb',{at:point,volume:1,priority:true});}
   else this.feedback.electricalCue(this.preferences.sound,1600,700,.03);},groundHeight:terrainHeight});this.massFX=new CriticalMassFX(scene);this.critical=new CriticalMass({onBurst:p=>this.releaseMass(p),onOverload:()=>this.overloadMass()});this.dashPending=false;this.charging=false;this.active=false;this.keys=new Set();this.stick={x:0,y:0};this.boost=false;this.heldFire=false;this.mouseFire=false;this.jumpPending=false;this.pulse=0;this.yaw=Math.PI;this.pitch=HERO_CAMERA.defaultPitch;this.wallYaw=0;this.cameraUp=new THREE.Vector3(0,1,0);this.bodyUp=new THREE.Vector3(0,1,0);this.bodyForward=new THREE.Vector3(0,0,-1);this.cameraDirection=new THREE.Vector3();this.hud=document.getElementById('runner-hud');this.viewer=document.querySelector('.viewer');this.damageClock=0;this.damage=0;this.ticks=0;this.eyeHits=0;this.eyeHitSeconds=0;this.viewer.classList.remove('runner-eye-hit');this.lastHit=null;this.time=0;this.reset();this.bindInput();

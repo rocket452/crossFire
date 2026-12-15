@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
-import {SpatialChunkBatch} from './spatial-chunk-batch.js?v=r340x';
-import {makeRelayAsset} from './relay-design.js?v=347';
-import {ASSET_CITY} from './asset-city-config.js?v=311';
+import {SpatialChunkBatch} from './spatial-chunk-batch.js?v=r347x';
+import {makeRelayAsset} from './relay-design.js?v=r347x';
+import {ASSET_CITY} from './asset-city-config.js?v=r347x';
 
 // Imported geometry is the visible destructible geometry. No legacy tower shell
 // or duplicate invisible tower is placed underneath it.

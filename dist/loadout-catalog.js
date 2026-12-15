@@ -118,7 +118,7 @@ export const ABILITIES=Object.freeze([
   ]},
  {id:'laser-star',hero:'ninja',slot:'ultimate',name:'Digital Shuriken',keys:'Hold right click or G, release, then press twice',touch:'Hold Shuriken, release, tap twice',
   cost:'None',cooldown:'10 s',kinds:['laser-shuriken','laser-grind'],
-  description:'Kage\'s shuriken: charge (0.8 s), throw, stop it to grind (50–110 dmg per second for 2 s), recall it for 100 dmg.',
+  description:'Kage\'s shuriken: charge (0.8 s), throw for 71.5 dmg, stop it to grind (65–143 dmg per second for 2 s), recall it for 130 dmg.',
   mechanics:['Charge sets its size','Stop it in a lane to grind','Recall cuts on the way back'],
   variants:[
    v('classic-shuriken','Digital Shuriken','The star as it is.','Charge, throw, stop it to grind, or recall it. No extra rules.'),

@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {glowBillboard} from './lightning-kit.js?v=r340x';
+import {glowBillboard} from './lightning-kit.js?v=r347x';
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
 // DREADNOUGHT battleship: Quaternius' "Imperial" capital ship (CC0) in the game's cyberpunk palette, with
 // working hardware added on: four ventral twin turrets, two dorsal VLS missile blocks with hatches, a keel ion
@@ -206,11 +206,15 @@ export class DreadnoughtModel {
  }
  // Turns a gatling toward a world point (yaw all round, pitch from just below the deck to near vertical).
  aimGatling(g,world,dt,rate,{pitchMin=-.4,pitchMax=1.35}={}){
-  const local=g.mount.worldToLocal(world.clone()).sub(g.yaw.position).sub(g.pitch.position);
-  const wantYaw=Math.atan2(local.x,local.z),wantPitch=THREE.MathUtils.clamp(Math.atan2(local.y,Math.hypot(local.x,local.z)),pitchMin,pitchMax);
+  g.mount.updateWorldMatrix(true,false);
+  const mountQ=g.mount.getWorldQuaternion(new THREE.Quaternion()).invert(),origin=g.mount.getWorldPosition(new THREE.Vector3());
+  const local=world.clone().sub(origin).applyQuaternion(mountQ).sub(g.yaw.position);
+  const wantYaw=Math.atan2(local.x,local.z),aim=local.clone().applyAxisAngle(new THREE.Vector3(0,1,0),-wantYaw).sub(g.pitch.position);
+  const wantPitch=THREE.MathUtils.clamp(Math.atan2(aim.y,Math.hypot(aim.x,aim.z)),pitchMin,pitchMax);
   const dy=Math.atan2(Math.sin(wantYaw-g.yawAngle),Math.cos(wantYaw-g.yawAngle));
   g.yawAngle+=THREE.MathUtils.clamp(dy,-rate*dt,rate*dt);g.pitchAngle+=THREE.MathUtils.clamp(wantPitch-g.pitchAngle,-rate*dt,rate*dt);
   g.yaw.rotation.y=g.yawAngle;g.pitch.rotation.x=-g.pitchAngle;
+  g.mount.updateWorldMatrix(true,true);
   return Math.abs(dy)<.12&&Math.abs(wantPitch-g.pitchAngle)<.12;
  }
  // A destroyed weapon blows off its barrels: only a scorched, squashed housing (the nub) is left.

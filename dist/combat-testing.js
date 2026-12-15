@@ -1,19 +1,19 @@
-import {CombatDrone} from './combat-drone.js?v=r346x';
-import {COMBAT_DRONE} from './combat-drone-config.js?v=r340x';
-import {AstraRonin} from './astra-ronin.js?v=r346x';
-import {modelOptions} from './model-options.js?v=r340x';
-import {Mireguard} from './mireguard.js?v=r346x';
-import {COMBAT_ARENA} from './combat-arena-config.js?v=mireguard-pairs-260';
-import {BastionTesting} from './bastion-testing.js?v=r346x';
-import {ExperimentalRobot} from './experimental-robots.js?v=r346x';
+import {CombatDrone} from './combat-drone.js?v=r347x';
+import {COMBAT_DRONE} from './combat-drone-config.js?v=r347x';
+import {AstraRonin} from './astra-ronin.js?v=r347x';
+import {modelOptions} from './model-options.js?v=r347x';
+import {Mireguard} from './mireguard.js?v=r347x';
+import {COMBAT_ARENA} from './combat-arena-config.js?v=r347x';
+import {BastionTesting} from './bastion-testing.js?v=r347x';
+import {ExperimentalRobot} from './experimental-robots.js?v=r347x';
 import * as THREE from './vendor/three.module.js';
-import {SpiderBruiser} from './spider-bruiser.js?v=r346x';
-import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r340x';
-import {Pyroclast} from './pyroclast.js?v=r346x';
-import {AssaultSentinel,SentinelFX} from './assault-sentinel.js?v=r346x';
-import {Skitter} from './skitter.js?v=r346x';
-import {TitanBoss} from './titan.js?v=r346x';
-import {Dreadnought} from './dreadnought.js?v=r346x';
+import {SpiderBruiser} from './spider-bruiser.js?v=r347x';
+import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r347x';
+import {Pyroclast} from './pyroclast.js?v=r347x';
+import {AssaultSentinel,SentinelFX} from './assault-sentinel.js?v=r347x';
+import {Skitter} from './skitter.js?v=r347x';
+import {TitanBoss} from './titan.js?v=r347x';
+import {Dreadnought} from './dreadnought.js?v=r347x';
 // Reuses the live drone, projectile, damage and wreck systems; no mission spawning.
 export class CombatTesting {
  constructor(scene,damage,{getHeroes,readConfig,bastionConfig,...options}){

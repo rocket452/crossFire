@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {HumanoidCharacter} from './humanoid-character.js?v=r346x';
+import {HumanoidCharacter} from './humanoid-character.js?v=r347x';
 // Shared Blender animation palettes drive instanced, rigid-skinned body segments.
 // The crowd does not allocate one renderer or one skinned draw per soldier.
 export const LOD=Object.freeze({near:45,far:90,targetSeconds:.12});
@@ -7,7 +7,7 @@ export class InfantryCrowd {
  // requireTarget: soldiers only shoot at a real target. Without it (the default, for the ambient city battle) a soldier with no
  // target still fires its idle volley across the street.
  constructor(scene,gltf,motion,{random=Math.random,onShot=()=>{},getTarget=()=>null,characterModel=null,uniformTeam=false,viewer=null,perTeam=18,requireTarget=false}={}){this.requireTarget=requireTarget;
-  this.viewer=viewer;this.frame=0;this.frustum=new THREE.Frustum();this.projection=new THREE.Matrix4();this.viewPoint=new THREE.Vector3();this.sphere=new THREE.Sphere(this.viewPoint,2.4);this.lodCounts=[0,0,0,0];
+  this.viewer=viewer;this.frame=0;this.frustum=new THREE.Frustum();this.projection=new THREE.Matrix4();this.viewPoint=new THREE.Vector3();this.sphere=new THREE.Sphere(this.viewPoint,2.4);this.lodCounts=[0,0,0,0];this.flashColor=new THREE.Color();
   this.characterModel=characterModel;this.characters=characterModel?[]:null;this.getTarget=getTarget;this.motion=motion;this.random=random;this.onShot=onShot;this.batches=[];this.soldiers=[];this.geometryCount=motion.parts.length;this.currentTime=0;this.shotCount=0;gltf.scene.updateMatrixWorld(true);
   this.base=new THREE.Matrix4();this.local=new THREE.Matrix4();this.world=new THREE.Matrix4();this.p=new THREE.Vector3();this.q=new THREE.Quaternion();this.p0=new THREE.Vector3();this.q0=new THREE.Quaternion();this.prevP=new THREE.Vector3();this.prevQ=new THREE.Quaternion();this.scale=new THREE.Vector3(1,1,1);this.yAxis=new THREE.Vector3(0,1,0);this.heading=new THREE.Quaternion();this.aimMatrix=new THREE.Matrix4();this.aimTranslate=new THREE.Matrix4().makeTranslation(0,-1.15,0);this.muzzle=new THREE.Vector3();
   for(let team=0;team<2;team++){
@@ -22,7 +22,8 @@ export class InfantryCrowd {
   if(characterModel)for(const s of this.soldiers){const actor=new HumanoidCharacter(characterModel,{variant:s.team===0||uniformTeam?'north':'south',phase:s.phase});scene.add(actor.root);this.characters.push(actor);s.character=actor;s.characterTime=0;}
   this.reset();
  }
- reset(){this.currentTime=0;this.shotCount=0;for(const s of this.soldiers){const row=Math.floor((s.i%9)/3),lane=s.i%3;s.x=(s.team===0?-1:1)*(19+row*3.5+lane*.55);s.z=(s.i<9?-1:1)*(2.0+lane*.9);s.stopDistance=10.6+row*1.5+lane*.18;s.y=.035;s.disabled=false;s.aimTarget=null;s.pendingShot=false;s.fallTime=0;s.clip='Idle';s.clipTime=s.phase;s.previous=null;s.blend=1;s.fireTimer=.4+(s.i%4)*.33;s.burst=0;s.burstTimer=0;s.ammo=9+(s.i%3)*3;s.reloadTime=0;s.firingTime=0;s.seen.clear();s.seen.add('Idle');s.character?.reset();s.characterTime=0;}this.update(0,0);}
+  reset(){this.currentTime=0;this.shotCount=0;for(const s of this.soldiers){const row=Math.floor((s.i%9)/3),lane=s.i%3;s.x=(s.team===0?-1:1)*(19+row*3.5+lane*.55);s.z=(s.i<9?-1:1)*(2.0+lane*.9);s.stopDistance=10.6+row*1.5+lane*.18;s.y=.035;s.disabled=false;s.aimTarget=null;s.pendingShot=false;s.fallTime=0;s.clip='Idle';s.clipTime=s.phase;s.previous=null;s.blend=1;s.fireTimer=.4+(s.i%4)*.33;s.burst=0;s.burstTimer=0;s.ammo=9+(s.i%3)*3;s.reloadTime=0;s.firingTime=0;s.damageFlashRemaining=0;s.seen.clear();s.seen.add('Idle');s.character?.reset();s.characterTime=0;}this.update(0,0);}
+ damageFlash(s,seconds=.2){s.damageFlashRemaining=Math.max(s.damageFlashRemaining||0,seconds);}
  duration(name){return this.motion.clips[name].duration;}
  transition(s,name,restart=false){if(s.clip===name&&!restart)return;s.previous={name:s.clip,time:s.clipTime};s.clip=name;s.clipTime=(name==='Fire'||name==='CrouchFire'||name==='Reload')?0:s.phase;s.blend=0;s.seen.add(name);}
  sample(name,time,bone,outP,outQ){const clip=this.motion.clips[name],count=clip.frames.length;const t=clip.loop?((time%clip.duration)+clip.duration)%clip.duration:Math.min(clip.duration,Math.max(0,time));const f=t/clip.duration*(count-1),a=Math.floor(f),b=Math.min(count-1,a+1),k=f-a,offset=bone*7,A=clip.frames[a],B=clip.frames[b];outP.fromArray(A,offset);this.p0.fromArray(B,offset);outP.lerp(this.p0,k);outQ.fromArray(A,offset+3);this.q0.fromArray(B,offset+3);outQ.slerp(this.q0,k).normalize();}
@@ -36,7 +37,7 @@ export class InfantryCrowd {
  update(dt,time){this.currentTime=time;this.frame++;
   const camera=this.viewer?.();if(camera){camera.updateMatrixWorld();this.projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);this.frustum.setFromProjectionMatrix(this.projection);}this.lodCounts.fill(0);
   for(const s of this.soldiers){
-   if(s.combatUnit?.dashPhased){this.renderSoldier(s);continue;}
+   s.damageFlashRemaining=Math.max(0,(s.damageFlashRemaining||0)-Math.max(0,dt));if(s.combatUnit?.dashPhased){this.renderSoldier(s);continue;}
    if(s.disabled){s.fallTime=Math.min(1,s.fallTime+dt/.7);this.renderSoldier(s,s.fallTime);continue;}
    const side=s.team===0?1:-1,cycle=(time+s.offset)%12,canAdvance=Math.abs(s.x)>s.stopDistance+.001,moving=!s.combatUnit?.dashSweep&&canAdvance&&cycle<5.2&&!s.reloadTime;const run=(s.i%3!==1),crouched=!moving&&s.i%3===0&&cycle>7.3;let desired=moving?(run?'Run':'Walk'):crouched?'CrouchAim':cycle>11.25&&s.i%4===1?'Idle':'Aim';
    s.firingTime=Math.max(0,s.firingTime-dt);
@@ -70,7 +71,7 @@ export class InfantryCrowd {
    for(let bone=0;bone<this.motion.parts.length;bone++){
     const name=this.motion.parts[bone];if(s.character&&name!=='weapon')continue;this.sample(s.clip,s.clipTime,bone,this.p,this.q);
     if(s.previous){this.sample(s.previous.name,s.previous.time,bone,this.prevP,this.prevQ);this.p.lerpVectors(this.prevP,this.p,s.blend);this.prevQ.slerp(this.q,s.blend).normalize();this.q.copy(this.prevQ);}
-    this.local.compose(this.p,this.q,this.scale.set(1,1,1));if(s.aimTarget&&!fall&&!['pelvis','thigh_l','shin_l','foot_l','thigh_r','shin_r','foot_r'].includes(name)){this.local.premultiply(this.aimMatrix);}this.world.multiplyMatrices(this.base,this.local);this.batches[s.team][name].setMatrixAt(s.i,this.world);if(name==='weapon')s.weaponMatrix.copy(this.world);
+    this.local.compose(this.p,this.q,this.scale.set(1,1,1));if(s.aimTarget&&!fall&&!['pelvis','thigh_l','shin_l','foot_l','thigh_r','shin_r','foot_r'].includes(name)){this.local.premultiply(this.aimMatrix);}this.world.multiplyMatrices(this.base,this.local);const batch=this.batches[s.team][name];batch.setMatrixAt(s.i,this.world);if(!s.character){const amount=Math.min(1,(s.damageFlashRemaining||0)/.2);this.flashColor.setRGB(1,1-.9*amount,1-.9*amount);batch.setColorAt(s.i,this.flashColor);if(batch.instanceColor)batch.instanceColor.needsUpdate=true;}if(name==='weapon')s.weaponMatrix.copy(this.world);
    }
    if(s.character){const actor=s.character,dt=Math.max(0,this.currentTime-s.characterTime);s.characterTime=this.currentTime;actor.root.position.set(s.x,s.y,s.z);actor.root.rotation.set(0,s.aimTarget?Math.atan2(s.aimTarget.x-s.x,s.aimTarget.z-s.z):(s.team===0?1:-1)*Math.PI/2,0);actor.root.scale.setScalar(s.scale);const clip=fall?'Death':s.clip==='Run'?'Run':s.clip==='Walk'?'Walk':s.clip==='Reload'?'Idle':s.clip==='Fire'||s.clip==='CrouchFire'?'Idle':'Idle';actor.update(clip,dt,{rate:clip==='Run'?1.1:1,time:fall?fall*actor.clips.get('Death').duration:null,loop:!fall});if(!fall){actor.rifle(s.weaponMatrix,{crouch:s.clip.includes('Crouch'),reload:s.clip==='Reload',recoil:s.firingTime>0?1:0});this.batches[s.team].weapon.setMatrixAt(s.i,s.weaponMatrix);}actor.root.updateWorldMatrix(true,true);}
  }

@@ -1,7 +1,7 @@
 // Vampire Flyer stages 1-5: runs the real module in Chromium with a stub arena (flat ground, one dummy robot).
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),assert=require('assert/strict');
 const dist=path.join(__dirname,'../dist');
-(async()=>{const b=await chromium.launch();const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+(async()=>{const b=await chromium.launch({executablePath:process.env.PW_CHROMIUM_PATH||undefined});const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.route('**/*',r=>{const u=new URL(r.request().url());const f=u.pathname==='/'?null:path.join(dist,u.pathname);
  if(!f)return r.fulfill({body:'<!doctype html><div id=v></div><canvas id=c></canvas>',contentType:'text/html'});
  r.fulfill({body:fs.readFileSync(f),contentType:'text/javascript'});});
@@ -21,9 +21,9 @@ const out=await p.evaluate(async()=>{
  v.player.keys.add('AltLeft');const f1=v.fuel;run(1);r.boostDrain=f1-v.fuel;v.player.keys.delete('AltLeft');r.airDamageMult=v.damageTakenMultiplier();
  // Dive onto the robot from above.
  v.root.position.set(0,25,30);v.heading.set(0,0,1);v.player.yaw=0;v.player.pitch=-1.2;v.form='air';v.diving=false;v.diveCooldown=0;
- v.player.press('Fire');run(1.5);r.diveHits=hits.length;r.afterDive=v.form;
+ v.player.press('KeyQ');run(1.5);r.diveHits=hits.length;r.afterDive=v.form;
  // Missed dive: stagger on the ground.
- v.form='air';v.diving=false;v.diveCooldown=0;v.root.position.set(-80,20,-80);v.player.pitch=-1.3;const fm=v.fuel;v.player.press('Fire');run(1.5);r.miss=[v.form,v.stagger>0||v.lastEvent,fm-v.fuel];
+ v.form='air';v.diving=false;v.diveCooldown=0;v.root.position.set(-80,20,-80);v.player.pitch=-1.3;const fm=v.fuel;v.player.press('KeyQ');run(1.5);r.miss=[v.form,v.stagger>0||v.lastEvent,fm-v.fuel];
  // Land onto a roof.
  v.form='air';v.root.position.set(55,30,0);v.heading.set(0,0,1);v.speed=15;v.player.press('KeyE');run(2);r.roof=[v.form,+v.root.position.y.toFixed(2)];
  // Perch: stand still on the roof -> predator vision + trickle regen.
@@ -90,7 +90,7 @@ assert.ok(out.strafe>3,'D strafes right: '+out.strafe);assert.ok(out.strafeRoll>
 assert.equal(out.cruiseDrain,0,'cruise is free');assert.equal(out.boostDrain,0,'boost is free');
 assert.ok(out.diveHits>=1,'dive bomb damages robot');assert.equal(out.miss[0],'ground');
 assert.deepEqual(out.roof,['ground',20]);assert.deepEqual(out.zeroTakeoff,['air',0],'takeoff works at zero blood');assert.ok(out.sprintRatio>1.5,'Alt runs faster: '+out.sprintRatio);assert.deepEqual(out.jump,['falling',true],'space jumps');assert.ok(out.jumpUp);assert.equal(out.jumpTakeoff,'air','C takes off mid-jump');assert.ok(out.debug);assert.ok(out.debugText.includes('pounce')&&out.debugText.includes('chain'),'debug reports pounce and chain');assert.ok(out.pounceLanding[0]&&out.pounceLanding[3]&&out.pounceLanding[2]<4.5,'pounce lands adjacent and claw one hits: '+out.pounceLanding);assert.ok(out.snowball[0]<1.2&&out.snowball[1]>0&&out.snowball[3]>0&&!out.snowball[4]&&out.snowball[5]>=2,'kill refunds pounce and chains to the second target: '+out.snowball);assert.ok(out.damageMultipliers[0]>1&&out.damageMultipliers[1]<1,'ground/bat damage multipliers apply');assert.ok(out.taggedKillLeaks>=2,'tagged kills leak extra blood pickups: '+out.taggedKillLeaks);assert.ok(out.stuns>3,'draining stuns the victim');assert.ok(out.bursts>=2,'transformation bursts');
-assert.equal(out.claw[0],3,'holding LMB chains exactly the three-hit combo before release');assert.ok(out.clawStuns>=3,'each claw hit stuns its target: '+out.clawStuns);assert.equal(out.slashFx,5,'each swing draws a slash arc');assert.ok(out.finFuel>=10,'finisher grants blood: '+out.finFuel);assert.ok(out.blood,'finisher sprays blood');assert.ok(out.claw[1][2]>out.claw[1][0]*1.5,'finisher is heavier');
+assert.equal(out.claw[0],3,'holding LMB chains exactly the three-hit combo before release');assert.ok(out.clawStuns>=3,'each claw hit stuns its target: '+out.clawStuns);assert.equal(out.slashFx,5,'each swing draws a slash arc');assert.ok(out.finFuel>=22,'finisher grants blood: '+out.finFuel);assert.ok(out.blood,'finisher sprays blood');assert.ok(out.claw[1][2]>out.claw[1][0]*1.5,'finisher is heavier');
 assert.deepEqual(out.groundLunge,['ground',true,true],'human-form bite starts an invincible ground dash');assert.deepEqual(out.bossLatch.slice(0,3),[[true,0],true,'air'],'boss: latches without stun, backflips off to flight');assert.ok(out.bossLatch[3]||out.bossAfter[1]===null,'backflip plays out');assert.deepEqual(out.bossAfter.slice(0,2),['air',null]);assert.ok(out.bite[0]>=3&&out.bite[1]&&out.bite[2],'lunge latches and drains/refuels');
 assert.deepEqual(out.tag,[1,true],'tag shot works at zero fuel');assert.ok(out.leak,'tagged robots leak pickups');assert.ok(out.pickupFuel>0,'pickup restores fuel');
 assert.deepEqual(out.mistActive,[true,true,'ground'],'Shift starts a brief mist dash without changing form');assert.equal(out.perfect[0],1);assert.ok(out.perfect[1]);assert.deepEqual(out.mistEnd,['ground',false,true,true]);assert.ok(out.mistDistance>11&&out.mistDistance<13,'mist step travels a 12m dash: '+out.mistDistance);

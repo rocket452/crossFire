@@ -81,7 +81,7 @@ assert.deepEqual(calls.map(c=>c.name),['luxLance','luxSunburst'],'Sunlance relea
 
 // 5. Each comet that lands plays the supplied detonation at its impact point; other spells do not.
 const shot=(kind,pos)=>({mesh:{position:pos},kind,v:new T.Vector3(0,0,1),life:1,power:100,pierce:0,pierced:new Set(),trail:[],sampleTime:0,target:null,aimPart:null,cast:{}});
-const field={shots:[],liberation:null,effects:{burst(){},update(){}},onHit(){},recycle(s){this.recycled=s;}};
+const field={shots:[],liberation:null,effects:{burst(){},update(){}},onHit(){return 100;},recycle(s){this.recycled=s;}};
 field.traceBolt=()=>null;
 const hitPoint=new T.Vector3(12,2,-9);
 const comet=shot('comet',new T.Vector3(0,2,0));
@@ -94,6 +94,6 @@ assert.equal(field.recycled,comet,'the comet is still consumed normally');
 field.shots.push(shot('lance',new T.Vector3(0,2,0)));
 calls.length=0;Luxmancer.prototype.stepShots.call(field,.016);
 assert.equal(calls.filter(c=>c.name==='luxVolleyImpact').length,0,'Sunlance does not borrow the volley detonation');
-const lanceImpact=calls.find(c=>c.name==='luxLanceImpact');
+const lanceImpact=calls.find(c=>c.name==='energyHitConfirmation');
 assert(lanceImpact,'a landed Sunlance plays its custom impact sound');assert.deepEqual(lanceImpact.at,[12,2,-9],'Sunlance impact is heard at the collision point');assert.equal(lanceImpact.priority,true);
 console.log('PASS Luxmancer sounds: custom Sunlance impact at collision, one prioritised clip per Light Volley release');

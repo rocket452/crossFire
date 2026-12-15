@@ -1,13 +1,13 @@
 import * as THREE from './vendor/three.module.js';
-import {DREADNOUGHT} from './dreadnought-config.js?v=r340x';
-import {DreadnoughtModel} from './dreadnought-model.js?v=r340x';
-import {DreadnoughtFX} from './dreadnought-fx.js?v=r346x';
-import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r340x';
-import {DreadnoughtDebris} from './dreadnought-debris.js?v=r340x';
-import {HullSplit} from './dreadnought-split.js?v=r340x';
-import {segmentBoxFraction} from './combat-collision.js?v=r340x';
-import {sfx} from './sfx.js?v=r346x';
-import {BunkerBarrage} from './dreadnought-bunker-fire.js?v=r346x';
+import {DREADNOUGHT} from './dreadnought-config.js?v=r347x';
+import {DreadnoughtModel} from './dreadnought-model.js?v=r347x';
+import {DreadnoughtFX} from './dreadnought-fx.js?v=r347x';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r347x';
+import {DreadnoughtDebris} from './dreadnought-debris.js?v=r347x';
+import {HullSplit} from './dreadnought-split.js?v=r347x';
+import {segmentBoxFraction} from './combat-collision.js?v=r347x';
+import {sfx} from './sfx.js?v=r347x';
+import {BunkerBarrage} from './dreadnought-bunker-fire.js?v=r347x';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
 // battery at once: four ventral turrets launch slow photon torpedoes with a wide blast, two dorsal gatling deck
 // guns hose any hero who lands on its walkable upper deck (knocking them off), and the main attacks take turns:
@@ -503,7 +503,8 @@ export class Dreadnought {
     const p=new THREE.Vector3().copy(hit.point),direct=hit.kind==='unit'&&hit.unit?.kind==='hero'?hit.unit:null;
     if(direct)this.hurtHero(direct,p,C.power,{knock:C.knock,lift:C.lift,from,attack:'turret'});
     this.hurtArea(p,C.blast,C.blastPower,{knock:C.knock*.7,lift:C.lift*.7,attack:'turret',exclude:direct,from:p});
-    this.torpedoBlast(p,hit.kind==='ground'||hit.kind==='building',hit.kind==='building'?hit:null);
+     if(hit.kind==='bunker-shield')this.options.onBunkerShieldHit?.(p,1.1);
+     this.torpedoBlast(p,hit.kind==='ground'||hit.kind==='building',hit.kind==='building'?hit:null);
     done=true;
    }else r.position.copy(to);
    if(done){this.removeRound(r);continue;}
@@ -585,7 +586,7 @@ export class Dreadnought {
   for(const u of this.targets()){const c=this.heroPosition(u),line=new THREE.Line3(muzzle,end).closestPointToPoint(c,true,new THREE.Vector3());
    if(c.distanceTo(line)<=C.beamRadius+.6&&!this.covered(muzzle,c)){const id='beam:'+u.id;if(this.time>=(this.hitClock.get(id)||0)){this.hitClock.set(id,this.time+C.tick);if(this.hurtHero(u,c,C.power,{knock:C.knock,lift:C.lift,from:line,attack:'cannon'}))this.stats.beamTicks++;}}}
   if(ticked)this.stats.beamTicks+=ticked;
-  if(B.t>=B.worldAt&&hit&&(hit.kind==='building'||hit.kind==='ground')){B.worldAt=B.t+C.worldTick;if(hit.kind==='building')this.impact(end,C.worldRadius,hit);this.fx.kit.kit.spark(end,16,6,3,{life:.5,size:.14,gravity:10});}
+   if(B.t>=B.worldAt&&hit&&(hit.kind==='building'||hit.kind==='ground'||hit.kind==='bunker-shield')){B.worldAt=B.t+C.worldTick;if(hit.kind==='building')this.impact(end,C.worldRadius,hit);if(hit.kind==='bunker-shield')this.options.onBunkerShieldHit?.(end,1.35);this.fx.kit.kit.spark(end,16,6,3,{life:.5,size:.14,gravity:10});}
   if(B.t>=B.scorchAt){B.scorchAt=B.t+.2;this.fx.kit.decal('scorch',end.clone(),2.6,5);this.fx.kit.puff(end,2.4,.5,4);}
   if(B.t>=span)this.toIdle();
  }
@@ -646,6 +647,7 @@ export class Dreadnought {
  }
  explodeMissile(m,hit){
   const M=this.config.missiles,p=hit?new THREE.Vector3().copy(hit.point):m.pos.clone(),direct=hit?.kind==='unit'&&hit.unit?.kind==='hero'?hit.unit:null;
+   if(hit?.kind==='bunker-shield')this.options.onBunkerShieldHit?.(p,1.2);
   if(direct)this.hurtHero(direct,p,M.power,{knock:M.knock,lift:M.lift,attack:'missiles'});
   this.hurtArea(p,M.radius,M.power,{knock:M.knock,lift:M.lift,attack:'missiles',exclude:direct});
   this.fx.explosion(p,M.radius,{ground:true,groundY:m.rel?p.y:this.impactGround(p.x,p.z)});

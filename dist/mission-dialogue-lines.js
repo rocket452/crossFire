@@ -11,6 +11,8 @@ export const MISSION_DIALOGUE_LINES=Object.freeze({
  'm2.opening.2':{speaker:'UNIT 0417',text:'But what about—'},
  'm2.opening.3':{speaker:'UNIT 0262',text:'Focus, soldier!'},
  'm2.missile.first':{speaker:'UNIT 0417',text:'There is a missile headed for the bunker!'},
+ 'm2.shield-holding':{speaker:'UNIT 0262',text:'The shield is holding!'},
+ 'm2.heavy-missile':{speaker:'UNIT 0417',text:"Look at the size of that huge missile! The shield can't handle that! Destroy it!"},
  'm2.range':{speaker:'UNIT 0262',text:'They’re in range — open fire!'},
  'm2.tip':{speaker:'UNIT 0262',text:'Target the dreadnought weapons and we can cripple them!'},
  'm2.two-down.1':{speaker:'UNIT 0417',text:"I don't even know why I'm fighting. What is going on?"},

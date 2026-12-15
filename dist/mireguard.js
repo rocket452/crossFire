@@ -1,11 +1,11 @@
-import {sfx} from './sfx.js?v=r346x';
+import {sfx} from './sfx.js?v=r347x';
 import * as THREE from './vendor/three.module.js';
-import {EvacRaider} from './evac-raider.js?v=r346x';
-import {MIREGUARD} from './mireguard-config.js?v=mireguard-direct-275';
-import {MireguardModel} from './mireguard-model.js?v=mireguard-art-243';
-import {EvacuationNavigation} from './evacuation-navigation.js?v=evacuation-57';
-import {COMBAT_ARENA} from './combat-arena-config.js?v=mireguard-squads-191';
-import {projectileSilhouette} from './projectile-silhouette.js?v=charged-shuriken-130';
+import {EvacRaider} from './evac-raider.js?v=r347x';
+import {MIREGUARD} from './mireguard-config.js?v=r347x';
+import {MireguardModel} from './mireguard-model.js?v=r347x';
+import {EvacuationNavigation} from './evacuation-navigation.js?v=r347x';
+import {COMBAT_ARENA} from './combat-arena-config.js?v=r347x';
+import {projectileSilhouette} from './projectile-silhouette.js?v=r347x';
 const angle=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b)),limit=(v,max)=>THREE.MathUtils.clamp(v,-max,max);
 // Shares the existing unit damage, swept projectile, portal/barrier, wreck/smoke and hero-hit paths.
 export class Mireguard extends EvacRaider {

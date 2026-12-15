@@ -1,5 +1,5 @@
 import {arcadeSounds,attackFallbacks} from './arcade-sounds.js';
-import {audioOptions} from './audio-options.js?v=r340x';
+import {audioOptions} from './audio-options.js?v=r347x';
 // Sound effects (Kenney Sci-Fi Sounds, CC0). One shared WebAudio player: clips are fetched and decoded on first use, played from
 // buffers with random variant/pitch, attenuated by distance from the listener (the camera) and panned left/right, with a cap
 // on simultaneous voices and a minimum gap per sound so a burst of explosions cannot turn into noise. Everything is optional:
@@ -45,6 +45,7 @@ export const SFX_FILES={
  electricHit:['electric_hit_confirmation.wav'], // basic-attack hit confirmation (user-supplied electricHitConfirmation.wav)
  luxLanceImpact:['energy_hit_confirmation.wav'], // Sunlance hit confirmation (user-supplied energyHitConfirmation.wav)
  missileAlarm:['missile_incoming_alarm.wav'], // Mission 2: a Dreadnought launches a heavy missile at the bunker
+ energyHitConfirmation:['energy_hit_confirmation.wav'], // Sunlance hit-confirm key used by luxmancer.js
  luxBlink:['lux_blink_portal_jump.mp3'], // Luxmancer Solar Blink teleport (out and back)
  healthPickup:['health_pickup_recharge.wav'], // health powerup collected (mission-hero-health.js)
  voltShock:['volt_rush_shock_electricity.mp3'], // Volt Rush Shock (Overload stun) cast
@@ -94,7 +95,7 @@ export const SFX_FILES={
 };
 Object.assign(DEFAULTS,{
  tankCannon:{volume:.7,range:420,gap:.2,spread:.04},eyeLaser:{volume:.45,range:420,gap:.09,spread:.05},droneGun:{volume:.5,range:260,gap:1.1,spread:0},heavyCannon:{volume:.85,range:520,gap:.2,spread:.05},photonTorpedo:{volume:.5,range:320,gap:.08,spread:.08},
- missileLaunch:{volume:.5,range:320,gap:.07,spread:.08},gatlingShot:{volume:.3,range:260,gap:.05,spread:.1},bastionShot:{volume:.5,range:300,gap:0,spread:.04},gatlingBurst:{volume:.5,range:300,gap:.4,spread:.04},
+ missileLaunch:{volume:.5,range:320,gap:.07,spread:.08},gatlingShot:{volume:.3,range:260,gap:.05,spread:.1},bastionShot:{volume:.5,range:300,gap:.05,spread:.04},gatlingBurst:{volume:.5,range:300,gap:.4,spread:.04},
  beamCannon:{volume:.6,range:480,gap:.2,spread:.05},helicopterRotor:{volume:.35,range:320,gap:0,spread:0},helicopterGun:{volume:.5,range:300,gap:.5,spread:.03},
  walkerBeam:{volume:.8,range:560,gap:1,spread:0},walkerBeamCharge:{volume:.8,range:560,gap:1,spread:0},
  infantryGun:{volume:.3,range:200,gap:.3,spread:.08},
@@ -104,7 +105,7 @@ Object.assign(DEFAULTS,{
  shurikenReturn:{volume:.75,range:320,gap:.2,spread:.02},
  kunaiThrow:{volume:.6,range:220,gap:.06,spread:.06},
  missileAlarm:{volume:.7,range:9999,gap:0,spread:0},
- dreadnoughtEngine:{volume:.12,range:700,gap:0,spread:0},luxLance:{volume:.8,range:520,gap:.1,spread:.03},luxBlink:{volume:.8,range:360,gap:.15,spread:0},voltShock:{volume:.8,range:360,gap:.2,spread:.03},healthPickup:{volume:.8,range:200,gap:.1,spread:0},
+ dreadnoughtEngine:{volume:.12,range:700,gap:0,spread:0},luxLance:{volume:.8,range:520,gap:.1,spread:.03},energyHitConfirmation:{volume:.85,range:520,gap:.08,spread:0},luxBlink:{volume:.8,range:360,gap:.15,spread:0},voltShock:{volume:.8,range:360,gap:.2,spread:.03},healthPickup:{volume:.8,range:200,gap:.1,spread:0},
  voltArc:{volume:.3,range:200,gap:0,spread:0},
  voltBeam:{volume:.55,range:300,gap:0,spread:0},
  voltDashLoop:{volume:.5,range:300,gap:0,spread:0},voltDash:{volume:.7,range:300,gap:.35,spread:.04},

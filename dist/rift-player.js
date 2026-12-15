@@ -1,6 +1,6 @@
 import {Vector3,MathUtils,RingGeometry,MeshBasicMaterial,Mesh,DoubleSide,AdditiveBlending,NormalBlending} from './vendor/three.module.js';
-import {ManualHeroControls} from './manual-hero-controls.js?v=r340x';
-import {segmentBoxFraction} from './combat-collision.js?v=r340x';
+import {ManualHeroControls} from './manual-hero-controls.js?v=r347x';
+import {segmentBoxFraction} from './combat-collision.js?v=r347x';
 
 const UP=new Vector3(0,1,0);
 const ROOF_AIM_MARGIN=1.15,ROOF_EDGE_MARGIN=1.25,ROOF_AIM_HEIGHT=4;
@@ -33,7 +33,9 @@ export function riftRoofTarget(feet,from,to,{rangeScale=1,trace,roofBelow,getBui
  }
  // Open-terrain structures (desert ruins, spires, mesas) are plain boxes: any flat top can be blinked onto.
  let topBox=null;
+ const occupiedTop=t=>feet.x>=t.minX&&feet.x<=t.maxX&&feet.z>=t.minZ&&feet.z<=t.maxZ&&Math.abs(feet.y-(t.top+.08))<1.25;
  for(const t of tops){
+  if(occupiedTop(t))continue;
   const top=t.top,depth=Math.min(facadeDepth(top),Math.max(1.5,top));
   const center={x:(t.minX+t.maxX)/2,y:top+(ROOF_AIM_HEIGHT-depth)/2,z:(t.minZ+t.maxZ)/2};
   const half={x:(t.maxX-t.minX)/2+ROOF_AIM_MARGIN,y:(depth+ROOF_AIM_HEIGHT)/2,z:(t.maxZ-t.minZ)/2+ROOF_AIM_MARGIN};
@@ -47,6 +49,7 @@ export function riftRoofTarget(feet,from,to,{rangeScale=1,trace,roofBelow,getBui
   const p=from.clone().lerp(to,hit.t).addScaledVector(to.clone().sub(from).normalize(),.4);let best=null;
   for(const t of tops){
    if(p.x<t.minX||p.x>t.maxX||p.z<t.minZ||p.z>t.maxZ||t.top<p.y-.5||t.top-feet.y>ROOF_BLINK_HEIGHT)continue;
+   if(occupiedTop(t))continue;
    if(!best||t.top>best.top)best=t;
   }
   if(best){topBox=best;aim=p;}
@@ -113,7 +116,7 @@ export class RiftPlayer extends ManualHeroControls {
   });
   this.taps=new Set();
   this.boomTuning={lift:1.34,overheadClearance:.075};
-  this.roofMarker=roofHighlight(hero.scene,bindings?.roofColor??'#beff66');
+  this.roofMarker=roofHighlight(hero.scene,bindings?.roofColor??'#beff66',bindings?.roofThickness??.026);
  }
  press(key){super.press(key);this.taps.add(key);}
  clear(){super.clear();this.taps.clear();this.roofMarker.visible=false;this.hud.removeAttribute('data-roof-target');}

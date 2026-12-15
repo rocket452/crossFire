@@ -1,16 +1,16 @@
-import {LUX_SOLAR_DISC_ENABLED} from './hero-ability-config.js?v=434';
+import {LUX_SOLAR_DISC_ENABLED} from './hero-ability-config.js?v=r347x';
 import * as T from './vendor/three.module.js';
 const THREE_clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-import {HumanoidCharacter} from './humanoid-character.js?v=r346x';
-import {HeroRagdoll} from './hero-ragdoll.js?v=r340x';
-import {LuxEffects} from './luxmancer-effects.js?v=r340x';
-import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=r340x';
-import {RiftPlayer} from './rift-player.js?v=r340x';
-import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=1';
-import {juice,JUICE} from './juice.js?v=r346x';
-import {scorch} from './scorch-marks.js?v=r340x';
-import {sfx} from './sfx.js?v=r346x';
-import {HoldSound} from './hold-sound.js?v=r340x';
+import {HumanoidCharacter} from './humanoid-character.js?v=r347x';
+import {HeroRagdoll} from './hero-ragdoll.js?v=r347x';
+import {LuxEffects} from './luxmancer-effects.js?v=r347x';
+import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=r347x';
+import {RiftPlayer} from './rift-player.js?v=r347x';
+import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=r347x';
+import {juice,JUICE} from './juice.js?v=r347x';
+import {scorch} from './scorch-marks.js?v=r347x';
+import {sfx} from './sfx.js?v=r347x';
+import {HoldSound} from './hold-sound.js?v=r347x';
 
 const spells={
  lance:{speed:205,life:1.8,damage:350,gap:.85,charge:1.5,length:3,width:.12,color:0xffdc53},
@@ -72,7 +72,7 @@ export class Luxmancer {
   this.scene=scene;this.root=new T.Group();this.root.name='Luxmancer';
   this.character=new HumanoidCharacter(model,{height:2.5});this.ragdoll=new HeroRagdoll(this.character,this.root);
   this.root.add(this.character.root);scene.add(this.root);
-  this.shots=[];this.free={};this.effects=new LuxEffects(scene);
+  this.shots=[];this.free={};this.missileLockTargets=new Map();this.effects=new LuxEffects(scene);
   this.solarEffects=new LuxSolarEffects(scene);this.solarEffects.light=this.effects.light;
   for(const [kind,s] of Object.entries(spells)){
    this.free[kind]=[];s.material??=glow(s.color);
@@ -217,9 +217,11 @@ export class Luxmancer {
   if(this.locks.length>=this.lockCap)return;
   let best=null,bestAlignment=.90;
   const delta=new T.Vector3();
-  for(const unit of this.liberation?.lockUnits(this.getUnits())||this.getUnits()){
+  const candidates=[...(this.liberation?.lockUnits(this.getUnits())||this.getUnits())];
+  for(const missile of this.getMissiles?.()||[]){if(!missile.alive)continue;let target=this.missileLockTargets.get(missile.id);if(!target){target={id:missile.id,kind:'missile',missile,get alive(){return this.missile.alive;},get shapes(){const m=this.missile,center=m.position.clone().addScaledVector(m.direction,4);return[{part:'missile',center,half:{x:m.radius,y:4.1,z:m.radius}}];}};this.missileLockTargets.set(missile.id,target);}else target.missile=missile;candidates.push(target);}
+  for(const unit of candidates){
    const rule=this.liberation?.lockRule?.(unit,this.locks);if(rule==='skip')continue;
-   if(unit.kind!=='robot'||!targetable(unit)||(rule!=='repeat'&&!this.liberation?.v('Constellation')&&this.locks.includes(unit)&&!hasFreeHardpoint(unit,this.lockParts?.get(unit))))continue;
+   if(!['robot','missile'].includes(unit.kind)||!targetable(unit)||(unit.kind==='robot'&&rule!=='repeat'&&!this.liberation?.v('Constellation')&&this.locks.includes(unit)&&!hasFreeHardpoint(unit,this.lockParts?.get(unit))))continue;
    const center=(aimWeapon(unit,origin,aim,new Set(this.lockParts?.get(unit)||[]))||aimWeapon(unit,origin,aim)||unit.shapes[0]).center;
    const distance=delta.copy(center).sub(origin).length();
    if(distance>140||distance<.1)continue;
@@ -266,12 +268,13 @@ export class Luxmancer {
    this.liberation?.sunTransit(shot,p,hit?.point||end);
    shot.life-=step;
    if(hit){
-    hit.cast=shot.cast;this.onHit(hit,new T.Vector3().copy(hit.point),shot.power,shot.kind);
+     hit.cast=shot.cast;const dealt=this.onHit(hit,new T.Vector3().copy(hit.point),shot.power,shot.kind);
+    if(shot.kind==='lance'&&shot.from&&hit.point.y<1.2)scorch.line({x:shot.from.x,y:hit.point.y,z:shot.from.z},hit.point);
     this.liberation?.solarImpact(shot,hit);
     this.effects.burst(shot.kind,hit.point,shot.v,true);
     // The supplied spell strike is the lock-on volley's detonation, one per comet that actually lands.
     if(shot.kind==='comet')sfx.play('luxVolleyImpact',{at:hit.point,volume:1});
-    else if(shot.kind==='lance')sfx.play('luxLanceImpact',{at:hit.point,volume:1,priority:true});
+     else if(shot.kind==='lance'&&dealt>0)sfx.play('energyHitConfirmation',{at:hit.point,volume:1,priority:true});
    }
    if(hit?.unit&&shot.pierce>0){this.liberation?.events.emit('penetration',{shot,hit});shot.pierce--;shot.pierced.add(hit.unit);shot.power*=shot.falloff??1;p.copy(hit.point);continue;}
    if(hit||shot.life<=0){this.liberation?.events.emit('projectileExpired',{shot,hit});this.recycle(shot);this.shots.splice(i,1);continue;}
@@ -296,7 +299,7 @@ export class LuxPlayer extends RiftPlayer {
  constructor(hero,options){
   super(hero,options,{hint:'WASD move · Space jump · Shift sprint (abilities work while sprinting) · Hold LMB Sunlance · Q Sunburst · Hold RMB zoom · Hold E Light Volley · Z Celestial Judgment (75)'+(LUX_SOLAR_DISC_ENABLED?' · C Solar Disc · Space / Shift altitude':'')+' · X Solar Blink (25) / return · Hold R recharge',
    actions:[['Jump / Up','Space'],['Hold Sunlance','Fire'],['Sunburst','KeyQ'],['Lock volley','KeyE'],['Judgment','KeyZ'],...(LUX_SOLAR_DISC_ENABLED?[['Disc','KeyC'],['Down','ShiftLeft']]:[]),['Recharge','KeyR'],['Solar Blink','KeyX'],['Sunfall',LUX_ULTIMATE_KEY]],
-   roofColor:'#ffdb65',
+    roofColor:'#ffdb65',roofThickness:.013,
    codes:['KeyW','KeyA','KeyS','KeyD','Space','KeyE','KeyF','KeyG','KeyQ','KeyC','KeyZ','KeyR','KeyX','ShiftLeft','ShiftRight',LUX_ULTIMATE_KEY]});
   this.rightButton='Zoom';this.jumpHeightScale=1.3;this.hud.classList.add('lux-player');
   const meter=document.createElement('div');
