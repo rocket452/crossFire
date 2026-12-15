@@ -1,5 +1,5 @@
 import {carryPlatform,landOnPlatform,platformAttachment} from './moving-platform.js?v=393';
-import {pitchHeroBoom,heroViewDirection,LookFilter} from './hero-camera.js?v=r368x';
+import {pitchHeroBoom,heroViewDirection,LookFilter} from './hero-camera.js?v=r370x';
 import {Vector3,MathUtils} from './vendor/three.module.js';
 import {TouchStick} from './touch-stick.js';
 import {HeroHurt} from './hero-hurt.js';

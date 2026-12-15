@@ -1,7 +1,7 @@
-import {sfx} from './sfx.js?v=r368x';
+import {sfx} from './sfx.js?v=r370x';
 import * as THREE from './vendor/three.module.js';
-import {PrismwingCharacter} from './prismwing-character.js?v=r368x';
-import {PrismwingEffects} from './prismwing-effects.js?v=r368x';
+import {PrismwingCharacter} from './prismwing-character.js?v=r370x';
+import {PrismwingEffects} from './prismwing-effects.js?v=r370x';
 export const PRISMWING=Object.freeze({speed:16,acceleration:2.6,orbitRadius:23,orbitRate:.16,chargeSeconds:.45,beamSeconds:.8,cooldown:1.4,damagePerSecond:120,range:150,hitRadius:.16});
 export class PrismwingHero {
  constructor(scene,model,{getRobot,traceRainbow,onRainbowHit,buildings=[],appearanceModel,appearanceSpec}){Object.assign(this,{scene,getRobot,traceRainbow,onRainbowHit});this.root=new THREE.Group();this.root.name='Rainbow Star / rainbow parrot heroine';scene.add(this.root);this.art=new PrismwingCharacter(this.root,model,appearanceModel,appearanceSpec);this.character=this.art.character;this.fx=new PrismwingEffects(scene);this.velocity=new THREE.Vector3();this.cruise=Math.max(22,...buildings.map(b=>b.floors*3+5));this.enabled=false;this.reset();}

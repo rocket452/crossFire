@@ -6,8 +6,8 @@
 //    dialog makes the rest of the page unclickable and the pointer is locked during play.
 //  - The box is a native <dialog>, like the pause menu, so the game's "a dialog is open" guards hold the controls still; battle.js
 //    pauses the simulation and releases the pointer through telemetry.setHooks().
-import {telemetry,startTelemetry} from './telemetry.js?v=r368x';
-import {CATEGORIES,COOLDOWN_MS,Cooldown,KEYS,LIMITS,NOTICE_TEXT,SENT_WITH_TEXT,makeId} from './feedback-core.js?v=r368x';
+import {telemetry,startTelemetry} from './telemetry.js?v=r370x';
+import {CATEGORIES,COOLDOWN_MS,Cooldown,KEYS,LIMITS,NOTICE_TEXT,SENT_WITH_TEXT,makeId} from './feedback-core.js?v=r370x';
 
 const LABELS={bug:'Bug',balance:'Balance',idea:'Idea',other:'Other'};
 const PAUSE_HOSTS='dialog.pause-menu .pause-actions, dialog.options-dialog .pause-actions',BRIEF_HOSTS='dialog.evac-briefing:not(.final-thanks) .evac-briefing-inner';
@@ -135,7 +135,7 @@ export function initFeedback(){
  started=true;
  telemetry.envProvider=environment;
  startTelemetry();
- const link=make('link');link.rel='stylesheet';link.href=new URL('feedback.css?v=r368x',import.meta.url).href;document.head.append(link);
+ const link=make('link');link.rel='stylesheet';link.href=new URL('feedback.css?v=r370x',import.meta.url).href;document.head.append(link);
  const run=()=>{
   panel=new FeedbackPanel();panel.mount();watchDialogs();showNotice();
   document.addEventListener('click',e=>{if(e.target.closest?.('[data-feedback-open]'))panel.open();});
