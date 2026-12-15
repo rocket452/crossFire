@@ -1,17 +1,17 @@
-import {sfx} from './sfx.js?v=r358x';
-import {ENEMY_ALERT,inFrontOfEnemy} from './enemy-alert.js?v=r358x';
-import {ROBOT_WRECK_SECONDS} from './destruction.js?v=r358x';
-import {BastionBeamWalls} from './bastion-beam-walls.js?v=r358x';
-import {BastionRain} from './bastion-rain.js?v=r358x';
+import {sfx} from './sfx.js?v=r359x';
+import {ENEMY_ALERT,inFrontOfEnemy} from './enemy-alert.js?v=r359x';
+import {ROBOT_WRECK_SECONDS} from './destruction.js?v=r359x';
+import {BastionBeamWalls} from './bastion-beam-walls.js?v=r359x';
+import {BastionRain} from './bastion-rain.js?v=r359x';
 import * as THREE from './vendor/three.module.js';
-import {BastionModel} from './bastion-model.js?v=r358x';
-import {BastionState} from './bastion-state.js?v=r358x';
-import {BastionProjectiles} from './bastion-projectiles.js?v=r358x';
-import {BastionEffects} from './bastion-effects.js?v=r358x';
-import {BastionBreakup} from './bastion-breakup.js?v=r358x';
-import {angleDistance} from './bastion-geometry.js?v=r358x';
-import {traceImpact} from './combat-collision.js?v=r358x';
-import {absorbDirectionalBarrier} from './hero-defense.js?v=r358x';
+import {BastionModel} from './bastion-model.js?v=r359x';
+import {BastionState} from './bastion-state.js?v=r359x';
+import {BastionProjectiles} from './bastion-projectiles.js?v=r359x';
+import {BastionEffects} from './bastion-effects.js?v=r359x';
+import {BastionBreakup} from './bastion-breakup.js?v=r359x';
+import {angleDistance} from './bastion-geometry.js?v=r359x';
+import {traceImpact} from './combat-collision.js?v=r359x';
+import {absorbDirectionalBarrier} from './hero-defense.js?v=r359x';
 export class Bastion {
  get isBoss(){return true;}// bosses: a vampire lunge drains 2 s, then backflips off
  // Elites and bosses ignore tag fear (see enemy-fear.js).

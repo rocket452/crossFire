@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {BeamTelegraph} from './beam-telegraph.js?v=r358x';
+import {BeamTelegraph} from './beam-telegraph.js?v=r359x';
 
 // Layered geometry and soft additive halos create bloom without a full-screen post pass.
 export class EnergyBeamEffect {

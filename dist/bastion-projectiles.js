@@ -1,10 +1,10 @@
-import {sfx} from './sfx.js?v=r358x';
-import {frontBarrierHit} from './hero-defense.js?v=r358x';
-import {projectileIntercept} from './projectile-intercept.js?v=r358x';
-import {markVisibleProjectile} from './projectile-silhouette.js?v=r358x';
-import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r358x';
+import {sfx} from './sfx.js?v=r359x';
+import {frontBarrierHit} from './hero-defense.js?v=r359x';
+import {projectileIntercept} from './projectile-intercept.js?v=r359x';
+import {markVisibleProjectile} from './projectile-silhouette.js?v=r359x';
+import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r359x';
 import * as THREE from './vendor/three.module.js';
-import {pointSegment,segmentDistance,vector} from './bastion-geometry.js?v=r358x';
+import {pointSegment,segmentDistance,vector} from './bastion-geometry.js?v=r359x';
 const plasmaCore=new THREE.Color('#ff3844').multiplyScalar(1.75);
 const plasmaHalo=new THREE.Color('#f71932').multiplyScalar(1.6);
 export class BastionProjectiles {

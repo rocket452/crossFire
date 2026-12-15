@@ -1,10 +1,10 @@
-import {buildCyberMissileModel} from './cyber-missile-model.js?v=r358x';
-import {projectileSilhouette} from './projectile-silhouette.js?v=r358x';
+import {buildCyberMissileModel} from './cyber-missile-model.js?v=r359x';
+import {projectileSilhouette} from './projectile-silhouette.js?v=r359x';
 import * as THREE from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=r358x';
-import {segmentBoxFraction} from './combat-collision.js?v=r358x';
+import {sfx} from './sfx.js?v=r359x';
+import {segmentBoxFraction} from './combat-collision.js?v=r359x';
 
-import {terrainHeight} from './runner-motion.js?v=r358x';
+import {terrainHeight} from './runner-motion.js?v=r359x';
 
 export const WALKER_SALVO_SIZE=12;
 export const WALKER_MISSILE_BLAST_RADIUS=7.6;

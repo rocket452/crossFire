@@ -1,16 +1,16 @@
 import * as THREE from './vendor/three.module.js';
-import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r358x';
-import {PYROCLAST} from './pyroclast-config.js?v=r358x';
-import {buildPyroclast} from './pyroclast-model.js?v=r358x';
-import {PyroclastFX,FlameTornado,flame,meteorTail,fireballTail,FIRE} from './pyroclast-fx.js?v=r358x';
-import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=r358x';
-import {glowBillboard} from './lightning-kit.js?v=r358x';
-import {PyroclastRig} from './pyroclast-rig.js?v=r358x';
-import {applyTexturedPyroclast} from './pyroclast-textured.js?v=r358x';
-import {PyroclastJets} from './pyroclast-jets.js?v=r358x';
-import {modelOptions} from './model-options.js?v=r358x';
-import {sfx} from './sfx.js?v=r358x';
-import {PyroclastDuel} from './pyroclast-duel.js?v=r358x';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r359x';
+import {PYROCLAST} from './pyroclast-config.js?v=r359x';
+import {buildPyroclast} from './pyroclast-model.js?v=r359x';
+import {PyroclastFX,FlameTornado,flame,meteorTail,fireballTail,FIRE} from './pyroclast-fx.js?v=r359x';
+import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=r359x';
+import {glowBillboard} from './lightning-kit.js?v=r359x';
+import {PyroclastRig} from './pyroclast-rig.js?v=r359x';
+import {applyTexturedPyroclast} from './pyroclast-textured.js?v=r359x';
+import {PyroclastJets} from './pyroclast-jets.js?v=r359x';
+import {modelOptions} from './model-options.js?v=r359x';
+import {sfx} from './sfx.js?v=r359x';
+import {PyroclastDuel} from './pyroclast-duel.js?v=r359x';
 
 const moteGeometry=new THREE.SphereGeometry(1,6,4);
 const UP=new THREE.Vector3(0,1,0),_vA=new THREE.Vector3(),_vB=new THREE.Vector3(),_vC=new THREE.Vector3();
@@ -256,7 +256,7 @@ export class Pyroclast {
  // Right before the finale meteor launches, re-read the target's position and aim straight at it.
  snapFinaleToTarget(m){
   const u=m.target;if(!u?.alive||!u.shapes?.length)return;
-  const p=this.heroPosition(u);m.landing.x=THREE.MathUtils.clamp(p.x,-110,110);m.landing.z=THREE.MathUtils.clamp(p.z,-110,110);m.landing.y=this.ground(m.landing.x,m.landing.z);
+  const p=this.heroPosition(u);m.landing.x=p.x;m.landing.z=p.z;m.landing.y=this.ground(m.landing.x,m.landing.z);
   m.warn.mesh.position.set(m.landing.x,m.landing.y+.09,m.landing.z);if(m.beam)m.beam.mesh.position.copy(m.landing);
  }
  trackFinale(m,dt){
@@ -274,7 +274,7 @@ export class Pyroclast {
   // Small meteors target the hero's current position. Their warning gives players
   // time to dodge; long velocity leads overshoot sharply when movement changes.
   const spread=finale?0:c.aimSpread,a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*spread;
-  const x=THREE.MathUtils.clamp(base.x+Math.cos(a)*r,-110,110),z=THREE.MathUtils.clamp(base.z+Math.sin(a)*r,-110,110);
+  const x=base.x+Math.cos(a)*r,z=base.z+Math.sin(a)*r;   // meteors have unlimited range: they land wherever the target is
   const landing=new THREE.Vector3(x,this.ground(x,z),z);
   const radius=finale?F.radius:c.radius,telegraph=finale?c.gatherSeconds+.05:c.telegraph,fall=finale?F.fall:c.fall;
   const scale=finale?F.scale:index<3?1.25:.8+Math.random()*.35;
