@@ -2,15 +2,15 @@ import {LUX_SOLAR_DISC_ENABLED} from './hero-ability-config.js?v=434';
 import * as T from './vendor/three.module.js';
 const THREE_clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-238';
-import {HeroRagdoll} from './hero-ragdoll.js?v=r355x';
-import {LuxEffects} from './luxmancer-effects.js?v=r355x';
-import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=r355x';
-import {RiftPlayer} from './rift-player.js?v=r355x';
+import {HeroRagdoll} from './hero-ragdoll.js?v=r356x';
+import {LuxEffects} from './luxmancer-effects.js?v=r356x';
+import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=r356x';
+import {RiftPlayer} from './rift-player.js?v=r356x';
 import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=1';
-import {juice,JUICE} from './juice.js?v=r355x';
-import {scorch} from './scorch-marks.js?v=r355x';
-import {sfx} from './sfx.js?v=r355x';
-import {HoldSound} from './hold-sound.js?v=r355x';
+import {juice,JUICE} from './juice.js?v=r356x';
+import {scorch} from './scorch-marks.js?v=r356x';
+import {sfx} from './sfx.js?v=r356x';
+import {HoldSound} from './hold-sound.js?v=r356x';
 
 const spells={
  lance:{speed:205,life:1.8,damage:350,gap:.85,charge:1.5,length:3,width:.12,color:0xffdc53},

@@ -1,16 +1,16 @@
 import * as THREE from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=r355x';
-import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r355x';
-import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r355x';
-import {scaledCount} from './mission-difficulty.js?v=r355x';
+import {sfx} from './sfx.js?v=r356x';
+import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r356x';
+import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r356x';
+import {scaledCount} from './mission-difficulty.js?v=r356x';
 import {Dreadnought} from './dreadnought.js?v=mission2-gradual-climb-1';
-import {MissionMusic} from './mission-music.js?v=r355x';
-import {Mission1Battle} from './mission1-battle.js?v=r355x';
-import {MissionDialogue} from './mission-dialogue.js?v=r355x';
-import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=r355x';
-import {lodStep,perfTradeoffs} from './perf-tradeoffs.js?v=r355x';
-import {buildHeavyMissile,flickerMissile,MissileSmoke,MISSILE_SCALE} from './mission2-missile.js?v=r355x';
-import {segmentBoxFraction} from './combat-collision.js?v=r355x';
+import {MissionMusic} from './mission-music.js?v=r356x';
+import {Mission1Battle} from './mission1-battle.js?v=r356x';
+import {MissionDialogue} from './mission-dialogue.js?v=r356x';
+import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=r356x';
+import {lodStep,perfTradeoffs} from './perf-tradeoffs.js?v=r356x';
+import {buildHeavyMissile,flickerMissile,MissileSmoke,MISSILE_SCALE} from './mission2-missile.js?v=r356x';
+import {segmentBoxFraction} from './combat-collision.js?v=r356x';
 // Mission 2 — Dreadnought fleet. Four DREADNOUGHT battleships cruise in from the open ground north of the city in
 // formation. Each one joins the fight (its full boss AI) when it crosses its engagement line; the mission is won when
 // all four are down.
@@ -124,7 +124,7 @@ export class Mission2Battle{
   this.banner?.remove();this.banner=null;this.dialogue?.clear();this.intro?.stop();this.bunker?.reset();this.bunkerAssault=false;this.shieldHoldingSpoken=false;this.heavyMissileSpoken=false;this.missiles?.forEach(m=>this.scene.remove(m.mesh));this.missiles=[];this.nextMissile=MISSION2.missile.first;this.preparing=null;this.destroyedDreadnoughts=0;this.twoDownSpoken=false;
   const walker=this.options.walker;
   if(walker){walker.dead=true;walker.root.visible=false;if(walker.combatUnit){walker.combatUnit.alive=false;walker.combatUnit.shapes=[];}}
-  for(const s of this.ships||[]){s.ship.reset();s.engaged=false;s.arrived=false;s.approachVy=0;this.placeApproach(s,0);s.ship.root.visible=false;}
+  for(const s of this.ships||[]){s.ship.reset();s.engaged=false;s.arrived=false;s.approachVy=0;s.baseY=undefined;this.placeApproach(s,0);s.ship.root.visible=false;}
   for(const d of this.carrierDrones||[])d.reset();this.energyEffects?.reset();
  }
  // Called when the player confirms a character: the fleet appears on the horizon and the opening plays.
@@ -133,7 +133,7 @@ export class Mission2Battle{
   if(this.phase!=='waiting')return false;
   this.phase='approach';this.elapsed=0;this.tipIn=null;this.mopUp=false;this.music.play();
   this.bunker.root.visible=true;this.bunker.showHud();this.bunker.updateHud();this.bunkerAssault=true;
-  for(const s of this.ships){s.engaged=false;s.arrived=false;s.approachVy=0;this.placeApproach(s,0);s.ship.root.visible=true;}
+  for(const s of this.ships){s.engaged=false;s.arrived=false;s.approachVy=0;s.baseY=undefined;this.placeApproach(s,0);s.ship.root.visible=true;}
   this.intro.start();
   this.onEvent('Four Dreadnoughts are approaching the city from the north.');
   return true;
@@ -141,14 +141,14 @@ export class Mission2Battle{
  placeApproach(s,distance,dt=0){
   const [x,z0,engage]=s.spot,ship=s.ship,p=ship.root.position,M=ship.config?.move;
   let progress=Math.min(engage-z0,distance);
-  if(dt>0){progress=Math.min(progress,(s.approachDistance||0)+MISSION2.cruiseSpeed*dt);const nextZ=z0+progress,required=ship.stationHeight?.(x,nextZ)??46,bob=Math.sin((this.elapsed||0)*.6+x)*.4,baseY=p.y-bob;if(required>baseY+Math.max(0,s.approachVy||0)*dt+.5)progress=s.approachDistance||0;s.approachDistance=progress;}else s.approachDistance=progress;
+  if(dt>0){progress=Math.min(progress,(s.approachDistance||0)+MISSION2.cruiseSpeed*dt);const nextZ=z0+progress,required=ship.stationHeight?.(x,nextZ)??46,baseY=s.baseY??p.y;if(required>baseY+Math.max(0,s.approachVy||0)*dt+.5)progress=s.approachDistance||0;s.approachDistance=progress;}else s.approachDistance=progress;
   const z=Math.min(engage,z0+progress),aheadEnd=engage;let target=ship.stationHeight?.(x,z)??46;
   // Sample the remaining approach and begin climbing before the hull reaches a roof; never snap to a newly intersected building's height.
   for(let sample=z+24;sample<=aheadEnd;sample+=24)target=Math.max(target,ship.stationHeight?.(x,sample)??target);target=Math.max(target,ship.stationHeight?.(x,aheadEnd)??target);
   const bob=Math.sin((this.elapsed||0)*.6+x)*.4;
-  if(dt>0){const climb=M?.climb||1.4,accel=M?.climbAccel||.18,want=THREE.MathUtils.clamp((target-p.y)*.3,-climb,climb);s.approachVy=(s.approachVy||0)+THREE.MathUtils.clamp(want-(s.approachVy||0),-accel*dt,accel*dt);let y=p.y+s.approachVy*dt;if((target-p.y)*(target-y)<=0){y=target;s.approachVy=0;}p.y=y;if(ship.vel)ship.vel.y=s.approachVy;}
-  else{p.y=target;s.approachVy=0;if(ship.vel)ship.vel.y=0;}
-  p.x=x;p.y+=bob;p.z=z;ship.root.rotation.set(0,0,0);
+  if(dt>0){if(s.baseY===undefined)s.baseY=p.y;const climb=M?.climb||1.4,accel=M?.climbAccel||.18,by=s.baseY,want=THREE.MathUtils.clamp((target-by)*.3,-climb,climb);s.approachVy=(s.approachVy||0)+THREE.MathUtils.clamp(want-(s.approachVy||0),-accel*dt,accel*dt);let y=by+s.approachVy*dt;if((target-by)*(target-y)<=0){y=target;s.approachVy=0;}s.baseY=y;if(ship.vel)ship.vel.y=s.approachVy;}
+  else{s.baseY=target;s.approachVy=0;if(ship.vel)ship.vel.y=0;}
+  p.x=x;p.y=s.baseY+bob;p.z=z;ship.root.rotation.set(0,0,0);
   ship.root.updateMatrixWorld(true);return z>=engage;
  }
  fleetCenter(){
