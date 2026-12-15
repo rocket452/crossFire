@@ -1,11 +1,11 @@
 import * as THREE from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=r345x';
-import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r345x';
+import {sfx} from './sfx.js?v=r346x';
+import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r346x';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r340x';
 import {scaledCount} from './mission-difficulty.js?v=r340x';
-import {Dreadnought} from './dreadnought.js?v=r345x';
+import {Dreadnought} from './dreadnought.js?v=r346x';
 import {MissionMusic} from './mission-music.js?v=r340x';
-import {Mission1Battle} from './mission1-battle.js?v=r345x';
+import {Mission1Battle} from './mission1-battle.js?v=r346x';
 import {MissionDialogue} from './mission-dialogue.js?v=r341x';
 import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=r340x';
 import {lodStep,perfTradeoffs} from './perf-tradeoffs.js?v=r340x';

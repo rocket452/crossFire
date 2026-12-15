@@ -1,3 +1,4 @@
+import {sfx} from './sfx.js?v=r346x';
 import * as THREE from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
 
@@ -994,7 +995,7 @@ export class Volcano {
     ball.ring.scale.setScalar(1.1);
     ball.innerRing.material.opacity=1;ball.innerRing.scale.setScalar(.35);
     const flare=new THREE.Mesh(this.coreGeometry,this.coreMaterial.clone());flare.position.copy(ball.target).add(new THREE.Vector3(0,.45,0));flare.scale.set(.35,.22,.35);this.scene.add(flare);
-    this.flashes.push({ ring: ball.ring, inner:ball.innerRing, flare, age: 0 });
+    sfx.play('pyroMeteor',{at:ball.target,volume:.65});this.flashes.push({ ring: ball.ring, inner:ball.innerRing, flare, age: 0 });
     // Spray sparks upward in volcano local coordinates where the meteor strikes.
     const lx = ball.target.x - this.center.x, lz = ball.target.z - this.center.z;
     for (let s = 0; s < 10; s++) {
@@ -1523,7 +1524,7 @@ export class LavaSpawn {
     mesh.position.copy(from);
     this.scene.add(mesh);
     const axis = new THREE.Vector3(dir.z, 0, -dir.x); // perpendicular to travel: the ball tumbles forward
-    this.fireballs.push({ mesh, velocity: dir.multiplyScalar(MAGMA_BALL.speed), life: MAGMA_BALL.life, axis, hitClock: 0, groundY: from.y });
+    sfx.play('magmaRoll',{at:from});this.fireballs.push({ mesh, velocity: dir.multiplyScalar(MAGMA_BALL.speed), life: MAGMA_BALL.life, axis, hitClock: 0, groundY: from.y });
   }
 
   animateRig() {

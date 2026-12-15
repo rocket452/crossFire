@@ -1,3 +1,4 @@
+import {arcadeSounds,attackFallbacks} from './arcade-sounds.js';
 import {audioOptions} from './audio-options.js?v=r340x';
 // Sound effects (Kenney Sci-Fi Sounds, CC0). One shared WebAudio player: clips are fetched and decoded on first use, played from
 // buffers with random variant/pitch, attenuated by distance from the listener (the camera) and panned left/right, with a cap
@@ -121,12 +122,13 @@ Object.assign(DEFAULTS,{
  luxLanceImpact:{volume:.88,range:440,gap:.08,spread:.025},
  droneEngine:{volume:.22,range:140,gap:0,spread:0},luxLockPing:{volume:.7,range:300,gap:.12,spread:.03},luxSunburst:{volume:.7,range:260,gap:.06,spread:.04},voltBombThrow:{volume:.85,range:300,gap:.3,spread:.03},voltBombBlast:{volume:.95,range:420,gap:.3,spread:.03},voltStrikeBolt:{volume:.95,range:420,gap:.5,spread:.03},voltStrikeBuild:{volume:.85,range:320,gap:.5,spread:.03},voltOrb:{volume:.7,range:280,gap:.5,spread:.04}
 });
+Object.assign(DEFAULTS,arcadeSounds);
 export const SFX_DEFAULTS=DEFAULTS;
-const known=name=>name in SFX_BANK||name in SFX_FILES;
+const known=name=>Object.hasOwn(DEFAULTS,name);
 export class Sfx {
  constructor({base='./sfx/',maxVoices=28}={}){
   this.base=base;this.maxVoices=maxVoices;this.enabled=true;this.muted=false;this.master=.9;this.ctx=null;this.out=null;this.buffers=new Map();this.pending=new Map();
-  this.voices=new Set();this.last=new Map();this.loops=new Map();this.listener=null;this.camPos={x:0,y:0,z:0};this.camRight={x:1,y:0,z:0};
+  this.noiseSeed=0x48c210;this.epoch=0;this.voices=new Set();this.last=new Map();this.loops=new Map();this.listener=null;this.camPos={x:0,y:0,z:0};this.camRight={x:1,y:0,z:0};
  }
  // Call from a user gesture (pointer/key). Safe to call repeatedly.
  unlock(){
@@ -145,7 +147,14 @@ export class Sfx {
   const t=this.ctx?.currentTime??0;
   for(const v of this.voices){const k=v.track;if(!k)continue;const sp=this.spatial(k.at,k.range);v.g.gain.setTargetAtTime(k.base*sp.gain,t,.1);if(v.pan)v.pan.pan.setTargetAtTime(sp.pan,t,.1);}
  }
- file(name,variant){const f=SFX_FILES[name];if(f)return './audio/sfx/'+f[variant%f.length];return this.base+name+'_'+String(variant).padStart(3,'0')+'.mp3';}
+ file(name,variant){
+  if(arcadeSounds[name])return this.base+'arcade/'+arcadeSounds[name].clip+'.mp3';
+  const f=SFX_FILES[name];if(f)return './audio/sfx/'+f[variant%f.length];return this.base+name+'_'+String(variant).padStart(3,'0')+'.mp3';}
+ clip(name,variant){
+  const url=this.file(name,variant),fallback=attackFallbacks[name];
+  if(!fallback)return this.load(url);
+  return this.load(url).then(buf=>buf||this.load(this.base+'arcade/'+fallback+'.mp3'));
+ }
  load(url){
   if(this.buffers.has(url))return Promise.resolve(this.buffers.get(url));
   if(this.pending.has(url))return this.pending.get(url);
@@ -160,6 +169,11 @@ export class Sfx {
   const pan=d>1?Math.max(-1,Math.min(1,(dx*this.camRight.x+dy*this.camRight.y+dz*this.camRight.z)/d))*.8:0;
   return {gain,pan};
  }
+ // Pitch and variant choices must not advance gameplay's random sequence.
+ jitter(){
+  this.noiseSeed=(Math.imul(1664525,this.noiseSeed)+1013904223)>>>0;
+  return this.noiseSeed/4294967296;
+ }
  // Plays one clip. opts: at (a Vector3-like), volume (multiplier), rate (playback rate multiplier), variant (fixed index).
  play(name,opts={}){
   if(!this.enabled||this.muted||!this.ready||!known(name))return null;
@@ -168,12 +182,25 @@ export class Sfx {
   const sp=this.spatial(opts.at,opts.range??D.range);if(sp.gain<.01)return null;
   if(this.voices.size>=this.maxVoices&&!opts.priority)return null;
   this.last.set(name,now);
-  const n=SFX_FILES[name]?.length??SFX_BANK[name],v=opts.variant??Math.floor(Math.random()*n),url=this.file(name,v);
-  const gain=(opts.volume??1)*(D.volume??.3)*sp.gain,rate=(opts.rate??1)*(1+((Math.random()-.5)*2)*(D.spread||0));
-  this.load(url).then(buf=>{if(!buf||!this.enabled)return;const voice=this.start(buf,gain,rate,sp.pan,false);
+  const n=SFX_FILES[name]?.length??SFX_BANK[name]??1,v=opts.variant??Math.floor(this.jitter()*n),epoch=this.epoch;
+  const gain=(opts.volume??1)*(D.volume??.3)*sp.gain,rate=(opts.rate??1)*(1+((this.jitter()-.5)*2)*(D.spread||0));
+  this.clip(name,v).then(buf=>{
+   if(!buf||epoch!==this.epoch||this.muted||!this.enabled||!this.ready)return;
+   // Several decodes can finish together. Enforce the limit at playback
+   // too, letting a priority warning replace one ordinary one-shot.
+   if(!this.room(opts.priority))return;
+   const voice=this.start(buf,gain,rate,sp.pan,false);voice.priority=!!opts.priority;
    // Long clips (a 7 s beam cannon, a rumble) keep following the distance to their source while they play, not just the distance at the start.
    if(opts.at&&buf.duration>1)voice.track={at:opts.at,range:opts.range??D.range,base:(opts.volume??1)*(D.volume??.3)};});
   return true;
+ }
+ room(priority=false){
+  if(this.voices.size<this.maxVoices)return true;
+  if(priority)for(const voice of this.voices){
+   if(voice.src.loop||voice.priority)continue;
+   this.voices.delete(voice);voice.src.stop();return true;
+  }
+  return false;
  }
  start(buf,gain,rate,pan,loop){
   const c=this.ctx,src=c.createBufferSource(),g=c.createGain();src.buffer=buf;src.playbackRate.value=rate;src.loop=loop;g.gain.value=gain;
@@ -188,7 +215,14 @@ export class Sfx {
   let l=this.loops.get(key);
   if(!l){l={name,voice:null,loading:false,last:0,opts};this.loops.set(key,l);}
   l.opts=opts;l.last=this.ctx.currentTime;
-  if(!l.voice&&!l.loading){l.loading=true;this.load(this.file(name,opts.variant??0)).then(buf=>{l.loading=false;if(!buf||!this.loops.has(key))return;l.voice=this.start(buf,0,opts.rate??1,0,true);this.stepLoop(key,l);});}
+  if(!l.voice&&!l.loading&&!l.missing&&this.voices.size<this.maxVoices){
+   l.loading=true;
+   this.clip(name,opts.variant??0).then(buf=>{
+    l.loading=false;l.missing=!buf;
+    if(!buf||!this.enabled||this.muted||this.loops.get(key)!==l||this.ctx.currentTime-l.last>.25||!this.room())return;
+    l.voice=this.start(buf,0,opts.rate??1,0,true);this.stepLoop(key,l);
+   });
+  }
  }
  stepLoop(key,l){
   const now=this.ctx?.currentTime??0;
@@ -218,7 +252,7 @@ export class Sfx {
  // The opening title is silent except for the menu score: mute the world's one-shots and loops, and re-enable them when a
  // mission starts. This is separate from the player's own sound preference (`enabled`).
  setMuted(value=true){const muted=!!value;if(muted===this.muted)return;this.muted=muted;if(muted)this.stopAll();}
- stopAll(){for(const key of [...this.loops.keys()])this.stopLoop(key);for(const v of [...this.voices])try{v.src.stop();}catch{}}
+ stopAll(){this.epoch++;for(const [key,l] of this.loops){this.stopLoop(key);l.voice=null;}for(const v of [...this.voices])try{v.src.stop();}catch{}}
 }
 export const sfx=new Sfx();
 // First user gesture unlocks audio (browsers block it before that).

@@ -1,5 +1,6 @@
+import {sfx} from './sfx.js?v=r346x';
 import * as THREE from './vendor/three.module.js';
-import {EvacRaider,RAIDER_COMBAT} from './evac-raider.js?v=r345x';
+import {EvacRaider,RAIDER_COMBAT} from './evac-raider.js?v=r346x';
 // Simulation seconds, metres and damage. Each type owns exactly one special.
 export const ROBOT_EXPERIMENTS=Object.freeze({
  aegis:{health:900,speed:1.5,turn:Math.PI/2,shieldReduction:.9,coverage:120,range:32,damage:14,cooldown:1.25},
@@ -69,7 +70,7 @@ export class ExperimentalRobot extends EvacRaider {
   if(this.type==='scythe'&&['warning','firing'].includes(this.phase)){
    const warning=this.phase==='warning',yaw=this.sweepStart+(warning?0:Math.min(1,this.phaseClock/c.duration)*THREE.MathUtils.degToRad(c.arc));this.parts.body.rotation.y=yaw-this.root.rotation.y;this.arc.visible=warning;this.arc.rotation.z=this.lockedYaw-this.root.rotation.y-Math.PI/2;this.root.updateMatrixWorld(true);const from=this.barrel.localToWorld(new THREE.Vector3(0,0,this.muzzleZ)),direction=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),hit=this.drawBeam(from,direction,c.range,warning?.025:c.radius);this.beam.material.opacity=warning?.45:1;
    if(!warning&&hit){const power=c.damagePerSecond*dt;if(hit.barrier)hit.barrier.onHit?.(hit.point,power);else if(hit.unit?.alive){if(hit.unit.kind==='hero'){this.heroHits++;this.onHeroHit(hit.unit,hit.point,power);}else this.damage.hurt(hit.unit,power,hit.point);}}
-   if(warning&&this.phaseClock>=c.telegraph){this.phase='firing';this.phaseClock=0;this.specialShots++;}else if(!warning&&this.phaseClock>=c.duration){this.phase='recover';this.phaseClock=0;this.specialCooldown=c.cooldown;this.beam.visible=false;}
+   if(warning&&this.phaseClock>=c.telegraph){sfx.play('scytheBeam',{at:from});this.phase='firing';this.phaseClock=0;this.specialShots++;}else if(!warning&&this.phaseClock>=c.duration){this.phase='recover';this.phaseClock=0;this.specialCooldown=c.cooldown;this.beam.visible=false;}
   }
 
  }

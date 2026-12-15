@@ -153,6 +153,7 @@ export class AssetCityLighting {
    scene.add(light);return light;
   });
   this.renderer=renderer;
+  this.nearest=[];this.distances=new Float64Array(this.lights.length);
   this.nextSelection=0;
  }
  render(scene,camera,time,signs) {
@@ -162,8 +163,16 @@ export class AssetCityLighting {
   for(const light of this.lights)if(light.visible!==signLights){light.visible=signLights;if(!signLights)light.intensity=0;this.nextSelection=0;}
   if(signLights && time>=this.nextSelection && signs){
    this.nextSelection=time+.22;
-   const nearby=signs.filter(s=>!s.section.hasDetached).sort((a,b)=>
-    camera.position.distanceToSquared(a.point)-camera.position.distanceToSquared(b.point));
+   // Keep the same stable nearest-three selection without sorting the district.
+   const nearby=this.nearest,d=this.distances;
+   nearby.length=0;d.fill(Infinity);
+   for(const sign of signs){
+    if(sign.section.hasDetached)continue;
+    const distance=camera.position.distanceToSquared(sign.point);
+    let i=d.length-1;if(distance>=d[i])continue;
+    while(i>0&&distance<d[i-1]){d[i]=d[i-1];nearby[i]=nearby[i-1];i--;}
+    d[i]=distance;nearby[i]=sign;
+   }
    for(const [index,light] of this.lights.entries()){
     const s=nearby[index];
     if(!s){light.intensity=0;continue;}

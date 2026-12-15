@@ -6,27 +6,113 @@ function coloredGeometry(source,variant){let entries=geometryCache.get(source);i
  geometry.setAttribute('color',color);entries.set(variant,geometry);return geometry;
 }
 export function cloneSkinned(source){const clone=source.clone(true),map=new Map();const pair=(a,b)=>{map.set(a,b);for(let i=0;i<a.children.length;i++)pair(a.children[i],b.children[i]);};pair(source,clone);source.traverse(o=>{if(o.isSkinnedMesh){const target=map.get(o);target.skeleton=new THREE.Skeleton(o.skeleton.bones.map(b=>map.get(b)),o.skeleton.boneInverses);target.bind(target.skeleton,o.bindMatrix);}});return clone;}
+// A cool edge light and a warm reflected edge keep the silhouette legible
+// against bright skies and dark streets. A subclass preserves the shader
+// through the material clones used by hit flashes. No extra mesh or pass.
+class HeroMaterial extends THREE.MeshStandardMaterial {
+ onBeforeCompile(shader){
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+   float edge=1.-saturate(dot(normal,normalize(vViewPosition)));
+   vec3 rim=mix(vec3(.38,.12,.065),vec3(.095,.39,.66),smoothstep(-.6,.6,normal.x));
+   outgoingLight+=rim*edge*edge*edge*(.7+.3*normal.y);
+   #include <opaque_fragment>`);
+ }
+}
+const locomotion=/^(Walk|Run(Left|Right|Back)?)$/;
+const armStart=new THREE.Vector3(),elbow=new THREE.Vector3(),wrist=new THREE.Vector3();
+const direction=new THREE.Vector3(),pole=new THREE.Vector3(),reach=new THREE.Vector3(),bend=new THREE.Vector3();
+const origin=new THREE.Vector3(),axis=new THREE.Vector3(),goal=new THREE.Vector3();
+const rotation=new THREE.Quaternion(),delta=new THREE.Quaternion(),parentRotation=new THREE.Quaternion();
+const scale=new THREE.Vector3();
+
 export class HumanoidCharacter {
  constructor(gltf,{variant='north',height=1.86,phase=0}={}){
   this.metadata=gltf.scene.userData.character||{};this.root=new THREE.Group();this.body=cloneSkinned(gltf.scene);this.root.add(this.body);this.body.scale.setScalar(height/(this.metadata.nominalHeight||1.86));this.variant=variant;this.nodes={};this.meshes=[];this.clips=new Map(gltf.animations.map(c=>[c.name,c]));this.mixer=new THREE.AnimationMixer(this.body);this.actions={};this.phase=phase;this.seen=new Set();this.basePose=[];
   this.body.traverse(o=>{if(o.isBone)this.nodes[o.name]=o;if(o.isSkinnedMesh){if(!this.metadata.preserveMaterials){o.geometry=coloredGeometry(o.geometry,variant);let materials=materialCache.get(o.material);if(!materials)materialCache.set(o.material,materials=new Map());if(!materials.has(variant)){const material=o.material.clone();material.roughness=.84;materials.set(variant,material);}o.material=materials.get(variant);}else if(this.metadata.textured&&o.material.emissiveMap){
    // Textured models bake their glowing parts (Kage's eyes) into an emissive map; raise it so they read as lit under bloom.
-   o.material=o.material.clone();o.material.emissiveIntensity=2.6;}o.castShadow=o.receiveShadow=true;
+   o.material=o.material.clone();o.material.emissiveIntensity=2.6;}
+   if((this.metadata.preserveMaterials||!['north','south'].includes(variant))&&o.material.type==='MeshStandardMaterial'){
+    const finish=new HeroMaterial().copy(o.material);
+    if(!finish.roughnessMap&&!finish.metalnessMap&&finish.metalness>.05)finish.roughness=Math.min(.52,finish.roughness);
+    o.material=finish;
+   }
+   o.castShadow=o.receiveShadow=true;
    // Animation/IK-safe local envelope: avoid drawing every off-screen skinned soldier.
    if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();o.boundingSphere=o.geometry.boundingSphere.clone();o.boundingSphere.radius=Math.max(o.boundingSphere.radius*3,(this.metadata.nominalHeight||1.86)*2.2);o.frustumCulled=true;this.meshes.push(o);}});
   this.triangles=this.meshes.reduce((sum,m)=>sum+(m.geometry.index?m.geometry.index.count:m.geometry.getAttribute('position').count)/3,0);this.bones=Object.values(this.nodes);this.rest=this.bones.map(b=>({p:b.position.clone(),q:b.quaternion.clone()}));this.reset();
  }
- reset(){this.mixer.stopAllAction();this.current=null;this.elapsed=0;this.seen.clear();for(let i=0;i<this.bones.length;i++){this.bones[i].position.copy(this.rest[i].p);this.bones[i].quaternion.copy(this.rest[i].q);}this.capture();this.update('Idle',0);}
+ reset(){this.mixer.stopAllAction();this.blends=[];this.current=null;this.elapsed=0;this.seen.clear();for(let i=0;i<this.bones.length;i++){this.bones[i].position.copy(this.rest[i].p);this.bones[i].quaternion.copy(this.rest[i].q);}this.capture();this.update('Idle',0);}
  capture(){for(let i=0;i<this.bones.length;i++){const bone=this.bones[i];if(!this.basePose[i])this.basePose[i]={p:bone.position.clone(),q:bone.quaternion.clone()};else{this.basePose[i].p.copy(bone.position);this.basePose[i].q.copy(bone.quaternion);}}}
  update(name,dt,{rate=1,time=null,loop=true}={}){
   if(!this.clips.has(name))name='Idle';for(let i=0;i<this.bones.length;i++){this.bones[i].position.copy(this.basePose[i].p);this.bones[i].quaternion.copy(this.basePose[i].q);}
-  if(name!==this.current){const old=this.current&&this.actions[this.current],action=this.actions[name]??=this.mixer.clipAction(this.clips.get(name));action.reset();action.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);action.clampWhenFinished=!loop;action.time=this.current?0:this.phase;action.enabled=true;action.setEffectiveWeight(1);action.fadeIn(old ? .14 : 0).play();if(old)old.fadeOut(.14);this.current=name;this.elapsed=0;this.seen.add(name);}
-  const action=this.actions[name];action.setEffectiveTimeScale(rate);this.mixer.update(Math.max(0,dt));if(time!==null){action.time=Math.max(0,Math.min(time,this.clips.get(name).duration));this.mixer.update(0);}this.elapsed+=dt;this.capture();this.root.updateWorldMatrix(true,true);
+  const step=Math.max(0,dt),clip=this.clips.get(name);
+  const action=this.actions[name]??=this.mixer.clipAction(clip);
+  if(name!==this.current){
+   const old=this.actions[this.current],stride=locomotion.test(name)&&locomotion.test(this.current);
+   // Carry the stride between strafing and forward motion. When input
+   // interrupts a fade, start from the actual weights, never full strength.
+   const start=stride?old.time/old.getClip().duration*clip.duration:old?0:this.phase;
+   this.blends.length=0;
+   for(const a of Object.values(this.actions))if(a.isScheduled()){
+    this.blends.push({a,weight:a.getEffectiveWeight()});
+   }
+   const returning=this.blends.find(b=>b.a===action);
+   if(returning&&action.paused&&!loop&&time===null){
+    // Resume a recently interrupted one-shot from the start, even if it clamped.
+    action.reset().setEffectiveWeight(returning.weight);
+   }else if(!returning){
+    action.reset().setEffectiveWeight(old?0:1).play();action.time=start;
+    if(old)this.blends.push({a:action,weight:0});
+   }
+   action.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);
+   action.clampWhenFinished=!loop;
+   this.fadeSeconds=(locomotion.test(name)||name==='Jump') ? .085 : .14;
+   this.current=name;this.elapsed=0;this.seen.add(name);
+  }
+  this.elapsed+=step;
+  if(this.blends.length){
+   const t=THREE.MathUtils.smoothstep(this.elapsed,0,this.fadeSeconds);
+   for(const {a,weight} of this.blends){
+    if(t===1&&a!==action)a.stop();
+    else a.setEffectiveWeight(THREE.MathUtils.lerp(weight,a===action?1:0,t));
+   }
+   if(t===1)this.blends.length=0;
+  }
+  // Explicitly sampled poses (jump, fall, get-up) need only one evaluation.
+  if(time!==null)action.time=THREE.MathUtils.clamp(time,0,clip.duration);
+  action.setEffectiveTimeScale(time===null?rate:0);
+  this.mixer.update(step);this.capture();this.root.updateWorldMatrix(true,true);
  }
  world(name){return this.nodes[name].getWorldPosition(new THREE.Vector3());}
- point(bone,child,target){const from=bone.getWorldPosition(new THREE.Vector3()),current=child.getWorldPosition(new THREE.Vector3()).sub(from),desired=target.clone().sub(from);if(current.lengthSq()<1e-8||desired.lengthSq()<1e-8)return;const world=bone.getWorldQuaternion(new THREE.Quaternion()).premultiply(new THREE.Quaternion().setFromUnitVectors(current.normalize(),desired.normalize()));bone.quaternion.copy(bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert()).multiply(world);bone.updateWorldMatrix(false,true);}
+ point(bone,child,target){
+  child.updateWorldMatrix(true,false);
+  origin.setFromMatrixPosition(bone.matrixWorld);
+  axis.setFromMatrixPosition(child.matrixWorld).sub(origin);goal.copy(target).sub(origin);
+  if(axis.lengthSq()<1e-8||goal.lengthSq()<1e-8)return;
+  bone.matrixWorld.decompose(origin,rotation,scale);
+  bone.parent.matrixWorld.decompose(origin,parentRotation,scale);
+  rotation.premultiply(delta.setFromUnitVectors(axis.normalize(),goal.normalize()));
+  bone.quaternion.copy(parentRotation.invert()).multiply(rotation);
+  bone.updateWorldMatrix(false,true);
+ }
  arm(side,target){
-  const upper=this.nodes['B_'+side+'_UpperArm'],lower=this.nodes['B_'+side+'_Forearm'],hand=this.nodes['B_'+side+'_Hand'];this.root.updateWorldMatrix(true,true);const a=upper.getWorldPosition(new THREE.Vector3()),b=lower.getWorldPosition(new THREE.Vector3()),end=hand.getWorldPosition(new THREE.Vector3()),u=a.distanceTo(b),l=b.distanceTo(end),delta=target.clone().sub(a),distance=THREE.MathUtils.clamp(delta.length(),Math.abs(u-l)+.001,u+l-.001),direction=delta.normalize(),pole=this.root.localToWorld(new THREE.Vector3(side==='L'?-1:1,.8,-.35)).sub(a);pole.addScaledVector(direction,-pole.dot(direction)).normalize();const along=(u*u-l*l+distance*distance)/(2*distance),knee=a.clone().addScaledVector(direction,along).addScaledVector(pole,Math.sqrt(Math.max(0,u*u-along*along))),reach=a.clone().addScaledVector(direction,distance);this.point(upper,lower,knee);this.point(lower,hand,reach);
+  const upper=this.nodes['B_'+side+'_UpperArm'],lower=this.nodes['B_'+side+'_Forearm'],hand=this.nodes['B_'+side+'_Hand'];
+  // Refresh only the chain being solved, including its ancestors. Reading
+  // all three positions from that one walk avoids posing the entire crowd
+  // again for each hand. point() updates attached geometry after each turn.
+  hand.updateWorldMatrix(true,false);
+  armStart.setFromMatrixPosition(upper.matrixWorld);
+  elbow.setFromMatrixPosition(lower.matrixWorld);wrist.setFromMatrixPosition(hand.matrixWorld);
+  const u=armStart.distanceTo(elbow),l=elbow.distanceTo(wrist);
+  direction.copy(target).sub(armStart);
+  const distance=THREE.MathUtils.clamp(direction.length(),Math.abs(u-l)+.001,u+l-.001);
+  direction.normalize();
+  pole.set(side==='L'?-1:1,.8,-.35).applyMatrix4(this.root.matrixWorld).sub(armStart);
+  pole.addScaledVector(direction,-pole.dot(direction)).normalize();
+  const along=(u*u-l*l+distance*distance)/(2*distance);
+  bend.copy(armStart).addScaledVector(direction,along).addScaledVector(pole,Math.sqrt(Math.max(0,u*u-along*along)));
+  reach.copy(armStart).addScaledVector(direction,distance);
+  this.point(upper,lower,bend);this.point(lower,hand,reach);
  }
  syncArms(proxies){for(const[side,key]of [['L','l'],['R','r']]){const from=proxies['upperarm_'+key].getWorldPosition(new THREE.Vector3()),elbow=proxies['forearm_'+key].getWorldPosition(new THREE.Vector3()),hand=proxies['forearm_'+key].localToWorld(new THREE.Vector3(0,-.47,.05)),upper=this.nodes['B_'+side+'_UpperArm'],lower=this.nodes['B_'+side+'_Forearm'],end=this.nodes['B_'+side+'_Hand'];const origin=upper.getWorldPosition(new THREE.Vector3()),u=origin.distanceTo(lower.getWorldPosition(new THREE.Vector3())),l=lower.getWorldPosition(new THREE.Vector3()).distanceTo(end.getWorldPosition(new THREE.Vector3()));this.point(upper,lower,origin.clone().addScaledVector(elbow.clone().sub(from).normalize(),u));const at=lower.getWorldPosition(new THREE.Vector3());this.point(lower,end,at.addScaledVector(hand.sub(elbow).normalize(),l));}}
  hand(side='R'){return this.world('B_'+side+'_Hand');}

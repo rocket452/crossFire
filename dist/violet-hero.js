@@ -1,3 +1,4 @@
+import {sfx} from './sfx.js?v=r346x';
 import {VioletOrbEffects} from './violet-orb-effects.js?v=violet-charge-380';
 import * as THREE from './vendor/three.module.js';
 import {BarrierCapacitor,VIOLET_BEAM,VIOLET_OVERLOAD,VIOLET_ORB,VIOLET_SHIELD_CHARGE_RATE,violetOrbPower} from './hero-powers.js?v=428';
@@ -7,7 +8,7 @@ import {advanceVioletFlight,VIOLET_TUNING} from './violet-flight.js?v=387';
 import {RescuePolicy,interceptPoint} from './hero-defense.js?v=evacuation-57';
 
 import {VioletFlightPose} from './violet-flight-pose.js?v=393';
-import {HumanoidCharacter} from './humanoid-character.js?v=overall-performance-238';
+import {HumanoidCharacter} from './humanoid-character.js?v=r346x';
 export class VioletHero {
  constructor(scene,gltf,spec,{characterModel=null,getRobot,traceOrb,onOrbHit,onPowerHit=()=>0,redirect=()=>null,onEvent=()=>{},buildings=[],getMissileTarget=()=>null,claimMissile=()=>{}}){
   Object.assign(this,{onPowerHit,redirect,scene,spec,getRobot,traceOrb,onOrbHit,onEvent,buildings,getMissileTarget,claimMissile});this.policy=new RescuePolicy();this.shieldShake=new ShieldShake();
@@ -98,7 +99,7 @@ export class VioletHero {
  }
  updatePowerBeam(dt,time,robot,aim=null){
   this.aura.material.color.set('#ac35ff');this.aura.material.opacity=.22;const wasCharging=this.capacitor.phase==='charging',damageSeconds=this.capacitor.step(dt),charging=this.capacitor.phase==='charging',progress=this.capacitor.chargeProgress;
-  if(wasCharging&&!charging)this.onEvent('Violet releases the force beam!');
+  if(wasCharging&&!charging){sfx.play('forceBeam',{at:this.root.position});this.onEvent('Violet releases the force beam!');}
   this.mode=charging?'force-charge':'force-beam';this.velocity.set(0,0,0);this.shield.visible=false;this.shieldDeploy=0;this.contact.visible=false;this.chargeOrb.visible=false;this.charging=false;this.defenseTarget=null;
   const target=aim||robot.aimPoint(this.root.position),yaw=Math.atan2(target.x-this.root.position.x,target.z-this.root.position.z);this.root.rotation.set(0,yaw,0);
   this.flightPose.step(dt,this.velocity,yaw,{raised:true});this.flightPose.applyVisual(this.root,this.visual,time);if(charging)this.visual.rotateX(-.10*Math.sin(progress*Math.PI));this.pose(time);this.root.updateMatrixWorld(true);
@@ -150,7 +151,7 @@ export class VioletHero {
  }
  pose(time){this.flightPose.pose(this.nodes,time);}
  isShielding(){return this.mode==='blocking'||this.shield.visible||this.shieldDeploy>.015;}
- launch(from,target,missile=null,charge=1){if(this.capacitor.overloadRemaining>0||this.capacitor.remaining>0||this.isShielding()||this.attackCooldown>0)return false;const mesh=this.makeOrb();mesh.position.copy(from);mesh.scale.setScalar(THREE.MathUtils.lerp(.62,1,charge));this.vfx.add(mesh);const power=missile?{damage:VIOLET_ORB.interceptDamage,radius:VIOLET_ORB.interceptRadius}:violetOrbPower(charge);this.orbs.push({mesh,power,manual:!!this.active,targetMissile:missile,direction:target.clone().sub(from).normalize(),life:5,trail:0});this.shots++;return true;}
+ launch(from,target,missile=null,charge=1){if(this.capacitor.overloadRemaining>0||this.capacitor.remaining>0||this.isShielding()||this.attackCooldown>0)return false;const mesh=this.makeOrb();mesh.position.copy(from);mesh.scale.setScalar(THREE.MathUtils.lerp(.62,1,charge));this.vfx.add(mesh);const power=missile?{damage:VIOLET_ORB.interceptDamage,radius:VIOLET_ORB.interceptRadius}:violetOrbPower(charge);sfx.play('forceOrb',{at:from,rate:1.2-.25*charge});this.orbs.push({mesh,power,manual:!!this.active,targetMissile:missile,direction:target.clone().sub(from).normalize(),life:5,trail:0});this.shots++;return true;}
  advanceOrbs(dt,time,alive){
   this.orbEffects.update(dt);
   for(let i=this.orbs.length-1;i>=0;i--){const o=this.orbs[i];o.life-=dt;if((!alive&&!o.targetMissile)||(o.targetMissile&&!o.targetMissile.alive))o.life=0;

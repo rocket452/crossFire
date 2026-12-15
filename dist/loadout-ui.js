@@ -1,10 +1,10 @@
 import {controls} from './controls.js?v=r340x';
-import {LiberationUI,roundClock} from './liberation-ui.js?v=r340x';
+import {LiberationUI,roundClock} from './liberation-ui.js?v=r346x';
 import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=r340x';
 import {validateLoadout,loadoutComplete,debugAvailable,debugSettings,setDebug,debugInvincible} from './loadout-store.js?v=r340x';
 import {HEROES as ROSTER} from './hero-roster.js?v=r340x';
 import {guideFor} from './hero-guide.js?v=r340x';
-import {sfx} from './sfx.js?v=r345x';
+import {sfx} from './sfx.js?v=r346x';
 // City Liberation Loadout screens: the pre-deployment loadout builder and the in-mission HUD (no XP, credits, shop
 // or upgrade drafts; the build, passive states and the mission's mastery instead).
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);

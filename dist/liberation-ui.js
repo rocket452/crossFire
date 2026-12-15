@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 
-import {cloneSkinned} from './humanoid-character.js?v=435';
+import {cloneSkinned} from './humanoid-character.js?v=r346x';
 import {HeroHealthBar} from './hero-health-bar.js?v=r340x';
 import {debugInvincible} from './loadout-store.js?v=r340x';
 const BANNER_SECONDS=3.2;

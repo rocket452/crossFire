@@ -2,7 +2,7 @@ import {Vector3,Mesh,SphereGeometry,MeshBasicMaterial,AdditiveBlending} from './
 import {SOLAR_CONFIG} from './lux-solar.js?v=r340x';
 import {SunfallFx} from './sunfall-fx.js?v=r340x';
 import {SolarCannonFx} from './solar-cannon-fx.js?v=7';
-import {sfx} from './sfx.js?v=r345x';
+import {sfx} from './sfx.js?v=r346x';
 // Luxmancer in City Liberation Loadout: the Sunfall ultimate, the selected ability variants and passive perks on the
 // run's LoadoutCombat. Energy costs, charge/lock/recharge times and lock rules are retuned through the hero's hooks.
 const vec=p=>new Vector3().copy(p);
@@ -90,7 +90,7 @@ export function installLux(combat,hero){
   hero.effects?.burst?.('lance',origin||point,vec(ray||UP),false);
   if(variant==='solar-singularity'){
    const unit=target.unit,ticks=Math.round(P('sunfall','seconds',1.5)/.1),per=P('sunfall','damage',1500)/ticks;
-   {const sh=target.unit.shapes[0];sunfx.strike(vec(sh?sh.center:point),{radius:P('sunfall','radius',2.5)*1.2,seconds:P('sunfall','seconds',1.5),camera:hero.player?.camera,follow:()=>{const s2=unit.alive&&unit.shapes[0];return s2?vec(s2.center).setY(point.y):null;}});hero.shake?.(2.5);}
+   {const sh=target.unit.shapes[0];sfx.play('sunfall',{at:point,priority:true});sunfx.strike(vec(sh?sh.center:point),{radius:P('sunfall','radius',2.5)*1.2,seconds:P('sunfall','seconds',1.5),camera:hero.player?.camera,follow:()=>{const s2=unit.alive&&unit.shapes[0];return s2?vec(s2.center).setY(point.y):null;}});hero.shake?.(2.5);}
    for(let i=0;i<ticks;i++)combat.delay(.1*i,()=>{if(!unit.alive)return;const shape=unit.shapes[0];if(!shape)return;const at=vec(shape.center);
     run.options.arc?.(at.clone().add(new Vector3(0,40,0)),at,solar);combat.damage({unit,part:shape.part,point:at},per,ctx);
     for(const t of combat.targets(at,P('sunfall','radius',2.5),unit.entity))combat.damage(t,per*P('sunfall','splash',.25),ctx);});
@@ -99,7 +99,7 @@ export function installLux(combat,hero){
   const beamR=variant==='solar-cataclysm'?P('sunfall','radius',14):SUNFALL.radius;
   run.options.ring?.(point,beamR,solar);sunfx.telegraph(point,beamR,SUNFALL.delay);
   combat.delay(SUNFALL.delay,()=>{
-   sunfx.strike(point,{radius:beamR,seconds:variant==='solar-cataclysm'?P('sunfall','seconds',5):undefined,camera:hero.player?.camera});hero.shake?.(variant==='solar-cataclysm'?3:2.5);
+   sfx.play('sunfall',{at:point,priority:true});sunfx.strike(point,{radius:beamR,seconds:variant==='solar-cataclysm'?P('sunfall','seconds',5):undefined,camera:hero.player?.camera});hero.shake?.(variant==='solar-cataclysm'?3:2.5);
    for(let i=0;i<4;i++)run.options.arc?.(point.clone().add(new Vector3((i-1.5)*.8,45,0)),point,solar);
    if(variant==='solar-cataclysm'){const radius=P('sunfall','radius',14),pulses=Math.round(P('sunfall','seconds',5)/P('sunfall','interval',.5));
     for(let i=0;i<pulses;i++)combat.delay(i*P('sunfall','interval',.5),()=>{run.options.ring?.(point,radius,solar);for(const t of combat.targets(point,radius))combat.damage(t,P('sunfall','damage',70),ctx);});return;}
@@ -143,7 +143,7 @@ export function installLux(combat,hero){
    if(flat>C.range){target.x=from.x+(target.x-from.x)/flat*C.range;target.z=from.z+(target.z-from.z)/flat*C.range;}
    const T=Math.min(C.maxFlight,Math.max(C.minFlight,from.distanceTo(target)/C.speed)),v=target.clone().sub(from).divideScalar(T);v.y+=.5*C.gravity*T;
    const cast=combat.cast('solar-cannon',C.damage*factor,target);
-   this.shell={p:from.clone(),v,age:0,T,factor,ctx:{...cast,kind:'solar-cannon'}};this.phase='idle';this.t=0;
+   sfx.play('solarRelease',{at:from});this.shell={p:from.clone(),v,age:0,T,factor,ctx:{...cast,kind:'solar-cannon'}};this.phase='idle';this.t=0;
    run.options.ring?.(vec(hero.root.position),6,solar);hero.shake?.(1.5);hero.effects?.burst?.('lance',from,v.clone().normalize(),false);
   },
   step(dt){
@@ -197,7 +197,7 @@ export function installLux(combat,hero){
    // Solar Mines
    for(const m of [...state.mines]){if(m.until<=now){state.mines.splice(state.mines.indexOf(m),1);continue;}
     m.pulse-=dt;if(m.pulse<=0){m.pulse=.6;run.options.ring?.(m.p,1.2,solar);}
-    if(combat.targets(m.p,P('sunburst','trigger',3)).length){state.mines.splice(state.mines.indexOf(m),1);combat.area(m.p,P('sunburst','radius',4),P('sunburst','damage',140),combat.casts.get('spray')||{kind:'spray',ancestry:[],factor:1},'solar mine',solar,null,false);state.stats.mineBursts++;}}
+    if(combat.targets(m.p,P('sunburst','trigger',3)).length){state.mines.splice(state.mines.indexOf(m),1);sfx.play('solarMine',{at:m.p,rate:.55});combat.area(m.p,P('sunburst','radius',4),P('sunburst','damage',140),combat.casts.get('spray')||{kind:'spray',ancestry:[],factor:1},'solar mine',solar,null,false);state.stats.mineBursts++;}}
   },
   diagnostics(){return{hero:'lux',ultimateCooldown:+state.cooldown.toFixed(1),reserve:+state.reserve.toFixed(1),heat:+state.heat.toFixed(1),hot:+state.hot.toFixed(1),overload:+state.overload.toFixed(1),
    station:+stationBonus().toFixed(2),mines:state.mines.length,stats:{...state.stats}};},

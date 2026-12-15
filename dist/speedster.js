@@ -40,10 +40,10 @@ import {RunnerDash,DASH} from './runner-dash.js?v=r340x';
 import {TouchStick} from './touch-stick.js?v=twin-stick-22';
 import {selectRunnerAim} from './runner-aim.js?v=r340x';
 import {RunnerFeedback} from './runner-feedback.js?v=r340x';
-import {HumanoidCharacter} from './humanoid-character.js?v=kage-armor-323';
-import {juice} from './juice.js?v=r345x';
+import {HumanoidCharacter} from './humanoid-character.js?v=r346x';
+import {juice} from './juice.js?v=r346x';
 import {scorch} from './scorch-marks.js?v=r340x';
-import {sfx} from './sfx.js?v=r345x';
+import {sfx} from './sfx.js?v=r346x';
 export const WALL_ZOOM_OUT=.2;
 // Lightning beam damage is +30% over the tuned base.
 export const VOLT_BEAM_DAMAGE_BONUS=1.3;
@@ -277,7 +277,7 @@ export class Speedster {
   const direction=new THREE.Vector3().copy(sight?.point||far).sub(from).normalize();
   const end=from.clone().addScaledVector(direction,c.range);
   const hit=this.traceAim(from,end,{...options,radius:c.radius});
-  this.thunder.release(from,hit?.point||end,direction);this.liberation?.onPunch?.(c,from,direction);
+  sfx.play('thunderPunch',{at:from,rate:1.15-.32*c.p,volume:.65+.35*c.p});this.thunder.release(from,hit?.point||end,direction);this.liberation?.onPunch?.(c,from,direction);
   this.thunderAim=direction;
   const shoulder=this.character?.world('B_R_UpperArm')??from,fist=shoulder.clone().addScaledVector(direction,.66).addScaledVector(this.bodyUp,.02);
   if(hit?.unit?.kind==='robot')this.onThunderHit(hit,c.damage,c.stagger,c,direction);

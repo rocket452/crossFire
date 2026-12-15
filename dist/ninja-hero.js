@@ -1,25 +1,26 @@
-import {juice} from './juice.js?v=r345x';
+import {sfx} from './sfx.js?v=r346x';
+import {juice} from './juice.js?v=r346x';
 import {pitchHeroBoom,heroViewDirection,LookFilter} from './hero-camera.js?v=r340x';
-import {KunaiMarks,KUNAI_MARKS_REQUIRED} from './kunai-marks.js?v=r345x';
-import {LaserShuriken} from './laser-shuriken.js?v=r345x';
+import {KunaiMarks,KUNAI_MARKS_REQUIRED} from './kunai-marks.js?v=r346x';
+import {LaserShuriken} from './laser-shuriken.js?v=r346x';
 import {HERO_CAMERA} from './hero-camera-config.js?v=shoulder-camera-480';
 import {KageSmoke,guardHeroInSmoke} from './kage-smoke.js?v=390';
 import {KageBombs} from './kage-bombs.js?v=r340x';
 import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=433';
-import {KageAttacks,kageHitPower} from './kage-attacks.js?v=r345x';
+import {KageAttacks,kageHitPower} from './kage-attacks.js?v=r346x';
 import {ChargedShuriken} from './charged-shuriken.js?v=435';
 import {ShurikenWorld} from './shuriken-world.js?v=r340x';
 import {ShurikenEffects} from './shuriken-effects.js?v=r340x';
 import {KageGlitch} from './kage-glitch.js?v=518';
 import {KageTearField} from './kage-tears.js?v=2';
-import {ThousandCuts} from './kage-thousand-cuts.js?v=r345x';
-import {KageDashCut} from './kage-dash-cut.js?v=r345x';
+import {ThousandCuts} from './kage-thousand-cuts.js?v=r346x';
+import {KageDashCut} from './kage-dash-cut.js?v=r346x';
 import {traceImpact} from './combat-collision.js?v=r340x';
 import {HeroHurt} from './hero-hurt.js?v=hero-hurt-118';
 import {HeroRagdoll} from './hero-ragdoll.js?v=r340x';
 import * as THREE from './vendor/three.module.js';
-import {HumanoidCharacter} from './humanoid-character.js?v=kage-eyes-558';
-import {NinjaMotion,NINJA} from './ninja-motion.js?v=r345x';
+import {HumanoidCharacter} from './humanoid-character.js?v=r346x';
+import {NinjaMotion,NINJA} from './ninja-motion.js?v=r346x';
 import {useKageSprint} from './kage-sprint.js?v=r340x';
 import {fixKageElbows} from './kage-elbow.js?v=r340x';
 import {swingArms} from './kage-arm-swing.js?v=r340x';
@@ -61,7 +62,7 @@ export class NinjaHero {
   this.bombs=new KageBombs(scene,shurikenConfig.bomb,{
    ...projectileOptions,canThrow:()=>KAGE_BOMB_ABILITIES_ENABLED,
    units:()=>this.getDashEnemies(),missiles:()=>this.getAttackThreats(),hit:(hit,power,kind)=>this.hit(hit,power,kind),
-   onThrow:()=>{this.throwPose=.25;this.shurikenEffects.tone(shurikenConfig.feedback.throwHz);this.glitch?.attack('throw',this.character.hand('R'),this.aim()?.clone().sub(this.character.hand('R')).normalize());}
+   onThrow:()=>{if(shurikenConfig.feedback.sound!==false)sfx.play('starThrow',{at:this.character.hand('R')});this.throwPose=.25;this.shurikenEffects.tone(shurikenConfig.feedback.throwHz);this.glitch?.attack('throw',this.character.hand('R'),this.aim()?.clone().sub(this.character.hand('R')).normalize());}
   });
   this.smoke=new KageSmoke(scene,shurikenConfig.smoke,{
    canDeploy:()=>KAGE_BOMB_ABILITIES_ENABLED&&this.enabled!==false,
@@ -186,7 +187,7 @@ export class NinjaHero {
   if(Math.hypot(toward.x,toward.z)>.001)this.yaw=body.yaw=Math.atan2(toward.x,toward.z);
   this.pitch=0;
  }this.pose(0,null);this.updateCamera(1,true);return from;}
- throwAt(target){if(this.projectiles.length>=NINJA.maxProjectiles)return;const from=this.character.hand('R'),dir=target.clone().sub(from).normalize();this.projectiles.push({position:from.clone(),dir,age:0,life:NINJA.shurikenRange/NINJA.shurikenSpeed,owner:'kage',trailClock:0});this.lastThrowOrigin=from.toArray();this.shots++;if(this.active)juice.recoil(.3);}
+ throwAt(target){if(this.projectiles.length>=NINJA.maxProjectiles)return;const from=this.character.hand('R'),dir=target.clone().sub(from).normalize();if(this.shurikenConfig?.feedback?.sound!==false)sfx.play('starThrow',{at:from});this.projectiles.push({position:from.clone(),dir,age:0,life:NINJA.shurikenRange/NINJA.shurikenSpeed,owner:'kage',trailClock:0});this.lastThrowOrigin=from.toArray();this.shots++;if(this.active)juice.recoil(.3);}
  updateProjectiles(dt){for(let i=this.projectiles.length-1;i>=0;i--){const p=this.projectiles[i],to=p.position.clone().addScaledVector(p.dir,NINJA.shurikenSpeed*dt),transit=this.redirect(p,p.position,to);if(transit){p.position.copy(transit.position);p.dir.copy(transit.direction);}else{const hit=this.traceWorld(p.position,to,{allied:true,radius:NINJA.shurikenRadius,moving:true});if(hit){p.position.copy(hit.point);this.hit(hit,NINJA.shurikenDamage,'shuriken');p.life=0;}else p.position.copy(to);}p.age+=dt;p.life-=dt;p.trailClock-=dt;if(p.trailClock<=0&&p.life>0){this.particles.push({p:p.position.clone(),v:p.dir.clone().multiplyScalar(-1),life:.15,max:.15});p.trailClock=.045;if(this.particles.length>120)this.particles.shift();}if(p.life<=0)this.projectiles.splice(i,1);}}
  update(dt,time){
   if(!this.enabled)return;this.gateLoadout();this.ultimate?.step(dt);if(this.ragdoll.active){this.hurt.step(dt,this.active);this.time=time;this.ragdollStep(dt);this.updateProjectiles(dt);this.renderEffects(dt);return;}this.ragdoll.update(dt);if(this.dashResetSeconds>0){this.dashResetSeconds=Math.max(0,this.dashResetSeconds-dt);if(!this.dashResetSeconds)this.clearDashReset();}this.hurt.step(dt,this.active);this.time=time;this.throwTimer=Math.max(0,this.throwTimer-dt);this.throwPose=Math.max(0,this.throwPose-dt);this.airTuck=Math.max(0,this.airTuck-dt);this.somersault=Math.max(0,this.somersault-dt);this.wallPose=Math.max(0,this.wallPose-dt);this.landing=Math.max(0,this.landing-dt);this.hitSeconds=Math.max(0,(this.hitSeconds||0)-dt);let target=null,fire=false,laser=false,secondary=false,slash=false,input={};

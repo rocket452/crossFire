@@ -1,8 +1,8 @@
 import * as THREE from './vendor/three.module.js';
 import {terrainHeight} from './runner-motion.js?v=r340x';
 import {CodeStar} from './laser-star-code.js?v=3';
-import {juice} from './juice.js?v=r345x';
-import {sfx} from './sfx.js?v=r345x';
+import {juice} from './juice.js?v=r346x';
+import {sfx} from './sfx.js?v=r346x';
 const SOUND_FALLOFF=90;   // metres from Kage at which the shuriken's loop reaches its quiet floor
 const _f=new THREE.Vector3(),_u=new THREE.Vector3(),_n=new THREE.Vector3(),_z=new THREE.Vector3(0,0,1),_y=new THREE.Vector3(0,1,0),_q=new THREE.Quaternion(),_s=new THREE.Quaternion();
 
@@ -81,6 +81,7 @@ export class LaserShuriken {
  }
  stop(impact){
   this.state='grinding';this.age=0;this.tick=0;
+  if(this.hero.shurikenConfig?.feedback?.sound!==false)sfx.play('starContact',{at:this.mesh.position,rate:.73});
   if(impact?.kind==='ground'){
    const p=this.mesh.position;
    p.y=terrainHeight(p.x,p.z)+RING_TUBE_RADIUS*this.radius+.02;
@@ -143,7 +144,7 @@ export class LaserShuriken {
     if(!returning&&hit.unit&&this.variant()==='ricochet-star'&&(this.bounces??0)<this.param('bounces',3)){
      const from=new THREE.Vector3().copy(hit.point),next=h.getDashEnemies().filter(u=>u.alive&&!u.hidden&&!u.dashPhased&&!this.seen.has(u)&&u.shapes.length)
       .map(u=>({u,point:new THREE.Vector3().copy(u.shapes[0].center)})).filter(t=>t.point.distanceTo(from)<=this.param('radius',15)&&!world.flightSolid(from,t.point,0,true)).sort((a,b)=>a.point.distanceTo(from)-b.point.distanceTo(from))[0];
-     if(next){this.bounces=(this.bounces??0)+1;this.bounceFactor=(this.bounceFactor??1)*this.param('falloff',.75);this.direction.copy(next.point).sub(from).normalize();this.travel=Math.max(0,this.travel-this.param('radius',15));}
+     if(next){if(this.hero.shurikenConfig?.feedback?.sound!==false)sfx.play('starContact',{at:from,rate:1.4});this.bounces=(this.bounces??0)+1;this.bounceFactor=(this.bounceFactor??1)*this.param('falloff',.75);this.direction.copy(next.point).sub(from).normalize();this.travel=Math.max(0,this.travel-this.param('radius',15));}
     }
     if(!returning&&hit.unit?.alive){
      this.recent=hit;this.grace=c.stopGrace;

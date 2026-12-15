@@ -1,3 +1,4 @@
+import {sfx} from './sfx.js?v=r346x';
 import {frontBarrierHit} from './hero-defense.js?v=390';
 import {projectileIntercept} from './projectile-intercept.js?v=bastion-tracks-lead-145';
 import {markVisibleProjectile} from './projectile-silhouette.js?v=charged-shuriken-130';
@@ -39,7 +40,7 @@ export class BastionProjectiles {
   if(slot.pattern==='mines'){local=[Math.sin(angle)*c.mines.placementRadius,1+(i%c.mines.levels)*c.mines.heightStep,Math.cos(angle)*c.mines.placementRadius];}
   if(slot.pattern==='curve'){const p=b.root.worldToLocal(vector(b.player.position));local=[p.x+Math.cos(angle)*c.curve.initialOffset,p.y+c.projectiles.collisionHeight,p.z+Math.sin(angle)*c.curve.initialOffset];extra.canCurve=s.cycle>=c.escalation.combineFromCycle;}
   if(slot.pattern==='pressure'){const left=s.markedRoute.includes('left')?-1:1,front=s.markedRoute.includes('front')?1:-1;local=[left*3.8,c.routes.pressureHeights[i%c.routes.pressureHeights.length],front*4.6];}
-  this.spawn(origin,b.model.world(local),slot.pattern,c.projectiles.speed,extra);this.emitted++;b.effects?.impact(origin,'#ffbc66',.35);
+  if(this.spawn(origin,b.model.world(local),slot.pattern,c.projectiles.speed,extra))sfx.play('bastionVolley',{at:origin,rate:slot.pattern==='mines'?.68:1});this.emitted++;b.effects?.impact(origin,'#ffbc66',.35);
  }
  remove(orb){const i=this.orbs.indexOf(orb);if(i>=0)this.orbs.splice(i,1);}
  deflect(orb,target){if(orb.friendly||orb.kind==='gatling')return;orb.friendly=true;orb.kind='deflected';orb.velocity.copy(target).sub(orb.position).normalize().multiplyScalar(this.config.deflect.speed);orb.age=0;this.deflected++;this.boss.effects?.impact(orb.position,'#8affee');}

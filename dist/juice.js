@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=r345x';
+import {sfx} from './sfx.js?v=r346x';
 // Combat feel ("juice") in one place: trauma camera shake, directional kick, recoil, charge FOV squeeze, per-hit freeze
 // frames, hit-confirm audio layers and sound ducking. Everything is driven by a few config tables so it can be tuned
 // without touching gameplay code. Camera offsets are applied just before the frame renders and removed right after, so
@@ -28,12 +28,20 @@ export const JUICE={
 };
 const tmpV=new THREE.Vector3(),tmpQ=new THREE.Quaternion(),tmpE=new THREE.Euler(),DEG=Math.PI/180;
 const noise=(t,s)=>Math.sin(t*JUICE.shake.hz+s)*.6+Math.sin(t*JUICE.shake.hz*.61+s*2.3)*.4;
-function spring(s,target,k,c,dt){const a=(target-s.x)*k-s.v*c;s.v+=a*dt;s.x+=s.v*dt;}
+// Exact damped motion for the two underdamped camera springs. The old
+// Euler step could reverse the first impulse or grow at 20 fps.
+function spring(s,{stiffness:k,damping},dt){
+ if(!s.x&&!s.v)return;
+ const d=damping*.5,w=Math.sqrt(k-d*d),a=Math.exp(-d*dt);
+ const c=a*Math.cos(w*dt),b=a*Math.sin(w*dt)/w,x=s.x;
+ s.x=c*x+b*(s.v+d*x);s.v=c*s.v-b*(k*x+d*s.v);
+ if(Math.abs(s.x)+Math.abs(s.v)<1e-6)s.x=s.v=0;
+}
 export class Juice{
  constructor(){
   this.t=0;this.traumaValue=0;this.stop=0;this.lastFreeze=-9;this.lastConfirm=-9;this.lastPunch=-9;
   this.pitch={x:0,v:0};this.pull={x:0,v:0};this.kickX={x:0,v:0};this.kickY={x:0,v:0};this.kickZ={x:0,v:0};
-  this.fov={x:0,v:0};this.chargeTarget=0;this.chargeAge=9;this.applied=null;this.weakUntil=-1;this.overlay=null;
+  this.fov={x:0,v:0};this.chargeTarget=0;this.chargeAge=9;this.applied=null;this.weakUntil=-1;this.overlay=null;this.saved={q:new THREE.Quaternion(),p:new THREE.Vector3()};
  }
  // ---- shake / kick / recoil
  trauma(amount,{at=null,range=60,camera=null}={}){
@@ -102,23 +110,23 @@ export class Juice{
  }
  // ---- per-frame
  update(elapsed){
-  const dt=Math.min(.05,elapsed);this.t+=elapsed;
+  const dt=Math.max(0,elapsed);this.t+=elapsed;
   this.stop=Math.max(0,this.stop-elapsed);
   this.traumaValue=Math.max(0,this.traumaValue-JUICE.shake.decay*dt);
   this.chargeAge+=elapsed;if(this.chargeAge>.12&&this.chargeTarget>0){this.chargeTarget=0;this.showVignette(0);}
   const R=JUICE.recoilReturn,K=JUICE.kick;
-  spring(this.pitch,0,R.stiffness,R.damping,dt);spring(this.pull,0,K.stiffness,K.damping,dt);
-  spring(this.kickX,0,K.stiffness,K.damping,dt);spring(this.kickY,0,K.stiffness,K.damping,dt);spring(this.kickZ,0,K.stiffness,K.damping,dt);
+  spring(this.pitch,R,dt);spring(this.pull,K,dt);
+  spring(this.kickX,K,dt);spring(this.kickY,K,dt);spring(this.kickZ,K,dt);
   // FOV: ease toward the squeeze while charging; spring back fast on release.
   const target=-JUICE.lanceFov.narrow*(this.chargeTarget*this.chargeTarget);
-  if(this.chargeTarget>0)this.fov.x+=(target-this.fov.x)*Math.min(1,dt*10);
+  if(this.chargeTarget>0)this.fov.x+=(target-this.fov.x)*(1-Math.exp(-dt*11));
   else this.fov.x*=Math.exp(-dt/(JUICE.lanceFov.release*.35));
  }
  active(){return this.traumaValue>.001||Math.abs(this.pitch.x)>.01||Math.abs(this.pull.x)>.002||Math.abs(this.kickX.x)+Math.abs(this.kickY.x)+Math.abs(this.kickZ.x)>.002||Math.abs(this.fov.x)>.02;}
  begin(camera,now){
   if(!this.active()){this.applied=null;return;}
   const s=this.traumaValue*this.traumaValue,sh=JUICE.shake,t=now/1000;
-  this.applied={q:camera.quaternion.clone(),p:camera.position.clone(),fov:camera.fov};
+  this.applied=this.saved;this.saved.q.copy(camera.quaternion);this.saved.p.copy(camera.position);this.saved.fov=camera.fov;
   tmpE.set((noise(t,1.3)*sh.pitch*s+this.pitch.x)*DEG,noise(t,7.1)*sh.yaw*s*DEG,noise(t,13.7)*sh.roll*s*DEG,'YXZ');
   camera.quaternion.multiply(tmpQ.setFromEuler(tmpE));
   camera.position.add(tmpV.set(this.kickX.x,this.kickY.x,this.kickZ.x));camera.position.add(tmpV.set(0,0,this.pull.x).applyQuaternion(this.applied.q));
