@@ -18,7 +18,6 @@ export const MISSION_DIALOGUE_LINES=Object.freeze({
  'm2.victory.2':{speaker:'UNIT 0417',text:"Did you hear that? Who's speaking?"},
  'm3.descend':{speaker:'PYROCLAST',text:"Like what I've done with the place?"},
  'm3.rumble':{speaker:'PYROCLAST',text:'Feel the earth break!'},
- 'm3.erupt':{speaker:'PYROCLAST',text:'Shatter my magma core if you dare!'},
  'm3.phase3':{speaker:'PYROCLAST',text:'Enough games — BURN!'},
  'm3.burnout':{speaker:'PYROCLAST',text:"I was told to burn. I don't remember who told me."},
  'm3.defeat.1':{speaker:'PYROCLAST',text:"I... hate you. I just don't know why."},

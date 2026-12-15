@@ -3,8 +3,8 @@ import {Pyroclast} from './pyroclast.js?v=r332x';
 import {DUEL} from './pyroclast-duel.js?v=r294x';
 import {PyroclastHeatHud} from './pyroclast-heat-hud.js?v=r279x';
 import {PYROCLAST} from './pyroclast-config.js?v=r325x';
-import {Mission1Battle} from './mission1-battle.js?v=r332x';
-import {MissionDialogue} from './mission-dialogue.js?v=r307x';
+import {Mission1Battle} from './mission1-battle.js?v=r334x';
+import {MissionDialogue} from './mission-dialogue.js?v=r334x';
 import {MissionMusic} from './mission-music.js?v=r260x';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
 import {CityFire,RubbleField,Volcano,LavaSpawn} from './mission3-volcano.js?v=r323x';
@@ -233,7 +233,6 @@ export class Mission3Battle {
       if(!this.eruptionAnnounced&&this.volcano.erupting){
         this.eruptionAnnounced=true;
         this.eruptionShotClock=MISSION3.eruptionShotInterval;
-        this.line(MissionDialogue.line('m3.erupt'));
         this.onEvent('Destroy 4 Lava Spawns to shatter the eruption!');
       }
       if(this.volcano.erupting&&this.pyro.combatUnit?.alive&&!this.pyro.ragdoll){
