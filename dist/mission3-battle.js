@@ -1,13 +1,13 @@
 import * as THREE from './vendor/three.module.js';
-import {Pyroclast} from './pyroclast.js?v=r351x';
-import {DUEL} from './pyroclast-duel.js?v=r351x';
-import {PyroclastHeatHud} from './pyroclast-heat-hud.js?v=r351x';
-import {PYROCLAST} from './pyroclast-config.js?v=r351x';
-import {Mission1Battle} from './mission1-battle.js?v=r351x';
-import {MissionDialogue} from './mission-dialogue.js?v=r351x';
-import {MissionMusic} from './mission-music.js?v=r351x';
+import {Pyroclast} from './pyroclast.js?v=r353x';
+import {DUEL} from './pyroclast-duel.js?v=r353x';
+import {PyroclastHeatHud} from './pyroclast-heat-hud.js?v=r353x';
+import {PYROCLAST} from './pyroclast-config.js?v=r353x';
+import {Mission1Battle} from './mission1-battle.js?v=r353x';
+import {MissionDialogue} from './mission-dialogue.js?v=r353x';
+import {MissionMusic} from './mission-music.js?v=r353x';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
-import {CityFire,RubbleField,Volcano,LavaSpawn} from './mission3-volcano.js?v=r351x';
+import {CityFire,RubbleField,Volcano,LavaSpawn} from './mission3-volcano.js?v=r353x';
 
 // Mission 3 — Inferno. Pyroclast descends on a burning city. At half health he zips to the middle of the map, raises a
 // volcano and rains telegraphed lava for ten seconds; every lava ball leaves a LavaSpawn behind. Then the fight resumes.

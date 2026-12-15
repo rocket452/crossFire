@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {SpatialChunkBatch} from './spatial-chunk-batch.js?v=r351x';
+import {SpatialChunkBatch} from './spatial-chunk-batch.js?v=r353x';
 import {makeRelayAsset} from './relay-design.js?v=347';
 import {ASSET_CITY} from './asset-city-config.js?v=311';
 
