@@ -19,6 +19,12 @@ assert.deepEqual(dialogue.history.map(x=>x.text),['first']);assert.equal(host.ch
 dialogue.update(2);assert.deepEqual(dialogue.history.map(x=>x.text),['first','second']);assert.equal(host.children.length,1,'the new line replaces the current line');
 dialogue.update(2);assert.deepEqual(dialogue.history.map(x=>x.text),['first','second','third']);assert.equal(host.children.length,1,'dialogue lines never overlap');
 dialogue.play([{speaker:'UNIT 0417',text:'queued',delay:4}]);dialogue.clear();dialogue.update(5);assert.equal(host.children.length,0);assert.equal(dialogue.queue.length,0,'clear cancels visible and queued lines');
+const portraits=new Map();
+for(const speaker of ['UNIT 0417','UNIT 0262','SUPERVISOR','PYROCLAST']){
+ dialogue.show({speaker,text:'portrait check'});portraits.set(speaker,dialogue.element._html);
+ assert(portraits.get(speaker).includes('mission-portrait--'+speaker.toLowerCase().replaceAll(' ','-')),'each speaker has a labeled portrait: '+speaker);
+}
+assert.equal(new Set(portraits.values()).size,4,'each speaking NPC has a distinct profile picture');
 const {GAME_TITLE,showMissionTitleCard}=await import('../dist/mission-title-card.js');let titleDone=0;const titleCard=showMissionTitleCard({host,seconds:60,onDone:()=>titleDone++});assert.equal(titleCard.element.querySelector('b').textContent,GAME_TITLE);assert(titleCard.element._html.includes('Session still open.'));titleCard.skip();assert.equal(titleDone,1,'title card is skippable and continues once');
 
 const [{Mission1Battle}, {MISSION4,Mission4Battle}]=await Promise.all([import('../dist/mission1-battle.js'),import('../dist/mission4-battle.js')]);

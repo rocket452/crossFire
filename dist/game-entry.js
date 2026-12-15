@@ -15,5 +15,5 @@ const scene=url.searchParams.get('scene')||'mission-1',practice=url.searchParams
 let quietTitle=false;try{quietTitle=sessionStorage.getItem('crossfire.quietTitle')==='1';sessionStorage.removeItem('crossfire.quietTitle');}catch{}
 menuMusic.hold(quietTitle);
 if(!embeddedMission()&&!quietTitle&&(scene==='mission-1'||scene==='wave-defense'||practice))menuMusic.start();
-await import('./battle.js?v=r359x');
+await import('./battle.js?v=r362x');
 menuMusic.hold(false);

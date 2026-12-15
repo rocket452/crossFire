@@ -91,10 +91,10 @@ import {addCityBarrier} from './city-barrier.js?v=r359x';
 import {Mission1Battle} from './mission1-battle.js?v=r359x';
 import {tipsHtml} from './mission-tips.js?v=r359x';
 import {MissionHeroHealth} from './mission-hero-health.js?v=r359x';
-import {Mission2Battle} from './mission2-battle.js?v=mission2-approach-climb-1';
-import {Mission3Battle} from './mission3-battle.js?v=r359x';
-import {Mission4Battle} from './mission4-battle.js?v=r359x';
-import {MissionDialogue} from './mission-dialogue.js?v=r359x';
+import {Mission2Battle} from './mission2-battle.js?v=mission2-dialogue-ui-1';
+import {Mission3Battle} from './mission3-battle.js?v=r361x';
+import {Mission4Battle} from './mission4-battle.js?v=mission4-defeat-screen-1';
+import {MissionDialogue} from './mission-dialogue.js?v=npc-dialogue-ui-1';
 import {showMissionTitleCard} from './mission-title-card.js?v=r359x';
 import {Mission2Terrain,MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2MovementBounds} from './mission2-map.js?v=r359x';
 import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSILE_UNIT_BLAST_RADIUS} from './robot-missiles.js?v=r359x';
@@ -398,7 +398,7 @@ function bankDeathPoints(){
  try{const report=missionStats?.finish(simTime);if(report){const kept=Math.round(report.total*DEATH_POINT_FRACTION);if(kept>0)new LoadoutStore().awardPoints(kept);report.defeat={penalty:1-DEATH_POINT_FRACTION,kept,lost:report.total-kept};deathReport=report;}}catch(error){console.warn('Mission points could not be banked',error);}
 }
 const missionCompleted=()=>{sfx.stopLoop('volt-arc');missionHealth?.reset();pendingMissionReport=missionStats?.finish(simTime)||null;feedbackMissionEnd('victory',pendingMissionReport);};
-const missionFailed=()=>{sfx.stopLoop('volt-arc');const report=missionStats?.finish(simTime)||null;feedbackMissionEnd('defeat',report);paused=true;keys.clear();document.exitPointerLock?.();if(missionHealth){missionHealth.setTips(tipsHtml(sceneKey()));missionHealth.showScreen('Mission failed','The civilian evacuation bunker was destroyed.');}};
+const missionFailed=()=>{pauseMenu?.close();sfx.stopLoop('volt-arc');const report=missionStats?.finish(simTime)||null;feedbackMissionEnd('defeat',report);paused=true;keys.clear();document.exitPointerLock?.();if(missionHealth){missionHealth.setTips(tipsHtml(sceneKey()));missionHealth.showScreen('Mission failed','The civilian evacuation bunker was destroyed.');}};
 // The report's score is banked as mission points, spent on the City Liberation Loadout screen.
 const missionReportDue=()=>{if(!pendingMissionReport)return;const report=pendingMissionReport;pendingMissionReport=null;
  try{const wallet=new LoadoutStore();report.banked=report.total;report.wallet=wallet.awardPoints(report.total);}catch(error){console.warn('Mission points could not be banked',error);}
@@ -1358,7 +1358,7 @@ async function initialize(){try{const [g,data,infantryModel,infantryMotion,cockp
 // Mission 3 starts in a burning street: the buildings right in front of the hero are cleared and left as burning rubble.
 if(mission3Mode){const start=MISSION1_HERO_START,zone={halfWidth:45,ahead:85,minBehind:5},kept=[],cleared=[];for(const b of layout.buildings){const dz=start.z-b.z,inFront=dz>=zone.minBehind&&dz<=zone.ahead&&Math.abs(b.x-start.x)<=zone.halfWidth,flankCover=b.floors<=4&&Math.abs(b.x-start.x)>26,ruined=!inFront&&b.floors>4&&Math.hypot(b.x-start.x,b.z-start.z)>40&&((Math.abs(Math.round(b.x*7+b.z*13))%10)<3);(inFront&&!flankCover||ruined?cleared:kept).push(b);}layout={...layout,buildings:kept};mission3ClearedBuildings=cleared;}
 soldierParts=infantryModel;soldierMotion=infantryMotion;humanoidModel=humanoid;// Rainbow Star and Cinder Fang share the humanoid body now that the female model is not deployed.
-HeroRagdoll.world={ground:terrainHeight,trace:(from,to)=>traceImpact(from,to,{sections:arenaSections(),ground:false}),bounds:()=>runner?.motion?.bounds||null};const female=humanoid;physics=new DestructionWorld({maxDynamic:innerWidth<700?110:160,playerReserve:innerWidth<700?20:28,onDamage:buildingDamaged,onDetach:syncChunkColor,onFreeze:syncChunk,onMove:syncChunk,onCollapse:(id,f)=>{feed(id+' · structural supports failed. Floors '+(f+1)+' and above collapsing.');const b=buildingRecords.get(id);emitParticle('smoke',new THREE.Vector3(b.x,f*3+2,b.z),9,.9);}});addChunks();
+HeroRagdoll.world={ground:terrainHeight,trace:(from,to)=>traceImpact(from,to,{sections:arenaSections(),ground:false}),bounds:()=>runner?.motion?.bounds||null};const female=humanoid;physics=new DestructionWorld({maxDynamic:innerWidth<700?110:160,playerReserve:innerWidth<700?20:28,onDamage:buildingDamaged,onDetach:syncChunkColor,onFreeze:syncChunk,onMove:syncChunk,onCollapse:(id,f)=>{missionRaiders?.fire?.removeBuilding(id);feed(id+' · structural supports failed. Floors '+(f+1)+' and above collapsing.');const b=buildingRecords.get(id);emitParticle('smoke',new THREE.Vector3(b.x,f*3+2,b.z),9,.9);}});addChunks();
  if(assetCity){
   const {loadPackagedCityTextures}=await import('./asset-city-textures.js?v=r359x');
   await loadPackagedCityTextures(assetCity);
@@ -1432,9 +1432,9 @@ const bruiserOptions={spiderModel,isRooftopHero,onDebris:spec=>physics.addWreck(
    openStreet:p=>!traceImpact({x:p.x,y:.3,z:p.z},{x:p.x,y:24,z:p.z},{sections:physics.chunks,ground:false,radius:3}),
    ring:(p,r,color)=>ui.ring(p,r,color),
    arc:(from,to,color)=>ui.arc(from,to,color),
-   visible:districtVisible,walker:robot,startArsenal:()=>arsenal.reset(),pyroclastGround,onPyroclastImpact:pyroclastImpact,onPyroclastDeath:(p,o)=>robotDeathEffects.explode(p,o),
+   visible:districtVisible,walker:robot,startArsenal:()=>arsenal.reset(),pyroclastGround,onPyroclastImpact:pyroclastImpact,onPyroclastDeath:(p,o)=>robotDeathEffects.explode(p,o),onLavaSpawnDeath:point=>{const burst=point.clone().add(new THREE.Vector3(0,.8,0));emitParticle('flash',burst,1,1.1);emitParticle('spark',burst,12,.75);},
     // Mission 3's volcano rumbles the camera, rolls a deep sub-bass drone and booms through the city as it climbs.
-    onVolcanoRumble:(power,volcano)=>{droneImpactShake=Math.max(droneImpactShake,Math.min(1.2,power));sfx.loop('volcano-rumble','spaceEngineLarge',{at:volcano?.center,volume:.3+.45*power,rate:.3+.2*power});},
+    onVolcanoRumble:(power,volcano)=>{droneImpactShake=Math.max(droneImpactShake,Math.min(1.7,power*2.4));sfx.loop('volcano-rumble','spaceEngineLarge',{at:volcano?.center,volume:.3+.45*power,rate:.3+.2*power});},
     onVolcanoBoom:(point,power=1)=>sfx.play('lowFrequency_explosion',{at:point,volume:.72+.45*power,rate:.74-.24*power}),
    titanModel,vanguardModel,roninTexturedModel,pyroclastTexturedModel,onTitanImpact:titanImpact,groundHeight:(x,z)=>terrainHeight(x,z),skitterBuildingBoxes:climbableBuildingBoxes,
    // The DREADNOUGHT mini-boss keeps its keel above every roof, the arcology's cap included.

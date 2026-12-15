@@ -45,11 +45,11 @@ spawn.recordHit();spawn.update(.01,1.1,{x:10,y:0,z:0});assert(spawn.root.scale.x
 spawn.destroy();assert.equal(spawn.dead,true);
 console.log('PASS lava spawn weighted rig, walk/throw animation, hand attachment, hit box and flash');
 { // Magma balls: twice the old 0.34 radius, rolling along the ground toward the player, tumbling, scorching heroes they pass through.
- const hits=[],sc=new T.Scene(),s2=new LavaSpawn(sc,{add:()=>({alive:true})},{id:'m',position:{x:0,y:0,z:0},getTargets:()=>[],hurtHeroes:(p,r,d)=>hits.push([p.clone(),r,d])});
+ const hits=[],sc=new T.Scene(),groundHeight=(x,z)=>x*.1,s2=new LavaSpawn(sc,{add:()=>({alive:true})},{id:'m',position:{x:0,y:0,z:0},groundHeight,getTargets:()=>[],hurtHeroes:(p,r,d)=>hits.push([p.clone(),r,d])});
  s2.throwFireball({x:20,y:0,z:0});const b=s2.fireballs[0];
  assert(b.mesh.geometry.parameters.radius*b.mesh.scale.x>=.68-1e-9,'magma ball is twice the old fireball radius');
- const y0=b.mesh.position.y,r0=b.mesh.quaternion.clone();for(let i=0;i<30;i++)s2.update(1/60,i/60,{x:20,y:0,z:0});
- assert(b.mesh.position.x>5&&Math.abs(b.mesh.position.y-y0)<.2,'it rolls along the ground, not through the air');
+ const r0=b.mesh.quaternion.clone();for(let i=0;i<30;i++)s2.update(1/60,i/60,{x:20,y:0,z:0});
+ assert(b.mesh.position.x>5&&Math.abs(b.mesh.position.y-(groundHeight(b.mesh.position.x,b.mesh.position.z)+.68))<1e-6,'it follows the terrain at its rolling radius instead of floating above the ground');
  assert(b.mesh.quaternion.angleTo(r0)>.5,'and tumbles as it rolls');assert(hits.length>=1,'it scorches while rolling through');
  for(let i=0;i<400;i++)s2.update(1/60,10+i/60,{x:20,y:0,z:0});assert.equal(s2.fireballs.length,s2.fireballs.filter(f=>f.life>0).length,'burnt-out balls are removed');
  console.log('PASS rolling magma balls');

@@ -19,12 +19,12 @@ const titanModel={scene:g.scene,animations:g.animations};
 const scene=new THREE.Scene();
 const heroEntity={receiveEyeHit(){},motion:{velocity:new THREE.Vector3(),applyKnockback(){}}};
 const heroUnit={id:'volt',kind:'hero',alive:true,entity:heroEntity,shapes:[{center:new THREE.Vector3(RELAY.x+20,1.5,RELAY.z+30),half:{x:.5,y:1,z:.5}}]};
-let mission,result=null;
+let mission,result=null,finishCalls=0,failures=0;
 const damage=new UnitDamage(unit=>mission.disable(unit));
 const trace=(a,b,owner,radius)=>traceImpact(a,b,{targets:[mission.relay],radius});
 mission=new Mission4Battle(scene,damage,{
  buildings:[],walker:{root:new THREE.Group(),combatUnit:{shapes:[]},reset(){this.dead=false;},applyWalkPose(){},shapes(){return[];}},
- visible:()=>true,finalBossDefeated:()=>true,status(){},finish:won=>{result=won;},startArsenal(){},getTargets:()=>[heroUnit],onEvent(){},
+ visible:()=>true,finalBossDefeated:()=>true,status(){},finish:won=>{result=won;finishCalls++;},onMissionFailed:()=>{failures++;result=false;},startArsenal(){},getTargets:()=>[heroUnit],onEvent(){},
  bruiser:{visible:()=>true,trace,isPathClear:()=>true},drone:{physics:{},visible:()=>true,trace,roof:()=>null,redirect:()=>null,audio:()=>null,particle(){},burst(){},onWreck(){},onRemoveSmoke(){},cameraImpact(){},onRoundHit(){}},
  roninPathClear:()=>true,groundHeight:()=>0,titanModel,skitterBuildingBoxes:()=>[],titanBuildingBoxes:()=>[]
 });
@@ -103,7 +103,10 @@ assert.equal(result,null);
 for(const x of mission.titans)x.destroy();
 step(8+MISSION4.victoryDelay);
 assert.equal(result,true,'killing all four titans wins the mission');
+assert.equal(finishCalls,1,'victory still uses the shared result screen');
 // Losing the rocket during the defence ends it.
-heal=false;mission.reset();result=null;t=0;mission.relay.alive=false;mission.relay.health=0;step(MISSION4.prepSeconds+1);
-assert.equal(result,false,'losing the rocket loses the mission');
+heal=false;mission.reset();result=null;finishCalls=0;failures=0;t=0;mission.relay.alive=false;mission.relay.health=0;step(MISSION4.prepSeconds+1);
+assert.equal(result,false,'losing the rocket marks the mission failed');
+assert.equal(failures,1,'mission failure uses the dedicated defeat-screen callback');
+assert.equal(finishCalls,0,'mission failure does not open the shared result/pause panel');
 console.log('PASS mission 4: mireguard packs, edge skitters, liftoff, four titans, win and lose');

@@ -455,14 +455,15 @@ export class Pyroclast {
   const mat=new THREE.MeshBasicMaterial({color:0xff7a22,transparent:true,opacity:.8,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
   const mesh=new THREE.Mesh(this.shockGeometry,mat);mesh.position.set(at.x,at.y,at.z);mesh.frustumCulled=false;this.scene.add(mesh);
   const core=new THREE.Mesh(this.shockGeometry,new THREE.MeshBasicMaterial({color:0xffe9a8,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));core.scale.set(1,.35,1);mesh.add(core);
-  (this.shockwaves||=[]).push({mesh,core,x:at.x,y:at.y,z:at.z,r:c.startRadius,hit:new Set()});
+  (this.shockwaves||=[]).push({mesh,core,x:at.x,y:at.y,z:at.z,r:c.startRadius,age:0,hit:new Set()});
  }
  updateShockwaves(dt){
   const c=this.config.meteors.finale.shockwave;if(!c||!this.shockwaves?.length)return;
   for(const w of [...this.shockwaves]){
-   w.r+=c.speed*dt;
+   w.age+=dt;w.r+=c.speed*dt;
    const fade=Math.max(0,Math.min(1,(c.maxRadius-w.r)/(c.maxRadius*.35)));
-   w.mesh.scale.set(w.r,c.height,w.r);w.mesh.material.opacity=.8*fade;w.core.material.opacity=.9*fade;
+   const pulse=.1+.9*(.5+.5*Math.sin(w.age*Math.PI*3));
+   w.mesh.scale.set(w.r,c.height,w.r);w.mesh.material.opacity=.8*fade*pulse;w.core.material.opacity=.9*fade*pulse;
    for(const u of this.targets()){
     if(w.hit.has(u.id)||!u.alive||!u.shapes?.length)continue;
     const p=this.heroPosition(u),d=Math.hypot(p.x-w.x,p.z-w.z);

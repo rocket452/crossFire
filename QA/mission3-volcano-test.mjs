@@ -8,20 +8,34 @@ const root = new URL('../dist/', import.meta.url).href;
 const T = await import(root + 'vendor/three.module.js');
 const { Volcano,CityFire } = await import(root + 'mission3-volcano.js');
 
-const cityFire=new CityFire(new T.Scene(),[{x:4,z:-3,footprint:12,floors:10}]);
+const cityFire=new CityFire(new T.Scene(),[{id:'burning-building',x:4,z:-3,footprint:12,floors:10}]);
 cityFire.update(1/60,2);
 assert.equal(cityFire.groundGlows.count,1,'each burning building has an animated ground glow');
 assert.equal(cityFire.fireTips[0].count,8,'instanced flame tongues layer above the main fire sprites');
 assert(cityFire.groundGlows.instanceColor,'firelight flicker is stored per building');
+const firstFlame=cityFire.flames[0],flamePoint={x:firstFlame.x,y:firstFlame.baseY+firstFlame.height/2,z:firstFlame.z};
+assert(cityFire.flameAt(flamePoint),'the standing building flame is active');
+cityFire.removeBuilding('burning-building');
+assert.equal(cityFire.flameAt(flamePoint),null,'collapsed buildings no longer have damaging flame columns');
+const hiddenMatrix=new T.Matrix4(),hiddenScale=new T.Vector3();
+for(const mesh of [...cityFire.fireLayers,...cityFire.fireCores,...cityFire.fireTips,...cityFire.smokeLayers,...cityFire.emberLayers,cityFire.groundGlows]){
+  mesh.getMatrixAt(0,hiddenMatrix);assert.equal(hiddenScale.setFromMatrixScale(hiddenMatrix).length(),0,'all visual fire effects are hidden for a collapsed building');
+}
+cityFire.reset();cityFire.update(1/60,3);
+assert(cityFire.flameAt(flamePoint),'reset restores the building fire effects');
+const sparseFires=new CityFire(new T.Scene(),Array.from({length:10},(_,i)=>({x:i*20,z:0,footprint:10,floors:8})));
+assert.equal(sparseFires.glowSpots.length,5,'only half of the standing buildings start on fire');
+assert.equal(sparseFires.flames.length,40,'initial facade and roof flames are limited to the five burning buildings');
+assert.equal(sparseFires.smoke.length,30);assert.equal(sparseFires.embers.length,10);
 
 const scene = new T.Scene();
 const bounds = { minX: -80, maxX: 80, minZ: -80, maxZ: 80 };
-const booms = [], rumbles = [], impacts = [];
+const booms = [], rumbles = [], riseRumbles = [], impacts = [];
 const vol = new Volcano(scene, {
   position: { x: 0, z: 0 }, bounds, groundY: .08, height: 38, maxBalls: 10, ballInterval: .62,
   riseSeconds: 9, rumbleSeconds: 4.5, sinkSeconds: 3.2,
   getPlayerPosition: () => ({ x: 24, y: 0, z: -18 }),
-  onImpact: p => impacts.push(p), onRumble: n => rumbles.push(n), onBoom: p => booms.push(p)
+  onImpact: p => impacts.push(p), onRumble: (n,volcano) => {rumbles.push(n);if(volcano.stage==='rising')riseRumbles.push(n);}, onBoom: p => booms.push(p)
 });
 
 const dt = 1 / 60;
@@ -70,6 +84,7 @@ assert.equal(vol.stage, 'risen');
 assert(booms.length >= 4, 'booms punctuate the rise: ' + booms.length);
 assert(rumbles.length > 100, 'camera rumble runs through the whole sequence');
 assert(Math.max(...rumbles) <= 1, 'rumble strength is normalised');
+assert(riseRumbles.length > 100 && Math.max(...riseRumbles) > .6, 'the rising volcano sustains a noticeable camera-rumble signal');
 assert(seen.slabsHeaved > .3, 'tectonic crust slabs heave outward as the mountain climbs: ' + seen.slabsHeaved);
 assert(seen.crackSpread > .8, 'fissures widen into the street: ' + seen.crackSpread);
 assert(vol.veinMaterial.opacity > 0, 'magma rivers glow down the finished cone');

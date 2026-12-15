@@ -35,7 +35,7 @@ const { VampireFlyer, VampirePlayer, VAMPIRE } = await import(root + 'vampire-fl
 // 2. Mission3Battle: active Burnout defers Volcano; 4 LavaSpawn kills shatter eruption -> Phase 3 + Burnout + resource surge
 {
   const scene = new T.Scene();
-  const events = [];
+  const events = [], spawnDeathBursts = [];
   const hero = {
     active: true,
     energy: { amount: 20 },
@@ -54,7 +54,8 @@ const { VampireFlyer, VampirePlayer, VAMPIRE } = await import(root + 'vampire-fl
     getTargets: () => [heroUnit],
     groundHeight: () => 0.08,
     pyroclastGround: (x, z) => new T.Vector3(x, 0.08, z),
-    onEvent: e => events.push(e)
+    onEvent: e => events.push(e),
+    onLavaSpawnDeath: point => spawnDeathBursts.push(point.clone())
   });
   battle.start('mission-3', hero);
   for (let i = 0; i < 60 * 6; i++) battle.update(1 / 60, i / 60);
@@ -103,6 +104,12 @@ const { VampireFlyer, VampirePlayer, VAMPIRE } = await import(root + 'vampire-fl
   const spawnsBefore = battle.lavaSpawns.length;
   battle.onMeteorLand(new T.Vector3(5, 0.08, 5), true);
   assert.equal(battle.lavaSpawns.length, spawnsBefore + 1, 'Phase 3 meteor finale drops a LavaSpawn');
+  const survivors=[...battle.lavaSpawns],survivorPoints=survivors.map(spawn=>spawn.root.position.clone());
+  battle.complete();
+  assert(survivors.every(spawn=>spawn.dead),'Pyroclast defeat kills remaining LavaSpawns');
+  assert.equal(battle.lavaSpawns.length,0,'defeated LavaSpawns are removed from the mission');
+  assert.equal(spawnDeathBursts.length,survivors.length,'each surviving LavaSpawn triggers one small death burst');
+  assert(survivorPoints.every(point=>spawnDeathBursts.some(burst=>burst.distanceTo(point)<1e-8)),'each death burst starts at its LavaSpawn');
   console.log('PASS Mission3 interactive volcano interrupt, burnout defer, low sink, and Phase 3 escalation');
 }
 

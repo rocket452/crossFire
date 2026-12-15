@@ -293,6 +293,8 @@ console.log('PASS pyroclast accepts plain army-unit centres');
 {
  const f=fixture(),{pyro,heroUnit}=f;pyro.spawn();const c=PYROCLAST.meteors.finale.shockwave,center=heroUnit.shapes[0].center;
  pyro.spawnShockwave(new T.Vector3(0,0,0));const w=pyro.shockwaves[0];assert(w&&pyro.scene.children.includes(w.mesh),'shockwave spawned');
+ pyro.updateShockwaves(1/6);const bright=w.mesh.material.opacity;
+ pyro.updateShockwaves(1/3);assert(bright>w.mesh.material.opacity*3,'the expanding shockwave flashes brightly to telegraph its jump hazard');
  let hits=0;const orig=pyro.hurtHeroes.bind(pyro);pyro.hurtHeroes=(...a)=>{hits++;return orig(...a);};
  // a hero standing on the street 30 m out, and a second pass with one jumping over it
  center.set(30,1,0);for(let i=0;i<60*4;i++)pyro.updateShockwaves(1/60);

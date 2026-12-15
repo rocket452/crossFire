@@ -229,47 +229,49 @@ function makeSmokeTexture() {
 export class CityFire {
   constructor(scene, buildings = []) {
     this.scene = scene;
+    const burningBuildings=buildings.filter((_,index)=>index%2===0);
     this.group = new THREE.Group();
     this.group.name = 'Mission 3 city fires';
     scene.add(this.group);
     this.flames = [];
     this.smoke = [];
     this.embers = [];
+    this.destroyedBuildings = new Set();
     const flameTexture = makeFireTexture(), smokeTexture = makeSmokeTexture();
     const plane = new THREE.PlaneGeometry(1, 1);
     const fireMaterial = new THREE.MeshBasicMaterial({ map: flameTexture, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false });
     const smokeMaterial = new THREE.MeshBasicMaterial({ map: smokeTexture, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending, toneMapped: false });
-    const fireCount = buildings.length * 8, smokeCount = buildings.length * 6, emberCount = buildings.length * 2;
+    const fireCount = burningBuildings.length * 8, smokeCount = burningBuildings.length * 6, emberCount = burningBuildings.length * 2;
     this.fireLayers = [new THREE.InstancedMesh(plane, fireMaterial, fireCount), new THREE.InstancedMesh(plane, fireMaterial, fireCount)];
     this.fireCores = [new THREE.InstancedMesh(plane, fireMaterial, fireCount), new THREE.InstancedMesh(plane, fireMaterial, fireCount)];
     this.fireTips = [new THREE.InstancedMesh(plane, fireMaterial, fireCount), new THREE.InstancedMesh(plane, fireMaterial, fireCount)];
     this.smokeLayers = [new THREE.InstancedMesh(plane, smokeMaterial, smokeCount), new THREE.InstancedMesh(plane, smokeMaterial, smokeCount)];
     this.emberLayers = [new THREE.InstancedMesh(plane, fireMaterial, emberCount), new THREE.InstancedMesh(plane, fireMaterial, emberCount)];
     const glowGeometry=new THREE.CircleGeometry(1,32).rotateX(-Math.PI/2),glowMaterial=new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.31,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
-    this.groundGlows=new THREE.InstancedMesh(glowGeometry,glowMaterial,buildings.length);this.groundGlows.count=0;this.groundGlows.frustumCulled=false;this.groundGlows.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(buildings.length*3),3);this.group.add(this.groundGlows);
+    this.groundGlows=new THREE.InstancedMesh(glowGeometry,glowMaterial,burningBuildings.length);this.groundGlows.count=0;this.groundGlows.frustumCulled=false;this.groundGlows.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(burningBuildings.length*3),3);this.group.add(this.groundGlows);
     this.glowSpots=[];
     for (const mesh of [...this.fireLayers, ...this.fireCores, ...this.fireTips, ...this.smokeLayers, ...this.emberLayers]) { mesh.count = 0; mesh.frustumCulled = false; this.group.add(mesh); }
     this.dummy = new THREE.Object3D();
-    for (const [i, building] of buildings.entries()) {
+    for (const [i, building] of burningBuildings.entries()) {
       const footprint = Math.max(6, building.footprint ?? 10);
       const height = Math.max(12, (building.floors ?? 8) * 3);
-      this.glowSpots.push({x:building.x,z:building.z,y:building.groundY??.12,radius:footprint*.86,phase:i*1.73});
+      this.glowSpots.push({buildingId:building.id,x:building.x,z:building.z,y:building.groundY??.12,radius:footprint*.86,phase:i*1.73});
       for (let k = 0; k < 4; k++) {
         const angle = i * 1.73 + k * 2.1;
         const x = building.x + Math.cos(angle) * footprint * .34, z = building.z + Math.sin(angle) * footprint * .34;
         const baseY = height * (.38 + (k % 2) * .18), width = 2.4 + Math.min(4, footprint * .18) * (k === 1 ? 1.2 : .82);
         const flameHeight = 7 + Math.min(11, height * .28) * (k === 1 ? 1.12 : .78);
-        this.flames.push({ x, z, baseY, phase: i * 1.7 + k * 2.3, width, height: flameHeight });
+        this.flames.push({ buildingId:building.id,x,z,baseY,phase:i*1.7+k*2.3,width,height:flameHeight });
       }
       // Broad crossed tongues crown every already-burning building, spreading fire visibly
       // across its roof while retaining the existing four facade fires below.
       for (let k = 0; k < 4; k++) {
         const angle = i * 1.31 + k * Math.PI / 2, spread = footprint * .24;
-        this.flames.push({x:building.x+Math.cos(angle)*spread,z:building.z+Math.sin(angle)*spread,
+        this.flames.push({buildingId:building.id,x:building.x+Math.cos(angle)*spread,z:building.z+Math.sin(angle)*spread,
           baseY:height*.88,phase:i*2.17+k*1.83,width:footprint*.62,height:Math.max(15,footprint*1.45)});
       }
-      for (let k = 0; k < 6; k++) this.smoke.push({ x: building.x + Math.cos(i + k * 2.1) * footprint * .12, z: building.z + Math.sin(i + k * 2.1) * footprint * .12, baseY: height * (.58 + k * .085), phase: i * 1.4 + k * 2.3, scale: footprint * (.58 + (k % 3) * .09) * (k > 2 ? 1.25 : 1), height: height * (k > 2 ? .6 : .34) });
-      for (let k = 0; k < 2; k++) this.embers.push({ x: building.x + Math.cos(i * 1.7 + k * 2.7) * footprint * .2, z: building.z + Math.sin(i * 1.7 + k * 2.7) * footprint * .2, baseY: height * (.42 + k * .12), phase: i * 1.91 + k * 2.8, height: 5 + (i + k) % 5, size: .75 + (i + k) % 3 * .22 });
+      for (let k = 0; k < 6; k++) this.smoke.push({ buildingId:building.id,x:building.x+Math.cos(i+k*2.1)*footprint*.12,z:building.z+Math.sin(i+k*2.1)*footprint*.12,baseY:height*(.58+k*.085),phase:i*1.4+k*2.3,scale:footprint*(.58+(k%3)*.09)*(k>2?1.25:1),height:height*(k>2?.6:.34) });
+      for (let k = 0; k < 2; k++) this.embers.push({ buildingId:building.id,x:building.x+Math.cos(i*1.7+k*2.7)*footprint*.2,z:building.z+Math.sin(i*1.7+k*2.7)*footprint*.2,baseY:height*(.42+k*.12),phase:i*1.91+k*2.8,height:5+(i+k)%5,size:.75+(i+k)%3*.22 });
     }
     for (const mesh of [...this.fireLayers, ...this.fireCores, ...this.fireTips]) mesh.count = this.flames.length;
     this.groundGlows.count=this.glowSpots.length;
@@ -281,15 +283,37 @@ export class CityFire {
   flameAt(p, slack = 0) {
     if (!this.group.visible) return null;
     for (const f of this.flames) {
+      if(this.destroyedBuildings.has(f.buildingId))continue;
       const r = f.width * .5 + slack;
       if (Math.abs(p.x - f.x) < r && Math.abs(p.z - f.z) < r && p.y > f.baseY - slack && p.y < f.baseY + f.height + slack) return f;
     }
     return null;
   }
 
+  removeBuilding(id) {
+    if(id==null||this.destroyedBuildings.has(id))return;
+    this.destroyedBuildings.add(id);
+    const hide=(entries,meshes)=>{
+      let changed=false;
+      for(let i=0;i<entries.length;i++){
+        const entry=entries[i];if(entry.buildingId!==id)continue;
+        this.dummy.position.set(entry.x??0,entry.baseY??entry.y??0,entry.z??0);
+        this.dummy.rotation.set(0,0,0);this.dummy.scale.set(0,0,0);this.dummy.updateMatrix();
+        for(const mesh of meshes)mesh.setMatrixAt(i,this.dummy.matrix);
+        changed=true;
+      }
+      if(changed)for(const mesh of meshes)mesh.instanceMatrix.needsUpdate=true;
+    };
+    hide(this.flames,[...this.fireLayers,...this.fireCores,...this.fireTips]);
+    hide(this.smoke,this.smokeLayers);
+    hide(this.embers,this.emberLayers);
+    hide(this.glowSpots,[this.groundGlows]);
+  }
+
   update(dt, time) {
     for (let i = 0; i < this.flames.length; i++) {
       const flame = this.flames[i];
+      if(this.destroyedBuildings.has(flame.buildingId))continue;
       const flicker = .75 + .25 * Math.sin(time * 9 + flame.phase) + .12 * Math.sin(time * 23 + flame.phase * 2);
       const sway = Math.sin(time * 3.7 + flame.phase) * flame.width * .12;
       for (let side = 0; side < 2; side++) {
@@ -307,12 +331,14 @@ export class CityFire {
       }
     }
     for(let i=0;i<this.glowSpots.length;i++){
-      const glow=this.glowSpots[i],pulse=.65+.35*(.5+.5*Math.sin(time*8.5+glow.phase))+.1*Math.sin(time*21+glow.phase*1.9);
+      const glow=this.glowSpots[i];if(this.destroyedBuildings.has(glow.buildingId))continue;
+      const pulse=.65+.35*(.5+.5*Math.sin(time*8.5+glow.phase))+.1*Math.sin(time*21+glow.phase*1.9);
       this.dummy.position.set(glow.x,glow.y,glow.z);this.dummy.rotation.set(0,0,0);this.dummy.scale.set(glow.radius*pulse,1,glow.radius*.72*pulse);this.dummy.updateMatrix();
       this.groundGlows.setMatrixAt(i,this.dummy.matrix);this.groundGlows.setColorAt(i,_color.setRGB(1,.16+.1*pulse,.012));
     }
     for (let i = 0; i < this.embers.length; i++) {
       const ember = this.embers[i], cycle = (time * .72 + (ember.phase % 3) / 3) % 1;
+      if(this.destroyedBuildings.has(ember.buildingId))continue;
       const drift = Math.sin(time * 2.5 + ember.phase) * (1 + cycle * 2);
       for (let side = 0; side < 2; side++) {
         this.dummy.position.set(ember.x + drift, ember.baseY + cycle * ember.height, ember.z - drift * .35);
@@ -324,6 +350,7 @@ export class CityFire {
     }
     for (let i = 0; i < this.smoke.length; i++) {
       const puff = this.smoke[i], cycle = (time * .12 + (puff.phase % 6) / 6) % 1;
+      if(this.destroyedBuildings.has(puff.buildingId))continue;
       const drift = Math.sin(time * .36 + puff.phase) * puff.scale * .14;
       for (let side = 0; side < 2; side++) {
         this.dummy.position.set(puff.x + drift, puff.baseY + cycle * puff.height, puff.z - drift * .4);
@@ -338,7 +365,7 @@ export class CityFire {
   }
 
   setEnabled(enabled) { this.group.visible = enabled; }
-  reset() { this.group.visible = true; }
+  reset() { this.destroyedBuildings.clear();this.group.visible = true; }
 }
 
 // Short burning rubble piles left where buildings were cleared from the player's start area.
@@ -1441,8 +1468,9 @@ const FALLBACK_MAGMA_GLOW_GEOMETRY=new THREE.IcosahedronGeometry(.86,1);
 const FALLBACK_MAGMA_GLOW_MATERIAL=new THREE.MeshBasicMaterial({color:'#ff7a1f',wireframe:true});
 const MAGMA_HALO_GEOMETRY=new THREE.IcosahedronGeometry(1.35,1);
 export class LavaSpawn {
-  constructor(scene, damage, { id, position, getTargets, hurtHeroes, onEvent = () => {} }) {
-    Object.assign(this, { scene, damage, id, getTargets, hurtHeroes, onEvent });
+  constructor(scene, damage, { id, position, getTargets, hurtHeroes, groundHeight, onEvent = () => {} }) {
+    Object.assign(this, { scene, damage, id, getTargets, hurtHeroes, groundHeight, onEvent });
+    this.groundY=position.y??0;
     this.type = 'lava-spawn';
     this.evac = true; // keeps refreshUnitShapes out of its collision shapes
     this.dead = false;
@@ -1524,7 +1552,7 @@ export class LavaSpawn {
     mesh.position.copy(from);
     this.scene.add(mesh);
     const axis = new THREE.Vector3(dir.z, 0, -dir.x); // perpendicular to travel: the ball tumbles forward
-    sfx.play('magmaRoll',{at:from});this.fireballs.push({ mesh, velocity: dir.multiplyScalar(MAGMA_BALL.speed), life: MAGMA_BALL.life, axis, hitClock: 0, groundY: from.y });
+    sfx.play('magmaRoll',{at:from});this.fireballs.push({ mesh, velocity: dir.multiplyScalar(MAGMA_BALL.speed), life: MAGMA_BALL.life, axis, hitClock: 0, groundY: this.groundY });
   }
 
   animateRig() {
@@ -1578,7 +1606,9 @@ export class LavaSpawn {
       fireball.life -= dt;
       fireball.hitClock -= dt;
       fireball.mesh.position.addScaledVector(fireball.velocity, dt);
-      fireball.mesh.position.y = fireball.groundY + Math.abs(Math.sin(time * 9 + i)) * .12;
+      const ground=this.groundHeight?.(fireball.mesh.position.x,fireball.mesh.position.z);
+      if(Number.isFinite(ground))fireball.groundY=ground;
+      fireball.mesh.position.y=fireball.groundY+MAGMA_BALL.radius;
       fireball.mesh.rotateOnAxis(fireball.axis, MAGMA_BALL.speed / MAGMA_BALL.radius * dt);
       if (fireball.hitClock <= 0) { fireball.hitClock = MAGMA_BALL.hitInterval; this.hurtHeroes?.(fireball.mesh.position, MAGMA_BALL.hitRadius, MAGMA_BALL.damage); }
       if (fireball.life <= 0) {

@@ -1,13 +1,13 @@
 import * as THREE from './vendor/three.module.js';
-import {Pyroclast} from './pyroclast.js?v=r359x';
+import {Pyroclast} from './pyroclast.js?v=r360x';
 import {DUEL} from './pyroclast-duel.js?v=r359x';
 import {PyroclastHeatHud} from './pyroclast-heat-hud.js?v=r359x';
 import {PYROCLAST} from './pyroclast-config.js?v=r359x';
 import {Mission1Battle} from './mission1-battle.js?v=r359x';
-import {MissionDialogue} from './mission-dialogue.js?v=r359x';
+import {MissionDialogue} from './mission-dialogue.js?v=npc-dialogue-ui-1';
 import {MissionMusic} from './mission-music.js?v=r359x';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
-import {CityFire,RubbleField,Volcano,LavaSpawn} from './mission3-volcano.js?v=r359x';
+import {CityFire,RubbleField,Volcano,LavaSpawn} from './mission3-volcano.js?v=r361x';
 
 // Mission 3 — Inferno. Pyroclast descends on a burning city. At half health he zips to the middle of the map, raises a
 // volcano and rains telegraphed lava for ten seconds; every lava ball leaves a LavaSpawn behind. Then the fight resumes.
@@ -158,7 +158,7 @@ export class Mission3Battle {
     this.volcano?.reset();
     for(const spawn of this.lavaSpawns)spawn.destroy();
     this.lavaSpawns.length=0;
-    this.fire?.setEnabled(false);
+    this.fire?.reset();this.fire?.setEnabled(false);
     this.dialogue?.clear();this.burnoutLineShown=false;
     this.banner?.remove();
     this.banner=null;
@@ -324,6 +324,7 @@ export class Mission3Battle {
       id:'mission3-lava-spawn-'+(++this.spawnSequence),
       position:{x:point.x,y,z:point.z},
       getTargets:this.options.getTargets,
+      groundHeight:this.options.groundHeight,
       hurtHeroes:(at,radius,power)=>this.hurtHeroes(at,radius,power)
     });
     this.lavaSpawns.push(spawn);
@@ -345,6 +346,13 @@ export class Mission3Battle {
     this.phase='complete';
     this.music?.stop(4);
     this.volcanoMusic?.stop(4);
+    for(const spawn of this.lavaSpawns){
+      if(spawn.dead)continue;
+      const point=spawn.root.position.clone();
+      spawn.destroy();
+      this.options.onLavaSpawnDeath?.(point);
+    }
+    this.lavaSpawns.length=0;
     this.onEvent('Mission complete — Pyroclast is defeated.');
     this.showBanner('MISSION COMPLETE','Pyroclast is defeated.');
     this.dialogue.play([MissionDialogue.line('m3.defeat.1'),MissionDialogue.line('m3.defeat.2',{delay:3.5}),MissionDialogue.line('m3.defeat.3',{delay:3})]);
