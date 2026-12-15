@@ -1,24 +1,26 @@
 import {ENEMY_ALERT,inFrontOfEnemy} from './enemy-alert.js?v=421';
-import {fearDirection,tickFear} from './enemy-fear.js?v=r353x';
-import {legacySound} from './audio-options.js?v=r353x';
+import {fearDirection,tickFear} from './enemy-fear.js?v=r354x';
+import {legacySound} from './audio-options.js?v=r354x';
 import * as THREE from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=r353x';
+import {sfx} from './sfx.js?v=r354x';
 import * as CANNON from './vendor/cannon-es.js';
 import {segmentBoxFraction} from './combat-collision.js';
-import {COMBAT_DRONE} from './combat-drone-config.js?v=r353x';
-import {DroneFlight} from './combat-drone-flight.js?v=r353x';
-import {DroneGun} from './combat-drone-gun.js?v=r353x';
-import {buildCombatDrone} from './combat-drone-model.js?v=r353x';
+import {COMBAT_DRONE} from './combat-drone-config.js?v=r354x';
+import {DroneFlight} from './combat-drone-flight.js?v=r354x';
+import {DroneGun} from './combat-drone-gun.js?v=r354x';
+import {buildCombatDrone} from './combat-drone-model.js?v=r354x';
 
 const vector=values=>new CANNON.Vec3(...values);
 const half=size=>vector(size.map(value=>value/2));
 const exhaust=new THREE.Color('#46e6ff');
 const damaged=new THREE.Color('#ff552c');
 
+// Every live drone, so each can drift away from crowding neighbours. This is a soft nudge on the flight goal, never a barrier.
+const FLEET=new Set(),SEPARATION={radius:28,maxPush:16};
 export class CombatDrone {
  fear=null;
  get resistsFear(){return false;}
- constructor(scene,damage,options,config=COMBAT_DRONE){
+ constructor(scene,damage,options,config=COMBAT_DRONE){FLEET.add(this);
   Object.assign(this,{scene,damage,options,config,physics:options.physics,id:options.id,evac:true});
   this.model=buildCombatDrone(config);
   this.root=this.model.root;
@@ -264,6 +266,17 @@ export class CombatDrone {
   this.goal.x=clamp(this.goal.x,bounds.minX+5,bounds.maxX-5);
   this.goal.z=clamp(this.goal.z,bounds.minZ+5,bounds.maxZ-5);
   this.goal.y=this.anchor.y;
+  {// Soft spacing: nearby flying drones push this goal apart in proportion to how close they are.
+   let px=0,pz=0;const here=this.root.position,R=SEPARATION.radius;
+   for(const o of FLEET){
+    if(o===this||o.scene!==this.scene||o.mode!=='flying'||o.powerCut)continue;
+    const dx=here.x-o.root.position.x,dz=here.z-o.root.position.z,d=Math.hypot(dx,dz);
+    if(d>=R)continue;const w=(1-d/R)**2;
+    if(d<.01){px+=Math.cos(this.flight.flightTime*3)*w;pz+=Math.sin(this.flight.flightTime*3)*w;}else{px+=dx/d*w;pz+=dz/d*w;}
+   }
+   const m=Math.hypot(px,pz);
+   if(m>1e-4){const push=Math.min(SEPARATION.maxPush,m*SEPARATION.maxPush);this.goal.x=clamp(this.goal.x+px/m*push,bounds.minX+5,bounds.maxX-5);this.goal.z=clamp(this.goal.z+pz/m*push,bounds.minZ+5,bounds.maxZ-5);}
+  }
   const flee=fearDirection(this);// tag fear: run directly away from the hero
   if(flee){this.goal.copy(this.root.position).addScaledVector(flee,30);this.goal.x=clamp(this.goal.x,bounds.minX+5,bounds.maxX-5);this.goal.z=clamp(this.goal.z,bounds.minZ+5,bounds.maxZ-5);this.goal.y=this.anchor.y;}
   if(target?.kind==='hero'){

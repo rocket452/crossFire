@@ -1,6 +1,6 @@
 import {Group,Mesh,MeshBasicMaterial,OctahedronGeometry,Vector3} from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=r353x';
-import {juice} from './juice.js?v=r353x';
+import {sfx} from './sfx.js?v=r354x';
+import {juice} from './juice.js?v=r354x';
 
 export const KUNAI_MARKS_REQUIRED=3;
 // Marks fade 15 s after the latest one lands, so the teleport has to be finished promptly.
