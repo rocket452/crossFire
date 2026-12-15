@@ -43,8 +43,8 @@ export class Dreadnought {
   this.random=options.random||Math.random;
   this.ship=new DreadnoughtModel(model,config);this.root=this.ship.root;this.root.visible=false;scene.add(this.root);
   this.fx=new DreadnoughtFX(scene);this.fx.setEnabled(false);
-  // It loses track of a hero it has not seen for 15 s and keeps flying the way it last saw them (see target-awareness.js).
-  this.aware=new TargetAwareness({blocked:coverBlocked((a,b,o,r)=>this.options.trace?.(a,b,o,r),this.id),origin:()=>this.ship.point([0,2,2])});
+  // It loses track of a hero it has not seen for 7 s and keeps flying the way it last saw them (see target-awareness.js).
+  this.aware=new TargetAwareness({blocked:coverBlocked((a,b,o,r)=>this.options.trace?.(a,b,o,r),this.id),origin:()=>this.ship.point([0,2,2]),seconds:7});
   this.split=new HullSplit(scene,{groundAt:(x,z)=>this.impactGround(x,z),random:()=>this.random(),smoke:(p,s,l,r)=>this.fx.smoke(p,s,l,r),blast:(p,r)=>this.fx.explosion(p,r,{ground:false})});
   this.debris=new DreadnoughtDebris(scene,{groundAt:(x,z)=>this.groundAt(x,z),random:()=>this.random(),smoke:(p,s,l,r)=>this.fx.smoke(p,s,l,r)});
   // Combat drones the hangar launches. Their owner (Combat Testing / City Liberation) updates them.
@@ -368,7 +368,7 @@ export class Dreadnought {
    wantYaw=this.attack==='cannon'&&this.beam?this.bearing(this.beam.aim):this.bearing(tp);
   }
   else if(!tp&&!stunned){
-   // No target because it lost sight of every hero for 15 s: keep flying the way it last saw one.
+   // No target because it lost sight of every hero for 7 s: keep flying the way it last saw one.
    const h=this.aware.heading((this.options.getTargets?.()||[]).filter(u=>u.alive&&u.shapes?.length));
    if(h){want.set(p.x+h.x*60,p.y,p.z+h.z*60);wantYaw=Math.atan2(h.x,h.z);}
   }
