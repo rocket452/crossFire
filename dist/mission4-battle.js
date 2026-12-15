@@ -1,14 +1,14 @@
 import * as THREE from './vendor/three.module.js';
-import {WAVE_DEFENSE_BOUNDS,RELAY} from './wave-defense.js?v=r363x';
+import {WAVE_DEFENSE_BOUNDS,RELAY} from './wave-defense.js?v=r365x';
 import {DefenseRocket,EVAC_ROCKET} from './defense-rocket.js?v=427';
-import {Mireguard} from './mireguard.js?v=r363x';
-import {Skitter} from './skitter.js?v=r363x';
+import {Mireguard} from './mireguard.js?v=r365x';
+import {Skitter} from './skitter.js?v=r365x';
 import {SKITTER} from './skitter-config.js?v=521';
-import {TitanBoss} from './titan.js?v=r363x';
-import {BeamInFX} from './beam-in-fx.js?v=r363x';
-import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r363x';
-import {cloneSkinned} from './humanoid-character.js?v=r364x';
-import {MissionMusic} from './mission-music.js?v=r363x';
+import {TitanBoss} from './titan.js?v=r365x';
+import {BeamInFX} from './beam-in-fx.js?v=r365x';
+import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r365x';
+import {cloneSkinned} from './humanoid-character.js?v=r365x';
+import {MissionMusic} from './mission-music.js?v=r365x';
 import {MissionDialogue} from './mission-dialogue.js?v=npc-dialogue-ui-1';
 
 // Mission 4 — Last Lift. The wave-defense map and rocket, with a different enemy script: packs of three Mireguards walk in

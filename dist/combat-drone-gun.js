@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {markVisibleProjectile} from './projectile-silhouette.js?v=r363x';
+import {markVisibleProjectile} from './projectile-silhouette.js?v=r365x';
 
 const forward=new THREE.Vector3(0,0,1);
 const up=new THREE.Vector3(0,1,0);
