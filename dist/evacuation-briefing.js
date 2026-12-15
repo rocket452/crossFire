@@ -1,11 +1,11 @@
 import {VOLT_CRITICAL_MASS_ENABLED,VOLT_OVERLOAD_ENABLED,VOLT_RESCUE_DASH_ENABLED,LUX_SOLAR_DISC_ENABLED} from './hero-ability-config.js?v=434';
-import {SOLAR_CONFIG} from './lux-solar.js?v=r370x';
-import {HEROES} from './hero-roster.js?v=r370x';
-import {DIFFICULTIES,getDifficulty,setDifficulty} from './mission-difficulty.js?v=r370x';
-import {menuMusic} from './menu-music.js?v=r370x';
-import {MissionMusic} from './mission-music.js?v=r370x';
-import {telemetry} from './telemetry.js?v=r370x';
-import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=r370x';
+import {SOLAR_CONFIG} from './lux-solar.js?v=r371x';
+import {HEROES} from './hero-roster.js?v=r371x';
+import {DIFFICULTIES,getDifficulty,setDifficulty} from './mission-difficulty.js?v=r371x';
+import {menuMusic} from './menu-music.js?v=r371x';
+import {MissionMusic} from './mission-music.js?v=r371x';
+import {telemetry} from './telemetry.js?v=r371x';
+import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=r371x';
 import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=433';
 import {startBackgroundMission,signalHeroReady} from './mission-handoff.js?v=mission-select-return-1';
 
@@ -109,7 +109,7 @@ export class EvacuationBriefing {
  // `heroLoadout` (missions): a LoadoutScreen shown after the hero is chosen; Deploy starts the mission with that build.
  constructor({inputMode,onStart,armyMission=false,combatOnly=false,defenseMode=false,liberationMode=false,practice=false,loadout=null,heroLoadout=null,hasLoadout=()=>false}){
   this.inputMode=inputMode;this.practice=practice;this.loadout=loadout;this.heroLoadout=heroLoadout;this.hasLoadout=hasLoadout;
-  if(heroLoadout){heroLoadout.onDeploy=(hero,build)=>this.onStart(hero,build);heroLoadout.onBack=()=>this.open('choose');}
+  if(heroLoadout){heroLoadout.onDeploy=(hero,build)=>{this.started=true;this.onStart(hero,build);};heroLoadout.onBack=()=>this.open('choose');}
   if(loadout){loadout.onDeploy=(hero,build)=>this.deploy(hero,build);loadout.onBack=()=>this.open('objective');}
   this.onStart=onStart;
   this.liberationMode=liberationMode;this.defenseMode=defenseMode;this.combatOnly=combatOnly;this.armyMission=armyMission;
@@ -144,8 +144,8 @@ export class EvacuationBriefing {
  openLoadout(){if(this.dialog.open)this.dialog.close();this.dialog.remove();this.unsubscribe?.();this.unsubscribe=null;this.loadout.open();}
  // Practice Arena: hero selection deploys straight into the arena (no tutorial step).
  closePractice(){if(this.dialog.open)this.dialog.close();this.unsubscribe?.();this.unsubscribe=null;this.dialog.remove();}
- deployPractice(){this.pending=false;const hero=this.hero;this.closePractice();this.onStart(hero);}
- deploy(hero,build){if(!this.pending)return;this.pending=false;if(this.dialog.open)this.dialog.close();this.unsubscribe?.();this.unsubscribe=null;this.onStart(hero,build);this.dialog.remove();}
+ deployPractice(){this.pending=false;this.started=true;const hero=this.hero;this.closePractice();this.onStart(hero);}
+ deploy(hero,build){if(!this.pending)return;this.pending=false;this.started=true;if(this.dialog.open)this.dialog.close();this.unsubscribe?.();this.unsubscribe=null;this.onStart(hero,build);this.dialog.remove();}
  skipBriefing(){return this.defenseMode&&!this.liberationMode&&!this.armyMission&&!this.loadout;}
  show(step){
   if(step==='objective'&&this.skipBriefing())step='choose';   // Wave Defense goes straight to hero choice
@@ -208,7 +208,7 @@ export class EvacuationBriefing {
   const start=this.dialog.querySelector('[data-start]');
   if(start)start.onclick=()=>{
    if(!this.pending)return;
-   this.pending=false;
+   this.pending=false;this.started=true;
    this.dialog.close();
    this.unsubscribe();
    this.dialog.remove();
@@ -221,12 +221,15 @@ export class EvacuationBriefing {
   this.dialog.innerHTML=`<div class="evac-briefing-inner mission-handoff-wait" role="status"><i aria-hidden="true"></i><div><h2>Loading</h2></div></div>`;
  }
  preselectHero(id){
-  if(!HEROES.some(hero=>hero.id===id)||!this.pending||this.preselectedHero)return false;
+  // The menu may change its mind while the mission loads: accept a new hero until the mission has actually started.
+  if(!HEROES.some(hero=>hero.id===id)||this.started||(!this.pending&&!this.preselectedHero))return false;
   this.preselectedHero=true;
   this.hero=id;
   if(this.heroLoadout&&this.hasLoadout(id)){
+   this.heroLoadout.close?.();
    if(this.dialog.open)this.dialog.close();this.dialog.remove();this.unsubscribe?.();this.unsubscribe=null;this.pending=false;this.heroLoadout.open(id);
   }else{
+   this.heroLoadout?.close?.();this.pending=true;
    if(!this.dialog.open)this.open('choose');this.hero=id;this.show('tutorial');
   }
   signalHeroReady();return true;

@@ -27,7 +27,7 @@ export function startBackgroundMission(url,{onReady,onReveal,onMenuMusicStop,onR
  let ready=false,revealed=false,selected=null,closed=false,timer;
 const finish=()=>{closed=true;clearTimeout(timer);window.removeEventListener('message',handle);window.__missionHandoff=null;};
  const reveal=()=>{if(revealed||!ready||!selected)return;revealed=true;clearTimeout(timer);frame.dataset.ready='true';window.__suspendRender=true;frame.style.opacity='1';frame.style.pointerEvents='auto';onReveal?.();frame.focus();};
- const choose=id=>{if(closed||selected)return false;selected=id;if(ready)frame.contentWindow.postMessage({type:SELECT,hero:id},location.origin);return true;};
+ const choose=id=>{if(closed)return false;selected=id;if(ready)frame.contentWindow.postMessage({type:SELECT,hero:id},location.origin);return true;};
  const handle=event=>{
   if(event.origin!==location.origin||event.source!==frame.contentWindow||!event.data)return;
   if(event.data.type===READY){ready=true;frame.dataset.ready='true';onReady?.();if(selected)frame.contentWindow.postMessage({type:SELECT,hero:selected},location.origin);}

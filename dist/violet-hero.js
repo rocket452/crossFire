@@ -1,14 +1,14 @@
-import {sfx} from './sfx.js?v=r370x';
-import {VioletOrbEffects} from './violet-orb-effects.js?v=r370x';
+import {sfx} from './sfx.js?v=r371x';
+import {VioletOrbEffects} from './violet-orb-effects.js?v=r371x';
 import * as THREE from './vendor/three.module.js';
-import {BarrierCapacitor,VIOLET_BEAM,VIOLET_OVERLOAD,VIOLET_ORB,VIOLET_SHIELD_CHARGE_RATE,violetOrbPower} from './hero-powers.js?v=r370x';
-import {violetBeamEffect} from './hero-power-effects.js?v=r370x';
-import {ShieldShake,SHIELD_FORWARD_OFFSET} from './shield-shake.js?v=r370x';
-import {advanceVioletFlight,VIOLET_TUNING} from './violet-flight.js?v=r370x';
-import {RescuePolicy,interceptPoint} from './hero-defense.js?v=r370x';
+import {BarrierCapacitor,VIOLET_BEAM,VIOLET_OVERLOAD,VIOLET_ORB,VIOLET_SHIELD_CHARGE_RATE,violetOrbPower} from './hero-powers.js?v=r371x';
+import {violetBeamEffect} from './hero-power-effects.js?v=r371x';
+import {ShieldShake,SHIELD_FORWARD_OFFSET} from './shield-shake.js?v=r371x';
+import {advanceVioletFlight,VIOLET_TUNING} from './violet-flight.js?v=r371x';
+import {RescuePolicy,interceptPoint} from './hero-defense.js?v=r371x';
 
-import {VioletFlightPose} from './violet-flight-pose.js?v=r370x';
-import {HumanoidCharacter} from './humanoid-character.js?v=r370x';
+import {VioletFlightPose} from './violet-flight-pose.js?v=r371x';
+import {HumanoidCharacter} from './humanoid-character.js?v=r371x';
 export class VioletHero {
  constructor(scene,gltf,spec,{characterModel=null,getRobot,traceOrb,onOrbHit,onPowerHit=()=>0,redirect=()=>null,onEvent=()=>{},buildings=[],getMissileTarget=()=>null,claimMissile=()=>{}}){
   Object.assign(this,{onPowerHit,redirect,scene,spec,getRobot,traceOrb,onOrbHit,onEvent,buildings,getMissileTarget,claimMissile});this.policy=new RescuePolicy();this.shieldShake=new ShieldShake();
