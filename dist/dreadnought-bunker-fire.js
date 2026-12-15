@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=r368x';
+import {sfx} from './sfx.js?v=r369x';
 // Mission 2: every weapon on a Dreadnought pounds the civilian bunker, but only the heavy missiles do real damage.
 // This is cosmetic: it never calls a damage function. Turret torpedoes, gatling tracers, missile-block salvos and the
 // keel cannon all burst harmlessly against the bunker's shielding (a cyan ripple) so the player reads them as noise

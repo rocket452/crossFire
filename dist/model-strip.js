@@ -1,4 +1,4 @@
-import {MODEL_CHOICES} from './model-options.js?v=r368x';
+import {MODEL_CHOICES} from './model-options.js?v=r369x';
 // "Models" strip: a row of selects for whichever heroes and enemies are selected right now. It fills itself in (and
 // hides when nothing selected has alternate looks), so choosing a hero or an enemy is all it takes to see its options.
 //  options: ModelOptions. heroIds() / enemyIds(): the selected characters. available(id,value): false greys a choice

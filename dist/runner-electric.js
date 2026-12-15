@@ -1,7 +1,7 @@
-import {RunnerHitEffect} from './runner-hit-effect.js?v=r368x';
-import {RunnerWave} from './runner-wave.js?v=r368x';
+import {RunnerHitEffect} from './runner-hit-effect.js?v=r369x';
+import {RunnerWave} from './runner-wave.js?v=r369x';
 import * as THREE from './vendor/three.module.js';
-import {beamLook,impactScale} from './runner-beam.js?v=r368x';
+import {beamLook,impactScale} from './runner-beam.js?v=r369x';
 export class RunnerElectric {
  constructor(scene){
   this.root=new THREE.Group();scene.add(this.root);this.trails=[];this.previous=null;this.timer=0;this.dummy=new THREE.Object3D();this.up=new THREE.Vector3(0,1,0);this.direction=new THREE.Vector3();
