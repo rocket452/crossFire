@@ -1,16 +1,16 @@
-import {LUX_SOLAR_DISC_ENABLED} from './hero-ability-config.js?v=r347x';
+import {LUX_SOLAR_DISC_ENABLED} from './hero-ability-config.js?v=r352x';
 import * as T from './vendor/three.module.js';
 const THREE_clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-import {HumanoidCharacter} from './humanoid-character.js?v=r347x';
-import {HeroRagdoll} from './hero-ragdoll.js?v=r347x';
-import {LuxEffects} from './luxmancer-effects.js?v=r347x';
-import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=r347x';
-import {RiftPlayer} from './rift-player.js?v=r347x';
-import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=r347x';
-import {juice,JUICE} from './juice.js?v=r347x';
-import {scorch} from './scorch-marks.js?v=r347x';
-import {sfx} from './sfx.js?v=r347x';
-import {HoldSound} from './hold-sound.js?v=r347x';
+import {HumanoidCharacter} from './humanoid-character.js?v=r352x';
+import {HeroRagdoll} from './hero-ragdoll.js?v=r352x';
+import {LuxEffects} from './luxmancer-effects.js?v=r352x';
+import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=r352x';
+import {RiftPlayer} from './rift-player.js?v=r352x';
+import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=r352x';
+import {juice,JUICE} from './juice.js?v=r352x';
+import {scorch} from './scorch-marks.js?v=r352x';
+import {sfx} from './sfx.js?v=r352x';
+import {HoldSound} from './hold-sound.js?v=r352x';
 
 const spells={
  lance:{speed:205,life:1.8,damage:350,gap:.85,charge:1.5,length:3,width:.12,color:0xffdc53},
@@ -269,7 +269,6 @@ export class Luxmancer {
    shot.life-=step;
    if(hit){
      hit.cast=shot.cast;const dealt=this.onHit(hit,new T.Vector3().copy(hit.point),shot.power,shot.kind);
-    if(shot.kind==='lance'&&shot.from&&hit.point.y<1.2)scorch.line({x:shot.from.x,y:hit.point.y,z:shot.from.z},hit.point);
     this.liberation?.solarImpact(shot,hit);
     this.effects.burst(shot.kind,hit.point,shot.v,true);
     // The supplied spell strike is the lock-on volley's detonation, one per comet that actually lands.

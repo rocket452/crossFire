@@ -1,9 +1,9 @@
-import {HERO_CAMERA} from './hero-camera-config.js?v=r347x';
+import {HERO_CAMERA} from './hero-camera-config.js?v=r352x';
 import {Vector3,MathUtils} from './vendor/three.module.js';
-import {ManualHeroControls} from './manual-hero-controls.js?v=r347x';
-import {SHIELD_FORWARD_OFFSET} from './shield-shake.js?v=r347x';
-import {VIOLET_BEAM,VIOLET_OVERLOAD} from './hero-powers.js?v=r347x';
-import {VIOLET_TUNING} from './violet-flight.js?v=r347x';
+import {ManualHeroControls} from './manual-hero-controls.js?v=r352x';
+import {SHIELD_FORWARD_OFFSET} from './shield-shake.js?v=r352x';
+import {VIOLET_BEAM,VIOLET_OVERLOAD} from './hero-powers.js?v=r352x';
+import {VIOLET_TUNING} from './violet-flight.js?v=r352x';
 
 export class VioletPlayer extends ManualHeroControls {
  constructor(hero,options){

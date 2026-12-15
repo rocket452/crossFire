@@ -1,11 +1,11 @@
-import {sfx} from './sfx.js?v=r347x';
+import {sfx} from './sfx.js?v=r352x';
 import * as THREE from './vendor/three.module.js';
-import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r347x';
-import {TITAN} from './titan-config.js?v=r347x';
-import {TitanFX,TITAN_HOT} from './titan-fx.js?v=r347x';
-import {segmentBoxFraction} from './combat-collision.js?v=r347x';
-import {buildTitanMoves} from './titan-moves.js?v=r347x';
-import {cyberpunkTitan} from './titan-cyber.js?v=r347x';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r352x';
+import {TITAN} from './titan-config.js?v=r352x';
+import {TitanFX,TITAN_HOT} from './titan-fx.js?v=r352x';
+import {segmentBoxFraction} from './combat-collision.js?v=r352x';
+import {buildTitanMoves} from './titan-moves.js?v=r352x';
+import {cyberpunkTitan} from './titan-cyber.js?v=r352x';
 
 // TITAN-06: the FORGE super robot (github.com/RamonLinares/atlas-09, CC0) as a Combat Testing boss. Every attack is
 // one of its baked clips, with the source viewer's own event windows:

@@ -1,9 +1,9 @@
-import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r347x';
+import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r352x';
 import * as THREE from './vendor/three.module.js';
-import {RAIDER_COMBAT} from './evac-raider.js?v=r347x';
-import {SpiderBruiser} from './spider-bruiser.js?v=r347x';
-import {ESCORT_APPROACH} from './evac-approach.js?v=r347x';
-import {lodStep} from './perf-tradeoffs.js?v=r347x';
+import {RAIDER_COMBAT} from './evac-raider.js?v=r352x';
+import {SpiderBruiser} from './spider-bruiser.js?v=r352x';
+import {ESCORT_APPROACH} from './evac-approach.js?v=r352x';
+import {lodStep} from './perf-tradeoffs.js?v=r352x';
 export class EvacRaiderSquad {
  constructor(scene,damage,{spiderModel,isRooftopHero,landing,idPrefix='evac-raider',route=null,count=ESCORT_APPROACH.squadSize,lanes=ESCORT_APPROACH.lanes,stopZ=ESCORT_APPROACH.stopZ,label='outer boulevard',getHelicopter,getTargets,visible,trace,isPathClear,redirect,onHeroHit=()=>{},onStructureHit=()=>{},onDebris=()=>null,onRemoveDebris=()=>{},onDeath=()=>{},onWreck=()=>{},onEvent=()=>{}}){
   this.landing=landing;this.label=label;this.onEvent=onEvent;this.energyEffects=new RaiderEnergyEffects(scene);

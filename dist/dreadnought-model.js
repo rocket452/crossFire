@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {glowBillboard} from './lightning-kit.js?v=r347x';
+import {glowBillboard} from './lightning-kit.js?v=r352x';
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
 // DREADNOUGHT battleship: Quaternius' "Imperial" capital ship (CC0) in the game's cyberpunk palette, with
 // working hardware added on: four ventral twin turrets, two dorsal VLS missile blocks with hatches, a keel ion

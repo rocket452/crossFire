@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {COMBAT_ARENA} from './combat-arena-config.js?v=r347x';
+import {COMBAT_ARENA} from './combat-arena-config.js?v=r352x';
 const V=()=>new THREE.Vector3(),flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const approach=(value,target,step)=>value+THREE.MathUtils.clamp(target-value,-step,step);
 // Pursuit only: weapons remain inactive until the ground landing finishes.

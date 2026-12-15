@@ -1,9 +1,9 @@
-import {sfx} from './sfx.js?v=r347x';
+import {sfx} from './sfx.js?v=r352x';
 import * as THREE from './vendor/three.module.js';
-import {EvacRaider} from './evac-raider.js?v=r347x';
-import {COMBAT_ARENA} from './combat-arena-config.js?v=r347x';
-import {SKITTER} from './skitter-config.js?v=r347x';
-import {SkitterModel} from './skitter-model.js?v=r347x';
+import {EvacRaider} from './evac-raider.js?v=r352x';
+import {COMBAT_ARENA} from './combat-arena-config.js?v=r352x';
+import {SKITTER} from './skitter-config.js?v=r352x';
+import {SkitterModel} from './skitter-model.js?v=r352x';
 // Skitter: a four-legged robo-crawler melee hunter (procedural model, skitter-model.js). It always moves on a surface,
 // either the street, a building wall or a roof. Heroes standing on a roof are reached by climbing the nearest
 // wall face and mantling over the edge; a building in the way is climbed over; from a roof it leaps after a

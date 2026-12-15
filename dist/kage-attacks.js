@@ -1,10 +1,10 @@
 import * as THREE from './vendor/three.module.js';
-import {traceImpact} from './combat-collision.js?v=r347x';
-import {prepareKunaiModel} from './kage-kunai-model.js?v=r347x';
-import {LightningKit} from './lightning-kit.js?v=r347x';
-import {KageSlashDigital} from './kage-slash-digital.js?v=r347x';
-import {KageSlashTear} from './kage-slash-tear.js?v=r347x';
-import {sfx} from './sfx.js?v=r347x';
+import {traceImpact} from './combat-collision.js?v=r352x';
+import {prepareKunaiModel} from './kage-kunai-model.js?v=r352x';
+import {LightningKit} from './lightning-kit.js?v=r352x';
+import {KageSlashDigital} from './kage-slash-digital.js?v=r352x';
+import {KageSlashTear} from './kage-slash-tear.js?v=r352x';
+import {sfx} from './sfx.js?v=r352x';
 const stepHash=n=>{const x=Math.sin(n*12.9898+4.1414)*43758.5453;return x-Math.floor(x);};
 // Slash crescent shader: the sweep head is white-hot, the body cyan and the tail fades to violet.
 export const slashVertex=`attribute vec2 arcUv;varying vec2 vUv;void main(){vUv=arcUv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;

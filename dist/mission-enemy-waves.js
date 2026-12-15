@@ -1,8 +1,8 @@
-import {COMBAT_DRONE} from './combat-drone-config.js?v=r347x';
-import {EvacRaiderSquad} from './evac-raider-squad.js?v=r347x';
-import {CombatDrone} from './combat-drone.js?v=r347x';
-import {escortMovementBounds,ESCORT_APPROACH} from './evac-approach.js?v=r347x';
-import {EVACUATION_LANDING as center} from './evacuation-config.js?v=r347x';
+import {COMBAT_DRONE} from './combat-drone-config.js?v=r352x';
+import {EvacRaiderSquad} from './evac-raider-squad.js?v=r352x';
+import {CombatDrone} from './combat-drone.js?v=r352x';
+import {escortMovementBounds,ESCORT_APPROACH} from './evac-approach.js?v=r352x';
+import {EVACUATION_LANDING as center} from './evacuation-config.js?v=r352x';
 
 export const MISSION_ENEMY_TIMES=Object.freeze({bruisers:30,drones:60});
 const alertSeconds=8;

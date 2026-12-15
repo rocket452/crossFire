@@ -1,15 +1,15 @@
 import * as THREE from './vendor/three.module.js';
-import {WAVE_DEFENSE_BOUNDS,RELAY} from './wave-defense.js?v=r347x';
-import {DefenseRocket,EVAC_ROCKET} from './defense-rocket.js?v=r347x';
-import {Mireguard} from './mireguard.js?v=r347x';
-import {Skitter} from './skitter.js?v=r347x';
-import {SKITTER} from './skitter-config.js?v=r347x';
-import {TitanBoss} from './titan.js?v=r347x';
-import {BeamInFX} from './beam-in-fx.js?v=r347x';
-import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r347x';
-import {cloneSkinned} from './humanoid-character.js?v=r347x';
-import {MissionMusic} from './mission-music.js?v=r347x';
-import {MissionDialogue} from './mission-dialogue.js?v=r347x';
+import {WAVE_DEFENSE_BOUNDS,RELAY} from './wave-defense.js?v=r352x';
+import {DefenseRocket,EVAC_ROCKET} from './defense-rocket.js?v=r352x';
+import {Mireguard} from './mireguard.js?v=r352x';
+import {Skitter} from './skitter.js?v=r352x';
+import {SKITTER} from './skitter-config.js?v=r352x';
+import {TitanBoss} from './titan.js?v=r352x';
+import {BeamInFX} from './beam-in-fx.js?v=r352x';
+import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r352x';
+import {cloneSkinned} from './humanoid-character.js?v=r352x';
+import {MissionMusic} from './mission-music.js?v=r352x';
+import {MissionDialogue} from './mission-dialogue.js?v=r352x';
 
 // Mission 4 — Last Lift. The wave-defense map and rocket, with a different enemy script: packs of three Mireguards walk in
 // from random angles toward the rocket, Skitters climb in from the map edges and hunt the player, and once the timer runs

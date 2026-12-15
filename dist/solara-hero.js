@@ -1,11 +1,11 @@
 import * as THREE from './vendor/three.module.js';
-import {SolaraSteering} from './solara-steering.js?v=r347x';
-import {SolaraIceForming} from './solara-ice-forming.js?v=r347x';
-import {SolaraFireTrail} from './solara-fire-trail.js?v=r347x';
-import {SolaraIcePath} from './solara-ice-path.js?v=r347x';
-import {IceDome} from './ice-dome.js?v=r347x';
-import {SOLARA_ANIMATION} from './solara-animation.js?v=r347x';
-import {SolaraCharacter} from './solara-character.js?v=r347x';
+import {SolaraSteering} from './solara-steering.js?v=r352x';
+import {SolaraIceForming} from './solara-ice-forming.js?v=r352x';
+import {SolaraFireTrail} from './solara-fire-trail.js?v=r352x';
+import {SolaraIcePath} from './solara-ice-path.js?v=r352x';
+import {IceDome} from './ice-dome.js?v=r352x';
+import {SOLARA_ANIMATION} from './solara-animation.js?v=r352x';
+import {SolaraCharacter} from './solara-character.js?v=r352x';
 export const SOLARA=Object.freeze({speed:20,rescueSpeed:32,chargeSeconds:.65,shotCooldown:1.6,fireballSpeed:38,fireballDamage:90,barrierGrowth:2.6,barrierHalf:8,barrierHeight:6.4,maxBarriers:3,maxPath:192,pathLife:9.6,maxFireballs:24});
 const UP=new THREE.Vector3(0,1,0),FORWARD=new THREE.Vector3(0,0,1);
 export function threatenedGroundUnits(threat,units){if(!threat?.alive||threat.kind!=='plasma'||!threat.impactPoint)return[];return units.filter(u=>u.alive&&['tank','infantry','civilian'].includes(u.kind)&&u.shapes?.some(s=>Math.hypot(s.center.x-threat.impactPoint.x,s.center.z-threat.impactPoint.z)<threat.blastRadius+Math.max(s.half.x,s.half.z)));}

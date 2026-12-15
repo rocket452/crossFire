@@ -1,11 +1,11 @@
-import {ENEMY_ALERT} from './enemy-alert.js?v=r347x';
-import {WalkerWeapons,WALKER_WEAPON_HIT_MULTIPLIER} from './walker-weapons.js?v=r347x';
-import {CannonTracking,CANNON_TRACKING} from './cannon-tracking.js?v=r347x';
+import {ENEMY_ALERT} from './enemy-alert.js?v=r352x';
+import {WalkerWeapons,WALKER_WEAPON_HIT_MULTIPLIER} from './walker-weapons.js?v=r352x';
+import {CannonTracking,CANNON_TRACKING} from './cannon-tracking.js?v=r352x';
 import * as THREE from './vendor/three.module.js';
-import {trackedBeamWarningPlan} from './beam-aim.js?v=r347x';
-import {BeamCycle} from './beam-cycle.js?v=r347x';
-import {WalkerGait,solveLegKnee,angleDelta,WALKER_TURN_SPEED} from './walker-gait.js?v=r347x';
-import {sfx} from './sfx.js?v=r347x';
+import {trackedBeamWarningPlan} from './beam-aim.js?v=r352x';
+import {BeamCycle} from './beam-cycle.js?v=r352x';
+import {WalkerGait,solveLegKnee,angleDelta,WALKER_TURN_SPEED} from './walker-gait.js?v=r352x';
+import {sfx} from './sfx.js?v=r352x';
 
 const SNIPER_BARREL_Y=1.4;
 const SNIPER_BARREL_BASE=1.9;

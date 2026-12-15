@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
-import {RoninShogun} from './ronin-shogun.js?v=r347x';
-import {readTexturedBody,placeJoint,stretchJoint,bindTexturedBody,texturedMaterial} from './textured-body.js?v=r347x';
-import {applyRoninWalkerPalette} from './ronin-walker-palette.js?v=r347x';
+import {RoninShogun} from './ronin-shogun.js?v=r352x';
+import {readTexturedBody,placeJoint,stretchJoint,bindTexturedBody,texturedMaterial} from './textured-body.js?v=r352x';
+import {applyRoninWalkerPalette} from './ronin-walker-palette.js?v=r352x';
 // Textured Astra Ronin (private asset, city-assets/licensed-characters/ronin-model.glb): a single textured mesh skinned
 // to the Ronin's own combat joints (source/build_textured_procedural.py --config ronin).
 //  - While this look is selected the joints take the mesh's proportions (hips, waist, neck, head, shoulders, hips,

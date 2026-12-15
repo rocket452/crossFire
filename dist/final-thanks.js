@@ -3,8 +3,8 @@
 // Without FEEDBACK_ENDPOINT (public main) only the congratulations and a Back to missions button are shown. After one survey has been
 // sent it is not offered again, so replaying the last mission only shows the congratulations. Questions live in feedback-core.js.
 // Setup and what the Sheet records: source/FEEDBACK.md.
-import {telemetry} from './telemetry.js?v=r347x';
-import {SURVEY_QUESTIONS,KEYS,LIMITS,makeId} from './feedback-core.js?v=r347x';
+import {telemetry} from './telemetry.js?v=r352x';
+import {SURVEY_QUESTIONS,KEYS,LIMITS,makeId} from './feedback-core.js?v=r352x';
 
 const SENT_WITH='Sent with your answers: hero, difficulty, game state and browser. Contact details are only included if you add them.';
 const make=(tag,className,html)=>{const e=document.createElement(tag);if(className)e.className=className;if(html!==undefined)e.innerHTML=html;return e;};
@@ -12,7 +12,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 export function surveyAnswered(){try{return localStorage.getItem(KEYS.surveyDone)==='1';}catch{return false;}}
 function loadStyles(){
  if(document.querySelector('link[data-final-thanks]'))return;
- const link=make('link');link.rel='stylesheet';link.dataset.finalThanks='';link.href=new URL('final-thanks.css?v=r347x',import.meta.url).href;document.head.append(link);
+ const link=make('link');link.rel='stylesheet';link.dataset.finalThanks='';link.href=new URL('final-thanks.css?v=r352x',import.meta.url).href;document.head.append(link);
 }
 
 function questionHTML(q,heroes){
