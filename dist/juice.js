@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=r345x';
+import {sfx} from './sfx.js?v=r346x';
 // Combat feel ("juice") in one place: trauma camera shake, directional kick, recoil, charge FOV squeeze, per-hit freeze
 // frames, hit-confirm audio layers and sound ducking. Everything is driven by a few config tables so it can be tuned
 // without touching gameplay code. Camera offsets are applied just before the frame renders and removed right after, so
@@ -60,7 +60,7 @@ export class Juice{
  ready(){this.ring(.8);sfx.tone({freq:1560,to:1560,dur:.1,type:'triangle',gain:.2,attack:.004});sfx.tone({freq:2340,to:2340,dur:.14,type:'sine',gain:.1,attack:.004});this.pull.v+=.06*40;}
  // ---- hit feel: called once per damaging player hit
  markWeak(){this.weakUntil=this.t+.05;}
- hit({kind='',damage=0,killed=false,weak=false,point=null,direction=null,camera=null,distance=0}={}){
+ hit({kind='',damage=0,killed=false,weak=false,point=null,direction=null,camera=null,distance=0,sound=true}={}){
   if(!(damage>0))return;
   const feel=JUICE.hits.find(h=>h.match.test(kind))||JUICE.hits.at(-1);
   weak=weak||this.t<this.weakUntil;
@@ -68,7 +68,7 @@ export class Juice{
   if(feel.stop)this.freeze(killed?feel.kill||feel.stop:weak?feel.weak||feel.stop:feel.stop);
   if(feel.trauma)this.trauma(feel.trauma*(weak?1.15:1)*(.4+.6*near));
   if(feel.kick&&direction)this.kick(direction,feel.kick);
-  this.confirm({killed,weak,heavy:!!feel.punch});
+  if(sound)this.confirm({killed,weak,heavy:!!feel.punch});
  }
  // A tick that ignores distance and pan so the player always hears that the hit landed; heavy hits add a low thump.
  confirm({killed=false,weak=false,heavy=false}={}){

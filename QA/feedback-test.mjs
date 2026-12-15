@@ -76,7 +76,7 @@ const cap=new ErrorBuffer(),got=[];
 assert.equal(installErrorCapture(fake,cap,m=>got.push(m)),true);assert.equal(installErrorCapture(fake,cap),false,'installed only once');
 fake.console.error(new Error('The district could not load'),'extra');
 assert.equal(seen.length,1,'console.error still reaches the original');assert.equal(got[0],'Error: The district could not load extra');
-listeners.error({message:'boom',filename:'http://h/dist/battle.js?v=r323x',lineno:42});assert.equal(got[1],'boom (battle.js:42)');
+listeners.error({message:'boom',filename:'http://h/dist/battle.js?v=r346x',lineno:42});assert.equal(got[1],'boom (battle.js:42)');
 listeners.unhandledrejection({reason:new Error('nope')});assert.equal(got[2],'Unhandled rejection: Error: nope');
 assert.equal(installErrorCapture(null,cap),false);
 

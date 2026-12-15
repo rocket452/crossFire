@@ -18,7 +18,7 @@ export class EnemyDamageFlash {
   const pulse=.5+.5*Math.sin(time*Math.PI*4);
   const redMaterials=new Set();
   for(const state of this.states.values())if(state.painted){
-   for(const {material} of state.materials)redMaterials.add(material);
+   for(const {material} of state.materials)for(const m of [].concat(material))redMaterials.add(m);
   }
   for(const unit of units){
    const enemy=unit.entity,weapons=enemy.weapons;
@@ -42,30 +42,34 @@ export class EnemyDamageFlash {
  beginFrame(){for(const s of this.states.values())this.restore(s);}
  clear(){this.beginDashFrame();this.beginFrame();this.states.clear();this.hits=0;}
  hit(unit,damage,part=null){
-  if(!this.enabled||unit?.kind!=='robot'||!(damage>0)||unit.health<=0||!unit.entity?.root)return;
+  const robot=unit?.kind==='robot',entity=unit?.entity,friendly=unit?.kind==='civilian'||['tank','helicopter','infantry'].includes(unit?.kind)&&entity?.team===0;
+  if(!this.enabled||(!robot&&!friendly)||!(damage>0)||unit.health<=0||!entity)return;
   // Shield absorption owns its blue flash, including reduced hull damage.
-  if(unit.entity.suppressDamageFlash||unit.entity.pulseCharging){const old=this.states.get(unit.id);if(old){this.restore(old);this.states.delete(unit.id);}return;}
-  const hasWeapons=!!unit.entity.weapons,module=hasWeapons?unit.entity.weapons.forPart(part):null;if(hasWeapons&&module?.destroyed)return;const walker=!!module;
+  if(entity.suppressDamageFlash||entity.pulseCharging){const old=this.states.get(unit.id);if(old){this.restore(old);this.states.delete(unit.id);}return;}
+  const hasWeapons=robot&&!!entity.weapons,module=hasWeapons?entity.weapons.forPart(part):null;if(hasWeapons&&module?.destroyed)return;const walker=!!module;
   // Bosses with individually damageable sections name that section (flashNodes); hits on plain hull flash nothing.
-  const sections=unit.entity.flashNodes?unit.entity.flashNodes(part):null;if(unit.entity.flashNodes&&!sections?.length)return;
-  const id=unit.id+(walker||sections?':'+part:''),root=walker?unit.entity.meshes[part]:unit.entity.root;
+  const sections=robot&&entity.flashNodes?entity.flashNodes(part):null;if(robot&&entity.flashNodes&&!sections?.length)return;
+  const id=unit.id+(walker||sections?':'+part:''),root=walker?entity.meshes[part]:sections?.[0]||entity.root||entity.character?.root;
+  if(!root){entity.damageFlash?.(ENEMY_FLASH.seconds,this.color);return;}
   let s=this.states.get(id);
   if(!s){
    if(this.states.size>=ENEMY_FLASH.maxTargets){const first=this.states.keys().next().value;this.restore(this.states.get(first));this.states.delete(first);}
-   const materials=[],seen=new Set();
-   // A Bastion arm shares materials with the rest of the hull: flash a private copy swapped onto just that arm's meshes.
-   if(sections)for(const node of sections)node.traverse(mesh=>{if(mesh.isMesh&&mesh.material?.emissive&&!Array.isArray(mesh.material))materials.push({material:mesh.material.clone(),orig:mesh.material,mesh,emissive:null,intensity:0});});
-   else root.traverse(mesh=>{for(const material of mesh.isMesh?[].concat(mesh.material):[])if(material.emissive&&!seen.has(material)){seen.add(material);materials.push({material,emissive:material.emissive.clone(),intensity:material.emissiveIntensity});}});
+   const materials=[],seen=new Set(),nodes=sections||[root];
+   // Private per-mesh copies keep shared vehicle and civilian materials from flashing every instance together.
+   for(const node of nodes)node.traverse(mesh=>{if(!mesh.isMesh||!mesh.material||seen.has(mesh))return;seen.add(mesh);const orig=mesh.material,material=Array.isArray(orig)?orig.map(m=>m.clone()):orig.clone();
+    const base=[].concat(material).map(m=>({color:m.color?.clone()||null,emissive:m.emissive?.clone()||null,intensity:m.emissiveIntensity}));
+    materials.push({mesh,orig,material,base});
+   });
    s={unit,part:walker?part:null,materials,life:ENEMY_FLASH.seconds,age:0,painted:false};this.states.set(id,s);
   }else{if(s.age>=ENEMY_FLASH.retriggerSeconds-1e-8)s.age=0;s.life=ENEMY_FLASH.seconds;s.emphasis=1;}
-  if(unit.entity.type==='mireguard'&&part==='head'){s.age=0;s.headshot=true;}this.hits++;
+  if(entity.type==='mireguard'&&part==='head'){s.age=0;s.headshot=true;}this.hits++;
  }
  emphasize(unit,part){
   const state=this.states.get(unit.entity.weapons?unit.id+':'+part:unit.id);
   if(!state)return;
   state.age=0;state.life=.26;state.emphasis=1.55;
  }
- paint(s){const fade=Math.max(0,1-s.age/ENEMY_FLASH.seconds);for(const m of s.materials){if(m.mesh){m.material.copy(m.orig);m.mesh.material=m.material;}m.emissive=(m.emissive??new THREE.Color()).copy(m.material.emissive);m.intensity=m.material.emissiveIntensity;m.material.emissive.copy(this.color);m.material.emissiveIntensity=ENEMY_FLASH.intensity*(s.headshot?1.6:1)*(s.emphasis??1)*fade*fade;}s.painted=true;}
+ paint(s){const fade=Math.max(0,1-s.age/ENEMY_FLASH.seconds),emphasis=ENEMY_FLASH.intensity*(s.headshot?1.6:1)*(s.emphasis??1)*fade*fade;for(const entry of s.materials){entry.mesh.material=entry.material;const list=[].concat(entry.material);for(let i=0;i<list.length;i++){const m=list[i],base=entry.base[i];if(base.color&&m.color){m.color.copy(base.color);if(!m.emissive)m.color.lerp(this.color,Math.min(.92,emphasis*.42));}if(base.emissive&&m.emissive){m.emissive.copy(base.emissive).lerp(this.color,Math.min(1,emphasis));m.emissiveIntensity=emphasis;}}}s.painted=true;}
  update(dt){for(const[id,s]of this.states){this.restore(s);s.life-=Math.max(0,dt);s.age+=Math.max(0,dt);if(s.life<=1e-8||!s.unit.alive||s.part&&s.unit.entity.isPartAvailable?.(s.part)===false)this.states.delete(id);else if(!s.unit.entity.suppressDamageFlash&&!s.unit.entity.pulseCharging)this.paint(s);}}
  diagnostics(){return{dashTargets:this.dashTargets,active:this.states.size,hits:this.hits,color:ENEMY_FLASH.color,seconds:ENEMY_FLASH.seconds,targets:[...this.states.values()].map(s=>({id:s.unit.id,part:s.part,remaining:s.life,age:s.age,materials:s.materials.length}))};}
 }

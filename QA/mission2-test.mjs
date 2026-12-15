@@ -43,7 +43,7 @@ assert.equal(BADLANDS_RAMPS.length,0);assert.ok(!mission2Solids().some(s=>s.ramp
  assert.ok(MISSION2.ships.every(s=>MISSION2_HERO_START.z-s[1]>=320&&Math.abs(s[0])<MISSION2_MAP.maxX-15),'the fleet starts far out, inside the board');
  assert.ok(MISSION2.intro.turnAt<3,'camera pans to the fleet right after the opening line');}
 // Fleet flow with stand-in ships.
-const fake=()=>({root:new THREE.Object3D(),ship:{setThrust(){},update(){}},mode:'inactive',combatUnit:null,reset(){this.mode='inactive';},stationHeight:()=>46,
+const fake=()=>({root:new THREE.Object3D(),vel:new THREE.Vector3(),config:{move:{}},ship:{setThrust(){},update(){}},mode:'inactive',combatUnit:null,reset(){this.mode='inactive';},stationHeight:()=>46,
  spawn(){this.mode='active';this.combatUnit={health:MISSION2.health,maxHealth:MISSION2.health};},update(){},destroy(){this.mode='dying';}});
 let completed=0,reported=0,lines=[];
 const battle=new Mission2Battle(new THREE.Scene(),{units:[]},{onMissionComplete:()=>completed++,onMissionReport:()=>reported++});
