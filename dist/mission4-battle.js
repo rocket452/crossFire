@@ -9,7 +9,7 @@ import {BeamInFX} from './beam-in-fx.js?v=r340x';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r340x';
 import {cloneSkinned} from './humanoid-character.js?v=overall-performance-238';
 import {MissionMusic} from './mission-music.js?v=r340x';
-import {MissionDialogue} from './mission-dialogue.js?v=r340x';
+import {MissionDialogue} from './mission-dialogue.js?v=r341x';
 
 // Mission 4 — Last Lift. The wave-defense map and rocket, with a different enemy script: packs of three Mireguards walk in
 // from random angles toward the rocket, Skitters climb in from the map edges and hunt the player, and once the timer runs

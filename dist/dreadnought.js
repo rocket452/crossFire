@@ -7,6 +7,7 @@ import {DreadnoughtDebris} from './dreadnought-debris.js?v=r340x';
 import {HullSplit} from './dreadnought-split.js?v=r340x';
 import {segmentBoxFraction} from './combat-collision.js?v=r340x';
 import {sfx} from './sfx.js?v=r340x';
+import {BunkerBarrage} from './dreadnought-bunker-fire.js?v=r341x';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
 // battery at once: four ventral turrets launch slow photon torpedoes with a wide blast, two dorsal gatling deck
 // guns hose any hero who lands on its walkable upper deck (knocking them off), and the main attacks take turns:
@@ -278,6 +279,7 @@ export class Dreadnought {
   }
   this.root.updateMatrixWorld(true);this.updateWrecks(dt);
   this.updateRounds(dt);this.updateMissiles(dt);this.updateTracers(dt);
+  if(this.options.bunkerPoint)(this.bunkerFire||=new BunkerBarrage(this)).update(dt);
   this.ship.update(dt);this.updateDecks();this.sync();this.fx.update(dt);
  }
  enterOverdrive(){

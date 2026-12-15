@@ -67,6 +67,9 @@ const bunkerPose=battle.intro.pose(0),early=battle.intro.pose(2.5),late=battle.i
 assert.equal(bunkerPose.look.z,MISSION2.bunker.z,'opens looking at the evacuation bunker');assert.ok(early.look.z>-80,'moves across the soldiers at the city edge');assert.ok(late.look.z<-240&&late.look.y>20&&late.eye.z<early.eye.z-40,'turns to the fleet in the sky');
 step(MISSION2.intro.seconds);assert.ok(!battle.intro.active);assert.deepEqual(lines.slice(0,3).map(line=>line.text),["We can't let them destroy the bunker! There are civilians inside!",'But what about—','Focus, soldier!']);
 step(.2);assert.ok(battle.ships.every(s=>s.engaged&&s.ship.mode==='active'&&!s.arrived&&!s.ship.hold&&s.ship.scriptedFlight),'damageable once the cinematic ends, on the scripted approach but targeting and firing normally');assert.ok(MISSION2.cruiseSpeed<=6,'slow approach');
+{const hp=battle.bunker.health;step(6.5);assert.equal(battle.bunker.health,hp,'nothing damages the bunker before a heavy missile arrives');
+ assert.ok(MISSION2.missile.first<=12,'the first heavy missile is prepared right after the fleet engages');
+ const {MissionDialogue}=await import('../dist/mission-dialogue.js');assert.equal(MissionDialogue.line('m2.missile.first').text,'There is a missile headed for the bunker!');}
 step(60);assert.ok(battle.ships.every(s=>s.engaged&&s.ship.mode==='active'),'every ship engages at its line');assert.equal(battle.fleetHud().remaining,4);
 {const r=lines.findIndex(l=>/in range/.test(l.text)),t=lines.findIndex(l=>/Target the dreadnought weapons/.test(l.text));assert.ok(r>=0&&t>r&&lines.filter(l=>/Target the dreadnought weapons/.test(l.text)).length===1,'the weapons tip follows the in-range line once');assert.equal(MISSION2.tipDelay,8);}
 for(const s of battle.ships.slice(0,3))battle.disable(s.ship.combatUnit);step(1);assert.equal(completed,0);assert.equal(battle.fleetHud().remaining,1);

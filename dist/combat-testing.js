@@ -13,7 +13,7 @@ import {Pyroclast} from './pyroclast.js?v=r340x';
 import {AssaultSentinel,SentinelFX} from './assault-sentinel.js?v=r340x';
 import {Skitter} from './skitter.js?v=r340x';
 import {TitanBoss} from './titan.js?v=r340x';
-import {Dreadnought} from './dreadnought.js?v=r340x';
+import {Dreadnought} from './dreadnought.js?v=r341x';
 // Reuses the live drone, projectile, damage and wreck systems; no mission spawning.
 export class CombatTesting {
  constructor(scene,damage,{getHeroes,readConfig,bastionConfig,...options}){
