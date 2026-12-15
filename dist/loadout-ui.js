@@ -1,10 +1,10 @@
-import {controls} from './controls.js?v=r350x';
-import {LiberationUI,roundClock} from './liberation-ui.js?v=r350x';
+import {controls} from './controls.js?v=r351x';
+import {LiberationUI,roundClock} from './liberation-ui.js?v=r351x';
 import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=digital-shuriken-damage-1';
-import {validateLoadout,loadoutComplete,debugAvailable,debugSettings,setDebug,debugInvincible} from './loadout-store.js?v=r350x';
-import {HEROES as ROSTER} from './hero-roster.js?v=r350x';
-import {guideFor} from './hero-guide.js?v=r350x';
-import {sfx} from './sfx.js?v=r350x';
+import {validateLoadout,loadoutComplete,debugAvailable,debugSettings,setDebug,debugInvincible} from './loadout-store.js?v=r351x';
+import {HEROES as ROSTER} from './hero-roster.js?v=r351x';
+import {guideFor} from './hero-guide.js?v=r351x';
+import {sfx} from './sfx.js?v=r351x';
 // City Liberation Loadout screens: the pre-deployment loadout builder and the in-mission HUD (no XP, credits, shop
 // or upgrade drafts; the build, passive states and the mission's mastery instead).
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
