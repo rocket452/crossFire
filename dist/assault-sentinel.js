@@ -1,7 +1,7 @@
-import {sfx} from './sfx.js?v=r357x';
+import {sfx} from './sfx.js?v=r358x';
 import * as THREE from './vendor/three.module.js';
-import {EvacRaider} from './evac-raider.js?v=r357x';
-import {LightningKit,WHITE} from './lightning-kit.js?v=r357x';
+import {EvacRaider} from './evac-raider.js?v=r358x';
+import {LightningKit,WHITE} from './lightning-kit.js?v=r358x';
 import {ASSAULT_SENTINEL} from './assault-sentinel-config.js?v=465';
 import {buildSentinelModel} from './assault-sentinel-model.js?v=466';
 

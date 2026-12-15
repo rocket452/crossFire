@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {SpiderBruiser} from './spider-bruiser.js?v=r357x';
+import {SpiderBruiser} from './spider-bruiser.js?v=r358x';
 // A Bruiser carried in a Dreadnought's hangar. It is shaped like the combat drones the hangar used to deploy (spawn(from), body,
 // combatUnit, ingress ...), so the ship's launch sequence is unchanged: the bay opens and a Bruiser is dropped out of it. It falls under
 // gravity (carrying the ship's velocity), lands, recovers for a moment, then walks at the nearest target and opens fire like any Bruiser.
@@ -11,7 +11,7 @@ export class DreadnoughtBruiser {
  constructor(scene,damage,options,{id,energyEffects}){
   this.label='Bruiser';this.falling=false;this.velocity=new THREE.Vector3();this.ground=()=>.1;this.stub={velocity:{set:(x,y,z)=>this.velocity.set(x,y,z)}};
   const self=this;
-  this.b=new SpiderBruiser(scene,damage,{...options.bruiser,id,getTargets:options.getTargets,energyEffects,moveSpeed:BRUISER_DROP.moveSpeed,initialCooldown:2,
+  this.b=new SpiderBruiser(scene,damage,{...options.bruiser,id,getTargets:options.getTargets,onBunkerShieldHit:options.onBunkerShieldHit||options.bruiser?.onBunkerShieldHit,energyEffects,moveSpeed:BRUISER_DROP.moveSpeed,initialCooldown:2,
    objective:()=>self.objective()});
  }
  // Walk to a firing position short of the nearest living target. Rocks and towers in the way no longer pin it in place: when the straight

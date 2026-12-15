@@ -1,6 +1,6 @@
-import {silhouetteMaterial,markVisibleProjectile} from './projectile-silhouette.js?v=r357x';
+import {silhouetteMaterial,markVisibleProjectile} from './projectile-silhouette.js?v=r358x';
 import * as THREE from './vendor/three.module.js';
-import {EYE_BEAMS,RobotEyeCycle,segmentSphereFraction} from './robot-eye-cycle.js?v=r357x';
+import {EYE_BEAMS,RobotEyeCycle,segmentSphereFraction} from './robot-eye-cycle.js?v=r358x';
 export class RobotEyeBeams{
  constructor(scene,{redirect=()=>null,getRobot,getRunner,canAttack,traceWorld,onImpact,onLaunch=()=>{}}){
   Object.assign(this,{redirect,scene,getRobot,getRunner,canAttack,traceWorld,onImpact,onLaunch});this.cycle=new RobotEyeCycle();this.root=new THREE.Group();this.root.name='Robot eye beams';scene.add(this.root);this.dummy=new THREE.Object3D();this.up=new THREE.Vector3(0,1,0);

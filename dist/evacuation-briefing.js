@@ -1,13 +1,13 @@
 import {VOLT_CRITICAL_MASS_ENABLED,VOLT_OVERLOAD_ENABLED,VOLT_RESCUE_DASH_ENABLED,LUX_SOLAR_DISC_ENABLED} from './hero-ability-config.js?v=434';
-import {SOLAR_CONFIG} from './lux-solar.js?v=r357x';
-import {HEROES} from './hero-roster.js?v=r357x';
-import {DIFFICULTIES,getDifficulty,setDifficulty} from './mission-difficulty.js?v=r357x';
-import {menuMusic} from './menu-music.js?v=r357x';
-import {MissionMusic} from './mission-music.js?v=r357x';
-import {telemetry} from './telemetry.js?v=r357x';
-import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=r357x';
+import {SOLAR_CONFIG} from './lux-solar.js?v=r358x';
+import {HEROES} from './hero-roster.js?v=r358x';
+import {DIFFICULTIES,getDifficulty,setDifficulty} from './mission-difficulty.js?v=r358x';
+import {menuMusic} from './menu-music.js?v=r358x';
+import {MissionMusic} from './mission-music.js?v=r358x';
+import {telemetry} from './telemetry.js?v=r358x';
+import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=r358x';
 import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=433';
-import {startBackgroundMission,signalHeroReady} from './mission-handoff.js?v=r357x';
+import {startBackgroundMission,signalHeroReady} from './mission-handoff.js?v=r358x';
 
 const training={
  lux:{tip:'Use the highway sightlines. Aim slightly above distant targets to account for Sunlance drop.',
@@ -216,8 +216,7 @@ export class EvacuationBriefing {
   this.dialog.querySelector('h2').focus();
  }
  showMissionWait(hero){
-  const name=HEROES.find(entry=>entry.id===hero)?.name||'Hero';
-  this.dialog.innerHTML=`<div class="evac-briefing-inner mission-handoff-wait" role="status"><i aria-hidden="true"></i><div><h2>Preparing ${name}</h2><p>Your hero is selected. The mission will open as soon as it finishes loading.</p></div></div>`;
+  this.dialog.innerHTML=`<div class="evac-briefing-inner mission-handoff-wait" role="status"><i aria-hidden="true"></i><div><h2>Loading</h2></div></div>`;
  }
  preselectHero(id){
   if(!HEROES.some(hero=>hero.id===id)||!this.pending||this.preselectedHero)return false;

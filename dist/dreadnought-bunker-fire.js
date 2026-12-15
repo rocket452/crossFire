@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=r357x';
+import {sfx} from './sfx.js?v=r358x';
 // Mission 2: every weapon on a Dreadnought pounds the civilian bunker, but only the heavy missiles do real damage.
 // This is cosmetic: it never calls a damage function. Turret torpedoes, gatling tracers, missile-block salvos and the
 // keel cannon all burst harmlessly against the bunker's shielding (a cyan ripple) so the player reads them as noise
@@ -27,11 +27,13 @@ export class BunkerBarrage{
    const from=b.g.art.muzzle.getWorldPosition(new THREE.Vector3()),aim=this.aim(target),dir=aim.clone().sub(from).normalize(),mesh=d.fx.tracer();
    if(mesh){this.tracers.push({mesh,pos:from.clone(),dir,aim,age:0});if(b.left%2===0)sfx.play('gatlingShot',{at:from,volume:.6});}}
    if(b.left<=0||b.g.dead)this.burst=null;}
-  for(const r of [...this.bolts]){r.age+=dt;r.pos.addScaledVector(r.dir,B.boltSpeed*dt);
-   if(r.pos.distanceTo(r.aim)<3||r.age>12||r.pos.clone().sub(r.aim).dot(r.dir)>0){r.art.group.visible=false;this.bolts.splice(this.bolts.indexOf(r),1);this.shield(r.aim,7);d.fx.explosion(r.aim,2.2,{ground:false});sfx.play('impactMetal',{at:r.aim,volume:.5});continue;}
+  for(const r of [...this.bolts]){const prev=r.pos.clone();r.age+=dt;r.pos.addScaledVector(r.dir,B.boltSpeed*dt);
+   const hit=d.options.traceBunkerShield?.(prev,r.pos,.25);
+   if(hit||r.pos.distanceTo(r.aim)<3||r.age>12||r.pos.clone().sub(r.aim).dot(r.dir)>0){const at=hit?new THREE.Vector3().copy(hit.point):r.aim;r.art.group.visible=false;this.bolts.splice(this.bolts.indexOf(r),1);this.shield(at,7);d.options.onBunkerShieldHit?.(at,1.0);d.fx.explosion(at,2.2,{ground:false});sfx.play('impactMetal',{at,volume:.5});continue;}
    d.fx.placeBolt(r.art,r.pos,r.dir);}
-  for(const r of [...this.tracers]){r.age+=dt;r.pos.addScaledVector(r.dir,B.tracerSpeed*dt);
-   if(r.age>6||r.pos.clone().sub(r.aim).dot(r.dir)>0){r.mesh.visible=false;this.tracers.splice(this.tracers.indexOf(r),1);this.shield(r.aim,3);continue;}
+  for(const r of [...this.tracers]){const prev=r.pos.clone();r.age+=dt;r.pos.addScaledVector(r.dir,B.tracerSpeed*dt);
+   const hit=d.options.traceBunkerShield?.(prev,r.pos,.1);
+   if(hit||r.age>6||r.pos.clone().sub(r.aim).dot(r.dir)>0){const at=hit?new THREE.Vector3().copy(hit.point):r.aim;r.mesh.visible=false;this.tracers.splice(this.tracers.indexOf(r),1);this.shield(at,3);d.options.onBunkerShieldHit?.(at,.45);continue;}
    d.fx.placeTracer(r.mesh,r.pos,r.dir);}
  }
 }

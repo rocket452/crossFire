@@ -1,12 +1,12 @@
 import {VOLT_RESCUE_DASH_ENABLED} from './hero-ability-config.js?v=434';
-import {LUX_UPGRADES} from './lux-solar.js?v=r357x';
+import {LUX_UPGRADES} from './lux-solar.js?v=r358x';
 import * as THREE from './vendor/three.module.js';
-import {MissionEnemyWaves} from './mission-enemy-waves.js?v=r357x';
+import {MissionEnemyWaves} from './mission-enemy-waves.js?v=r358x';
 import {EVACUATION_LANDING as center} from './evacuation-config.js?v=compact-evac-237';
 import {MISSION1_HERO_START} from './evac-city-map.js?v=tall-lane';
 import {ESCORT_APPROACH} from './evac-approach.js?v=compact-evac-237';
 
-import {DefenseRocket,EVAC_ROCKET} from './defense-rocket.js?v=r357x';
+import {DefenseRocket,EVAC_ROCKET} from './defense-rocket.js?v=r358x';
 
 export const RELAY={id:'evacuation-rocket',name:'Evacuation rocket',...center};
 const mapScale=1.3**2*1.4;

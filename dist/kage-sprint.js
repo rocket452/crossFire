@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {UAL1_SPRINT,UAL1_SPRINT_BONES,UAL1_SPRINT_REST,UAL1_SPRINT_DURATION} from './kage-ual1-sprint.js?v=r357x';
+import {UAL1_SPRINT,UAL1_SPRINT_BONES,UAL1_SPRINT_REST,UAL1_SPRINT_DURATION} from './kage-ual1-sprint.js?v=r358x';
 // Kage's forward run is the UAL1 sprint (Quaternius, CC0), retargeted at load onto the Kage rig in use (the
 // Explosive LLC "B_" skeleton shared by every Kage look). Nothing derived from the rig is stored: the clip is rebuilt
 // in memory from the CC0 source motion and the rig's own rest pose.

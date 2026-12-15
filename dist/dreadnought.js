@@ -1,13 +1,13 @@
 import * as THREE from './vendor/three.module.js';
-import {DREADNOUGHT} from './dreadnought-config.js?v=r357x';
-import {DreadnoughtModel} from './dreadnought-model.js?v=r357x';
-import {DreadnoughtFX} from './dreadnought-fx.js?v=r357x';
-import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r357x';
-import {DreadnoughtDebris} from './dreadnought-debris.js?v=r357x';
-import {HullSplit} from './dreadnought-split.js?v=r357x';
-import {segmentBoxFraction} from './combat-collision.js?v=r357x';
-import {sfx} from './sfx.js?v=r357x';
-import {BunkerBarrage} from './dreadnought-bunker-fire.js?v=r357x';
+import {DREADNOUGHT} from './dreadnought-config.js?v=r358x';
+import {DreadnoughtModel} from './dreadnought-model.js?v=r358x';
+import {DreadnoughtFX} from './dreadnought-fx.js?v=r358x';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r358x';
+import {DreadnoughtDebris} from './dreadnought-debris.js?v=r358x';
+import {HullSplit} from './dreadnought-split.js?v=r358x';
+import {segmentBoxFraction} from './combat-collision.js?v=r358x';
+import {sfx} from './sfx.js?v=r358x';
+import {BunkerBarrage} from './dreadnought-bunker-fire.js?v=r358x';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
 // battery at once: four ventral turrets launch slow photon torpedoes with a wide blast, two dorsal gatling deck
 // guns hose any hero who lands on its walkable upper deck (knocking them off), and the main attacks take turns:
@@ -474,8 +474,8 @@ export class Dreadnought {
   this.battery=(this.overdrive?C.overdriveSpacing:C.spacing)+(this.random()-.5)*C.jitter;
  }
  // Photon torpedo detonation: a wide flash, fireball and shock ring; buildings in the blast take damage.
- torpedoBlast(p,ground,hit){const C=this.config.turrets;this.fx.explosion(p,C.blast,{ground});this.fx.kit.kit.glow(p,{size:C.blast*2.6,life:.35,grow:1.4,color:new THREE.Color('#ff6ad0'),peak:.8});
-  if(ground)this.fx.kit.decal('shock',this.groundPoint(p),C.blast*.45,.6);if(hit||p.y-this.groundAt(p.x,p.z)>2)this.impact(p,C.worldRadius,hit);}
+ torpedoBlast(p,ground,hit,shield=false){const C=this.config.turrets;this.fx.explosion(p,C.blast,{ground});this.fx.kit.kit.glow(p,{size:C.blast*2.6,life:.35,grow:1.4,color:new THREE.Color('#ff6ad0'),peak:.8});
+  if(ground)this.fx.kit.decal('shock',this.groundPoint(p),C.blast*.45,.6);if(!shield&&(hit||p.y-this.groundAt(p.x,p.z)>2))this.impact(p,C.worldRadius,hit);}
  fireRound(t,aim){
   const C=this.config.turrets,muzzle=this.ship.muzzle(t.art,t.shots),dir=aim.clone().sub(muzzle).normalize();
   dir.x+=(this.random()-.5)*C.spread*2;dir.y+=(this.random()-.5)*C.spread;dir.z+=(this.random()-.5)*C.spread*2;dir.normalize();
@@ -504,7 +504,7 @@ export class Dreadnought {
     if(direct)this.hurtHero(direct,p,C.power,{knock:C.knock,lift:C.lift,from,attack:'turret'});
     this.hurtArea(p,C.blast,C.blastPower,{knock:C.knock*.7,lift:C.lift*.7,attack:'turret',exclude:direct,from:p});
      if(hit.kind==='bunker-shield')this.options.onBunkerShieldHit?.(p,1.1);
-     this.torpedoBlast(p,hit.kind==='ground'||hit.kind==='building',hit.kind==='building'?hit:null);
+     this.torpedoBlast(p,hit.kind==='ground'||hit.kind==='building',hit.kind==='building'?hit:null,hit.kind==='bunker-shield');
     done=true;
    }else r.position.copy(to);
    if(done){this.removeRound(r);continue;}
@@ -548,7 +548,7 @@ export class Dreadnought {
    if(hit){const p=new THREE.Vector3().copy(hit.point);
     // Hits shove the hero outward from the hull's centre line: off the deck.
     if(hit.kind==='unit'&&hit.unit?.kind==='hero')this.hurtHero(hit.unit,p,G.power,{knock:G.knock,lift:G.lift,from:new THREE.Vector3(center.x,p.y,center.z),attack:'gatling'});
-    else this.fx.kit.kit.spark(p,6,2,1,{life:.3,size:.08,gravity:10});done=true;}
+    else{if(hit.kind==='bunker-shield')this.options.onBunkerShieldHit?.(p,.55);this.fx.kit.kit.spark(p,6,2,1,{life:.3,size:.08,gravity:10});}done=true;}
    else r.position.copy(to);
    if(done){r.mesh.visible=false;this.tracers.splice(this.tracers.indexOf(r),1);continue;}
    this.fx.placeTracer(r.mesh,r.position,r.direction);
@@ -587,7 +587,7 @@ export class Dreadnought {
    if(c.distanceTo(line)<=C.beamRadius+.6&&!this.covered(muzzle,c)){const id='beam:'+u.id;if(this.time>=(this.hitClock.get(id)||0)){this.hitClock.set(id,this.time+C.tick);if(this.hurtHero(u,c,C.power,{knock:C.knock,lift:C.lift,from:line,attack:'cannon'}))this.stats.beamTicks++;}}}
   if(ticked)this.stats.beamTicks+=ticked;
    if(B.t>=B.worldAt&&hit&&(hit.kind==='building'||hit.kind==='ground'||hit.kind==='bunker-shield')){B.worldAt=B.t+C.worldTick;if(hit.kind==='building')this.impact(end,C.worldRadius,hit);if(hit.kind==='bunker-shield')this.options.onBunkerShieldHit?.(end,1.35);this.fx.kit.kit.spark(end,16,6,3,{life:.5,size:.14,gravity:10});}
-  if(B.t>=B.scorchAt){B.scorchAt=B.t+.2;this.fx.kit.decal('scorch',end.clone(),2.6,5);this.fx.kit.puff(end,2.4,.5,4);}
+  if(B.t>=B.scorchAt){B.scorchAt=B.t+.2;if(hit?.kind!=='bunker-shield')this.fx.kit.decal('scorch',end.clone(),2.6,5);this.fx.kit.puff(end,2.4,.5,4);}
   if(B.t>=span)this.toIdle();
  }
  // The beam is 2.4 m in radius, so a single thin trace let it sweep through the edges and corners of towers and rocks: the centre line
@@ -597,7 +597,7 @@ export class Dreadnought {
   const right=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0));if(right.lengthSq()<1e-4)right.set(1,0,0);right.normalize();const up=new THREE.Vector3().crossVectors(right,dir).normalize(),r=C.beamRadius*.75,range=far.distanceTo(muzzle);
   for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1]]){
    const off=right.clone().multiplyScalar(x*r).addScaledVector(up,y*r),h=trace(muzzle.clone().add(off),far.clone().add(off),this.id,.25);
-   if(h&&h.kind==='building'&&(!hit||h.t<hit.t-.002)){const t=h.t,point=muzzle.clone().addScaledVector(dir,t*range);hit={...h,point:{x:point.x,y:point.y,z:point.z},t};}
+   if(h&&(h.kind==='building'||h.kind==='bunker-shield')&&(!hit||h.t<hit.t-.002)){const t=h.t,point=muzzle.clone().addScaledVector(dir,t*range);hit={...h,point:{x:point.x,y:point.y,z:point.z},t};}
   }
   return hit;
  }
@@ -651,7 +651,7 @@ export class Dreadnought {
   if(direct)this.hurtHero(direct,p,M.power,{knock:M.knock,lift:M.lift,attack:'missiles'});
   this.hurtArea(p,M.radius,M.power,{knock:M.knock,lift:M.lift,attack:'missiles',exclude:direct});
   this.fx.explosion(p,M.radius,{ground:true,groundY:m.rel?p.y:this.impactGround(p.x,p.z)});
-  if(!m.rel&&(hit?.kind==='building'||p.y-this.groundAt(p.x,p.z)>2))this.impact(p,M.worldRadius,hit);
+  if(hit?.kind!=='bunker-shield'&&!m.rel&&(hit?.kind==='building'||p.y-this.groundAt(p.x,p.z)>2))this.impact(p,M.worldRadius,hit);
   this.removeMissile(m);
  }
  removeMissile(m){m.art.group.visible=false;if(m.decal){this.fx.kit.removeDecal(m.decal);m.decal=null;}const i=this.missiles.indexOf(m);if(i>=0)this.missiles.splice(i,1);}
