@@ -86,7 +86,8 @@ export const SFX_FILES={
  gunShot:['gunfire_single_01.wav','gunfire_single_02.wav','gunfire_single_03_recorded.ogg'],
  shotgun:['gunfire_shotgun_01.wav'],
  electricZap:['electric_shock_01.ogg','electric_shock_02.ogg','electric_shock_03.ogg'],
- voltBolt:['electric_shock_01.ogg','electric_shock_02.ogg','electric_shock_03.ogg']
+ // Volt Rush rapid-fire lightning bolt: two supplied clips played in turn, one per shot (speedster.js picks the variant).
+ voltBolt:['volt_bolt_01.wav','volt_bolt_02.wav']
 };
 Object.assign(DEFAULTS,{
  tankCannon:{volume:.7,range:420,gap:.2,spread:.04},eyeLaser:{volume:.45,range:420,gap:.09,spread:.05},droneGun:{volume:.5,range:260,gap:1.1,spread:0},heavyCannon:{volume:.85,range:520,gap:.2,spread:.05},photonTorpedo:{volume:.5,range:320,gap:.08,spread:.08},

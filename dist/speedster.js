@@ -41,9 +41,9 @@ import {TouchStick} from './touch-stick.js?v=twin-stick-22';
 import {selectRunnerAim} from './runner-aim.js?v=r281x';
 import {RunnerFeedback} from './runner-feedback.js?v=r294x';
 import {HumanoidCharacter} from './humanoid-character.js?v=kage-armor-323';
-import {juice} from './juice.js?v=r335x';
+import {juice} from './juice.js?v=r338x';
 import {scorch} from './scorch-marks.js?v=r238x';
-import {sfx} from './sfx.js?v=r335x';
+import {sfx} from './sfx.js?v=r338x';
 export const WALL_ZOOM_OUT=.2;
 // Lightning beam damage is +30% over the tuned base.
 export const VOLT_BEAM_DAMAGE_BONUS=1.3;
@@ -368,7 +368,7 @@ export class Speedster {
  fireBolt(from,result){
   const end=new THREE.Vector3(result.end.x,result.end.y,result.end.z),hit=result.damage>0||result.kind==='robot';
   const calm=this.boltCalm;   // Sidearm: a thin, quiet, steady stream (about 12 a second) instead of the full crack
-  this.boltFX.fire(from,end,hit,calm);sfx.play('voltBolt',{at:from,volume:calm?.38:.8,rate:(calm?1.3:1.15)+Math.random()*.35,priority:true});sfx.tone({freq:2400+Math.random()*600,to:420,dur:calm?.04:.06,type:'sawtooth',gain:calm?.025:.07,attack:.001,tail:.02});
+  this.boltFX.fire(from,end,hit,calm);this.boltSoundIndex=((this.boltSoundIndex??-1)+1)%2;sfx.play('voltBolt',{at:from,volume:calm?.45:.9,variant:this.boltSoundIndex,rate:calm?1.05:1,priority:true});sfx.tone({freq:2400+Math.random()*600,to:420,dur:calm?.04:.06,type:'sawtooth',gain:calm?.025:.07,attack:.001,tail:.02});
   if(calm&&hit)sfx.tone({freq:1900,to:1500,dur:.025,type:'square',gain:.035,attack:.001,tail:.01});   // a small tick so a hit can be heard
   if(hit)juice.trauma(calm?.015:.05,{at:end,range:40,camera:this.camera});
  }
