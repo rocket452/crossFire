@@ -40,7 +40,7 @@ export const SFX_FILES={
  shurikenReturn:['shuriken_return_01.wav'],
  kunaiThrow:['kunai_throw_whoosh.mp3'], // Kage's kunai release (kage-attacks.js)
  dreadnoughtEngine:['dreadnought_engine.mp3'], // Dreadnought's growling engine: a quiet 1-minute loop while it is active
- luxLance:['luxmancer_sunlance_fire.wav'], // custom bright crack as Sunlance releases
+ luxLance:['lux_lance_ping.mp3'], // Sunlance release (user-chosen ping)
  electricHit:['electric_hit_confirmation.wav'], // basic-attack hit confirmation (user-supplied electricHitConfirmation.wav)
  luxLanceImpact:['energy_hit_confirmation.wav'], // Sunlance hit confirmation (user-supplied energyHitConfirmation.wav)
  missileAlarm:['missile_incoming_alarm.wav'], // Mission 2: a Dreadnought launches a heavy missile at the bunker

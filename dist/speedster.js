@@ -41,9 +41,9 @@ import {TouchStick} from './touch-stick.js?v=twin-stick-22';
 import {selectRunnerAim} from './runner-aim.js?v=r340x';
 import {RunnerFeedback} from './runner-feedback.js?v=r340x';
 import {HumanoidCharacter} from './humanoid-character.js?v=kage-armor-323';
-import {juice} from './juice.js?v=r344x';
+import {juice} from './juice.js?v=r345x';
 import {scorch} from './scorch-marks.js?v=r340x';
-import {sfx} from './sfx.js?v=r344x';
+import {sfx} from './sfx.js?v=r345x';
 export const WALL_ZOOM_OUT=.2;
 // Lightning beam damage is +30% over the tuned base.
 export const VOLT_BEAM_DAMAGE_BONUS=1.3;
