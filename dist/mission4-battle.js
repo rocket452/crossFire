@@ -3,7 +3,7 @@ import {WAVE_DEFENSE_BOUNDS,RELAY} from './wave-defense.js?v=r260x';
 import {DefenseRocket,EVAC_ROCKET} from './defense-rocket.js?v=427';
 import {Mireguard} from './mireguard.js?v=r276x';
 import {Skitter} from './skitter.js?v=r260x';
-import {SKITTER} from './skitter-config.js?v=520';
+import {SKITTER} from './skitter-config.js?v=521';
 import {TitanBoss} from './titan.js?v=r244x';
 import {BeamInFX} from './beam-in-fx.js?v=r206x';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r238x';
@@ -20,7 +20,7 @@ export const MISSION4=Object.freeze({
  defendSeconds:150,                                // the rocket lifts off when this runs out
  mireguards:{headFlinchCooldown:4,aggro:90,rocketRange:.5,pool:15,size:3,first:6,gap:22,gapMin:12,gapShrink:1.5,cap:9,minRadius:140,maxRadius:175,edgeSpacing:14,walkSpeed:7,standoff:16,recycle:10},
  skitters:{pool:6,first:18,gap:12,gapMin:6.5,gapShrink:.6,cap:4,edgeInset:6,health:.8,recycle:6},
- titans:{count:4,ring:34,telegraph:2.5,health:2600,heroPowerScale:10,speedScale:1},
+ titans:{count:4,ring:59.5,telegraph:2.5,health:2600,heroPowerScale:10,speedScale:1},
  victoryDelay:9
 });
 const TAU=Math.PI*2;

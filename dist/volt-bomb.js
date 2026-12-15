@@ -51,7 +51,7 @@ export class VoltBomb{
   if(!this.ready)return null;
   const arc=bombArc(origin,direction,{ground:this.ground,collide:this.collide,config:this.config});
   this.flight={arc,t:0,spin:0};this.cooldown=this.config.cooldown;this.trailPoints=[];
-  this.bomb.position.copy(origin);
+  this.bomb.position.copy(origin);this.bomb.scale.setScalar(2.8);this.light.intensity=26;
   const c=arc.landing;this.mark.position.set(c.x,c.y+.06,c.z);this.mark.scale.setScalar(this.config.radius);this.mark.visible=true;this.root.visible=true;this.bomb.visible=true;this.trail.visible=true;
   return c.clone();
  }
@@ -78,7 +78,7 @@ export class VoltBomb{
   const f=this.flight;
   if(f){
    f.t+=dt;f.spin+=dt*9;const pts=f.arc.points,idx=Math.min(pts.length-1,f.t/this.config.step),i=Math.floor(idx),a=pts[i],b=pts[Math.min(pts.length-1,i+1)],p=a.clone().lerp(b,idx-i);
-   this.bomb.position.copy(p);this.bomb.rotation.set(f.spin,f.spin*1.3,0);this.halo.scale.setScalar(1+.25*Math.sin(f.spin*3));
+   this.bomb.position.copy(p);this.bomb.rotation.set(f.spin,f.spin*1.3,0);this.halo.scale.setScalar(1.15+.3*Math.sin(f.spin*3));this.light.position.set(0,0,0);this.light.intensity=22+10*(.5+.5*Math.sin(f.spin*2));
    this.trailPoints.unshift(p.clone());if(this.trailPoints.length>this.config.trailLength)this.trailPoints.pop();
    const arr=this.trailGeo.attributes.position.array;for(let k=0;k<this.config.trailLength;k++){const q=this.trailPoints[Math.min(k,this.trailPoints.length-1)]||p;arr[k*3]=q.x+(k?(Math.random()-.5)*.12:0);arr[k*3+1]=q.y+(k?(Math.random()-.5)*.12:0);arr[k*3+2]=q.z+(k?(Math.random()-.5)*.12:0);}
    this.trailGeo.attributes.position.needsUpdate=true;
@@ -110,5 +110,5 @@ export class VoltBomb{
    if(u>=1){this.boom=null;this.blast.visible=false;this.light.intensity=0;if(!this.flight)this.root.visible=false;}
   }
  }
- reset(){this.flight=null;this.boom=null;this.cooldown=0;this.sparkList.length=0;this.sparks.count=0;this.root.visible=false;this.mark.visible=false;this.blast.visible=false;this.light.intensity=0;}
+ reset(){this.flight=null;this.boom=null;this.cooldown=0;this.sparkList.length=0;this.sparks.count=0;this.root.visible=false;this.mark.visible=false;this.blast.visible=false;this.light.intensity=0;this.bomb.scale.setScalar(1);}
 }

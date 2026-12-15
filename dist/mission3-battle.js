@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {Pyroclast} from './pyroclast.js?v=r294x';
+import {Pyroclast} from './pyroclast.js?v=r298x';
 import {DUEL} from './pyroclast-duel.js?v=r294x';
 import {PyroclastHeatHud} from './pyroclast-heat-hud.js?v=r279x';
 import {PYROCLAST} from './pyroclast-config.js?v=r294x';
@@ -7,7 +7,7 @@ import {Mission1Battle} from './mission1-battle.js?v=r302x';
 import {MissionDialogue} from './mission-dialogue.js?v=1';
 import {MissionMusic} from './mission-music.js?v=r260x';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
-import {CityFire,RubbleField,Volcano,LavaSpawn} from './mission3-volcano.js?v=r299x';
+import {CityFire,RubbleField,Volcano,LavaSpawn} from './mission3-volcano.js?v=r300x';
 
 // Mission 3 — Inferno. Pyroclast descends on a burning city. At half health he zips to the middle of the map, raises a
 // volcano and rains telegraphed lava for ten seconds; every lava ball leaves a LavaSpawn behind. Then the fight resumes.
@@ -144,6 +144,7 @@ export class Mission3Battle {
     this.volcanoTriggered=false;
     this.eruptionAnnounced=false;
     this.volcanoInterrupted=false;
+    this.pyro.volcanoPose=false;
     this.shatterApplied=false;
     this.phase3=false;
     this.eruptionKills=0;
@@ -255,6 +256,7 @@ export class Mission3Battle {
 
   beginVolcano() {
     this.volcanoTriggered=true;
+    this.pyro.volcanoPose=true;
     this.phase='zip';
     this.timer=0;
     this.pause(1e9);
@@ -264,6 +266,7 @@ export class Mission3Battle {
 
   endVolcano({interrupted=false}={}) {
     if(this.result)return;
+    this.pyro.volcanoPose=false;
     if(this.volcanoMusic){this.volcanoMusic.stop(2);this.music?.play();}
     this.phase3=true;
     this.volcanoInterrupted=this.volcanoInterrupted||!!interrupted;

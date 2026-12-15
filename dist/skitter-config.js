@@ -3,7 +3,7 @@
 // edges after them and attacks with its claws. Simulation seconds, metres and damage; tuning only.
 export const SKITTER=Object.freeze({
  span:5.2,                 // leg span of the model, metres
- health:280,headMultiplier:1.5,
+ health:500,headMultiplier:1.5, // survives Kage's 480-damage headshot dash with 20 health remaining
  heroRange:95,
  speed:9.5,roofSpeed:8.5,climbSpeed:7,lateralClimb:3,turnRate:7,
  bodyRadius:1.15,separation:3.4,
