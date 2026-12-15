@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {glowBillboard} from './lightning-kit.js?v=r346x';
+import {glowBillboard} from './lightning-kit.js?v=r348x';
 // Pyroclast's flight jets. Two boot jets burn straight down to hold him in the air (they swell when he climbs or accelerates and
 // lean against his motion), and short, hard lateral bursts shoot out of the hand or hip on the side opposite to a sharp change of
 // direction. Each jet is a tapered cone of fire with scrolling noise and standing shock diamonds, so it reads as an exhaust, not
