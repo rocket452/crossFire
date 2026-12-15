@@ -28,7 +28,7 @@ for(let i=0;i<60;i++)hero.stepShots(1/60);
 assert(Math.abs(hero.shots[0].mesh.position.z-205)<.1);
 assert(hero.shots[0].mesh.position.y<10&&hero.shots[0].mesh.position.y>9);
 assert(hero.effects.streaks.count>1,'Sunlance leaves an afterimage along its path');
-hero.reset();p.keys.add('Shield');
+hero.reset();p.keys.add('KeyQ');
 for(let i=0;i<30;i++)hero.update(1/60);
 assert(hero.shots.length>=5&&hero.shots.every(s=>s.kind==='spray'));
 assert(hero.shots.some(s=>Math.abs(s.v.x)>1));
@@ -96,7 +96,7 @@ assert.equal(hero.energy,beforeChannel,'energy never passively regenerates');
 const beforeChannelPosition=hero.root.position.clone();
 const hitCount=hits.length;
 const alreadyInFlight=new Set(hero.shots);
-p.keys.add('KeyW');p.keys.add('KeyF');p.keys.add('KeyR');p.taps.add('Space');p.taps.add('KeyQ');
+p.keys.add('KeyW');p.keys.add('KeyF');p.keys.add('KeyR');p.taps.add('Space');p.taps.add('KeyC');
 step(45);
 assert.equal(hero.solarMode,'communion');
 assert(hero.solarEffects.pillar.visible);
@@ -112,7 +112,7 @@ assert(!hero.solarEffects.pillar.visible);
 
 if(LUX_SOLAR_DISC_ENABLED){
 hero.energy=4;
-p.taps.add('KeyQ');p.keys.add('Space');p.keys.add('KeyW');step(60);p.keys.clear();
+p.taps.add('KeyC');p.keys.add('Space');p.keys.add('KeyW');step(60);p.keys.clear();
 assert(hero.solarEffects.disc.visible);
 assert(Math.abs(hero.energy-1.5)<.001);
 assert(Math.abs(hero.root.position.y-19.1)<.001);
@@ -130,7 +130,7 @@ assert(Math.abs(hero.root.position.y-.1)<.001,'automatic descent ends at terrain
 assert.equal(hero.energy,0);
 
 }else{
- p.taps.add('KeyQ');step(1);assert.equal(hero.solarMode,null);assert(!hero.solarEffects.disc.visible);
+ p.taps.add('KeyC');step(1);assert.equal(hero.solarMode,null);assert(!hero.solarEffects.disc.visible);
 }
 hero.energy=4;
 hero.reset(false);hero.locks=[0,1,2].map(()=>({alive:true,shapes:[{center:new T.Vector3(0,8,60)}]}));
@@ -141,7 +141,7 @@ hero.reset();
 console.log('PASS Solar Energy costs and persistence, grounded communion wind-up and recovery, free ground travel, powered flight and safe landing');
 
 const beforeLance=hero.root.position.clone();
-p.keys.add('KeyW');p.taps.add('Space');p.taps.add('KeyQ');
+p.keys.add('KeyW');p.taps.add('Space');p.taps.add('KeyC');
 p.keys.add('Fire');step(89);
 assert(hero.root.position.distanceTo(beforeLance)<1e-6,'Sunlance hold blocks walking, jumping and disc activation');
 assert(hero.effects.lanceSeal.visible&&hero.effects.lanceRings.length===3);
@@ -172,7 +172,7 @@ assert.equal(hero.energy,90,'releasing and pressing again still respects cooldow
 step(50);
 assert.equal(hero.energy,85,'a new hold also fires after cooldown and charge');
 p.keys.clear();hero.reset();
-p.keys.add('Shield');step(1);
+p.keys.add('KeyQ');step(1);
 const bolt=hero.shots[0],start=bolt.trail[0];
 const aim=camera.position.clone().addScaledVector(camera.getWorldDirection(new T.Vector3()),380);
 const angle=bolt.v.angleTo(aim.sub(start));
@@ -180,7 +180,7 @@ assert(angle<=Math.atan(.10)*.7+1e-7,'Sunburst half-angle is 30% tighter');
 p.keys.clear();
 for(const fps of [30,60]){
  hero.reset();
- p.keys.add('Shield');
+ p.keys.add('KeyQ');
  for(let i=0;i<2*fps;i++)hero.update(1/fps);
  assert.equal(hero.energy,76.5,'Sunburst fires 47 rounds over a two-second hold at '+fps+' FPS');
  p.keys.clear();
@@ -239,7 +239,7 @@ camera.position.set(0,1.5,-5);camera.lookAt(0,1.5,50);
 Object.assign(p,{roofMarker:new T.Object3D(),hud:{toggleAttribute(){}},bounds:{minX:-200,maxX:200,minZ:-200,maxZ:200},
  terrain:()=>0,roofBelow:()=>null,blocked:()=>null,sweep:()=>null,getBuilding:()=>null,buildings:[]});
 p.taps.add('KeyX');step(1);
-assert(Math.abs(hero.root.position.z-28)<1e-6);
+assert(Math.abs(hero.root.position.z-28*1.3)<1e-6);
 assert(hero.solarEffects.blinkAnchor.visible&&hero.solarEffects.blinkPulses.every(pulse=>pulse.group.visible));
 p.taps.add('KeyX');step(1);
 assert.deepEqual(hero.root.position.toArray(),[0,.1,0]);
@@ -292,8 +292,9 @@ p.keys.clear();p.taps.clear();p.grounded=true;p.vertical=0;p.yaw=0;
 hero.root.position.set(0,.1,0);
 p.keys.add('KeyF');step(30);
 assert(hero.lanceCharge>0);
+p.keys.delete('KeyF'); // Sunlance locks movement while held.
 for(const key of ['ShiftLeft','KeyW','KeyG','KeyE','KeyR'])p.keys.add(key);
-p.taps.add('KeyQ');p.taps.add('KeyX');
+p.taps.add('KeyC');
 step(60);
 assert(Math.abs(hero.root.position.z-21)<.001,'Shift moves Luxmancer 50% faster on foot');
 assert(hero.energy<100,'abilities cast while sprinting spend energy');
@@ -329,3 +330,55 @@ assert.equal(hero.lockAcquireTime,.35);
 assert.equal(hero.solarRecharge,25);
 console.log('PASS Luxmancer upgrades change charge, lock and recovery timing and revert with run upgrades');
 
+// Exercise the actual Dawnlight materials with the same controller as the missions.
+const materials=hero.character.meshes.map(mesh=>mesh.material);
+const baseline=materials.map(m=>m.emissive.clone());
+const other=new Luxmancer(new T.Scene(),model,{});
+const gold=new Set(['gold','gold edge','sun']);
+assert.equal(materials.filter(m=>gold.has(m.name)).length,3);
+assert.ok(materials.find(m=>m.name==='pearl').color.r>.96,'white mask');
+function checkGlow(lit){
+ for(const [i,m] of materials.entries()){
+  assert.equal(hero.character.meshes[i].material,m,'no per-frame material swaps');
+  assert.ok(other.character.meshes[i].material.emissive.equals(baseline[i]),'independent hero materials');
+  if(lit&&gold.has(m.name))assert.ok(m.emissive.r>baseline[i].r+.1,m.name+' lights up');
+  else assert.ok(m.emissive.equals(baseline[i]),m.name+' retains its idle color');
+ }
+}
+targets.length=0;
+hero.root.position.set(0,.1,0);
+p.grounded=true;
+checkGlow(false);
+for(const key of ['Fire','KeyE','KeyR','KeyQ']){
+ hero.reset();p.keys.add(key);step(12);checkGlow(true);
+ const start=hero.radiance;
+ if(key==='Fire'||key==='KeyR'){step(55);assert.ok(hero.radiance>start);}
+ p.keys.clear();step(1);assert.ok(hero.radiance>0,'soft release');
+ step(48);checkGlow(false);
+}
+hero.reset();hero.energy=0;p.keys.add('Fire');step(15);checkGlow(false);
+hero.energy=100;step(20);checkGlow(true);
+assert.ok(hero.knockdown(new T.Vector3(1,2,0)));checkGlow(false);
+p.keys.clear();hero.reset();p.grounded=true;
+p.taps.add('KeyZ');step(15);checkGlow(true);
+step(160);checkGlow(false);
+hero.reset();
+const {installLux}=await import('../dist/loadout-lux.js');
+let strike;
+const kit={loadout:{allows:()=>true,has:()=>false,is:()=>false,variant:()=>null,param:(a,k,d)=>d},
+ run:{options:{},build:{}},events:{on(){}},handlers:[],mods:[],casts:new Map(),now:0,
+ expend(){},cast:()=>({seq:1}),targets:()=>[],delay:(s,f)=>{strike=f;},v:()=>0};
+const handler=installLux(kit,hero);
+hero.liberation=kit;
+const at=new T.Vector3(0,0,40);
+kit.cannon.update(.5,{held:true,pressed:true,moving:false,aim:at});
+hero.updateVestments(.05);checkGlow(true);
+kit.cannon.cancel();hero.updateVestments(.6);checkGlow(false);
+assert.ok(kit.castUltimate(at,origin,ray));
+handler.step(.4);hero.updateVestments(.05);checkGlow(true);
+strike();handler.step(.2);hero.updateVestments(.05);checkGlow(true);
+handler.step(3);hero.updateVestments(.6);checkGlow(false);
+handler.dispose();hero.liberation=null;
+hero.lanceCharge=.8;hero.updateVestments(.1);checkGlow(true);
+hero.reset();checkGlow(false);
+console.log('PASS Dawnlight charge, channel, ultimate, release, interruption and material isolation');

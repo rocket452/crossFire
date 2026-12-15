@@ -7,7 +7,7 @@ const tankFrom=new THREE.Vector3(),heliFrom=new THREE.Vector3(),heliRoute=new TH
 const TANK_SHAPE_HALF={x:1.75,y:1.05,z:2.3},HELI_BODY_HALF={x:1.1,y:1.05,z:2.25},HELI_TAIL_HALF={x:.40,y:.5,z:1.8};
 import {BattleParticles} from './particle-batch.js';
 const damagedUnitScratch=[];
-import {Luxmancer,LuxPlayer} from './luxmancer.js?v=r365x';
+import {Luxmancer,LuxPlayer} from './luxmancer.js?v=dawnlight-1';
 import {VampireFlyer,VampirePlayer,predatorColor} from './vampire-flyer.js?v=r365x';
 let vampire=null;
 import {RiftPlayer} from './rift-player.js?v=r365x';
@@ -143,7 +143,7 @@ const {LoadoutStore,debugUnlocked}=loadoutMode||armyMission||mission4Mode?await 
 const loadoutStore=loadoutMode?new LoadoutStore():null;
 // Missions: after the hero is chosen, the hero's loadout (saved progress, mission points) is picked and applied in the
 // field through the same wrapper Combat Testing uses.
-const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission||mission4Mode?await Promise.all([import('./testing-loadout.js?v=ultimate-cooldown-match-1'),import('./loadout-ui.js?v=r365x'),import('./loadout-catalog.js?v=digital-shuriken-damage-1')]):[];
+const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission||mission4Mode?await Promise.all([import('./testing-loadout.js?v=dawnlight-1'),import('./loadout-ui.js?v=r365x'),import('./loadout-catalog.js?v=digital-shuriken-damage-1')]):[];
 // The two towers on the sightline between the player's start (0, 96) and the Walker (0, 0) that are farthest from the player.
 // B02 and B03 stand directly behind the Walker's street: with them gone a 60 m wide lane runs from the Walker north to the map edge, where the second force arrives.
 const MISSION1_CLEARED_TOWERS=['EVAC-ROUTE-TOWER-1','EVAC-ROUTE-TOWER-2','B02','B03'];
@@ -1474,7 +1474,7 @@ if(defenseMode||liberationMode||testingMode||armyMission){
   return traceImpact(a,b,{sections,ground:false,radius:0});
  }};
  if(defenseMode)portalHero.player=new RiftPlayer(portalHero,groundOptions);
- const model=await new GLTFLoader().loadAsync('city-assets/licensed-characters/luxmancer.glb?v=r365x');
+ const model=await new GLTFLoader().loadAsync('city-assets/licensed-characters/luxmancer.glb?v=dawnlight-1');
  lux=new Luxmancer(scene,model,{shake:n=>{droneImpactShake=Math.max(droneImpactShake,Math.min(2.5,n));},hasUpgrade:id=>missionRaiders?.upgrades?.has(id),getUnits:()=>unitDamage.units,getMissiles:()=>mission2Mode?missionRaiders?.missiles||[]:[],visible:districtVisible,
   traceBolt:(a,b,skipUnits)=>traceWorld(a,b,{radius:.10,allied:true,livingOnly:true,skipUnits}),
   // Solar Cannon: the blast wrecks buildings at full strength (the shared 90% reduction for hero attacks does not apply).
@@ -1658,7 +1658,7 @@ function testingEnemies(){const heroes=new Set([runner,ninja,lux,hero,solara,por
 async function openTestingLoadout({heroPicker=false}={}){
  const id=$('test-hero').value;if(!heroPicker&&!TESTING_LOADOUT_HEROES.includes(id))return;
  if(!testingLoadoutScreen){
-  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=ultimate-cooldown-match-1'),import('./loadout-ui.js?v=r365x'),import('./liberation-ui.js?v=r365x')]);
+  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=dawnlight-1'),import('./loadout-ui.js?v=r365x'),import('./liberation-ui.js?v=r365x')]);
   testingLoadoutUI=new EffectsUI(viewer,scene,{release(){},resume(){},restart(){}});testingLoadoutUI.reset();
   testingLoadout=new TestingLoadout({enemies:testingEnemies,damage:unitDamage,applyHit:(hit,power,kind)=>damageRobotHit(hit,power,kind,true),
    visible:(a,b)=>!traceImpact(a,b,{sections:physics.chunks,ground:false}),ring:(p,r,c)=>testingLoadoutUI.ring(p,r,c),arc:(a,b,c)=>testingLoadoutUI.arc(a,b,c),

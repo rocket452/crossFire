@@ -112,23 +112,24 @@ def body():
                (.014,.919,.105)],'silver','silver edge','B_Pelvis',side=side,ridge=(.060,.988,.122))
 
 
-def arm_plates(side, prefix):
+def arm_plates(side, prefix, shell='blue', trim='circuit cyan'):
     # A swept shoulder shell, lit on the leading edge and on the back facing
     # the chase camera. Keep its weight entirely above the elbow joint.
     shoulder = fixed(prefix+'UpperArm')
     loft([(.153,.010,1.459,.077,.058),(.204,.010,1.465,.089,.077),
           (.257,.010,1.463,.083,.069),(.272,.010,1.460,.079,.065),
           (.305,.010,1.442,.066,.048)],
-         ['silver edge','blue','circuit cyan','navy'],shoulder,axis='x',side=side)
+         ['silver edge',shell,trim,'navy'],shoulder,axis='x',side=side)
     # A luminous chevron follows the bracer's existing centre ridge.
     plate([(.560,1.465,.102),(.620,1.435,.117),(.560,1.398,.101),
            (.594,1.398,.108),(.660,1.435,.116),(.594,1.465,.109)],
-          'circuit cyan','silver edge',prefix+'Forearm',side=side,depth=.008)
+          trim,'silver edge',prefix+'Forearm',side=side,depth=.008)
 
 
-def limbs(shin_emblem=None):
+def limbs(shin_emblem=None, *, shell='blue', trim='circuit cyan', boot='blue',
+          glove=('navy','blue')):
     for side, prefix in ((1,'B_L_'),(-1,'B_R_')):
-        arm_plates(side, prefix)
+        arm_plates(side, prefix, shell, trim)
         joint = lambda s: fixed(prefix+s)
         loft([(.49,.108,-.008,.065,.062),(.64,.10,-.005,.082,.067),(.86,.086,-.005,.089,.080),
               (.975,.083,0,.078,.067)],['rubber','navy','navy'],joint('Thigh'),side=side)
@@ -137,7 +138,7 @@ def limbs(shin_emblem=None):
              ['blue','navy','blue','rubber'],joint('Calf'),side=side)
         loft([(0,.137,.026,.124,.173),(.04,.137,.03,.124,.174),(.094,.137,.029,.114,.156),
               (.158,.135,-.022,.097,.113),(.184,.135,-.046,.087,.091)],
-             ['navy','blue','silver','navy'],lambda v:blend(v.z,.105,.164,prefix+'Foot',prefix+'Toe0'),side=side)
+             ['navy',boot,'silver','navy'],lambda v:blend(v.z,.105,.164,prefix+'Foot',prefix+'Toe0'),side=side)
         plate([(.046,.53,.061),(.073,.602,.059),(.145,.594,.055),(.175,.506,.071),
                (.19,.423,.078),(.133,.391,.093),(.046,.426,.066)],
               'silver','silver edge',prefix+'Calf',side=side,ridge=(.113,.492,.112))
@@ -154,20 +155,20 @@ def limbs(shin_emblem=None):
         loft([(.485,.012,1.42,.051,.051),(.53,.013,1.423,.082,.070),(.654,.013,1.423,.094,.089),
               (.665,.013,1.423,.093,.089),(.683,.013,1.423,.091,.087),
               (.708,.013,1.423,.084,.084),(.728,.013,1.423,.073,.071)],
-             ['silver edge','silver','blue','circuit cyan','blue','silver'],joint('Forearm'),axis='x',side=side)
+             ['silver edge','silver',shell,trim,shell,'silver'],joint('Forearm'),axis='x',side=side)
         plate([(.533,1.457,.085),(.552,1.49,.076),(.688,1.485,.08),(.71,1.441,.093),
-               (.697,1.375,.096),(.562,1.378,.083)],'blue','navy',prefix+'Forearm',
+               (.697,1.375,.096),(.562,1.378,.083)],shell,'navy',prefix+'Forearm',
                side=side,ridge=(.632,1.436,.109))
         loft([(.684,.013,1.423,.058,.054),(.744,.013,1.425,.046,.044),(.803,.014,1.428,.058,.037),
               (.869,.014,1.432,.064,.028)],
-             ['rubber','blue','navy'],lambda v:blend(abs(v.x),.705,.755,prefix+'Forearm',prefix+'Hand'),axis='x',side=side)
+             ['rubber',glove[1],glove[0]],lambda v:blend(abs(v.x),.705,.755,prefix+'Forearm',prefix+'Hand'),axis='x',side=side)
         # Thumb and four visible articulated fingers use the original clip joints.
         for digit,(start,end,depth) in enumerate([(.802,.907,.080),(.851,.960,.049),(.851,.975,.020),
                                                   (.851,.960,-.009),(.851,.943,-.036)]):
             name=prefix+'Finger'+str(digit)
             y=1.425 if digit==0 else 1.44
             loft([(start,depth,y,.014,.019),((start+end)/2,depth,y,.013,.017),(end,depth,y-.003,.010,.012)],
-                 ['navy','blue'],lambda v:blend(abs(v.x),start+.015,end-.016,name,name+'2'),
+                 glove,lambda v:blend(abs(v.x),start+.015,end-.016,name,name+'2'),
                  axis='x',side=side,facets=6)
 
 

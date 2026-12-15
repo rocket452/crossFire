@@ -1,6 +1,6 @@
 import {Vector3} from './vendor/three.module.js';
 import {LoadoutBuild,LoadoutSession,LoadoutCombat} from './loadout-run.js?v=r365x';
-import {installLoadout} from './loadout-heroes.js?v=ultimate-cooldown-match-1';
+import {installLoadout} from './loadout-heroes.js?v=dawnlight-1';
 import {LoadoutStore,safeStorage} from './loadout-store.js?v=r365x';
 import {HEROES,abilityById,passiveById} from './loadout-catalog.js?v=digital-shuriken-damage-1';
 // Combat Testing loadouts: try any City Liberation Loadout build on the arena hero with every variant and passive

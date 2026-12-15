@@ -8,7 +8,7 @@ const calls=[];
 const hero={
  root:new T.Group(),energy:10,solarMode:null,windup:0,lowEnergyTime:0,enabled:true,active:true,
  effects:{cast(){},reset(){}},solarEffects:{reset(){}},
- clearLocks(){},clearLance(){},rechargeSound:{hold(active){calls.push(active);}},
+ setRadiance(){},clearLocks(){},clearLance(){},rechargeSound:{hold(active){calls.push(active);}},
  ragdoll:{cancel(){},immune:false,start(){return true;}},shots:[],character:{reset(){}},judgment:{reset(){}},
  get solarRecharge(){return 25;}
 };
