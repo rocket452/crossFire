@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {LightningKit,glowBillboard} from './lightning-kit.js?v=r349x';
+import {LightningKit,glowBillboard} from './lightning-kit.js?v=r350x';
 
 export const SOLAR_CONFIG=Object.freeze({
  capacity:100,

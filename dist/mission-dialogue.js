@@ -1,4 +1,4 @@
-import {MISSION_DIALOGUE_LINES} from './mission-dialogue-lines.js?v=r349x';
+import {MISSION_DIALOGUE_LINES} from './mission-dialogue-lines.js?v=r350x';
 
 const DEFAULT_SECONDS=5.5;
 const SOLDIER_SVG='<svg class="mission-portrait" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="6" fill="#16303a"/><path d="M12 64c2-14 10-20 20-20s18 6 20 20z" fill="#2c4a3f"/><circle cx="32" cy="30" r="12" fill="#e0b48c"/><path d="M18 28c0-12 7-18 14-18s14 6 14 18c-5-5-9-6-14-6s-9 1-14 6z" fill="#3f5f4a"/><rect x="17" y="26" width="30" height="4" rx="2" fill="#2c4a3f"/><rect x="25" y="32" width="14" height="3" rx="1.5" fill="#1d2a2e" opacity=".75"/></svg>';

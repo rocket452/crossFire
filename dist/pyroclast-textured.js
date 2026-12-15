@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {readTexturedBody,placeJoint,stretchJoint,bindTexturedBody,texturedMaterial} from './textured-body.js?v=r349x';
+import {readTexturedBody,placeJoint,stretchJoint,bindTexturedBody,texturedMaterial} from './textured-body.js?v=r350x';
 // Textured Pyroclast (private asset, city-assets/licensed-characters/pyroclast-model.glb): a single textured mesh
 // skinned to the rig joints of pyroclast-model.js (source/build_pyroclast_glb.mjs / build_textured_procedural.py).
 // The joints take the mesh's proportions (it is scaled to the boss's height), the mesh is bound with its arms and legs
