@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=r338x';
+import {sfx} from './sfx.js?v=r339x';
 // Combat feel ("juice") in one place: trauma camera shake, directional kick, recoil, charge FOV squeeze, per-hit freeze
 // frames, hit-confirm audio layers and sound ducking. Everything is driven by a few config tables so it can be tuned
 // without touching gameplay code. Camera offsets are applied just before the frame renders and removed right after, so
@@ -74,7 +74,8 @@ export class Juice{
  confirm({killed=false,weak=false,heavy=false}={}){
   const c=JUICE.confirm;if(this.t-this.lastConfirm<c.minGap&&!killed)return;this.lastConfirm=this.t;
   let f=c.freq*(weak?2**(c.weakSemitones/12):1)*(killed?c.kill:1);
-  sfx.tone({freq:f,to:f*.98,dur:killed?.09:.04,type:'triangle',gain:c.gain,attack:.002,tail:killed?.08:0});
+  if(!heavy&&!killed)sfx.play('electricHit',{volume:1});
+  else sfx.tone({freq:f,to:f*.98,dur:killed?.09:.04,type:'triangle',gain:c.gain,attack:.002,tail:killed?.08:0});
   if(heavy&&this.t-this.lastPunch>JUICE.punch.minGap){this.lastPunch=this.t;const p=JUICE.punch;
    sfx.tone({freq:p.from,to:p.to,dur:p.seconds,type:'sine',gain:p.gain,attack:.003,tail:.03});sfx.duck(JUICE.duck.db,JUICE.duck.hold,JUICE.duck.release);}
  }

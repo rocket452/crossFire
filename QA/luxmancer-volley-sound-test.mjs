@@ -14,16 +14,12 @@ const {SFX_FILES,SFX_DEFAULTS}=await import('../dist/sfx.js?registry');
 
 // Sunlance has a distinct release transient and a collision report played at the beam's hit point.
 assert.deepEqual(SFX_FILES.luxLance,['luxmancer_sunlance_fire.wav']);
-assert.deepEqual(SFX_FILES.luxLanceImpact,['luxmancer_sunlance_impact.wav']);
+assert.deepEqual(SFX_FILES.luxLanceImpact,['energy_hit_confirmation.wav']);
 assert.equal(SFX_DEFAULTS.luxLanceImpact.volume,.88);
 assert.equal(SFX_DEFAULTS.luxLanceImpact.range,440);
 const sunFire=fs.readFileSync('dist/audio/sfx/luxmancer_sunlance_fire.wav');
 assert.equal(sunFire.toString('ascii',0,4),'RIFF');assert.equal(sunFire.readUInt16LE(22),1);assert.equal(sunFire.readUInt32LE(24),48000);
 assert(Math.abs(sunFire.readUInt32LE(40)/2/48000-.32)<.02,'Sunlance release is a short transient');
-const sunImpact=fs.readFileSync('dist/audio/sfx/luxmancer_sunlance_impact.wav');
-assert.equal(sunImpact.toString('ascii',0,4),'RIFF');assert.equal(sunImpact.toString('ascii',8,12),'WAVE');
-assert.equal(sunImpact.readUInt16LE(20),1);assert.equal(sunImpact.readUInt16LE(22),1);assert.equal(sunImpact.readUInt32LE(24),48000);
-assert(Math.abs(sunImpact.readUInt32LE(40)/2/48000-1.24)<.02,'Sunlance impact has a compact 1.24 s decay');
 
 // 1. Registry and mix.
 assert.deepEqual(SFX_FILES.luxVolley,['luxmancer_volley_02.wav'],'the volley clip is registered');
