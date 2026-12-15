@@ -193,7 +193,7 @@ script, then regenerate `kage-frog.glb` with `source/build_kage_frog.py`.
 
 ## Luxmancer
 
-Generate the solar armor with `blender -b --python-exit-code 1 --python source/build_luxmancer.py -- /private/humanoid.glb /private/luxmancer.glb`. The game loads `dist/city-assets/licensed-characters/luxmancer.glb` from the private build. The model uses the shared skeleton and animation clips. Validate it with `node QA/luxmancer-test.mjs`.
+Generate Dawnlight with `blender -b --python-exit-code 1 --python source/build_luxmancer.py -- /private/humanoid.glb /private/luxmancer.glb`. The game loads `dist/city-assets/licensed-characters/luxmancer.glb` from the private build. The model uses the shared skeleton and animation clips. Keep the white mask material named `pearl` and the three charge-responsive finishes named `gold`, `gold edge` and `sun`. The controller varies their emission per actor. Ship the rebuilt GLB alongside the updated controller in the private build. Validate with `node QA/luxmancer-test.mjs` and `node QA/armor-mesh-test.mjs`.
 
 ## Uploaded quadruped robot: Skitter
 

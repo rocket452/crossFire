@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
-import {bloomOption,getQuality} from './quality-presets.js?v=r367x';
-import {perfTradeoffs} from './perf-tradeoffs.js?v=r367x';
-import {graphicsUpgrades} from './graphics-upgrades.js?v=r367x';
+import {bloomOption,getQuality} from './quality-presets.js?v=r368x';
+import {perfTradeoffs} from './perf-tradeoffs.js?v=r368x';
+import {graphicsUpgrades} from './graphics-upgrades.js?v=r368x';
 
 // A small bloom pyramid. The city, including its stencil-based actor silhouettes,
 // is rendered once. Only bright pixels reach the low-resolution passes.

@@ -1,16 +1,16 @@
-import {LUX_SOLAR_DISC_ENABLED} from './hero-ability-config.js?v=r367x';
+import {LUX_SOLAR_DISC_ENABLED} from './hero-ability-config.js?v=r368x';
 import * as T from './vendor/three.module.js';
 const THREE_clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-import {HumanoidCharacter} from './humanoid-character.js?v=r367x';
-import {HeroRagdoll} from './hero-ragdoll.js?v=r367x';
-import {LuxEffects} from './luxmancer-effects.js?v=r367x';
-import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=r367x';
-import {RiftPlayer} from './rift-player.js?v=r367x';
+import {HumanoidCharacter} from './humanoid-character.js?v=r368x';
+import {HeroRagdoll} from './hero-ragdoll.js?v=r368x';
+import {LuxEffects} from './luxmancer-effects.js?v=r368x';
+import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=r368x';
+import {RiftPlayer} from './rift-player.js?v=r368x';
 import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=1';
-import {juice,JUICE} from './juice.js?v=r367x';
-import {scorch} from './scorch-marks.js?v=r367x';
-import {sfx} from './sfx.js?v=r367x';
-import {HoldSound} from './hold-sound.js?v=r367x';
+import {juice,JUICE} from './juice.js?v=r368x';
+import {scorch} from './scorch-marks.js?v=r368x';
+import {sfx} from './sfx.js?v=r368x';
+import {HoldSound} from './hold-sound.js?v=r368x';
 
 const spells={
  lance:{speed:205,life:1.8,damage:350,gap:.85,charge:1.5,length:3,width:.12,color:0xffdc53},
@@ -72,6 +72,15 @@ export class Luxmancer {
   this.scene=scene;this.root=new T.Group();this.root.name='Luxmancer';
   this.character=new HumanoidCharacter(model,{height:2.5});this.ragdoll=new HeroRagdoll(this.character,this.root);
   this.root.add(this.character.root);scene.add(this.root);
+  // HumanoidCharacter already gives each actor independent finish materials.
+  // Reuse their emissive uniforms, including the crest seen from behind.
+  this.vestments=[];
+  for(const {material} of this.character.meshes){
+   if(!['gold','gold edge','sun'].includes(material.name))continue;
+   this.vestments.push({material,idle:material.emissive.clone().multiplyScalar(material.emissiveIntensity),
+    strength:material.name==='sun'?4.6:material.name==='gold edge'?3.2:2.5});
+   material.emissiveIntensity=1;
+  }
   this.shots=[];this.free={};this.missileLockTargets=new Map();this.effects=new LuxEffects(scene);
   this.solarEffects=new LuxSolarEffects(scene);this.solarEffects.light=this.effects.light;
   for(const [kind,s] of Object.entries(spells)){
@@ -88,6 +97,29 @@ export class Luxmancer {
   // Sunlance charge: the supplied magic build-up (its rise into the peak, 1.7 s) while the lance charges; cut short the moment it fires or is released.
   this.lanceSound=new HoldSound('./audio/sfx/luxmancer-lance-charge.wav?v=1',{volume:.7,fadeSeconds:.07});
   this.reset();this.setEnabled(false);
+ }
+ setRadiance(level){
+  if(level===this.radiance)return;
+  this.radiance=level;
+  for(const {material,idle,strength} of this.vestments){
+   const power=level*strength;
+   material.emissive.setRGB(idle.r+power,idle.g+power*.38,idle.b+power*.035);
+  }
+ }
+ updateVestments(dt){
+  let charge=this.liberation?.sunfallRadiance?.()??0;
+  if(this.lanceCharge>0)charge=Math.max(charge,.28+.72*this.lanceCharge/this.lanceChargeTime);
+  if(this.charging)charge=Math.max(charge,.4+.6*(this.locks.length+this.pendingTime/this.lockAcquireTime)/this.lockCap);
+  if(this.solarMode==='communion')charge=Math.max(charge,1-.65*this.windup/SOLAR_CONFIG.windup);
+  const cannon=this.liberation?.cannon;
+  if(cannon?.phase==='charging')charge=Math.max(charge,.25+.75*cannon.factor());
+  if(this.judgment.state==='marked')charge=Math.max(charge,.3+.7*this.judgment.age/JUDGMENT.delay);
+  if(this.castKind==='spray'&&this.castRemaining>0)charge=Math.max(charge,.68*this.castRemaining/.23);
+  if(!charge&&!this.radiance)return;
+  const pulse=1+.09*Math.sin(this.solarEffects.clock*9);
+  const target=Math.min(1,charge)*pulse;
+  const level=T.MathUtils.damp(this.radiance,target,target>this.radiance?28:17,dt);
+  this.setRadiance(level<.001?0:level);
  }
  get lockCap(){return Math.min(maxLockMarks,this.liberation?.lockCap?.()??maxLocks);}
  // City Liberation Loadout variants and passives retune these through liberation.tune(key, base).
@@ -129,7 +161,7 @@ export class Luxmancer {
  }
  allows(id){return !this.liberation?.loadout||this.liberation.loadout.allows(id);}
  reset(refill=true){
-  this.ragdoll.cancel();
+  this.ragdoll.cancel();this.setRadiance(0);
   if(refill)this.energy=SOLAR_CONFIG.capacity;
   this.rechargeSound?.hold(false);this.lockSound?.hold(false);this.lanceSound?.hold(false);this.solarMode=null;this.windup=0;this.lowEnergyTime=0;this.solarEffects.reset();
   if(this.player){this.player.anchor=null;this.player.blinkCooldown=0;if(this.player.roofMarker)this.player.roofMarker.visible=false;}
@@ -140,9 +172,9 @@ export class Luxmancer {
   this.cool={lance:0,spray:0,comet:0};this.castRemaining=0;this.castKind=null;this.poseKind=null;this.poseWeight=0;this.character.reset();
  }
  setEnabled(value){this.enabled=value;this.root.visible=value;if(!value){this.player?.exit();this.reset(false);}}
- // A powerful hit knocks her down: casts and the Solar Disc stop, input is ignored and the ragdoll owns the body.
+ // A powerful hit knocks Luxmancer down: casts and the Solar Disc stop, input is ignored and the ragdoll owns the body.
  knockdown(velocity){if(!this.enabled||!this.active)return false;if(this.ragdoll.immune)return 'immune';
-  this.liberation?.cannon?.interrupt?.();
+  this.liberation?.cannon?.interrupt?.();this.setRadiance(0);
   this.rechargeSound?.hold(false);this.lockSound?.hold(false);this.lanceSound?.hold(false);this.solarMode=null;this.windup=0;this.clearLocks();this.clearLance();this.castRemaining=0;this.castKind=null;this.poseKind=null;this.poseWeight=0;
   Object.assign(this.player,{vertical:0,platform:null,grounded:false,anchor:null});return this.ragdoll.start(velocity);}
  ragdollStep(dt){const s=this.ragdoll.update(dt);if(s?.done)Object.assign(this.player,{vertical:0,platform:null,grounded:true});}
@@ -289,9 +321,9 @@ export class Luxmancer {
  }
  update(dt){
   this.judgment.update(dt,this.player?.time??0,(center,radius)=>this.judgmentStrike(center,radius));
-  if(!this.enabled||!this.active||!this.player.available())return;
+  if(!this.enabled||!this.active||!this.player.available()){this.setRadiance(0);return;}
   if(this.ragdoll.active){this.player.hurt.step(dt);this.ragdollStep(dt);this.player.frame();this.stepShots(dt);return;}this.ragdoll.update(dt);
-  this.player.update(dt);this.player.hurt.applyPose();this.stepShots(dt);
+  this.player.update(dt);this.updateVestments(dt);this.player.hurt.applyPose();this.stepShots(dt);
  }
 }
 export class LuxPlayer extends RiftPlayer {
@@ -327,7 +359,7 @@ export class LuxPlayer extends RiftPlayer {
   this.hero.energy=energy;
  }
  clear(){
-  this.hero.rechargeSound?.hold(false);this.hero.lockSound?.hold(false);this.hero.lanceSound?.hold(false);super.clear();this.hero.clearLocks();this.hero.clearLance();
+  this.hero.rechargeSound?.hold(false);this.hero.lockSound?.hold(false);this.hero.lanceSound?.hold(false);super.clear();this.hero.setRadiance(0);this.hero.clearLocks();this.hero.clearLance();
   if(this.hero.solarMode==='communion'){
    this.hero.solarMode=null;this.hero.solarEffects.pillar.visible=false;
   }

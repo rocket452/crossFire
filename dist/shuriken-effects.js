@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {sfxOut} from './audio-options.js?v=r367x';
+import {sfxOut} from './audio-options.js?v=r368x';
 // Shuriken spin angle: angular speed ramps from 0 to the configured speed over spinUpSeconds, then stays constant.
 const spinAngle=(age,speed,ramp)=>ramp>0&&age<ramp?speed*age*age/(2*ramp):speed*(age-ramp*.5);
 // A tapered blade streak in the target-facing plane, revealed from high left to low right.
@@ -24,7 +24,7 @@ export class ShurikenEffects {
   this.highlight=[];const box=new THREE.BoxGeometry(1,1,1);for(let i=0;i<config.preview.maxHighlights;i++){const m=new THREE.Mesh(box,material('#ffce67',.65));m.material.wireframe=true;this.group.add(m);this.highlight.push(m);}
   this.debugPoints=[];const small=new THREE.SphereGeometry(.09,6,4);for(let i=0;i<config.preview.maxDebugPoints;i++){const m=new THREE.Mesh(small,material('#ff465d'));m.material.depthTest=false;this.group.add(m);this.debugPoints.push(m);}this.capsule=new THREE.Mesh(box,material('#72ffbc',.55));this.capsule.material.wireframe=true;this.capsule.material.depthTest=false;this.group.add(this.capsule);
   const hud=document.querySelector('.mission-bindings');this.panel=document.createElement('div');this.panel.id='shuriken-meter';this.panel.hidden=true;this.panel.innerHTML='<b data-state>CHARGED SHURIKEN</b><div class="shuriken-progress"><i></i></div><span data-note></span><small data-ready></small><pre hidden></pre>';hud.append(this.panel);
-  const style=document.createElement('link');style.rel='stylesheet';style.href='charged-shuriken.css?v=r367x';document.head.append(style);this.reset();
+  const style=document.createElement('link');style.rel='stylesheet';style.href='charged-shuriken.css?v=r368x';document.head.append(style);this.reset();
  }
  reset(){this.panel.hidden=true;this.traceAge=1;this.blockedPoint=null;this.strikeTime=this.flash=0;this.thrown.count=0;for(const m of[this.line,this.trace,this.ghost,this.charge,this.ring,this.slash,this.capsule,...this.highlight,...this.debugPoints])m.visible=false;this.note='HOLD SHURIKEN · RELEASE TO THROW';}
  unlock(){if(!this.config.feedback.sound)return;try{this.audio??=new(window.AudioContext||window.webkitAudioContext)();this.audio.resume();}catch{}}

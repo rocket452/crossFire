@@ -1,13 +1,13 @@
 import * as THREE from './vendor/three.module.js';
-import {DREADNOUGHT} from './dreadnought-config.js?v=r367x';
-import {DreadnoughtModel} from './dreadnought-model.js?v=r367x';
-import {DreadnoughtFX} from './dreadnought-fx.js?v=r367x';
-import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r367x';
-import {DreadnoughtDebris} from './dreadnought-debris.js?v=r367x';
-import {HullSplit} from './dreadnought-split.js?v=r367x';
-import {segmentBoxFraction} from './combat-collision.js?v=r367x';
-import {sfx} from './sfx.js?v=r367x';
-import {BunkerBarrage} from './dreadnought-bunker-fire.js?v=r367x';
+import {DREADNOUGHT} from './dreadnought-config.js?v=r368x';
+import {DreadnoughtModel} from './dreadnought-model.js?v=r368x';
+import {DreadnoughtFX} from './dreadnought-fx.js?v=r368x';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r368x';
+import {DreadnoughtDebris} from './dreadnought-debris.js?v=r368x';
+import {HullSplit} from './dreadnought-split.js?v=r368x';
+import {segmentBoxFraction} from './combat-collision.js?v=r368x';
+import {sfx} from './sfx.js?v=r368x';
+import {BunkerBarrage} from './dreadnought-bunker-fire.js?v=r368x';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
 // battery at once: four ventral turrets launch slow photon torpedoes with a wide blast, two dorsal gatling deck
 // guns hose any hero who lands on its walkable upper deck (knocking them off), and the main attacks take turns:

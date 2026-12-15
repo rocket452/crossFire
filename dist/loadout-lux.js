@@ -1,8 +1,8 @@
 import {Vector3,Mesh,SphereGeometry,MeshBasicMaterial,AdditiveBlending} from './vendor/three.module.js';
-import {SOLAR_CONFIG} from './lux-solar.js?v=r367x';
-import {SunfallFx} from './sunfall-fx.js?v=r367x';
+import {SOLAR_CONFIG} from './lux-solar.js?v=r368x';
+import {SunfallFx} from './sunfall-fx.js?v=r368x';
 import {SolarCannonFx} from './solar-cannon-fx.js?v=7';
-import {sfx} from './sfx.js?v=r367x';
+import {sfx} from './sfx.js?v=r368x';
 // Luxmancer in City Liberation Loadout: the Sunfall ultimate, the selected ability variants and passive perks on the
 // run's LoadoutCombat. Energy costs, charge/lock/recharge times and lock rules are retuned through the hero's hooks.
 const vec=p=>new Vector3().copy(p);
@@ -79,6 +79,15 @@ export function installLux(combat,hero){
 
  // ---------------- Sunfall (ultimate): a divine beam of blinding light
  const sunfx=new SunfallFx(hero.scene);
+ // Follow the actual marker and beam lifetime, including the longer loadout variants.
+ combat.sunfallRadiance=()=>{
+  let level=0;
+  for(const beam of sunfx.strikes){
+   if(beam.telegraph)level=Math.max(level,.35+.65*beam.t/beam.life);
+   else if(beam.t<beam.hold)return 1;
+  }
+  return level;
+ };
  combat.castUltimate=(aim,origin,ray)=>{
   if(state.cooldown>0||!aim){hero.lowEnergyTime=.65;return false;}
   const variant=L.variant('sunfall'),point=vec(aim);
@@ -209,7 +218,7 @@ export function installLux(combat,hero){
    if(L.has('last-light'))out.push(state.lastLight>0?'Last Light '+Math.ceil(state.lastLight)+'s':'Last Light ready');
    if(state.mines.length)out.push('Mines '+state.mines.length);
    return out.join(' · ');},
-  dispose(){run.build.reduction=null;cannon.dispose();cfx.dispose();sunfx.dispose();combat.cannon=null;combat.cooldownOf=null;}
+  dispose(){run.build.reduction=null;cannon.dispose();cfx.dispose();sunfx.dispose();combat.sunfallRadiance=null;combat.cannon=null;combat.cooldownOf=null;}
  };
  // Read by the action bar for the ultimate's cooldown sweep (Sunfall and Solar Cannon keep their own timers).
  combat.holdUltimate=(id,sec)=>{if(id==='sunfall')state.cooldown=Math.max(state.cooldown,sec);else if(id==='solar-cannon')state.cannonCooldown=Math.max(state.cannonCooldown,sec);};

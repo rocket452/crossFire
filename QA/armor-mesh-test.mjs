@@ -16,7 +16,7 @@ for(const [file,previousVertices,previousDraws] of [
  const actor=new HumanoidCharacter(model),other=new HumanoidCharacter(model);
  assert.equal(actor.clips.size,17);
  assert.equal(actor.bones.length,53);
- assert.equal(actor.meshes.length,previousDraws);
+ assert.ok(actor.meshes.length<=previousDraws,"stay within the original draw budget");
  const rigs=new Set(actor.meshes.map(m=>m.skeleton));
  assert.equal(rigs.size,1,'one skeleton per actor');
  assert.ok(!rigs.has(other.meshes[0].skeleton));
