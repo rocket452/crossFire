@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import {LoadoutStore,UNLOCK_PRICE} from '../dist/loadout-store.js';
+import {heroAbilities,heroPassives} from '../dist/loadout-catalog.js';
+import {quickFeature} from '../dist/quick-loadout.js';
+
+const memory=new Map(),storage={getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)};
+const store=new LoadoutStore(storage);
+const show=hero=>quickFeature(store,hero,store.loadout(hero));
+store.awardPoints(UNLOCK_PRICE-1);
+assert.equal(show('volt'),null);
+store.awardPoints(1);
+assert.equal(show('volt').ability.id,'lightning-beam');
+const lux=store.loadout('lux');
+lux.basics=['sunburst','comet'];
+store.setLoadout('lux',lux);
+store.completeMission(1);
+assert.equal(show('lux').ability.id,'sunburst');
+store.completeMission(2);
+store.completeMission(1);
+assert.equal(new LoadoutStore(storage).data.completedMission,2);
+assert.equal(show('lux').ability.id,'comet');
+assert.equal(show('ninja').ability.id,'shadow-strike');
+store.completeMission(3);
+assert.equal(show('ninja').ability.id,'slash');
+assert.equal(show('volt').ability.id,'sky-strike');
+store.record('volt').mastery['sky-strike']=9999;
+assert.equal(show('volt').ability.id,'lightning-beam');
+for(const v of show('volt').items.slice(1,3)){
+ store.awardPoints(UNLOCK_PRICE);
+ assert(store.buyVariant('volt','lightning-beam',v.id).ok);
+}
+assert.equal(show('volt').items[1].id,'storm-surge');
+store.completeMission(4);
+assert.equal(show('volt').ability,null);
+const perk=show('volt').items[0].id;
+assert.equal(store.buyPassive('ninja',perk).ok,false);
+assert(store.buyPassive('volt',perk).ok);
+assert.equal(store.points,0);
+assert(new LoadoutStore(storage).passiveUnlocked('volt',perk));
+store.awardPoints(UNLOCK_PRICE);
+assert.equal(store.buyPassive('volt',perk).ok,false);
+assert.equal(store.points,UNLOCK_PRICE);
+store.record('volt').bought.passives=heroPassives('volt').map(p=>p.id);
+store.record('volt').bought.variants=heroAbilities('volt').flatMap(a=>a.variants.slice(1).map(v=>a.id+':'+v.id));
+assert.equal(show('volt'),null);
+console.log('PASS saved slot order, campaign milestones, replay, affordability, fallback, passive ownership and full collection');

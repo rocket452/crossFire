@@ -147,11 +147,11 @@ const mission1Mode=liberationMode||defenseMode||mission2Mode||mission3Mode||(new
 document.querySelector('.viewer')?.classList.toggle('is-mission',mission1Mode||mission4Mode);
 // Mission 1 (the EDF-style city battle): the scene=mission-1 option only, not City Liberation or Wave Defense.
 const armyMission=mission2Mode||mission3Mode||(new URLSearchParams(location.search).get('scene')||'mission-1')==='mission-1';
-const {LoadoutStore,debugUnlocked}=loadoutMode||armyMission||mission4Mode?await import('./loadout-store.js?v=remove-sidearm-1'):{};
+const {LoadoutStore,debugUnlocked}=loadoutMode||armyMission||mission4Mode?await import('./loadout-store.js?v=quick-1'):{};
 const loadoutStore=loadoutMode?new LoadoutStore():null;
 // Missions: after the hero is chosen, the hero's loadout (saved progress, mission points) is picked and applied in the
 // field through the same wrapper Combat Testing uses.
-const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission||mission4Mode?await Promise.all([import('./testing-loadout.js?v=kage-playstyle-1'),import('./loadout-ui.js?v=hunt-1'),import('./loadout-catalog.js?v=variant-text-1')]):[];
+const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission||mission4Mode?await Promise.all([import('./testing-loadout.js?v=kage-playstyle-1'),import('./loadout-ui.js?v=quick-1'),import('./loadout-catalog.js?v=variant-text-1')]):[];
 // The two towers on the sightline between the player's start (0, 96) and the Walker (0, 0) that are farthest from the player.
 // B02 and B03 stand directly behind the Walker's street: with them gone a 60 m wide lane runs from the Walker north to the map edge, where the second force arrives.
 const MISSION1_CLEARED_TOWERS=['EVAC-ROUTE-TOWER-1','EVAC-ROUTE-TOWER-2','B02','B03'];
@@ -420,7 +420,8 @@ function bankDeathPoints(){
  deathReport=null;
  try{const report=missionStats?.finish(simTime);if(report){const kept=Math.round(report.total*DEATH_POINT_FRACTION);if(kept>0)new LoadoutStore().awardPoints(kept);report.defeat={penalty:1-DEATH_POINT_FRACTION,kept,lost:report.total-kept};deathReport=report;}}catch(error){console.warn('Mission points could not be banked',error);}
 }
-const missionCompleted=()=>{sfx.stopLoop('volt-arc');missionHealth?.reset();pendingMissionReport=missionStats?.finish(simTime)||null;feedbackMissionEnd('victory',pendingMissionReport);};
+const campaignMission=mission4Mode?4:mission3Mode?3:mission2Mode?2:1;
+const missionCompleted=()=>{new LoadoutStore().completeMission(campaignMission);sfx.stopLoop('volt-arc');missionHealth?.reset();pendingMissionReport=missionStats?.finish(simTime)||null;feedbackMissionEnd('victory',pendingMissionReport);};
 const missionFailed=()=>{pauseMenu?.close();sfx.stopLoop('volt-arc');const report=missionStats?.finish(simTime)||null;feedbackMissionEnd('defeat',report);paused=true;keys.clear();document.exitPointerLock?.();if(missionHealth){missionHealth.setTips(tipsHtml(sceneKey()));missionHealth.showScreen('Mission failed','The civilian evacuation bunker was destroyed.');}};
 // The report's score is banked as mission points, spent on the City Liberation Loadout screen.
 const missionReportDue=()=>{if(!pendingMissionReport)return;const report=pendingMissionReport;pendingMissionReport=null;
@@ -499,7 +500,7 @@ telemetry.setHooks({
  onClose:()=>{paused=feedbackPause;$('pause').textContent=paused?'▶':'Ⅱ';$('pause').setAttribute('aria-label',paused?'Resume simulation':'Pause simulation');if(feedbackLocked)try{renderer.domElement.requestPointerLock?.()?.catch?.(()=>{});}catch{}feedbackLocked=false;}
 });
 const loadoutScreen=loadoutMode?new LoadoutScreen({store:loadoutStore,inputMode,heroPicker:true,onDeploy:()=>{}}):null;
-const missionLoadoutScreen=armyMission||mission4Mode?new missionLoadoutUiKit.LoadoutScreen({store:new LoadoutStore(),inputMode,onDeploy:()=>{},eyebrow:(mission4Mode?'Mission 4':mission3Mode?'Mission 3':mission2Mode?'Mission 2':'Mission 1')+' · pre-deployment'}):null;
+const missionLoadoutScreen=armyMission||mission4Mode?new missionLoadoutUiKit.LoadoutScreen({store:new LoadoutStore(),inputMode,onDeploy:()=>{},mission:campaignMission,eyebrow:'Mission '+campaignMission+' · pre-deployment'}):null;
 const missionLoadoutFx=[]; // mission loadout ring/arc strokes (declared early: the render loop reads it)
 const missionLoadoutHeroes=armyMission||mission4Mode?Object.keys(missionCatalog.HEROES):[];
 let lastMissionStart=null;
@@ -871,6 +872,7 @@ function defenseStatus(mission){
  }
 }
 function defenseResult(won){
+ if(won&&mission4Mode)new LoadoutStore().completeMission(4);
  sfx.play(won?'missionVictory':'missionDefeat',{priority:true});
  if(!won)robotDeathEffects.explode(new THREE.Vector3(RELAY.x,6,RELAY.z),{large:true});
  hero?.player?.exit();portalHero?.player?.exit();lux?.player.exit();vampire?.player.exit();runner?.exit();ninja?.exit();
@@ -1729,7 +1731,7 @@ function testingEnemies(){const heroes=new Set([runner,ninja,lux,hero,solara,por
 async function openTestingLoadout({heroPicker=false}={}){
  const id=$('test-hero').value;if(!heroPicker&&!TESTING_LOADOUT_HEROES.includes(id))return;
  if(!testingLoadoutScreen){
-  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=kage-playstyle-1'),import('./loadout-ui.js?v=hunt-1'),import('./liberation-ui.js?v=r376x')]);
+  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=kage-playstyle-1'),import('./loadout-ui.js?v=quick-1'),import('./liberation-ui.js?v=r376x')]);
   testingLoadoutUI=new EffectsUI(viewer,scene,{release(){},resume(){},restart(){}});testingLoadoutUI.reset();
   testingLoadout=new TestingLoadout({enemies:testingEnemies,damage:unitDamage,applyHit:(hit,power,kind)=>damageRobotHit(hit,power,kind,true),
    visible:(a,b)=>!traceImpact(a,b,{sections:physics.chunks,ground:false}),ring:(p,r,c)=>testingLoadoutUI.ring(p,r,c),arc:(a,b,c)=>testingLoadoutUI.arc(a,b,c),
