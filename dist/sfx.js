@@ -142,7 +142,7 @@ Object.assign(DEFAULTS,{
  // Only the finale is this loud: it is the close of the shower and must survive the voice cap.
  pyroclastMeteorFinale:{volume:.7,range:520,gap:1,spread:.03},
  // Small rocks land about five times a second, so the strike stays short and modest.
- pyroclastMeteor:{volume:.55,range:380,gap:.15,spread:.03},
+ pyroclastMeteor:{volume:.825,range:380,gap:.15,spread:.03},
  luxVolley:{volume:.75,range:300,gap:.25,spread:.05},
  luxCannonCharge:{volume:.7,range:320,gap:0,spread:0},
  luxCannonImpact:{volume:.9,range:400,gap:.2,spread:.04},

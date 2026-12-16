@@ -1,4 +1,4 @@
-import {sfx} from './sfx.js?v=rocket-1';
+import {sfx} from './sfx.js?v=rocket-2';
 import * as THREE from './vendor/three.module.js';
 import {PrismwingCharacter} from './prismwing-character.js?v=r378x';
 import {PrismwingEffects} from './prismwing-effects.js?v=r378x';

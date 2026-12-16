@@ -15,6 +15,8 @@ export const TITAN=Object.freeze({
  walk:{runBeyond:22,turn:1.1,turnInPlace:.4,turnStop:.08,turnFirst:1.2,footfalls:[.02,.82],stompPower:.55},
  retreat:{crowd:1.4,seconds:1.6,speed:.8},
  intro:{height:62,fall:1.35,holdAt:2.74,resume:2.78,ringPower:.6},
+ // Rocket boots (Mission 4): a long braking burn down from the sky to a vertical landing; on death the boots run away and it flies, spinning, until it crashes.
+ rocketBoots:{height:135,fall:3.6,landBurn:.9,jet:{length:7,size:4.6},haywire:{seconds:5.2,thrust:26,thrustGrow:34,gravity:15,maxSpeed:46,spin:6.5,up:16}},
  flinch:{stiffness:60,damping:11,per:140,max:2.2,cooldown:1.2},
  deathKneel:.8,
  recover:[1.3,2.1],

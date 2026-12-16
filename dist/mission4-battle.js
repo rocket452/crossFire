@@ -4,7 +4,7 @@ import {DefenseRocket,EVAC_ROCKET} from './defense-rocket.js?v=427';
 import {Mireguard} from './mireguard.js?v=merge-1';
 import {Skitter} from './skitter.js?v=r378x';
 import {SKITTER} from './skitter-config.js?v=521';
-import {TitanBoss} from './titan.js?v=fistdown-1';
+import {TitanBoss} from './titan.js?v=boots-1';
 import {BeamInFX} from './beam-in-fx.js?v=r378x';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r378x';
 import {cloneSkinned} from './humanoid-character.js?v=r378x';
@@ -58,7 +58,7 @@ export class Mission4Battle {
    const clone={...options.titanModel,scene:cloneSkinned(options.titanModel.scene)};
    clone.scene.traverse(o=>{if(o.isMesh)o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();});
    return new TitanBoss(scene,damage,clone,{getTargets:options.getTargets,trace:options.bruiser?.trace,redirect:options.drone?.redirect,groundHeight:options.groundHeight,rainLanding:options.pyroclastGround,
-    getBuildingBoxes:options.titanBuildingBoxes,bounds,onImpact:options.onTitanImpact,onDeath:options.bruiser?.onDeath,onEvent:()=>{},heroPowerScale:K.titans.heroPowerScale});
+    getBuildingBoxes:options.titanBuildingBoxes,bounds,onImpact:options.onTitanImpact,onDeath:options.bruiser?.onDeath,onEvent:()=>{},heroPowerScale:K.titans.heroPowerScale,rocketBoots:true});
   }):[];
   this.pool=[...this.mireguards,...this.skitters];
   this.reset();
@@ -214,7 +214,7 @@ export class Mission4Battle {
   const hero=this.playerUnit()?.shapes[0]?.center||centre,T=MISSION4.titans;
   this.titans.slice(0,this.activeTitanCount).forEach((titan,i)=>{
    const p=this.titanSpotList[i];if(!p)return;
-   titan.spawn({x:p.x,z:p.z},Math.atan2(hero.x-p.x,hero.z-p.z),{intro:'drop',health:T.health});
+   titan.spawn({x:p.x,z:p.z},Math.atan2(hero.x-p.x,hero.z-p.z),{intro:'rocket',health:T.health});
   });
   this.titansDropped=true;this.showWarnings(false);
  }
@@ -260,7 +260,7 @@ export class Mission4Battle {
    this.titanTimer-=dt;{const k=1-Math.max(0,this.titanTimer)/MISSION4.titans.telegraph;for(const g of this.warnMeshes||[]){g.col.scale.x=g.col.scale.z=9*(1-.85*k);g.col.material.opacity=.25+.55*k;g.ring.material.opacity=.4+.4*Math.sin(this.clock*14);}}
    if(this.titanTimer<=0&&!this.titansDropped){this.dropTitans();this.stage='fight';this.phase='fight';}
   }else if(this.stage==='fight'){
-   const active=this.titans.slice(0,this.activeTitanCount),done=active.length>0&&active.every(t=>t.spawned&&t.dead);
+   const active=this.titans.slice(0,this.activeTitanCount),done=active.length>0&&active.every(t=>t.spawned&&t.mode==='dead');
    if(done){
     if(this.victoryRemaining===null){this.victoryRemaining=K.victoryDelay;if(!this.cleanupDialogueShown){this.cleanupDialogueShown=true;this.dialogue.play([MissionDialogue.line('m4.cleanup.1'),MissionDialogue.line('m4.cleanup.2',{delay:3})]);}}else this.victoryRemaining=Math.max(0,this.victoryRemaining-dt);
     if(this.victoryRemaining<=1e-8){this.finish(true);return;}

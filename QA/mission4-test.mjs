@@ -120,7 +120,7 @@ for(let i=0;i<spots.length;i++)for(let j=i+1;j<spots.length;j++)assert(flat(spot
 assert(!mission.warnGroup.visible);
 assert.equal(result,null);
 for(const x of mission.titans.slice(0,mission.activeTitanCount))x.destroy();
-step(8+MISSION4.victoryDelay);
+step(18+MISSION4.victoryDelay);   // the boots run away for several seconds before the crash
 assert.equal(result,true,'killing the active Titans wins the mission');
 assert.equal(finishCalls,1,'victory still uses the shared result screen');
 // Losing the rocket during the defence ends it.

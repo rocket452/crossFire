@@ -18,7 +18,7 @@ assert.equal(SFX_DEFAULTS.pyroclastMeteorFinale.volume,.7,'the loudest supplied 
 assert.equal(SFX_DEFAULTS.pyroclastMeteorFinale.range,520,'the finale carries across the arena');
 assert.equal(SFX_DEFAULTS.pyroclastMeteorFinale.gap,1,'one finale per shower');
 assert.deepEqual(SFX_FILES.pyroclastMeteor,['pyroclast_meteor_strike.wav'],'the small-strike clip is registered');
-assert.equal(SFX_DEFAULTS.pyroclastMeteor.volume,.55,'ordinary rocks stay quieter than the finale');
+assert.equal(SFX_DEFAULTS.pyroclastMeteor.volume,.825,'ordinary rocks play 50% louder than the original .55 mix');
 assert.equal(SFX_DEFAULTS.pyroclastMeteor.range,380,'an ordinary strike still carries across the arena');
 assert.equal(SFX_DEFAULTS.pyroclastMeteor.gap,.15,'rapid landings keep their own transient');
 

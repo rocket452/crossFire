@@ -20,7 +20,7 @@ const dist=path.resolve(__dirname,'../dist');
   await page.goto('http://audio.test/');
   await page.evaluate(async()=>{
    const {installMenuFeedback}=await import('/feedback-sounds.js');
-   const {sfx}=await import('/sfx.js?v=rocket-1');
+   const {sfx}=await import('/sfx.js?v=rocket-2');
    sfx.unlock();await sfx.ctx.resume();
    for(const name of ['helicopterRotor','dreadnoughtEngine','droneEngine']){
     const buf=await sfx.clip(name,0);

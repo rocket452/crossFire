@@ -1,4 +1,4 @@
-import {sfx} from './sfx.js?v=rocket-1';
+import {sfx} from './sfx.js?v=rocket-2';
 import * as THREE from './vendor/three.module.js';
 import {EvacRaider,RAIDER_COMBAT} from './evac-raider.js?v=r378x';
 // Simulation seconds, metres and damage. Each type owns exactly one special.
