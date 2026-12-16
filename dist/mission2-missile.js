@@ -17,7 +17,21 @@ export function buildHeavyMissile(){
  const mkFlame=(r,l,color,op)=>{const m=new THREE.Mesh(new THREE.ConeGeometry(r,l,14,1,true),new THREE.MeshBasicMaterial({color,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));m.rotation.x=Math.PI;m.position.y=-l/2-.1;g.add(m);return m;};
  g.userData.flames=[mkFlame(.62,3.8,'#ff7a1c',.8),mkFlame(.34,2.4,'#fff0b0',.95)];
  const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:softTexture(),color:'#ffa646',transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));halo.scale.set(5,5,1);halo.position.y=-.4;g.add(halo);g.userData.halo=halo;
+ g.add(blowThisUpLabel());
  return g;
+}
+// A screen-sized label that ignores depth, so the player can find the missile through buildings and terrain.
+function blowThisUpLabel(){
+ const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:labelTexture(),transparent:true,depthTest:false,depthWrite:false,sizeAttenuation:false,fog:false,toneMapped:false}));
+ sprite.name='Blow this up label';sprite.renderOrder=999;sprite.position.y=10.5;sprite.scale.set(.075,.019,1);sprite.userData.noOutline=true;return sprite;
+}
+let label=null;
+function labelTexture(){
+ if(label)return label;if(typeof document==='undefined'||typeof document.createElement!=='function')return null;
+ const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');
+ x.fillStyle='rgba(20,6,6,.82)';x.fillRect(0,0,512,128);x.strokeStyle='#ff4a3a';x.lineWidth=8;x.strokeRect(4,4,504,120);
+ x.font='bold 64px monospace';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#ff6a4a';x.fillText('BLOW THIS UP',256,68);
+ label=new THREE.CanvasTexture(c);label.colorSpace=THREE.SRGBColorSpace;return label;
 }
 export function flickerMissile(g,time){const f=g.userData.flames;if(!f)return;const k=1+.18*Math.sin(time*37)+.1*Math.sin(time*61);f[0].scale.set(1,k,1);f[1].scale.set(1,1+.25*Math.sin(time*53+1),1);if(g.userData.halo)g.userData.halo.material.opacity=.7+.2*Math.sin(time*29);}
 let soft=null;
