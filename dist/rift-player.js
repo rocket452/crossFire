@@ -108,6 +108,7 @@ const RIFT={moveSpeed:14,jumpSpeed:10,blinkRange:28,returnWindow:4,blinkCooldown
 const ATTACK_PORTAL_CHARGES=3,ATTACK_PORTAL_RECHARGE=5;
 
 export class RiftPlayer extends ManualHeroControls {
+ get blinkCooldownSeconds(){return RIFT.blinkCooldown;}
  constructor(hero,options,bindings){
   super(hero,options,bindings??{
    hint:'WASD move · Space jump · LMB bolt · RMB blink / return · E place exit / entrance · R attack portal',
@@ -236,7 +237,7 @@ export class RiftPlayer extends ManualHeroControls {
  tickBlink(dt){
   this.blinkCooldown=Math.max(0,this.blinkCooldown-dt);
   if(this.anchor&&this.anchor.gate.expiresAt<=this.blinkTime()){
-   this.anchor=null;this.blinkCooldown=RIFT.blinkCooldown;
+   this.anchor=null;this.blinkCooldown=this.blinkCooldownSeconds;
   }
  }
  aimBlink(direction,standingBuilding){
@@ -267,7 +268,7 @@ export class RiftPlayer extends ManualHeroControls {
    to=this.anchor.feet;
    if(this.sweep(to,to))return;
    this.anchor.gate.expiresAt=this.blinkTime();
-   this.anchor=null;this.blinkCooldown=RIFT.blinkCooldown;
+   this.anchor=null;this.blinkCooldown=this.blinkCooldownSeconds;
   }else{
    if(this.blinkCooldown>0||!this.canStartBlink())return;
    to=roof?.landing||this.clamp(from.clone().addScaledVector(direction,RIFT.blinkRange*(this.blinkRangeScale??1)));

@@ -345,6 +345,8 @@ export class Luxmancer {
  }
 }
 export class LuxPlayer extends RiftPlayer {
+ // Solar Blink recharges in half the Rift Warden's 2.5 s.
+ get blinkCooldownSeconds(){return super.blinkCooldownSeconds*.5;}
  constructor(hero,options){
   super(hero,options,{hint:'WASD move · Space jump · Shift sprint (abilities work while sprinting) · Hold LMB Sunlance · Q Sunburst · Hold RMB zoom · Hold E Light Volley · Z Celestial Judgment (75)'+(LUX_SOLAR_DISC_ENABLED?' · C Solar Disc · Space / Shift altitude':'')+' · X Solar Blink (25) / return · Hold R recharge',
    actions:[['Jump / Up','Space'],['Hold Sunlance','Fire'],['Sunburst','KeyQ'],['Lock volley','KeyE'],['Judgment','KeyZ'],...(LUX_SOLAR_DISC_ENABLED?[['Disc','KeyC'],['Down','ShiftLeft']]:[]),['Recharge','KeyR'],['Solar Blink','KeyX'],['Sunfall',LUX_ULTIMATE_KEY]],
