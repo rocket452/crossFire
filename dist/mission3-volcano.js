@@ -439,13 +439,19 @@ export class RubbleField {
     this.group.name = 'Mission 3 burning rubble';
     scene.add(this.group);
     this.flames = [];
-    const flameGeometry = new THREE.ConeGeometry(1, 1, 7, 1, true);
     const rubbleMaterial = new THREE.MeshStandardMaterial({ color: '#2a2420', roughness: 1 });
     // Each ruin sends up tall dark smoke columns; they read from across the city.
     this.smoke = [];this.dummy = new THREE.Object3D();
     const smokeMaterial = new THREE.MeshBasicMaterial({ map: makeSmokeTexture(), transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
     this.smokeLayers = [new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), smokeMaterial, spots.length * 5 + 1), new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), smokeMaterial, spots.length * 5 + 1)];
     for (const mesh of this.smokeLayers) { mesh.count = 0; mesh.frustumCulled = false; this.group.add(mesh); }
+    // The same crossed, textured fire billboards as the burning buildings (CityFire), not flat cones.
+    const fireMaterial = new THREE.MeshBasicMaterial({ map: makeFireTexture(), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false });
+    const fireCount = spots.length * 2 + 1, plane = new THREE.PlaneGeometry(1, 1);
+    this.fireLayers = [0, 1].map(() => new THREE.InstancedMesh(plane, fireMaterial, fireCount));
+    this.fireCores = [0, 1].map(() => new THREE.InstancedMesh(plane, fireMaterial, fireCount));
+    this.fireTips = [0, 1].map(() => new THREE.InstancedMesh(plane, fireMaterial, fireCount));
+    for (const mesh of [...this.fireLayers, ...this.fireCores, ...this.fireTips]) { mesh.count = 0; mesh.frustumCulled = false; this.group.add(mesh); }
     for (const [i, spot] of spots.entries()) {
       const footprint = Math.max(6, spot.footprint ?? 10);
       const height = 1.1 + (i % 3) * .45;
@@ -462,15 +468,10 @@ export class RubbleField {
         this.group.add(piece);
       }
       for (let k = 0; k < 2; k++) {
-        const mesh = new THREE.Mesh(flameGeometry, new THREE.MeshBasicMaterial({
-          color: k ? '#ffb02e' : '#ff4d12', transparent: true, opacity: .5, depthWrite: false,
-          blending: THREE.AdditiveBlending, side: THREE.DoubleSide
-        }));
-        mesh.position.set(spot.x + (k - .5) * footprint * .3, height, spot.z + (k ? -.3 : .3) * footprint * .3);
-        this.group.add(mesh);
-        this.flames.push({ mesh, baseY: height, phase: i * 1.9 + k * 2.1, width: 3 + footprint * .15, height: 6 + (i % 3) * 1.5 });
+        this.flames.push({ x: spot.x + (k - .5) * footprint * .3, z: spot.z + (k ? -.3 : .3) * footprint * .3, baseY: height, phase: i * 1.9 + k * 2.1, width: 4.2 + footprint * .28, height: 9 + (i % 3) * 2 });
       }
     }
+    for (const mesh of [...this.fireLayers, ...this.fireCores, ...this.fireTips]) mesh.count = this.flames.length;
   }
 
   update(dt, time) {
@@ -485,14 +486,25 @@ export class RubbleField {
       }
     }
     for (const mesh of this.smokeLayers) { mesh.count = this.smoke.length; mesh.instanceMatrix.needsUpdate = true; }
-    for (const flame of this.flames) {
+    for (let i = 0; i < this.flames.length; i++) {
+      const flame = this.flames[i];
       const flicker = .75 + .25 * Math.sin(time * 9 + flame.phase) + .12 * Math.sin(time * 23 + flame.phase * 2);
-      const sy = flame.height * (.7 + .3 * flicker);
-      flame.mesh.scale.set(flame.width * flicker, sy, flame.width * flicker);
-      flame.mesh.position.y = flame.baseY + sy / 2;
-      flame.mesh.rotation.y = time * .6 + flame.phase;
-      flame.mesh.material.opacity = .3 + .25 * flicker;
+      const sway = Math.sin(time * 3.7 + flame.phase) * flame.width * .12;
+      for (let side = 0; side < 2; side++) {
+        const angle = side * Math.PI / 2 + Math.sin(time * 2 + flame.phase) * .12;
+        const place = (mesh, scale, lift) => {
+          this.dummy.position.set(flame.x + sway, flame.baseY + flame.height * .5 + lift, flame.z - sway * .35);
+          this.dummy.rotation.set(0, angle, 0); this.dummy.scale.set(flame.width * scale * flicker, flame.height * scale * (.94 + .06 * flicker), 1);
+          this.dummy.updateMatrix(); mesh.setMatrixAt(i, this.dummy.matrix);
+        };
+        place(this.fireLayers[side], 1, 0); place(this.fireCores[side], .43, -flame.height * .04);
+        const tongue = .72 + .28 * (.5 + .5 * Math.sin(time * 15 + flame.phase * 2.7 + side * 1.8));
+        this.dummy.position.set(flame.x + sway * 1.45, flame.baseY + flame.height * .72, flame.z - sway * .45);
+        this.dummy.rotation.set(0, angle + Math.sin(time * 5.3 + flame.phase) * .12, 0);
+        this.dummy.scale.set(flame.width * .42 * tongue, flame.height * .39 * (.82 + .18 * flicker), 1); this.dummy.updateMatrix(); this.fireTips[side].setMatrixAt(i, this.dummy.matrix);
+      }
     }
+    for (const mesh of [...this.fireLayers, ...this.fireCores, ...this.fireTips]) mesh.instanceMatrix.needsUpdate = true;
   }
 }
 
