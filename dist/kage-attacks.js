@@ -249,8 +249,9 @@ export class KageAttacks {
   if(!slashVisible){const time=this.hero.time||0;if(this.tear.live)this.tear.update(dt,{head:1,progress,time,active:false,radius:this.swooshRadius||3});if(this.digital.live)this.digital.update(dt,{progress,time,camera:this.hero.camera});return;}
   const sweep=THREE.MathUtils.smoothstep(progress,.12,.53);
   const fade=1-THREE.MathUtils.smoothstep(progress,.5,1);
-  // Ride along with Kage: anchor at his current chest height, keep the captured aim.
-  this.arcRoot.position.copy(this.hero.root.position);this.arcRoot.position.y+=c.height;
+  // The cut hangs in the air where it was made and does not follow Kage; a falling cut still travels with the dive.
+  if(this.fallingSwing){this.arcRoot.position.copy(this.hero.root.position);this.arcRoot.position.y+=c.height;}
+  else this.arcRoot.position.copy(this.slashOrigin);
   this.arcRoot.quaternion.copy(this.slashRotation);
   if(this.fallingSwing)this.arcRoot.scale.set(.24,.38,.39).multiplyScalar(SLASH_VISUAL_SCALE);
   else this.arcRoot.scale.setScalar(SLASH_VISUAL_SCALE);
