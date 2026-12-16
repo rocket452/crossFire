@@ -9,7 +9,7 @@ await p.goto('http://x.test/');
 const out=await p.evaluate(async()=>{
  const T=await import('/vendor/three.module.js'),{VampireFlyer,VampirePlayer,VAMPIRE,predatorColor}=await import('/vampire-flyer.js');
  const scene=new T.Scene(),camera=new T.PerspectiveCamera();const hits=[],kinds=[];
- const stuns=[];const robot={entity:{stun:s=>stuns.push(s)},alive:true,kind:'robot',shapes:[{center:new T.Vector3(0,1,40),half:{x:1.5,y:1.5,z:1.5},part:'body'}]};const units=[robot];let killOnHit=false;
+ const stuns=[];const hull=new T.Mesh(new T.BoxGeometry(3,3,3),new T.MeshStandardMaterial());hull.position.set(0,1,40);hull.updateMatrixWorld(true);const robot={entity:{stun:s=>stuns.push(s),root:hull},alive:true,kind:'robot',shapes:[{center:new T.Vector3(0,1,40),half:{x:1.5,y:1.5,z:1.5},part:'body'}]};const units=[robot];let killOnHit=false;
  const v=new VampireFlyer(scene,{getUnits:()=>units,onHit:(h,pt,power,kind)=>{hits.push(power);kinds.push(kind);if(killOnHit&&h.unit)h.unit.alive=false;}});
  v.player=new VampirePlayer(v,{allowRefill:true,camera,canvas:document.getElementById('c'),viewport:document.getElementById('v'),controls:{},inputMode:{desktop:false},spawn:{x:0,y:0,z:0},bounds:{minX:-116,maxX:116,minZ:-116,maxZ:116},terrain:()=>0,getPlatforms:()=>[],blocked:()=>null,paused:()=>false,getBoxes:()=>[{minX:50,maxX:60,minZ:-10,maxZ:20,top:20}]});
  v.setEnabled(true);v.player.enter({yaw:0,pitch:0});const r={};const run=(s)=>{for(let i=0;i<s*60;i++)v.update(1/60);};
@@ -59,6 +59,8 @@ const out=await p.evaluate(async()=>{
  v.tags.clear();robot.shapes[0].center.set(0,1,40);v.form='air';v.fuel=60;v.root.position.set(0,6,16);v.heading.set(0,-.2,1).normalize();v.speed=22;v.player.yaw=0;v.player.pitch=-.23;v.lungeCooldown=0;v.mistCooldown=0;kinds.length=0;v.stagger=0;v.biting=false;v.diving=false;
  const fl0=v.fuel;v.player.press('Shield');run(.1);r.lungeStart=[!!v.lunge,v.fuel<fl0];
  run(1);r.latch=[v.form,!!v.latched,v.biting,kinds.filter(k=>k==='vampire-bite').length>=2];
+ // physics-style latch: the vampire sits one body-radius off the real mesh surface (no clipping into it) and faces it
+ {const c=v.player.chest(),b=new T.Box3().setFromObject(hull),q=b.clampPoint(c,new T.Vector3());r.latchGap=+c.distanceTo(q).toFixed(2);r.latchInside=b.containsPoint(c);}
  // a latch lasts 3 s at most, then ends in an automatic Crimson Reversal
  v.fuel=60;kinds.length=0;run(1.5);r.latchHeld=!!v.latched;run(1.2);r.autoReversal=[!v.latched,kinds.includes('vampire-reversal')];
  // boss: keep draining until voluntary takeoff
@@ -98,4 +100,4 @@ assert.deepEqual(out.noBomb,[true,true,true,true],'the Blood Bomb is gone from t
 assert.equal(out.heldAfterRelease,true,'drain keeps channelling after RMB release');assert.deepEqual(out.lungeStart,[true,true]);assert.deepEqual(out.latch,['ground',true,true,true],'lunge latches and drains');assert.ok(out.unlatch[0]&&['falling','ground'].includes(out.unlatch[1]));assert.deepEqual(out.lungeGround,['ground',true,true],'ground hit only transforms');
 assert.deepEqual(out.lungeRoof,['ground',20,true],'lunge lands on the rooftop');assert.deepEqual(out.drainSurvivesHit,[true,true,true],'draining cannot be interrupted');
 assert.deepEqual(out.perch,[true,true,true]);assert.equal(out.unperch,false);assert.equal(out.colors[0],'3dff6e');assert.equal(out.colors[1],'ffd21a');assert.ok(out.colors[2]);
-assert.equal(out.latchHeld,true,'still latched at 2.5 s');assert.deepEqual(out.autoReversal,[true,true],'auto-reversal at 3 s');assert.deepEqual(errs,[]);console.log('PASS vampire flyer stages 1-5');await b.close();})();
+assert.equal(out.latchInside,false,'never inside the mesh');assert.ok(Math.abs(out.latchGap-.62)<.12,'one body radius off the surface: '+out.latchGap);assert.equal(out.latchHeld,true,'still latched at 2.5 s');assert.deepEqual(out.autoReversal,[true,true],'auto-reversal at 3 s');assert.deepEqual(errs,[]);console.log('PASS vampire flyer stages 1-5');await b.close();})();

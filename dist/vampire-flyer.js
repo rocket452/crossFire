@@ -953,7 +953,7 @@ export class VampirePlayer extends ManualHeroControls {
   const outward=offset.clone().setY(0);
   if(outward.lengthSq()<.01)outward.set(0,0,-1);
   offset.addScaledVector(outward.normalize(),.68);
-  h.latchAnchor={index:unit.shapes.indexOf(n.shape),part:n.shape.part,offset};
+  h.latchAnchor={index:unit.shapes.indexOf(n.shape),part:n.shape.part,offset};h.latchFit=h.latchMeshes=null;
   this.followLatch();
   h.lastEvent='latched on: draining';h.shake?.(1);
   this.tearMark(unit);
@@ -969,20 +969,65 @@ export class VampirePlayer extends ManualHeroControls {
   sfx.play('vampireFinish',{at});h.lastEvent='Blood Mark torn free';
   if(!unit.alive)this.unlatch();
  }
- followLatch(){
+ // Physics-style attachment: the anchor follows the enemy's moving body part, then a ray cast against the enemy's real
+ // visible mesh finds the true surface under it. The vampire is placed one body-radius off that surface and turns to face
+ // it, so he sits on any shape (a flat plate, a rounded limb, a slope) without sinking into the model.
+ latchBody(){return 0.62;}
+ latchMeshes(unit){
+  const list=[],root=unit.entity?.root;
+  root?.traverse(o=>{
+   const m=o.material;
+   if(!o.isMesh||o.isInstancedMesh||!m||Array.isArray(m)||m.transparent||m.wireframe||m.blending===T.AdditiveBlending||!o.geometry)return;
+   list.push(o);
+  });
+  return list;
+ }
+ fitLatchSurface(unit,anchor,center,dt){
+  const h=this.hero,body=this.latchBody();
+  const f=h.latchFit??=(h.latchMeshes=this.latchMeshes(unit),{want:new T.Vector3(),offset:new T.Vector3(),normal:null,age:99,fresh:true,ray:new T.Raycaster()});
+  f.age+=dt;
+  if(f.age>=.066||f.fresh){
+   f.age=0;
+   if(!h.latchMeshes.length&&f.retry===undefined)f.retry=0;
+   if(!h.latchMeshes.length&&(f.retry+=1)%15===0)h.latchMeshes=this.latchMeshes(unit);
+   const out=anchor.clone().sub(center);
+   if(out.lengthSq()<1e-4)out.set(0,0,1);
+   out.normalize();
+   f.ray.set(anchor.clone().addScaledVector(out,1.6),out.clone().negate());
+   f.ray.far=5.5;f.ray.firstHitOnly=true;
+   const hit=h.latchMeshes.length?f.ray.intersectObjects(h.latchMeshes,false)[0]:null;
+   if(hit){
+    const n=hit.face?hit.face.normal.clone().transformDirection(hit.object.matrixWorld):out.clone();
+    if(n.dot(out)<0)n.negate();
+    // Slopes that face mostly up or down are not something to cling to sideways: blend toward the outward direction.
+    if(Math.abs(n.y)>.7)n.lerp(out,.6).normalize();
+    f.want.copy(hit.point).addScaledVector(n,body).sub(anchor);f.normal=n;
+   }else{f.want.set(0,0,0);f.normal=null;}
+  }
+  if(f.fresh){f.offset.copy(f.want);f.fresh=false;}
+  else f.offset.lerp(f.want,1-Math.exp(-16*Math.max(dt,0)));
+  return f;
+ }
+ followLatch(dt=0){
   const h=this.hero,u=h.latched,a=h.latchAnchor;
   if(!u?.alive||u.hidden||!u.shapes?.length)return null;
   let shape=u.shapes[a.index];
   if(!shape||shape.part!==a.part)shape=u.shapes.find(s=>s.part===a.part)||u.shapes[0];
   const point=new T.Vector3().copy(shape.center),p=h.root.position;
-  p.copy(a.offset);if(shape.rotation)p.applyQuaternion(shape.rotation);
-  p.add(point);p.y=Math.max(p.y-1.2,this.surface(p.x,p.z,p.y));
-  h.visual.rotation.set(0,Math.atan2(point.x-p.x,point.z-p.z),0);
+  const anchor=new T.Vector3().copy(a.offset);if(shape.rotation)anchor.applyQuaternion(shape.rotation);
+  anchor.add(point).add(new T.Vector3(0,0,0));
+  // The stored offset targets the vampire's chest; fit it to the visible surface, then drop to the feet.
+  const fit=this.fitLatchSurface(u,anchor,point,dt);
+  p.copy(anchor).add(fit.offset);
+  p.y=Math.max(p.y-1.2,this.surface(p.x,p.z,p.y));
+  const face=fit.normal?new T.Vector3(-fit.normal.x,0,-fit.normal.z):new T.Vector3(point.x-p.x,0,point.z-p.z);
+  if(face.lengthSq()<1e-4)face.set(point.x-p.x,0,point.z-p.z);
+  h.visual.rotation.set(0,Math.atan2(face.x,face.z),0);
   return {point,part:shape.part};
  }
  unlatch(forced=false){
   const h=this.hero;if(!h.latched)return;
-  h.latched=h.latchAnchor=null;
+  h.latched=h.latchAnchor=null;h.latchFit=h.latchMeshes=null;
   h.biteTime=h.biteTick=h.latchClawTick=0;
   h.cancelAttack();h.form='falling';h.velocity.set(0,0,0);
   h.lastEvent=forced?'knockback broke the latch':'released';
@@ -1221,7 +1266,7 @@ export class VampirePlayer extends ManualHeroControls {
   const h=this.hero,B=VAMPIRE.bite;
   if(h.latched){
    const u=h.latched;
-   const n=this.followLatch(),boss=!!u.entity?.isBoss;
+   const n=this.followLatch(dt),boss=!!u.entity?.isBoss;
    if(!n)return this.unlatch();
    h.biteTime+=dt;
    if(h.biteTime>=PREDATOR.maxLatch){if(h.fuel>=PREDATOR.reversalCost&&!h.mist)this.reversal();else this.unlatch();return;}

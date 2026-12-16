@@ -8,7 +8,7 @@ const TANK_SHAPE_HALF={x:1.75,y:1.05,z:2.3},HELI_BODY_HALF={x:1.1,y:1.05,z:2.25}
 import {BattleParticles} from './particle-batch.js';
 const damagedUnitScratch=[];
 import {Luxmancer,LuxPlayer} from './luxmancer.js?v=feedback1';
-import {VampireFlyer,VampirePlayer,predatorColor} from './vampire-flyer.js?v=latch-cap-1';
+import {VampireFlyer,VampirePlayer,predatorColor} from './vampire-flyer.js?v=surface-latch-1';
 let vampire=null;
 import {RiftPlayer} from './rift-player.js?v=feedback1';
 import {VioletPlayer} from './violet-player.js?v=r378x';
