@@ -1,6 +1,6 @@
 import {CombatDrone} from './combat-drone.js?v=r376x';
 import {COMBAT_DRONE} from './combat-drone-config.js?v=r376x';
-import {AstraRonin} from './astra-ronin.js?v=mire-1';
+import {AstraRonin} from './astra-ronin.js?v=fall-1';
 import {modelOptions} from './model-options.js?v=r376x';
 import {Mireguard} from './mireguard.js?v=ragdoll-1';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=mireguard-pairs-260';
