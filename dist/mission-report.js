@@ -37,13 +37,6 @@ export function scoreMission({seconds,kills,damageDealt,damageTaken},C=MISSION_S
  return {seconds,kills,damageDealt:Math.round(damageDealt),damageTaken:Math.round(damageTaken),points:{clear:C.clear,kills:killPoints,speed,care},total,grade,medal:medalFor(seconds,C)};
 }
 export const formatTime=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
-// Damage dealt / taken at a glance: two bars scaled against each other, plus damage per minute and the dealt-to-taken ratio.
-export function combatSummary(r){
- const dealt=r.damageDealt||0,taken=r.damageTaken||0,top=Math.max(dealt,taken,1),minutes=Math.max(r.seconds||0,1)/60;
- const ratio=taken>0?(dealt/taken).toFixed(1)+' : 1':dealt>0?'untouched':'—';
- const bar=(cls,label,value,per)=>`<div class="combat-row is-${cls}"><span class="combat-label">${label}</span><span class="combat-bar" role="img" aria-label="${label} ${value.toLocaleString()}"><i style="width:${Math.max(value>0?3:0,Math.round(value/top*100))}%"></i></span><b>${value.toLocaleString()}</b><small>${Math.round(per).toLocaleString()}/min</small></div>`;
- return `<section class="mission-report-combat" aria-label="Combat summary"><h3>Combat summary</h3>${bar('dealt','Damage dealt',dealt,dealt/minutes)}${bar('taken','Damage taken',taken,taken/minutes)}<p>Dealt-to-taken ratio <b>${ratio}</b></p></section>`;
-}
 export class MissionReport{
  constructor({host=document.body,title='Mission Report',onContinue,exitHref='?scene=battle'}={}){
   this.host=host;this.title=title;this.onContinue=onContinue;this.exitHref=exitHref;this.dialog=null;
@@ -64,7 +57,6 @@ export class MissionReport{
     ${row('Damage dealt',r.damageDealt.toLocaleString())}
     ${lost?`<tr class="mission-report-penalty"><th scope="row">Death penalty</th><td>${Math.round(r.defeat.penalty*100)}% of the total</td><td>\u2212${r.defeat.lost.toLocaleString()}</td></tr><tr class="mission-report-kept"><th scope="row">Points kept</th><td></td><td>+${r.defeat.kept.toLocaleString()}</td></tr>`:''}
    </tbody></table>
-   ${combatSummary(r)}
    <p class="mission-report-medals" aria-label="Completion time medals">Completion time: ${MISSION_SCORE.medals.map(([name,limit])=>`<span class="mission-medal is-${name}">${name[0].toUpperCase()+name.slice(1)} ≤ ${formatTime(limit)}</span>`).join(' · ')}</p>
    ${lost?`<p class="mission-report-bank"><b>+${r.defeat.kept.toLocaleString()}</b> mission points banked (${Math.round(r.defeat.penalty*100)}% death penalty).</p>`:''}
    ${!lost&&r.wallet!=null?`<p class="mission-report-bank"><b>+${r.banked.toLocaleString()}</b> mission points banked · ${r.wallet.toLocaleString()} total. Spend them to unlock variants and perks on the Hero Loadout screen.</p>`:''}
