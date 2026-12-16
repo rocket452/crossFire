@@ -1,4 +1,4 @@
-import {DroneTracks} from './drone-tracks.js?v=r376x';
+import {DroneTracks} from './drone-tracks.js?v=r377x';
 import * as THREE from './vendor/three.module.js';
 import {sfx} from './sfx.js?v=feedback2';
 // Original low-poly mechanical dressing. Shared geometry/materials; gameplay owns the stable climbable volumes.

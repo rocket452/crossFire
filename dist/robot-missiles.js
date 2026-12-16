@@ -1,8 +1,8 @@
-import {buildCyberMissileModel} from './cyber-missile-model.js?v=r376x';
-import {projectileSilhouette} from './projectile-silhouette.js?v=r376x';
+import {buildCyberMissileModel} from './cyber-missile-model.js?v=r377x';
+import {projectileSilhouette} from './projectile-silhouette.js?v=r377x';
 import * as THREE from './vendor/three.module.js';
 import {sfx} from './sfx.js?v=feedback1';
-import {segmentBoxFraction} from './combat-collision.js?v=r376x';
+import {segmentBoxFraction} from './combat-collision.js?v=r377x';
 
 import {terrainHeight} from './runner-motion.js?v=feedback1';
 
