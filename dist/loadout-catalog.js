@@ -45,7 +45,7 @@ export const ABILITIES=Object.freeze([
  {id:'lightning-beam',hero:'volt',slot:'basic',name:'Lightning Bolts',keys:'Hold attack button (LMB / RMB)',touch:'Hold Fire',
   cost:'About 1.9 charge per bolt (17.5 per second of fire)',cooldown:'None',kinds:['electric'],
   description:'Fires single lightning bolts at your crosshair, about 9 a second, out to 50 m. Each bolt is instant. Long shots are inefficient: past 14 m each bolt costs more charge and hits softer, reaching 2.5× the charge for 60% damage at maximum range. Fire while running, jumping, dashing or wall-running: it halves your run speed while you hold fire, but never roots you or cuts a dash. Bolts drain charge, so their damage wanes as your energy runs down.',
-  mechanics:['Click for one bolt, hold for a steady stream','Slows Volt\'s run speed by 55% while firing, but never roots him or cuts a dash','Charges Ball Lightning orbs it hits'],
+  mechanics:['Click for one bolt, hold for a steady stream','Slows Volt\'s run speed by 55% while firing (half that while falling), but never roots him or cuts a dash','Charges Ball Lightning orbs it hits'],
   variants:[
    v('focused-conduction','Focused Conduction','Steady bolts out to 50 m, full damage inside 14 m.','The plain bolts: hold fire for about 9 bolts a second out to 50 m. Full damage inside 14 m, falling to 60% at maximum range, where each bolt also costs 2.5× the charge. No extra rules.'),
    v('chain-conduction','Chain Conduction','Each bolt forks to 2 more enemies within 10 m.','Each bolt also arcs to up to 2 other enemies within 10 m of the target, for 40% and then 20% of its damage. Never loops back. Best into packed enemies.',{jumps:2,radius:10,falloff:[.4,.2]}),
