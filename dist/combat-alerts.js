@@ -11,9 +11,7 @@ export function collectThreats(hero,units,sniper,missiles){
  const add=(id,label,point,eta,color,weak=null)=>{
   if(point&&eta>=0&&Number.isFinite(eta))list.push({id,label,point,eta,color:eta<=.46?RED:color,weak});
  };
- for(const s of sniper?.shells||[]){
-  if(s.state==='warning'&&s.unit?.entity===hero)add(s.id,'SNIPER',s.position,s.impactAt-sniper.clock,AMBER);
- }
+ // Siege Walker sniper shells and Pyroclast fireballs deliberately raise no threat alert: the player reads them from the world.
  for(const unit of units){
   if(!unit.alive||unit.hidden||unit.kind!=='robot')continue;
   const e=unit.entity,id=unit.id,p=e.root?.position;
@@ -36,7 +34,6 @@ export function collectThreats(hero,units,sniper,missiles){
    if(e.state.name==='windup'){
     for(const spot of e.tornadoSpots||[])if(near(feet,spot,e.config.tornadoes.radius))
      add(id+'vortex','VORTEX',spot,e.state.duration-e.state.t,VIOLET);
-    if(e.attack==='fireballs'&&aimed)add(id,'FIREBALL',p,e.state.duration-e.state.t,AMBER);
    }
   }
   if(e.type==='sentinel'&&e.phase==='slamWindup'&&near(feet,p,e.config.slam.radius))
@@ -89,7 +86,7 @@ export class CombatAlerts{
   this.cooldown=Math.max(0,this.cooldown-dt);
   if(!urgent)this.sounding=null;
   else if(this.cooldown===0&&first.id!==this.sounding){
-   const pitch=first.label==='SNIPER'?1540:first.label==='METEOR'?620:990;
+   const pitch=first.label==='METEOR'?620:990;
    sfx.tone({freq:pitch,to:pitch*1.42,dur:.085,type:'triangle',gain:.13,tail:.065});
    this.sounding=first.id;this.cooldown=.8;
   }

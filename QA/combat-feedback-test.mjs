@@ -56,7 +56,8 @@ const pyro={...unit,id:'boss',entity:{root,type:'pyroclast',state:{name:'idle'},
 const walker={...unit,id:'walker',entity:{root,target:{entity:hero},weapon:{phase:'charging',chargeSeconds:3,elapsed:2}}};
 const sniper={clock:10,shells:[{state:'warning',unit:{entity:hero},impactAt:10.7,position:vec()}]};
 const threats=()=>collectThreats(hero,[walker,pyro],sniper,[]);
-assert.deepEqual(threats().map(t=>t.label),['METEOR','SNIPER']);
+assert.deepEqual(threats().map(t=>t.label),['METEOR','BEAM'],'a Siege Walker sniper shell raises no alert (only the beam charge does)');
+pyro.entity.attack='fireballs';pyro.entity.target={entity:hero};pyro.entity.tornadoSpots=[];pyro.entity.state={name:'windup',t:0,duration:1};assert.ok(!threats().some(t=>t.label==='FIREBALL'),'a Pyroclast fireball windup raises no alert');pyro.entity.state={name:'idle'};delete pyro.entity.attack;
 assert.equal(threats()[0].color,'#ff5364');
 feet.x=20;sniper.shells.length=0;
 assert.deepEqual(threats().map(t=>[t.label,t.eta]),[['BEAM',1]]);
