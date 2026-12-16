@@ -1,4 +1,4 @@
-import {sfx} from './sfx.js?v=feedback1';
+import {sfx} from './sfx.js?v=feedback2';
 import * as THREE from './vendor/three.module.js';
 import {EvacRaider} from './evac-raider.js?v=r375x';
 import {LightningKit,WHITE} from './lightning-kit.js?v=r375x';

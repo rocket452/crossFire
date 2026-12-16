@@ -247,7 +247,7 @@ export class Pyroclast {
   this.clearTornadoWarnings();this.tornadoSpots=null;this.rig.kick('torso',4.2,0,0);
   _vA.set(this.root.position.x,this.root.position.y+2,this.root.position.z);
   this.fx.flash(_vA,.75);this.fx.kit.glow(_vA,{size:6.5,life:.32,grow:1.4,color:FIRE.orange,peak:.75});
-  sfx.play('pyroVortex',{at:this.root.position});this.wallAge=0;this.wallFocus=focus;
+  sfx.play('pyroclastTornado',{at:this.root.position,priority:true});this.wallAge=0;this.wallFocus=focus;
   {const pc=focus?this.heroPosition(focus):this.root.position;this.wallAway=new THREE.Vector3(this.root.position.x-pc.x,0,this.root.position.z-pc.z);if(this.wallAway.lengthSq()<1e-4)this.wallAway.set(Math.sin(this.root.rotation.y),0,Math.cos(this.root.rotation.y));this.wallAway.normalize();
    const side=new THREE.Vector3(-this.wallAway.z,0,this.wallAway.x);spots.sort((a,b)=>a.clone().sub(pc).dot(side)-b.clone().sub(pc).dot(side));}   // left-to-right, so each funnel takes the slot nearest it and none cross
   spots.forEach((start,i)=>{
@@ -665,7 +665,7 @@ export class Pyroclast {
     const g=m.landing.y;
     this.fx.explosion(m.landing,m.radius*1.25,{groundY:g,shock:!m.finale});this.stats.explosions++;
     this.meteorFX.impact(m.landing,m.radius,g,{ring:!m.finale});
-    if(!m.finale)sfx.play('pyroMeteor',{at:m.landing});
+    if(!m.finale)sfx.play('pyroclastMeteor',{at:m.landing});
     if(m.finale){this.fx.explosion(m.landing.clone().add(new THREE.Vector3(0,3,0)),m.radius*1.65,{ground:false});
      this.spawnShockwave(m.landing);
      this.fx.kit.glow?.(m.landing,{size:m.radius*3,life:.55,grow:1.4,color:FIRE.hot,peak:1});
