@@ -6,8 +6,49 @@ const dist=path.join(__dirname,'../dist');
  const out=await p.evaluate(async()=>{const T=await import('/vendor/three.module.js'),{VampireFlyer,VampirePlayer,VAMPIRE}=await import('/vampire-flyer.js'),scene=new T.Scene(),camera=new T.PerspectiveCamera(),hits=[];
  const unit={entity:{health:500,maxHealth:500},alive:true,kind:'robot',shapes:[{center:new T.Vector3(0,6.2,25),half:{x:1,y:1,z:1},part:'body'}]},units=[unit],v=new VampireFlyer(scene,{getUnits:()=>units,onHit:(hit,pt,power,kind)=>hits.push({power,kind})});
  v.player=new VampirePlayer(v,{camera,canvas:document.getElementById('c'),viewport:document.getElementById('v'),controls:{},inputMode:{desktop:false},spawn:{x:0,y:0,z:0},bounds:{minX:-116,maxX:116,minZ:-116,maxZ:116},terrain:()=>0,getPlatforms:()=>[],blocked:()=>null,paused:()=>false,getBoxes:()=>[]});v.setEnabled(true);v.player.enter({yaw:0,pitch:0});const r={},run=s=>{for(let i=0;i<s*60;i++)v.update(1/60);};
+ const pc=v.player;
+ // Actual same-frame release + secondary input. Bite outruns the shot here.
+ const resetRun=()=>{
+  pc.keys.clear();v.reset();v.form='air';v.speed=22;v.root.position.set(0,6,0);
+  pc.yaw=pc.pitch=0;v.heading.set(0,0,1);unit.shapes[0].center.set(0,7.2,48);hits.length=0;
+ };
+ for(const delay of [0,.5]){
+  resetRun();pc.press('Fire');run(.55);pc.keys.delete('Fire');run(delay);
+  pc.press('Shield');run(.53);
+  r['combo'+delay]=[v.latched===unit,v.marks.size,hits.filter(h=>h.kind==='vampire-harpoon').length,
+   hits.filter(h=>h.kind==='vampire-execution').map(h=>h.power),v.tornLance.visible];
+ }
+ resetRun();pc.press('Fire');run(.55);pc.keys.delete('Fire');run(.5);
+ unit.shapes[0].center.x=18;pc.press('Shield');run(.85);
+ r.missedBite=[!!v.latched,v.marks.has(unit),hits.some(h=>h.kind==='vampire-execution')];
+ resetRun();pc.pitch=-Math.PI/2;v.root.position.set(0,45,0);
+ const target=unit.shapes[0];target.center.set(0,3,0);
+ v.markPrey({unit,shape:target,part:target.part,point:target.center.clone()},new T.Vector3(0,-1,0));
+ pc.press('KeyQ');run(.1);pc.press('KeyQ');r.diveStart=[v.fuel,v.fx.wake.visible];run(1.1);
+ r.grab=[v.latched===unit,v.marks.size,hits.filter(h=>h.kind==='vampire-dive').map(h=>h.power),
+  hits.filter(h=>h.kind==='vampire-execution').length,v.fx.wake.visible];
+ for(const height of [2,45]){
+  resetRun();pc.pitch=-Math.PI/2;v.root.position.y=height;target.center.set(3,1,0);
+  pc.press('KeyQ');for(let i=0;i<100&&!v.landing;i++)v.update(1/60);
+  const power=hits.find(h=>h.kind==='vampire-dive')?.power;
+  pc.press('KeyC');pc.press('ShiftLeft');run(.1);
+  r['land'+height]=[v.form,v.fuel,!!v.mist,v.stagger>0,power,v.diveCooldown>0];
+  run(.4);pc.press('KeyC');r.recovered=v.form;
+ }
+ resetRun();
+ // A secondary robot takes one smaller wave and is pushed away from the grab.
+ resetRun();pc.pitch=-Math.PI/2;v.root.position.y=45;target.center.set(0,3,0);
+ const light={root:new T.Group(),sync(){},isPathClear:()=>true,stun(t){this.stunned=t;}};
+ light.root.position.set(3,3,0);
+ units.push({entity:light,alive:true,kind:'robot',shapes:[{center:light.root.position,half:{x:1,y:1,z:1}}]});
+ pc.press('KeyQ');run(1.15);units.pop();
+ r.wave=[v.latched===unit,light.root.position.x>3,light.stunned>0,hits.filter(h=>h.kind==='vampire-dive').map(h=>h.power)];
+ resetRun();pc.pitch=-Math.PI/2;v.root.position.y=22;target.center.set(0,3,0);
+ unit.missile={};pc.press('KeyQ');run(.8);
+ r.missile=[hits.filter(h=>h.kind==='vampire-dive').length,!!v.latched];delete unit.missile;
+ resetRun();
  // Fly a shot into a moving target, then execute with actual ground input.
- const pc=v.player,body=unit.shapes[0],markHits=()=>hits.filter(x=>x.kind==='vampire-execution');
+ const body=unit.shapes[0],markHits=()=>hits.filter(x=>x.kind==='vampire-execution');
  v.form='air';v.root.position.set(0,3,0);v.heading.set(0,0,1);v.speed=20;
  body.center.set(0,4.2,25);
  pc.press('Fire');run(.55);pc.keys.delete('Fire');run(.3);
@@ -100,6 +141,12 @@ const dist=path.join(__dirname,'../dist');
  run(1/60);r.mistLock=[hits.length-attacks,!!v.lunge,!!v.diving];r.escapeAttack=[v.harpoons.length,v.harpoonCharge||0];v.player.keys.delete('Fire');r.escape=[!v.latched,!!v.mist,v.form,v.invuln];run(.06);r.escapeBrief=[!!v.mist,v.invuln];run(.1);r.escapeEnd=[!v.mist,v.form];v.player.keys.clear();units.length=0;v.fuel=80;v.harpoonCooldown=0;const harpoonsBefore=v.stats.harpoon||0;v.player.keys.add('Fire');run(.5);v.player.keys.delete('Fire');run(.02);r.postEscapeAttack=[(v.stats.harpoon||0)-harpoonsBefore,v.form];
  v.player.keys.clear();units.push(unit);v.fuel=10;v.player.latch(unit);run(.26);r.biteGain=v.fuel-10;run(.24);r.feeding=[v.fuel-10,v.biting,!!v.latched];v.onLiberationHit=()=>v.onDeath();v.receiveEyeHit({},500);r.death=[!v.latched,!v.biting,v.dead,v.form];v.setEnabled(false);r.cleanup=[!v.latched,!v.biting,v.form];
  return r;});console.log(out);
+ for(const delay of [0,.5])assert.deepEqual(out['combo'+delay],[true,0,1,[60],true]);
+ assert.deepEqual(out.missedBite,[false,true,false]);
+ assert.deepEqual(out.wave,[true,true,true,[80,200]]);assert.deepEqual(out.missile,[1,false]);
+ assert.deepEqual(out.diveStart,[90,true]);assert.deepEqual(out.grab,[true,0,[200],1,false]);
+ assert.deepEqual(out.land45,['ground',90,false,true,200,true]);
+ assert.ok(out.land2[4]>=60&&out.land2[4]<out.land45[4]);assert.equal(out.recovered,'air');
  assert.deepEqual(out.embedded,[true,2]);
  assert.deepEqual(out.opener,[true,1,60,0,false,true]);assert.ok(out.tornDown);
  assert.deepEqual(out.poorReversal,[true,24]);

@@ -8,7 +8,7 @@ const TANK_SHAPE_HALF={x:1.75,y:1.05,z:2.3},HELI_BODY_HALF={x:1.1,y:1.05,z:2.25}
 import {BattleParticles} from './particle-batch.js';
 const damagedUnitScratch=[];
 import {Luxmancer,LuxPlayer} from './luxmancer.js?v=feedback1';
-import {VampireFlyer,VampirePlayer,predatorColor} from './vampire-flyer.js?v=r376x';
+import {VampireFlyer,VampirePlayer,predatorColor} from './vampire-flyer.js?v=hunt-1';
 let vampire=null;
 import {RiftPlayer} from './rift-player.js?v=feedback1';
 import {VioletPlayer} from './violet-player.js?v=r376x';
@@ -21,7 +21,7 @@ import {ASSET_CITY} from './asset-city-config.js?v=311';
 import {AssetCity} from './asset-city.js?v=port04-1';
 import {modelOptions} from './model-options.js?v=r376x';
 import {ModelStrip} from './model-strip.js?v=r376x';
-import {HeroGuide} from './hero-guide.js?v=r376x';
+import {HeroGuide} from './hero-guide.js?v=hunt-1';
 import {PauseMenu} from './pause-menu.js?v=restart-confirmation-1';
 import {RUNNER_BEAM} from './runner-beam.js?v=r376x';
 import {WELDING_BEAM,weldStun} from './runner-welder.js?v=r376x';
@@ -104,7 +104,7 @@ import {SolaraHero} from './solara-hero.js?v=r376x';
 import {HeroRoster,HEROES as ROSTER_HEROES} from './hero-roster.js?v=r376x';
 import {getDifficulty} from './mission-difficulty.js?v=r376x';
 import {telemetry} from './telemetry.js?v=r376x';
-import {EvacuationBriefing,evacuationTeam,MISSIONS as BRIEFING_MISSIONS} from './evacuation-briefing.js?v=music-stop-1';
+import {EvacuationBriefing,evacuationTeam,MISSIONS as BRIEFING_MISSIONS} from './evacuation-briefing.js?v=hunt-1';
 import {segmentBoxFraction} from './combat-collision.js?v=r376x';
 import {WalkerSniper,WALKER_SNIPER} from './walker-sniper.js?v=r376x';
 import {RobotEyeBeams} from './robot-eye-beams.js?v=charged-shuriken-130';
@@ -125,7 +125,7 @@ import {PracticeArena} from './practice-arena.js?v=2';
 import {menuMusic} from './menu-music.js?v=r376x';
 import {MissionMusic} from './mission-music.js?v=r376x';
 import {embeddedMission,signalMissionReady,stopParentMenuMusic,setHeroReceiver,returnToMissionSelect} from './mission-handoff.js?v=music-stop-1';
-import {ActionBar} from './action-bar.js?v=kage-playstyle-1';
+import {ActionBar} from './action-bar.js?v=hunt-1';
 const testingMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='testing';legacySound.set(!testingMode); // the training arena plays only the recorded effects, not the old synthesized cues
 const practiceMode=testingMode&&new URLSearchParams(location.search).has('practice');let testingArena=null,assetCity=null,testingLoadout=null,testingLoadoutUI=null,testingLoadoutScreen=null,practiceArena=null;
 function activeRaiders(){return testingArena||evacuation?.raider||missionRaiders;}
@@ -150,7 +150,7 @@ const {LoadoutStore,debugUnlocked}=loadoutMode||armyMission||mission4Mode?await 
 const loadoutStore=loadoutMode?new LoadoutStore():null;
 // Missions: after the hero is chosen, the hero's loadout (saved progress, mission points) is picked and applied in the
 // field through the same wrapper Combat Testing uses.
-const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission||mission4Mode?await Promise.all([import('./testing-loadout.js?v=kage-playstyle-1'),import('./loadout-ui.js?v=kage-playstyle-1'),import('./loadout-catalog.js?v=variant-text-1')]):[];
+const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission||mission4Mode?await Promise.all([import('./testing-loadout.js?v=kage-playstyle-1'),import('./loadout-ui.js?v=hunt-1'),import('./loadout-catalog.js?v=variant-text-1')]):[];
 // The two towers on the sightline between the player's start (0, 96) and the Walker (0, 0) that are farthest from the player.
 // B02 and B03 stand directly behind the Walker's street: with them gone a 60 m wide lane runs from the Walker north to the map edge, where the second force arrives.
 const MISSION1_CLEARED_TOWERS=['EVAC-ROUTE-TOWER-1','EVAC-ROUTE-TOWER-2','B02','B03'];
@@ -1721,7 +1721,7 @@ function testingEnemies(){const heroes=new Set([runner,ninja,lux,hero,solara,por
 async function openTestingLoadout({heroPicker=false}={}){
  const id=$('test-hero').value;if(!heroPicker&&!TESTING_LOADOUT_HEROES.includes(id))return;
  if(!testingLoadoutScreen){
-  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=kage-playstyle-1'),import('./loadout-ui.js?v=kage-playstyle-1'),import('./liberation-ui.js?v=r376x')]);
+  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=kage-playstyle-1'),import('./loadout-ui.js?v=hunt-1'),import('./liberation-ui.js?v=r376x')]);
   testingLoadoutUI=new EffectsUI(viewer,scene,{release(){},resume(){},restart(){}});testingLoadoutUI.reset();
   testingLoadout=new TestingLoadout({enemies:testingEnemies,damage:unitDamage,applyHit:(hit,power,kind)=>damageRobotHit(hit,power,kind,true),
    visible:(a,b)=>!traceImpact(a,b,{sections:physics.chunks,ground:false}),ring:(p,r,c)=>testingLoadoutUI.ring(p,r,c),arc:(a,b,c)=>testingLoadoutUI.arc(a,b,c),

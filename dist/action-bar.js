@@ -21,9 +21,9 @@ export const ACTION_BARS=Object.freeze({
  vampire:{label:'DIGITAL VAMPIRE',resource:{name:'BLOOD',color:'#ff2448'},slots:[
   {key:'Alt',symbol:'»',name:'Run / Boost',tip:'Hold to sprint or accelerate in flight'},
   {key:'Space',symbol:'↟',name:'Jump / Climb',tip:'Climb in flight · Ctrl to descend'},
-  {id:'vclaw',key:'LMB',symbol:'⚔',name:'Pounce / Crimson Harpoon',tip:'Ground · Pounce and feed or claw up close. Air · Hold and release along your flight path. Dive for power. Costs 32 blood, refunds 8 on hit. Pounce on the mark for a tearing strike.'},
-  {id:'vbite',key:'RMB',symbol:'🩸',name:'Bite Lunge',tip:'Latch and feed on contact. You still take damage.'},
-  {id:'vdive',key:'Q',symbol:'↯',name:'Dive Bomb',tip:'Plunge into a group from above'},
+  {id:'vclaw',key:'LMB',symbol:'⚔',name:'Pounce / Crimson Harpoon',tip:'Ground · Pounce and feed or claw up close. Air · Hold and release along your flight path. Dive for power. Costs 32 blood, refunds 8 on hit. Lunge, pounce or dive onto marked prey for +60 damage.'},
+  {id:'vbite',key:'RMB',symbol:'🩸',name:'Bite Lunge',tip:'Lunge right after Harpoon to tear out the mark. Feed on contact. You still take damage.'},
+  {id:'vdive',key:'Q',symbol:'↯',name:'Dive Bomb',tip:'Spend 10 blood. Dive steeply for a stronger shockwave. Hit directly to latch or land exposed for 0.4s.'},
   {id:'vmist',key:'Shift',symbol:'☁',name:'Bat Burst',tip:'Use WASD to redirect speed or Space to burst upward. Dodge at the start to refund blood.'},
   {key:'R',symbol:'✹',name:'Crimson Reversal',tip:'Latched · Spend 25 blood to strike and launch away.'},
   {key:'V',symbol:'◎',name:'Predator Vision',tip:'Reveal enemies and their health'},

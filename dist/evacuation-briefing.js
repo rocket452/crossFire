@@ -63,7 +63,7 @@ const training={
    ['Afterburner (flight) / run','Alt','Boost'],
    ['Pounce / claws','Left click','Strike'],
    ['Crimson Harpoon (air)','Hold and release LMB','Hold Strike'],
-   ['Dive bomb','Q','Dive'],
+   ['Dive Bomb · direct hit grabs','Q','Dive'],
    ['Bite lunge: latch and drain','Right click','Bite'],
    ['Predator vision','V','Vision'],
    ['Crimson Reversal while feeding','R','Reverse'],
@@ -71,7 +71,7 @@ const training={
    ['Jump','Space','Jump'],
    ['Take off / release or land','C / E','Fly / Land']
   ],
-  bonus:'Claws earn blood. Feeding also heals you. Harpoon flies straight along your heading and costs 32 blood. A hit returns 8. Pounce on the mark within 7 seconds for a tearing strike. Reversal spends 25 to launch you away.'
+  bonus:'Claws earn blood. Feeding also heals you. Harpoon flies straight along your heading and costs 32 blood. A hit returns 8. Follow immediately with Bite Lunge, or pounce or dive onto marked prey within 7 seconds for +60 damage. Reversal spends 25 to launch you away.'
  },
  ninja:{
   tip:KAGE_BOMB_ABILITIES_ENABLED?'Throw smoke at civilians crossing open streets or waiting at the pad. Allies inside the dome are protected from damage.':'Use kunai marks and wall jumps to attack from rooftops.',
