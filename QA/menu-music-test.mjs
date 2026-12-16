@@ -88,3 +88,11 @@ console.log('PASS menu music: starts with the menu, survives autoplay blocking, 
  dispatch({origin:location.origin,source,data:{type:'crossfire-return-to-missions'}});
  console.log('PASS zero-duration music stop survives mission handoff');
 }
+
+{
+ // Regression: the mission-select handoff must also fade out the title's track (MissionMusic.menu), not only the plain menu score.
+ const {readFileSync}=await import('node:fs');
+ const src=readFileSync(new URL('../dist/evacuation-briefing.js',import.meta.url),'utf8');
+ assert(/onMenuMusicStop:fade=>\{menuMusic\.stop\(fade\);MissionMusic\.stopMenu\(fade\);\}/.test(src),'handoff stops both the menu score and the title track');
+ console.log('PASS mission handoff stops the title music as well as the menu score');
+}

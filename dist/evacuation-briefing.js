@@ -183,7 +183,7 @@ export class EvacuationBriefing {
     this.loadingMission=true;this.choiceScene=mission.scene;this.backgroundHero=null;
     this.backgroundMission=startBackgroundMission(url,{
      onReveal:()=>{this.dialog.close();this.unsubscribe?.();this.unsubscribe=null;this.dialog.remove();const app=document.querySelector('.app');if(app)app.style.visibility='hidden';},
-     onMenuMusicStop:fade=>menuMusic.stop(fade),
+     onMenuMusicStop:fade=>{menuMusic.stop(fade);MissionMusic.stopMenu(fade);},
      onReturnToMissions:()=>{this.backgroundMission=null;this.loadingMission=false;this.choiceScene=null;this.backgroundHero=null;const app=document.querySelector('.app');if(app)app.style.visibility='';menuMusic.start();this.open('missions');},
     });
     if(this.backgroundMission){this.show('choose');return;}
