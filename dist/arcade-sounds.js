@@ -23,7 +23,7 @@ const cues={
  titanBeam:['titanBeam',.66,440,.3,.04], titanShot:['titanRound',.41,310,.085,.08],
  titanLand:['titanLand',.73,390,.18,.05], magmaRoll:['magma',.44,170,.11,.12],
  pyroVortex:['vortex',.61,330,.32,.04], pyroMeteor:['meteor',.42,355,.17,.08],
- pyroDash:['flameDash',.65,260,.15,.055], titanStep:['skitterLand',.32,150,.18,.05]
+ pyroDash:['flameDash',.65,260,.15,.055]
 };
 export const arcadeSounds=Object.fromEntries(Object.entries(cues).map(([name,[clip,volume,range,gap,spread]])=>
  [name,{clip,volume,range,gap,spread}]));
@@ -44,5 +44,5 @@ export const attackFallbacks={
  voltOrb:'orb',voltStrikeBuild:'voltage',voltStrikeBolt:'storm',voltBombThrow:'orb',voltBombBlast:'punch',
  voltBolt:'bolt',electricZap:'bolt',electricHit:'ping',sniperCannon:'plasma',kageDash:'lunge',
  kageSlash:'cut',roninSlash:'ronin',pyroclastFireball:'ember',pyroclastMeteorFinale:'meteor',pyroclastMeteor:'meteor',pyroclastTornado:'vortex',
- gunShot:'mire',shotgun:'cannon',missileAlarm:'alarm'
+ titanStep:'skitterLand',gunShot:'mire',shotgun:'cannon',missileAlarm:'alarm'
 };

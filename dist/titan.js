@@ -341,7 +341,7 @@ export class TitanBoss {
   for(const [i,t] of c.footfalls.entries()){
    const crossed=forward?(after>=before?t>before&&t<=after:t>before||t<=after):(after<=before?t<before&&t>=after:t<before||t>=after);if(!crossed)continue;
    const foot=this.bones[i?'footR':'footL'].getWorldPosition(new THREE.Vector3());foot.y=this.groundAt(foot.x,foot.z);
-   sfx.play('titanStep',{at:foot,rate:.69});this.stats.stomps++;this.fx.kit.puff(foot.clone().add(new THREE.Vector3(0,.4,0)),2.6,.5,2);this.fx.kit.decal('shock',foot,1.4,.4);
+   sfx.play('titanStep',{at:foot});this.stats.stomps++;this.fx.kit.puff(foot.clone().add(new THREE.Vector3(0,.4,0)),2.6,.5,2);this.fx.kit.decal('shock',foot,1.4,.4);
    this.hurtArea(foot,this.config.run.stompRadius,c.stompPower,{groundOnly:true,key:'stomp',interval:.5,knock:10,lift:6,attack:'stomp'});
    this.impact(foot,1.6,null);
   }

@@ -1,4 +1,4 @@
-import {arcadeSounds,attackFallbacks} from './arcade-sounds.js?v=feedback1';
+import {arcadeSounds,attackFallbacks} from './arcade-sounds.js?v=titan-step-1';
 import {audioOptions} from './audio-options.js?v=r378x';
 // Sound effects (Kenney Sci-Fi Sounds, CC0). One shared WebAudio player: clips are fetched and decoded on first use, played from
 // buffers with random variant/pitch, attenuated by distance from the listener (the camera) and panned left/right, with a cap
@@ -66,6 +66,7 @@ export const SFX_FILES={
  pyroclastFireball:['pyroclast_fireball_01.wav'],
  // Pyroclast's flame tornadoes: the supplied 15 s high-speed tornado roar, played once when the funnels rise.
  pyroclastTornado:['pyroclast_tornado_01.wav'],
+ titanStep:['titan_step.wav'], // Titan footfall
  pyroTornadoCharge:['fire_tornado_charge.wav'], // Fire Tornado windup build-up (looped call, cut off when the tornadoes appear)
  volcanoQuake:['volcano_earthquake.wav'], // Pyroclast raising the volcano: the looping earthquake rumble
  // Volt Rush's ball lightning: a user-supplied clip, its 2.9 s of leading silence trimmed away.
@@ -135,7 +136,7 @@ Object.assign(DEFAULTS,{
  gunShot:{volume:.35,range:220,gap:.05,spread:.1},shotgun:{volume:.5,range:240,gap:.2,spread:.06},electricZap:{volume:.4,range:200,gap:.08,spread:.1},voltBolt:{volume:.55,range:260,gap:.03,spread:.12},
  pyroclastFireball:{volume:.6,range:320,gap:.12,spread:.1},
  // The whole 15 s funnel roar carries across the arena and is not culled mid-play.
- pyroclastTornado:{volume:.7,range:480,gap:.5,spread:.02},volcanoQuake:{volume:.9,range:520,gap:0,spread:0},pyroTornadoCharge:{volume:.85,range:480,gap:0,spread:0},
+ pyroclastTornado:{volume:.7,range:480,gap:.5,spread:.02},volcanoQuake:{volume:.9,range:520,gap:0,spread:0},pyroTornadoCharge:{volume:.85,range:480,gap:0,spread:0},titanStep:{volume:.7,range:200,gap:.18,spread:.04},
  // Only the finale is this loud: it is the close of the shower and must survive the voice cap.
  pyroclastMeteorFinale:{volume:.7,range:520,gap:1,spread:.03},
  // Small rocks land about five times a second, so the strike stays short and modest.
