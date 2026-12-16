@@ -47,7 +47,7 @@ export class CombatDrone {
   this.reset();
  }
  get dead(){return this.mode!=='flying';}
- reset(){
+ reset(){this.stuck=null;this.unstickUntil=0;
   if(this.body){
    this.stopSmoke(this.body);
    this.physics.world.removeEventListener('preStep',this.stepPhysics);
@@ -71,6 +71,9 @@ export class CombatDrone {
  spawn(position){
   this.reset();
   const c=this.config;
+  // Never appear inside a building: lift the spawn point above the highest roof beneath it (and 6 m around it).
+  try{if(this.options.roof&&position){let top=0;for(const [dx,dz] of[[0,0],[6,0],[-6,0],[0,6],[0,-6]]){const base={x:position.x+dx,y:.1,z:position.z+dz},roof=this.options.roof({...base,y:c.obstacleScanHeight||72},base);if(roof)top=Math.max(top,roof.y);}
+   if(top&&position.y<top+5)position={...position,y:top+6};}}catch{}
   const body=new CANNON.Body({
    mass:c.mass,linearDamping:c.flight.linearDamping,angularDamping:c.flight.angularDamping,
    allowSleep:false,sleepSpeedLimit:.6,sleepTimeLimit:1
@@ -290,10 +293,12 @@ export class CombatDrone {
     this.goal.y=clamp(firingAltitude,this.anchor.y,this.anchor.y+maxClimb);
    }
   }
-  const ahead=this.goal.clone().sub(this.root.position).setY(0).clampLength(0,7).add(this.root.position);
-  const base=ahead.setY(.1),above=base.clone().setY(c.obstacleScanHeight);
-  const roof=this.options.roof(above,base);
-  if(roof)this.goal.y=Math.max(this.goal.y,roof.y+4);
+  // Scan for roofs under the drone and along the next 24 m of its path (not just one point 7 m ahead), so it climbs before a wall, not into it.
+  const toGoal=this.goal.clone().sub(this.root.position).setY(0);let roofTop=0;
+  for(const d of[0,7,14,24]){const at=toGoal.clone().clampLength(0,d).add(this.root.position),base=at.setY(.1),above=base.clone().setY(c.obstacleScanHeight),roof=this.options.roof(above,base);if(roof)roofTop=Math.max(roofTop,roof.y);}
+  if(roofTop)this.goal.y=Math.max(this.goal.y,roofTop+4);
+  // Stuck against a building (hardly moved for 2.5 s while it has somewhere to go): climb 30 m above where it is for a few seconds.
+  if(this.clock<(this.unstickUntil??0))this.goal.y=Math.max(this.goal.y,this.unstickY);
  }
  canAcquireHero(unit,distance){
   return distance<=this.gun.config.range && ((this.retaliation?.hero===unit.entity && this.clock<(this.retaliation?.until??0))
@@ -308,6 +313,11 @@ export class CombatDrone {
   if(this.gun.target?.kind==='hero'&&!targets.includes(this.gun.target)){
    if(this.gun.phase==='fire'||this.gun.phase==='cooldown')this.gun.target=null;
    else this.gun.stop();
+  }
+  if(this.mode==='flying'&&this.stunRemaining<=0&&!this.powerCut){
+   const p=this.root.position,st=this.stuck||(this.stuck={x:p.x,y:p.y,z:p.z,t:this.clock});
+   if(Math.hypot(p.x-st.x,p.y-st.y,p.z-st.z)>2.5){st.x=p.x;st.y=p.y;st.z=p.z;st.t=this.clock;}
+   else if(this.clock-st.t>2.5&&this.goal&&Math.hypot(this.goal.x-p.x,this.goal.z-p.z)>10){this.unstickY=p.y+30;this.unstickUntil=this.clock+4;st.t=this.clock;}
   }
   if(this.mode==='flying')this.plan(targets,preferred);
   if(this.spawned&&this.mode==='flying'&&this.stunRemaining<=0&&!this.powerCut)sfx.loop('drone-engine-'+this.id,'droneEngine',{at:this.root.position,volume:1});

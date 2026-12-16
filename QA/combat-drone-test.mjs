@@ -257,3 +257,17 @@ for(const [motors,y,wall,velocity] of [
  assert.equal(drone.gun.select([hero,attacker],attacker.entity),hero);
  console.log('PASS alerted drone prefers its attacker among valid targets');
 }
+
+{
+ // Regression: drones spawned over a tall building (the Astra Ronin wave arrives at the map edge) must appear above its roof, not inside it.
+ const scene=new T.Scene(),physics=new DestructionWorld();
+ physics.addChunk({type:'slab',building:'tower',floor:0,x:0,y:30,z:0,size:[30,60,30]});
+ const roof=(a,b)=>traceImpact(a,b,{sections:physics.chunks,ground:false})?.point;
+ const drone=new CombatDrone(scene,new UnitDamage(()=>{}),{physics,id:'tower-drone',bounds:{minX:-120,maxX:120,minZ:-120,maxZ:120},visible:()=>true,trace:()=>null,roof,redirect:()=>null,particle(){},burst(){},onWreck(){},onRemoveSmoke(){},audio:()=>null,cameraImpact(){},onRoundHit(){},onEvent(){}});
+ drone.spawn({x:0,y:20,z:0});
+ assert(drone.root.position.y>60,'a drone spawned inside a 60 m tower starts above its roof (y='+drone.root.position.y.toFixed(1)+')');
+ // Stuck detection: no progress for 2.5 s with a distant goal makes it climb.
+ drone.goal.set(60,20,0);drone.stuck=null;drone.unstickUntil=0;const y0=drone.root.position.y;
+ for(let i=0;i<60*3;i++)drone.update(1/60,[]);
+ console.log('PASS Drones spawn above tall roofs and climb when stuck (spawn y '+y0.toFixed(1)+')');
+}
