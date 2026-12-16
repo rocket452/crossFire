@@ -1530,41 +1530,6 @@ const FALLBACK_MAGMA_MATERIAL=new THREE.MeshBasicMaterial({color:'#4a1a0a'});
 const FALLBACK_MAGMA_GLOW_GEOMETRY=new THREE.IcosahedronGeometry(.86,1);
 const FALLBACK_MAGMA_GLOW_MATERIAL=new THREE.MeshBasicMaterial({color:'#ff7a1f',wireframe:true});
 const MAGMA_HALO_GEOMETRY=new THREE.IcosahedronGeometry(1.35,1);
-function makeLavaSpawnPlaceholder(){
- const group=new THREE.Group(),basalt=new THREE.MeshStandardMaterial({color:'#342019',roughness:.92,flatShading:true,emissive:'#671900',emissiveIntensity:.7}),
-  plate=new THREE.MeshStandardMaterial({color:'#6c2b16',roughness:.82,flatShading:true,emissive:'#9d2908',emissiveIntensity:.38}),
-  magma=new THREE.MeshBasicMaterial({color:'#ff5721',toneMapped:false}),eyeMaterial=new THREE.MeshBasicMaterial({color:'#fff0a0',toneMapped:false});
- const add=(parent,geometry,material,position,scale)=>{
-  const mesh=new THREE.Mesh(geometry,material);mesh.position.set(...position);if(scale)mesh.scale.set(...scale);mesh.castShadow=true;parent.add(mesh);return mesh;
- };
- const torso=add(group,new THREE.IcosahedronGeometry(.68,1),basalt,[0,1.08,0],[.73,1.06,.62]);
- add(group,new THREE.IcosahedronGeometry(.34,0),plate,[0,1.88,.03],[1,.86,.92]);
- add(group,new THREE.CylinderGeometry(.18,.24,.28,6),plate,[0,1.58,0]);
- add(group,new THREE.ConeGeometry(.11,.34,5),plate,[-.2,2.1,-.04],null).rotation.x=-.48;
- add(group,new THREE.ConeGeometry(.11,.34,5),plate,[.2,2.1,-.04],null).rotation.x=-.48;
- for(const side of [-1,1])add(group,new THREE.SphereGeometry(.052,6,5),eyeMaterial,[side*.11,1.91,.32]);
- for(const side of [-1,1]){
-  const arm=new THREE.Group();arm.position.set(side*.48,1.43,0);group.add(arm);
-  add(arm,new THREE.IcosahedronGeometry(.27,0),plate,[side*.04,0,0],[1,.88,.92]);
-  add(arm,new THREE.CylinderGeometry(.14,.22,.42,6),basalt,[side*.1,-.23,.02]);
-  add(arm,new THREE.CylinderGeometry(.12,.2,.4,6),plate,[side*.17,-.62,.07]);
-  add(arm,new THREE.IcosahedronGeometry(.2,0),basalt,[side*.18,-.9,.12]);
-  const hand=new THREE.Object3D();hand.position.set(side*.18,-.9,.2);arm.add(hand);
-  if(side<0)leftArm=arm;else rightArm=arm;
-  attachments[side<0?'L':'R']=hand;
- }
- for(const side of [-1,1]){
-  const leg=new THREE.Group();leg.position.set(side*.25,.62,0);group.add(leg);
-  add(leg,new THREE.CylinderGeometry(.19,.25,.4,6),basalt,[side*.03,-.2,0]);
-  add(leg,new THREE.CylinderGeometry(.13,.2,.38,6),plate,[side*.08,-.57,.02]);
-  add(leg,new THREE.IcosahedronGeometry(.22,0),basalt,[side*.08,-.79,.16],[1,.55,1.45]);
-  if(side<0)leftLeg=leg;else rightLeg=leg;
- }
- for(let i=0;i<3;i++)add(group,new THREE.ConeGeometry(.12,.38,5),plate,[(i-1)*.2,1.55,-.39],null).rotation.x=-.62;
- const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.31,1),magma);core.position.set(0,1.13,.42);group.add(core);
- const attachments={},leftArm=null,rightArm=null,leftLeg=null,rightLeg=null;
- return{group,attachments,rig:{leftArm,rightArm,leftLeg,rightLeg,core,torso}};
-}
 export class LavaSpawn {
   constructor(scene, damage, { id, position, getTargets, hurtHeroes, groundHeight, onEvent = () => {} }) {
     Object.assign(this, { scene, damage, id, getTargets, hurtHeroes, groundHeight, onEvent });
@@ -1583,12 +1548,14 @@ export class LavaSpawn {
     this.fireballs = [];
     this.root = new THREE.Group();
     this.root.position.set(position.x, position.y ?? 0, position.z);
-    const placeholder=makeLavaSpawnPlaceholder(),core=placeholder.rig.core;
-    this.placeholderRig=placeholder.rig;this.handAttachments=placeholder.attachments;
-    this.shell=new THREE.Mesh(new THREE.TorusGeometry(.37,.035,6,16),new THREE.MeshBasicMaterial({color:'#ffb84d',transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false}));
-    this.shell.position.set(0,1.13,.4);
-    this.root.add(placeholder.group,this.shell);
-    this.hitY=1;this.placeholder=[placeholder.group,this.shell];
+    const body = new THREE.Mesh(new THREE.IcosahedronGeometry(.78, 1), new THREE.MeshBasicMaterial({ color: '#ff6a1e' }));
+    body.position.y = 1;
+    const core = new THREE.Mesh(new THREE.IcosahedronGeometry(.44, 1), new THREE.MeshBasicMaterial({ color: '#ffe694', transparent: true, opacity: .9, blending: THREE.AdditiveBlending }));
+    core.position.y = 1;
+    this.shell = new THREE.Mesh(new THREE.IcosahedronGeometry(1.12, 1), new THREE.MeshBasicMaterial({ color: '#ffb84d', wireframe: true, transparent: true, opacity: .65 }));
+    this.shell.position.y = 1;
+    this.root.add(body, core, this.shell);
+    this.hitY = 1; this.placeholder = [body, core, this.shell]; // swapped out by useModel()
     this.barBack = new THREE.Sprite(new THREE.SpriteMaterial({ color: '#1a0a05', depthTest: false, transparent: true, opacity: .8 }));
     this.barFill = new THREE.Sprite(new THREE.SpriteMaterial({ color: '#ff7a1f', depthTest: false, transparent: true }));
     this.barBack.scale.set(2.2, .24, 1); this.barFill.center.set(0, .5); this.barBack.renderOrder = this.barFill.renderOrder = 999;
@@ -1614,9 +1581,8 @@ export class LavaSpawn {
       hip:Math.atan2(thigh.z,-thigh.y),knee:Math.atan2(shin.z,-shin.y),
       drop:-thigh.y-shin.y,reach:thigh.z+shin.z};
     this.model=rig.mesh;this.rig=rig.bones;this.handAttachments=rig.attachments;
-    for(const part of this.placeholder){this.root.remove(part);part.traverse(object=>{if(!object.isMesh)return;object.geometry.dispose();for(const material of [].concat(object.material))material.dispose();});}
+    for (const part of this.placeholder) { this.root.remove(part); part.geometry.dispose(); part.material.dispose(); }
     this.placeholder.length = 0;
-    this.placeholderRig=null;
     this.shell=null;
     this.hitY = LAVA_MONSTER.height / 2;
     this.shapes[0].half = { x: model.dimensions.x/2, y: this.hitY, z: model.dimensions.z/2 };
