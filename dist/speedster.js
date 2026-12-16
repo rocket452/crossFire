@@ -43,7 +43,7 @@ import {RunnerFeedback} from './runner-feedback.js?v=r374x';
 import {HumanoidCharacter} from './humanoid-character.js?v=r374x';
 import {juice} from './juice.js?v=r374x';
 import {scorch} from './scorch-marks.js?v=r374x';
-import {sfx} from './sfx.js?v=feedback1';
+import {sfx} from './sfx.js?v=feedback2';
 export const WALL_ZOOM_OUT=.2;
 // Lightning beam damage is +30% over the tuned base.
 export const VOLT_BEAM_DAMAGE_BONUS=1.3;

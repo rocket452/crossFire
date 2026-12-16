@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=feedback1';
+import {sfx} from './sfx.js?v=feedback2';
 import {juice} from './juice.js?v=r374x';
 
 // ───────────────────────── Kage ultimate: THOUSAND CUTS ─────────────────────────

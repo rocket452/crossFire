@@ -9,7 +9,7 @@ import {ExperimentalRobot} from './experimental-robots.js?v=r374x';
 import * as THREE from './vendor/three.module.js';
 import {SpiderBruiser} from './spider-bruiser.js?v=r374x';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r374x';
-import {Pyroclast} from './pyroclast.js?v=pyro-4';
+import {Pyroclast} from './pyroclast.js?v=pyro-5';
 import {AssaultSentinel,SentinelFX} from './assault-sentinel.js?v=r374x';
 import {Skitter} from './skitter.js?v=r374x';
 import {TitanBoss} from './titan.js?v=titan-cobalt-1';

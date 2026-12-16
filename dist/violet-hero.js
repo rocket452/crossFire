@@ -1,4 +1,4 @@
-import {sfx} from './sfx.js?v=feedback1';
+import {sfx} from './sfx.js?v=feedback2';
 import {VioletOrbEffects} from './violet-orb-effects.js?v=r374x';
 import * as THREE from './vendor/three.module.js';
 import {BarrierCapacitor,VIOLET_BEAM,VIOLET_OVERLOAD,VIOLET_ORB,VIOLET_SHIELD_CHARGE_RATE,violetOrbPower} from './hero-powers.js?v=r374x';

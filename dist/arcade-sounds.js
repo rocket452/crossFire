@@ -43,6 +43,6 @@ export const attackFallbacks={
  voltShock:'arc',voltArc:'voltage',voltBeam:'arc',voltDash:'flameDash',voltDashLoop:'arc',
  voltOrb:'orb',voltStrikeBuild:'voltage',voltStrikeBolt:'storm',voltBombThrow:'orb',voltBombBlast:'punch',
  voltBolt:'bolt',electricZap:'bolt',electricHit:'ping',sniperCannon:'plasma',kageDash:'lunge',
- kageSlash:'cut',roninSlash:'ronin',pyroclastFireball:'ember',pyroclastMeteorFinale:'meteor',
+ kageSlash:'cut',roninSlash:'ronin',pyroclastFireball:'ember',pyroclastMeteorFinale:'meteor',pyroclastMeteor:'meteor',pyroclastTornado:'vortex',
  gunShot:'mire',shotgun:'cannon',missileAlarm:'alarm'
 };

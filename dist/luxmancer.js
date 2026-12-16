@@ -9,7 +9,7 @@ import {RiftPlayer} from './rift-player.js?v=feedback1';
 import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=1';
 import {juice,JUICE} from './juice.js?v=r374x';
 import {scorch} from './scorch-marks.js?v=r374x';
-import {sfx} from './sfx.js?v=feedback1';
+import {sfx} from './sfx.js?v=feedback2';
 import {HoldSound} from './hold-sound.js?v=feedback1';
 
 const spells={

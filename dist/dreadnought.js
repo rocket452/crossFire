@@ -6,7 +6,7 @@ import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r374x';
 import {DreadnoughtDebris} from './dreadnought-debris.js?v=r374x';
 import {HullSplit} from './dreadnought-split.js?v=r374x';
 import {segmentBoxFraction} from './combat-collision.js?v=r374x';
-import {sfx} from './sfx.js?v=feedback1';
+import {sfx} from './sfx.js?v=feedback2';
 import {BunkerBarrage} from './dreadnought-bunker-fire.js?v=r374x';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
 // battery at once: four ventral turrets launch slow photon torpedoes with a wide blast, two dorsal gatling deck

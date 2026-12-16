@@ -1,4 +1,4 @@
-import {arcadeSounds,attackFallbacks} from './arcade-sounds.js?v=feedback1';
+import {arcadeSounds,attackFallbacks} from './arcade-sounds.js?v=feedback2';
 import {audioOptions} from './audio-options.js?v=r374x';
 // Sound effects (Kenney Sci-Fi Sounds, CC0). One shared WebAudio player: clips are fetched and decoded on first use, played from
 // buffers with random variant/pitch, attenuated by distance from the listener (the camera) and panned left/right, with a cap
@@ -64,6 +64,8 @@ export const SFX_FILES={
  roninSlash:['ronin_sword_slash.mp3'], // Astra Ronin sword swing / dash slash
  // Pyroclast's thrown fireball: a user-supplied clip (Fireball Spell), trimmed to the 1.06 s that carries sound.
  pyroclastFireball:['pyroclast_fireball_01.wav'],
+ // Pyroclast's flame tornadoes: the supplied 15 s high-speed tornado roar, played once when the funnels rise.
+ pyroclastTornado:['pyroclast_tornado_01.wav'],
  // Volt Rush's ball lightning: a user-supplied clip, its 2.9 s of leading silence trimmed away.
  voltOrb:['volt_orb_01.wav'],
  // Volt Rush Sky Strike: the supplied gathering-electricity swell, its last 3 s (the strike delay) ending on the peak as the bolt lands.
@@ -82,6 +84,8 @@ export const SFX_FILES={
  voltStrikeBolt:['volt_sky_strike_bolt.wav'],
  // The closing meteor of Pyroclast's meteor shower: a user-supplied 5.6 s impact-and-rumble clip.
  pyroclastMeteorFinale:['pyroclast_meteor_finale.mp3'],
+ // Pyroclast's ordinary meteors: the supplied strike, trimmed to start on its impact transient.
+ pyroclastMeteor:['pyroclast_meteor_strike.wav'],
  // Luxmancer's Light Volley release: a user-supplied 4 s solar burst, trimmed to its 3.25 s of cast and fan roar.
  luxVolley:['luxmancer_volley_02.wav'],
  // Luxmancer Solar Cannon charge: a user-supplied 8 s swell, trimmed to its 7.65 s of audible rise and fall.
@@ -128,8 +132,12 @@ Object.assign(DEFAULTS,{
  kageDash:{volume:.7,range:260,gap:.25,spread:.05},kageSlash:{volume:.7,range:260,gap:.2,spread:.05},roninSlash:{volume:.7,range:260,gap:.2,spread:.06},
  gunShot:{volume:.35,range:220,gap:.05,spread:.1},shotgun:{volume:.5,range:240,gap:.2,spread:.06},electricZap:{volume:.4,range:200,gap:.08,spread:.1},voltBolt:{volume:.55,range:260,gap:.03,spread:.12},
  pyroclastFireball:{volume:.6,range:320,gap:.12,spread:.1},
+ // The whole 15 s funnel roar carries across the arena and is not culled mid-play.
+ pyroclastTornado:{volume:.7,range:480,gap:.5,spread:.02},
  // Only the finale is this loud: it is the close of the shower and must survive the voice cap.
  pyroclastMeteorFinale:{volume:.7,range:520,gap:1,spread:.03},
+ // Small rocks land about five times a second, so the strike stays short and modest.
+ pyroclastMeteor:{volume:.55,range:380,gap:.15,spread:.03},
  luxVolley:{volume:.75,range:300,gap:.25,spread:.05},
  luxCannonCharge:{volume:.7,range:320,gap:0,spread:0},
  luxCannonImpact:{volume:.9,range:400,gap:.2,spread:.04},

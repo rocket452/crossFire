@@ -4,7 +4,7 @@
 import {HeroHealthBar} from './hero-health-bar.js?v=r374x';
 import {HealthPickups} from './health-pickups.js?v=r374x';
 import {debugInvincible} from './loadout-store.js?v=remove-sidearm-1';
-import {sfx} from './sfx.js?v=feedback1';
+import {sfx} from './sfx.js?v=feedback2';
 import {getDifficulty} from './mission-difficulty.js?v=r374x';
 export const MISSION_HERO_HEALTH=Object.freeze({max:120,maxHit:45,safeSeconds:.35});
 const BOSSES=new Set(['SiegeWalker','Bastion','Dreadnought']),MINIBOSSES=new Set(['AstraRonin','Pyroclast','TitanBoss','AssaultSentinel']);

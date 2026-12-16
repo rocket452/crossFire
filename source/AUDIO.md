@@ -65,6 +65,8 @@ The player checks the voice limit again when decoding completes. Priority cues c
 | Luxmancer Solar Communion recharge | [Freesound community — FX Light](https://drive.google.com/file/d/1mjn0KR7W5M197TmmkILb7qFia9rVsiOk/view?usp=drive_link) (`freesound_community-fx-light-90387.mp3`) | `dist/audio/sfx/luxmancer-recharge.mp3` | 9.816 s stereo 48 kHz MP3, played as a held, looping sound by `HoldSound` (`loop:true`). It swells from silence and decays back to silence, so the loop seam is clean. Replaced the earlier Dragon Studio clip. Confirm the Freesound item's licence (CC0 or attribution) before publishing a build. |
 | Pyroclast thrown fireball | [Fireball Spell](https://drive.google.com/file/d/1IZt_9179MZL10zSk9OInAT7YSEofI0cN/view?usp=drive_link) | `dist/audio/sfx/pyroclast_fireball_01.wav` | The supplied MP3 is 8.04 s but only its first ~0.95 s carries sound; the runtime copy is trimmed to 1.06 s (with a 60 ms fade) as 16-bit stereo 48 kHz WAV so it does not hold a voice slot for seven silent seconds. |
 | Pyroclast finale meteor | [Meteor impact](https://drive.google.com/file/d/1AusVzYfdiAXsnWH0NeQVXhSqefII6xnM/view?usp=drive_link) | `dist/audio/sfx/pyroclast_meteor_finale.mp3` | 5.592 s stereo 48 kHz MP3, kept whole: its long decay is the rumble after the closing meteor lands. |
+| Pyroclast flame tornadoes | User-supplied `high_speed_tornado_o_#4-1797393774965.wav` | `dist/audio/sfx/pyroclast_tornado_01.wav` | The supplied 15 s stereo 48 kHz high-speed tornado; the runtime copy keeps the whole 15 s so it ends as the funnels fade, and downmixes to 48 kHz mono 16-bit WAV (1.4 MB, peak 0.88). |
+| Pyroclast ordinary meteors | User-supplied `a_meteor_strike_#2-1797394330028.wav` | `dist/audio/sfx/pyroclast_meteor_strike.wav` | The supplied 10 s stereo 48 kHz recording builds for 1.6 s and strikes at 1.635 s; the runtime copy starts 15 ms before that hit and keeps 1.32 s (12 ms fade-out), downmixed to 48 kHz mono 16-bit WAV (127 KB, peak 0.52). |
 | Luxmancer Light Volley | User-supplied `a_powerful_solar_spe_#4-1796789455501.wav` | `dist/audio/sfx/luxmancer_volley_02.wav` | The supplied 4 s stereo 48 kHz solar burst; the runtime copy keeps the 3.25 s cast and fan roar, drops the silent tail, normalizes the quiet source (peak 0.35) and downmixes to 48 kHz mono 16-bit WAV (305 KB). |
 | Luxmancer Light Volley detonation | User-supplied `a_spell_strikes_an_e_#1-1796789545189.wav` | `dist/audio/sfx/luxmancer_volley_impact.wav` | The supplied 3 s stereo 48 kHz spell strike; the runtime copy keeps the 1.8 s hit and fizzle, drops the dead tail, normalizes the source (peak 0.81) and downmixes to 48 kHz mono 16-bit WAV (169 KB). |
 | Volt Rush ball lightning | [Lightning orb](https://drive.google.com/file/d/11i6AYeVlSKXuZQm1onzhJDFa4n-ACId6/view?usp=drive_link) | `dist/audio/sfx/volt_orb_01.wav` | The supplied 8.04 s MP3 opens with 2.9 s of silence; the runtime copy starts 20 ms before the first sound and keeps the 5.14 s tail, downmixed to 32 kHz mono (329 KB). |
@@ -96,13 +98,25 @@ Mission 4 uses the user-supplied `Resonant Dawn.wav` as its looping theme. The 1
 
 Verification: `node QA/pyroclast-fireball-sound-test.mjs` checks the registry entry, mix values, the trimmed WAV header and duration, one panned clip per throw with alternating hand volume, and silence when no projectile slot is free.
 
+## Pyroclast flame tornadoes
+
+`spawnTornadoes()` calls `sfx.play('pyroclastTornado',{at:this.root.position,priority:true})` once, when the warning rings finish and the funnels rise. The supplied clip is exactly the 15 s tornado life, so the roar runs under the whole hazard and ends as the funnels dissipate. `priority` keeps a 15 s voice from being cut when the mix saturates, and it carries 480 m so it is audible from the far side of the arena. `attackFallbacks` maps the name to the arcade `vortex` cue, so public builds without the private WAV still get a tornado sound.
+
+Verification: `node QA/pyroclast-tornado-sound-test.mjs` checks the registry entry, mix values, the 15 s mono WAV header and duration, the spawn-time position and priority, and that the warning wind-up stays silent.
+
 ## Pyroclast finale meteor
 
-Every meteor shower ends with one oversized, unspread meteor aimed directly at the target (`meteors.finale`: 7.5 m blast, 2.3 s telegraph, 1.1 s fall, 2.4× scale, double power). When that rock lands, `updateMeteors` calls `sfx.play('pyroclastMeteorFinale',{at:m.landing,volume:1,priority:true})` alongside the second explosion and shock decal. The sound starts on impact rather than during the descent, so the loudest part of the supplied clip lands with the blast; `priority` lets it displace an ordinary voice if the mix is already saturated. Ordinary meteors play the shorter, quieter `pyroMeteor` on landing.
+Every meteor shower ends with one oversized, unspread meteor aimed directly at the target (`meteors.finale`: 7.5 m blast, 2.3 s telegraph, 1.1 s fall, 2.4× scale, double power). When that rock lands, `updateMeteors` calls `sfx.play('pyroclastMeteorFinale',{at:m.landing,volume:1,priority:true})` alongside the second explosion and shock decal. The sound starts on impact rather than during the descent, so the loudest part of the supplied clip lands with the blast; `priority` lets it displace an ordinary voice if the mix is already saturated. Ordinary meteors play the shorter, quieter `pyroclastMeteor` on landing.
 
 Mix: volume 0.7, 520 m range, one-second gap. The supplied file peaks at full scale, so it is mixed below the other clips even though it is the biggest event.
 
 Verification: `node QA/pyroclast-meteor-sound-test.mjs` drives the real `updateMeteors` and checks the two different impact cues, their priority and the silent descent. Pass `--public` to skip the private MP3 header and size check.
+
+## Pyroclast small meteors
+
+The ordinary rocks of the shower land about five times a second, so they get their own short cue instead of the finale clip. `updateMeteors` calls `sfx.play('pyroclastMeteor',{at:m.landing})` at the same instant as the explosion. The supplied recording builds through a 1.6 s approach and hits hardest at 1.635 s, so the runtime copy starts 15 ms earlier and runs 1.32 s: the impact transient is the first thing heard, exactly when the rock reaches the ground, with a 12 ms fade-out on the tail. It is downmixed to 48 kHz mono 16-bit. Mix: volume 0.55, 380 m range, 0.15 s gap, so 16 rapid landings read as individual hits rather than one wash.
+
+Verification: `node QA/pyroclast-meteor-sound-test.mjs` covers the small-strike registry entry, mix values, the trimmed WAV header and the no-lead-in timing, and asserts the final descent stays silent.
 
 ## Luxmancer Light Volley
 

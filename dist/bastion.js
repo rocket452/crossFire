@@ -1,4 +1,4 @@
-import {sfx} from './sfx.js?v=feedback1';
+import {sfx} from './sfx.js?v=feedback2';
 import {ENEMY_ALERT,inFrontOfEnemy} from './enemy-alert.js?v=r374x';
 import {ROBOT_WRECK_SECONDS} from './destruction.js?v=r374x';
 import {BastionBeamWalls} from './bastion-beam-walls.js?v=r374x';
