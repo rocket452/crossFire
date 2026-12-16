@@ -10,7 +10,7 @@ import {BastionProjectiles} from './bastion-projectiles.js?v=r378x';
 import {BastionEffects} from './bastion-effects.js?v=r378x';
 import {BastionBreakup} from './bastion-breakup.js?v=r378x';
 import {angleDistance} from './bastion-geometry.js?v=r378x';
-import {traceImpact} from './combat-collision.js?v=merge-1';
+import {traceImpact} from './combat-collision.js?v=npc-1';
 import {absorbDirectionalBarrier} from './hero-defense.js?v=r378x';
 export class Bastion {
  get isBoss(){return true;}// bosses: a vampire lunge drains 2 s, then backflips off

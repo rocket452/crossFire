@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-export const ENEMY_FLASH=Object.freeze({enabled:true,seconds:.20,retriggerSeconds:.12,intensity:1.8,color:'#ff233d',maxTargets:20});
+export const ENEMY_FLASH=Object.freeze({enabled:true,seconds:.20,retriggerSeconds:.12,npcCooldownSeconds:1.6,intensity:1.8,color:'#ff233d',maxTargets:20});
 // Red feedback belongs to a specific damageable section (Walker weapon, Bastion arm/weapon, Dreadnought turret...) or an entire small robot.
 // Restore overlays before simulation so warning lights retain current ownership.
 export class EnemyDamageFlash {
@@ -37,7 +37,7 @@ export class EnemyDamageFlash {
    });
   }
  }
- constructor({enabled=ENEMY_FLASH.enabled}={}){this.enabled=enabled;this.states=new Map();this.hits=0;this.color=new THREE.Color(ENEMY_FLASH.color);}
+ constructor({enabled=ENEMY_FLASH.enabled}={}){this.enabled=enabled;this.states=new Map();this.hits=0;this.clock=0;this.npcUntil=new Map();this.color=new THREE.Color(ENEMY_FLASH.color);}
  restore(s){
   if(!s.painted)return;
   for(const {mesh,orig} of s.materials)mesh.material=orig;
@@ -49,10 +49,13 @@ export class EnemyDamageFlash {
   this.states.delete(id);
  }
  beginFrame(){for(const s of this.states.values())this.restore(s);}
- clear(){this.beginDashFrame();for(const [id,s] of this.states)this.release(id,s);this.hits=0;}
- hit(unit,damage,part=null){
+ clear(){this.npcUntil.clear();this.beginDashFrame();for(const [id,s] of this.states)this.release(id,s);this.hits=0;}
+ // `npc`: the damage came from a friendly NPC (tank, helicopter, soldier). Their constant fire would keep an enemy flashing red, so each enemy
+ // flashes for them at most once per npcCooldownSeconds; the player's own hits always flash.
+ hit(unit,damage,part=null,{npc=false}={}){
   const robot=unit?.kind==='robot',entity=unit?.entity,friendly=unit?.kind==='civilian'||['tank','helicopter','infantry'].includes(unit?.kind)&&entity?.team===0;
   if(!this.enabled||(!robot&&!friendly)||!(damage>0)||unit.health<=0||!entity)return;
+  if(npc&&robot){if(this.clock<(this.npcUntil.get(unit.id)||0))return;this.npcUntil.set(unit.id,this.clock+ENEMY_FLASH.npcCooldownSeconds);}
   // Shield absorption owns its blue flash, including reduced hull damage.
   if(entity.suppressDamageFlash||entity.pulseCharging){const old=this.states.get(unit.id);if(old)this.release(unit.id,old);return;}
   const hasWeapons=robot&&!!entity.weapons,module=hasWeapons?entity.weapons.forPart(part):null;if(hasWeapons&&module?.destroyed)return;const walker=!!module;
@@ -106,7 +109,7 @@ export class EnemyDamageFlash {
   for(const {mesh,material} of s.materials)mesh.material=material;
   s.painted=true;
  }
- update(dt){
+ update(dt){this.clock+=dt;
   const step=Math.max(0,dt);
   for(const [id,s] of this.states){
    this.restore(s);s.life-=step;s.age+=step;

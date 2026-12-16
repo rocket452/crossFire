@@ -3,6 +3,7 @@ import {HumanoidCharacter} from './humanoid-character.js?v=r378x';
 // Shared Blender animation palettes drive instanced, rigid-skinned body segments.
 // The crowd does not allocate one renderer or one skinned draw per soldier.
 export const LOD=Object.freeze({near:45,far:90,targetSeconds:.12});
+const DEAD_SOLDIER_SECONDS=20;
 export class InfantryCrowd {
  // requireTarget: soldiers only shoot at a real target. Without it (the default, for the ambient city battle) a soldier with no
  // target still fires its idle volley across the street.
@@ -22,7 +23,7 @@ export class InfantryCrowd {
   if(characterModel)for(const s of this.soldiers){const actor=new HumanoidCharacter(characterModel,{variant:s.team===0||uniformTeam?'north':'south',phase:s.phase});scene.add(actor.root);this.characters.push(actor);s.character=actor;s.characterTime=0;}
   this.reset();
  }
-  reset(){this.currentTime=0;this.shotCount=0;for(const s of this.soldiers){const row=Math.floor((s.i%9)/3),lane=s.i%3;s.x=(s.team===0?-1:1)*(19+row*3.5+lane*.55);s.z=(s.i<9?-1:1)*(2.0+lane*.9);s.stopDistance=10.6+row*1.5+lane*.18;s.y=.035;s.disabled=false;s.aimTarget=null;s.pendingShot=false;s.fallTime=0;s.clip='Idle';s.clipTime=s.phase;s.previous=null;s.blend=1;s.fireTimer=.4+(s.i%4)*.33;s.burst=0;s.burstTimer=0;s.ammo=9+(s.i%3)*3;s.reloadTime=0;s.firingTime=0;s.damageFlashRemaining=0;s.seen.clear();s.seen.add('Idle');s.character?.reset();s.characterTime=0;}this.update(0,0);}
+  reset(){this.currentTime=0;this.shotCount=0;for(const s of this.soldiers){const row=Math.floor((s.i%9)/3),lane=s.i%3;s.x=(s.team===0?-1:1)*(19+row*3.5+lane*.55);s.z=(s.i<9?-1:1)*(2.0+lane*.9);s.stopDistance=10.6+row*1.5+lane*.18;s.y=.035;s.disabled=false;s.hidden=false;s.settled=false;s.deadFor=0;if(s.combatUnit)s.combatUnit.hidden=false;s.aimTarget=null;s.pendingShot=false;s.fallTime=0;s.clip='Idle';s.clipTime=s.phase;s.previous=null;s.blend=1;s.fireTimer=.4+(s.i%4)*.33;s.burst=0;s.burstTimer=0;s.ammo=9+(s.i%3)*3;s.reloadTime=0;s.firingTime=0;s.damageFlashRemaining=0;s.seen.clear();s.seen.add('Idle');s.character?.reset();s.characterTime=0;}this.update(0,0);}
  damageFlash(s,seconds=.2){s.damageFlashRemaining=Math.max(s.damageFlashRemaining||0,seconds);}
  duration(name){return this.motion.clips[name].duration;}
  transition(s,name,restart=false){if(s.clip===name&&!restart)return;s.previous={name:s.clip,time:s.clipTime};s.clip=name;s.clipTime=(name==='Fire'||name==='CrouchFire'||name==='Reload')?0:s.phase;s.blend=0;s.seen.add(name);}
@@ -38,7 +39,15 @@ export class InfantryCrowd {
   const camera=this.viewer?.();if(camera){camera.updateMatrixWorld();this.projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);this.frustum.setFromProjectionMatrix(this.projection);}this.lodCounts.fill(0);
   for(const s of this.soldiers){
    s.damageFlashRemaining=Math.max(0,(s.damageFlashRemaining||0)-Math.max(0,dt));if(s.combatUnit?.dashPhased){this.renderSoldier(s);continue;}
-   if(s.disabled){s.fallTime=Math.min(1,s.fallTime+dt/.7);this.renderSoldier(s,s.fallTime);continue;}
+   if(s.disabled){
+    // A fallen soldier is posed until the fall finishes, drawn once more where he lies, then left alone and finally removed; re-skinning
+    // dead bodies every frame for the rest of the mission was pure cost.
+    if(s.hidden)continue;
+    s.fallTime=Math.min(1,s.fallTime+dt/.7);
+    if(s.fallTime<1||!s.settled){this.renderSoldier(s,s.fallTime);s.settled=s.fallTime>=1;s.deadFor=0;continue;}
+    s.deadFor+=dt;if(s.deadFor>DEAD_SOLDIER_SECONDS)this.hideSoldier(s);
+    continue;
+   }
    const side=s.team===0?1:-1,cycle=(time+s.offset)%12,canAdvance=Math.abs(s.x)>s.stopDistance+.001,moving=!s.combatUnit?.dashSweep&&canAdvance&&cycle<5.2&&!s.reloadTime;const run=(s.i%3!==1),crouched=!moving&&s.i%3===0&&cycle>7.3;let desired=moving?(run?'Run':'Walk'):crouched?'CrouchAim':cycle>11.25&&s.i%4===1?'Idle':'Aim';
    s.firingTime=Math.max(0,s.firingTime-dt);
    if(s.reloadTime>0){s.reloadTime=Math.max(0,s.reloadTime-dt);desired='Reload';if(s.reloadTime===0)s.ammo=12;}
@@ -63,7 +72,11 @@ export class InfantryCrowd {
   }
   for(const b of this.batches)for(const o of Object.values(b))o.instanceMatrix.needsUpdate=true;
  }
- disable(s){s.disabled=true;s.fallTime=0;s.pendingShot=false;s.burst=0;s.previous=null;}
+ hideSoldier(s){
+  s.hidden=true;if(s.combatUnit)s.combatUnit.hidden=true;if(s.character)s.character.root.visible=false;
+  this.world.makeScale(0,0,0);for(const mesh of Object.values(this.batches[s.team])){mesh.setMatrixAt(s.i,this.world);mesh.instanceMatrix.needsUpdate=true;}
+ }
+ disable(s){s.settled=false;s.hidden=false;s.deadFor=0;s.disabled=true;s.fallTime=0;s.pendingShot=false;s.burst=0;s.previous=null;}
  renderSoldier(s,fall=0){
    if(s.combatUnit?.dashPhased){if(s.character)s.character.root.visible=false;this.world.makeScale(0,0,0);for(const mesh of Object.values(this.batches[s.team])){mesh.setMatrixAt(s.i,this.world);mesh.instanceMatrix.needsUpdate=true;}return;}if(s.character)s.character.root.visible=true;
    this.heading.setFromAxisAngle(this.yAxis,s.aimTarget?Math.atan2(s.aimTarget.x-s.x,s.aimTarget.z-s.z):(s.team===0?1:-1)*Math.PI/2);this.scale.setScalar(s.scale);if(fall){const angle=fall*Math.PI/2;this.heading.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),angle));}this.base.compose(this.p.set(s.x,s.y+Math.sin(fall*Math.PI/2)*.32,s.z),this.heading,this.scale);

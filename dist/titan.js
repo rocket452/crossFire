@@ -3,7 +3,7 @@ import * as THREE from './vendor/three.module.js';
 import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r378x';
 import {TITAN} from './titan-config.js?v=511';
 import {TitanFX,TITAN_HOT} from './titan-fx.js?v=r378x';
-import {segmentBoxFraction} from './combat-collision.js?v=merge-1';
+import {segmentBoxFraction} from './combat-collision.js?v=npc-1';
 import {buildTitanMoves} from './titan-moves.js?v=489';
 import {cyberpunkTitan} from './titan-cyber.js?v=titan-cobalt-1';
 

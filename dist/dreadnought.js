@@ -5,7 +5,7 @@ import {DreadnoughtFX} from './dreadnought-fx.js?v=r378x';
 import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r378x';
 import {DreadnoughtDebris} from './dreadnought-debris.js?v=r378x';
 import {HullSplit} from './dreadnought-split.js?v=r378x';
-import {segmentBoxFraction} from './combat-collision.js?v=merge-1';
+import {segmentBoxFraction} from './combat-collision.js?v=npc-1';
 import {sfx} from './sfx.js?v=prio-1';
 import {BunkerBarrage} from './dreadnought-bunker-fire.js?v=r378x';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every

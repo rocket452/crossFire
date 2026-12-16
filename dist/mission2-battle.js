@@ -11,7 +11,7 @@ import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds,
 import {lodStep,perfTradeoffs} from './perf-tradeoffs.js?v=r378x';
 import {buildHeavyMissile,flickerMissile,MissileSmoke,MISSILE_SCALE} from './mission2-missile.js?v=blowup-1';
 import {MissionCheckpoints} from './mission-checkpoints.js?v=ckpt-1';
-import {segmentBoxFraction} from './combat-collision.js?v=merge-1';
+import {segmentBoxFraction} from './combat-collision.js?v=npc-1';
 // Mission 2 — Dreadnought fleet. Four DREADNOUGHT battleships cruise in from the open ground north of the city in
 // formation. Each one joins the fight (its full boss AI) when it crosses its engagement line; the mission is won when
 // all four are down.
