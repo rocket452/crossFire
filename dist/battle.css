@@ -368,3 +368,13 @@ body.mission3-intro .runner-reticle,body.mission3-intro .pilot-reticle,body.miss
 .checkpoint-toast b{color:#7dffc8;font-size:11px}
 .checkpoint-toast span{font-size:14px;letter-spacing:.06em}
 .checkpoint-toast.is-leaving{opacity:0}
+/* Mission report combat summary */
+.mission-report-combat{margin:10px 0 4px;padding:10px 12px;border:1px solid rgba(160,200,255,.22);background:rgba(10,18,32,.55);border-radius:6px}
+.mission-report-combat h3{margin:0 0 8px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.75}
+.combat-row{display:grid;grid-template-columns:104px 1fr 64px 72px;align-items:center;gap:8px;margin:5px 0;font-size:13px}
+.combat-bar{height:9px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden}
+.combat-bar i{display:block;height:100%;border-radius:5px}
+.combat-row.is-dealt .combat-bar i{background:linear-gradient(90deg,#3fd6a0,#9dffd8)}
+.combat-row.is-taken .combat-bar i{background:linear-gradient(90deg,#ff5a4a,#ffb08a)}
+.combat-row b{text-align:right}.combat-row small{opacity:.65;text-align:right}
+.mission-report-combat p{margin:8px 0 0;font-size:12px;opacity:.85}

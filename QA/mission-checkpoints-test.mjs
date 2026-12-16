@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 globalThis.document={getElementById:()=>null};
 const {MissionCheckpoints}=await import('../dist/mission-checkpoints.js?v=ckpt-1');
-const {MissionStats}=await import('../dist/mission-report.js?v=ckpt-1');
+const {MissionStats}=await import('../dist/mission-report.js?v=report-2');
 // registry
 const c=new MissionCheckpoints();const seen=[];c.onReach=cp=>{cp.stats={k:1};seen.push(cp.id);};
 assert.equal(c.payload(),null,'no checkpoint at the start: only a full restart');

@@ -517,6 +517,76 @@ const smoothstep = t => t * t * (3 - 2 * t);
 const smootherstep = t => t * t * t * (t * (t * 6 - 15) + 10);
 const TAU = Math.PI * 2;
 
+// World-space glowing sparks and smoke puffs for the magma bombs: a launch burst at the crater, a fiery trail along the flight
+// and a splash with a lingering scorch where each one lands. One Points object per kind keeps it to two draw calls.
+export class MagmaBombFX {
+  constructor(scene, groundY, size = 420) {
+    this.scene = scene; this.groundY = groundY; this.size = size; this.cursor = 0;
+    const dot = () => { if (typeof document === 'undefined') return null; const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); if (!g) return null; const r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.35, 'rgba(255,255,255,.7)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); const t = new THREE.CanvasTexture(c); return t; };
+    const map = dot();
+    const make = (blending, sizePx, depthWrite) => {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(size * 3), 3));
+      geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(size * 3), 3));
+      const points = new THREE.Points(geometry, new THREE.PointsMaterial({ size: sizePx, map, vertexColors: true, transparent: true, blending, depthWrite, sizeAttenuation: true }));
+      points.frustumCulled = false; points.renderOrder = 6; scene.add(points); return points;
+    };
+    this.sparkPoints = make(THREE.AdditiveBlending, 2.2, false);
+    this.smokePoints = make(THREE.NormalBlending, 3.6, false);
+    this.sparks = Array.from({ length: size }, () => ({ life: 0, age: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), drag: 0 }));
+    this.smoke = Array.from({ length: size }, () => ({ life: 0, age: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), drag: 0 }));
+    this.scorches = [];
+    this.scorchGeometry = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2);
+  }
+  spark(p, v, life, drag = .4) { const e = this.sparks[this.cursor = (this.cursor + 1) % this.size]; e.p.copy(p); e.v.copy(v); e.life = life; e.age = 0; e.drag = drag; }
+  puff(p, v, life) { const e = this.smoke[this.cursor = (this.cursor + 1) % this.size]; e.p.copy(p); e.v.copy(v); e.life = life; e.age = 0; e.drag = 1.1; }
+  // Fiery shower and smoke plume where the bomb leaves the crater.
+  launch(at) {
+    const v = new THREE.Vector3(), q = new THREE.Vector3();
+    for (let i = 0; i < 26; i++) { const a = Math.random() * TAU, sp = 3 + Math.random() * 11; this.spark(at, v.set(Math.cos(a) * sp, 8 + Math.random() * 16, Math.sin(a) * sp), .8 + Math.random() * .8, .3); }
+    for (let i = 0; i < 10; i++) { const a = Math.random() * TAU; this.puff(q.copy(at).add(v.set(Math.cos(a) * 1.5, 0, Math.sin(a) * 1.5)), v.set(Math.cos(a) * 2.5, 4 + Math.random() * 4, Math.sin(a) * 2.5), 1.6 + Math.random() * 1.2); }
+  }
+  // Called every frame per bomb: a few sparks and a smoke puff shed from its tail.
+  trail(at, velocity, dt) {
+    const v = new THREE.Vector3(), n = Math.max(1, Math.round(dt * 90));
+    for (let i = 0; i < n; i++) this.spark(at, v.set((Math.random() - .5) * 3, (Math.random() - .5) * 3 - velocity.y * .04, (Math.random() - .5) * 3).addScaledVector(velocity, -.12), .45 + Math.random() * .4, 1.2);
+    if (Math.random() < dt * 22) this.puff(at, v.set((Math.random() - .5) * 1.5, .6 + Math.random(), (Math.random() - .5) * 1.5), 1 + Math.random() * .8);
+  }
+  // Splash: a fan of glowing droplets, dark smoke and a scorch mark that fades slowly.
+  splash(at) {
+    const v = new THREE.Vector3(), q = new THREE.Vector3();
+    for (let i = 0; i < 44; i++) { const a = Math.random() * TAU, sp = 3 + Math.random() * 12; this.spark(q.copy(at).setY(this.groundY + .5), v.set(Math.cos(a) * sp, 4 + Math.random() * 13, Math.sin(a) * sp), .7 + Math.random() * .9, .25); }
+    for (let i = 0; i < 14; i++) { const a = Math.random() * TAU, sp = 1 + Math.random() * 4; this.puff(q.copy(at).setY(this.groundY + .8), v.set(Math.cos(a) * sp, 2 + Math.random() * 4, Math.sin(a) * sp), 1.8 + Math.random() * 1.5); }
+    const mesh = new THREE.Mesh(this.scorchGeometry, new THREE.MeshBasicMaterial({ color: '#ff6a1a', transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    mesh.position.set(at.x, this.groundY + .1, at.z); mesh.scale.setScalar(2.2); mesh.renderOrder = 4; this.scene.add(mesh); this.scorches.push({ mesh, age: 0 });
+  }
+  update(dt) {
+    const step = (list, points, hot) => {
+      const pos = points.geometry.attributes.position.array, col = points.geometry.attributes.color.array;
+      for (let i = 0; i < list.length; i++) {
+        const e = list[i];
+        if (e.life > 0) {
+          e.age += dt;
+          if (e.age >= e.life) e.life = 0;
+          else { e.v.y -= (hot ? 22 : -1.2) * dt; e.v.multiplyScalar(Math.max(0, 1 - e.drag * dt)); e.p.addScaledVector(e.v, dt); if (hot && e.p.y < this.groundY + .15 && e.v.y < 0) { e.p.y = this.groundY + .15; e.v.y *= -.3; e.v.x *= .6; e.v.z *= .6; } }
+        }
+        const k = e.life > 0 ? 1 - e.age / e.life : 0;
+        pos[i * 3] = e.p.x; pos[i * 3 + 1] = e.life > 0 ? e.p.y : -9999; pos[i * 3 + 2] = e.p.z;
+        if (hot) { col[i * 3] = k * 1.1; col[i * 3 + 1] = k * k * .62; col[i * 3 + 2] = k * k * k * .18; }
+        else { const g = .05 * Math.min(1, k * 2); col[i * 3] = g * 1.15; col[i * 3 + 1] = g * .85; col[i * 3 + 2] = g * .7; }
+      }
+      points.geometry.attributes.position.needsUpdate = true; points.geometry.attributes.color.needsUpdate = true;
+    };
+    step(this.sparks, this.sparkPoints, true); step(this.smoke, this.smokePoints, false);
+    for (let i = this.scorches.length - 1; i >= 0; i--) {
+      const sc = this.scorches[i]; sc.age += dt; const k = sc.age / 2.6;
+      sc.mesh.material.opacity = Math.max(0, .75 * (1 - k) * (1 - k)); sc.mesh.scale.setScalar(2.2 + k * 3.4);
+      if (k >= 1) { this.scene.remove(sc.mesh); sc.mesh.material.dispose(); this.scorches.splice(i, 1); }
+    }
+  }
+  clear() { for (const e of [...this.sparks, ...this.smoke]) e.life = 0; for (const sc of this.scorches) { this.scene.remove(sc.mesh); sc.mesh.material.dispose(); } this.scorches.length = 0; this.update(0); }
+}
+
 export class Volcano {
   constructor(scene, {
     position, bounds, groundY = 0, height = 30, maxBalls = 9, ballInterval = .62,
@@ -914,6 +984,7 @@ export class Volcano {
       this.bursts.push({ mesh, material, alive: false, age: 0, life: 0, from: 1, to: 10, peak: .9, squash: 1 });
     }
     this.balls = [];
+    this.bombFX = new MagmaBombFX(scene, groundY);
     this.flashes = [];
     this.raise = 0;
     this.rumble = 0;
@@ -957,7 +1028,7 @@ export class Volcano {
 
   reset() {
     for (const ball of this.balls) { this.scene.remove(ball.mesh); this.scene.remove(ball.ring); this.scene.remove(ball.innerRing); this.scene.remove(ball.fill);ball.ring.material.dispose();ball.innerRing.material.dispose();ball.fill.material.dispose(); }
-    this.balls.length = 0;
+    this.balls.length = 0;this.bombFX?.clear();
     for (const flash of this.flashes) {this.scene.remove(flash.ring);this.scene.remove(flash.inner);this.scene.remove(flash.flare);flash.ring.material.dispose();flash.inner.material.dispose();flash.flare.material.dispose();}
     this.flashes.length = 0;
     for (const ring of this.rings) { this.group.remove(ring.mesh); ring.material.dispose(); }
@@ -1086,6 +1157,7 @@ export class Volcano {
     const innerRing=new THREE.Mesh(this.ringGeometry,new THREE.MeshBasicMaterial({color:'#fff0a6',transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
     innerRing.position.set(target.x,this.groundY+.09,target.z);innerRing.scale.setScalar(.48);
     this.scene.add(ring,innerRing,fill);
+    this.bombFX.launch(start);
     this.balls.push({ mesh, glow, core, tail, ring, innerRing, fill, start, target, velocity, time, age: 0, gravity });
   }
 
@@ -1114,6 +1186,7 @@ export class Volcano {
       ember.velocity.set(Math.cos(a) * sp, 8 + Math.random() * 10, Math.sin(a) * sp);
       ember.material.opacity = 1;
     }
+    this.bombFX.splash(ball.target);
     this.onImpact(ball.target.clone(), ball);
   }
 
@@ -1496,6 +1569,7 @@ export class Volcano {
         _dir.normalize();
         ball.tail.quaternion.setFromUnitVectors(UP, _dir);
       }
+      this.bombFX.trail(ball.mesh.position, ball.velocity, dt);
       const k = Math.min(1, ball.age / ball.time);
       const pulse=.5+.5*Math.sin(ball.age*18);
       ball.glow.scale.setScalar(.88+.18*pulse);
@@ -1511,6 +1585,7 @@ export class Volcano {
         this.balls.splice(i, 1);
       }
     }
+    this.bombFX.update(dt);
     for (let i = this.flashes.length - 1; i >= 0; i--) {
       const flash = this.flashes[i];
       flash.age += dt;
