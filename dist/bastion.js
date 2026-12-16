@@ -1,6 +1,6 @@
 import {sfx} from './sfx.js?v=prio-1';
 import {ENEMY_ALERT,inFrontOfEnemy} from './enemy-alert.js?v=r378x';
-import {ROBOT_WRECK_SECONDS} from './destruction.js?v=r378x';
+import {ROBOT_WRECK_SECONDS} from './destruction.js?v=merge-1';
 import {BastionBeamWalls} from './bastion-beam-walls.js?v=r378x';
 import {BastionRain} from './bastion-rain.js?v=bastion-rain-anywhere-1';
 import * as THREE from './vendor/three.module.js';
@@ -10,7 +10,7 @@ import {BastionProjectiles} from './bastion-projectiles.js?v=r378x';
 import {BastionEffects} from './bastion-effects.js?v=r378x';
 import {BastionBreakup} from './bastion-breakup.js?v=r378x';
 import {angleDistance} from './bastion-geometry.js?v=r378x';
-import {traceImpact} from './combat-collision.js?v=r378x';
+import {traceImpact} from './combat-collision.js?v=merge-1';
 import {absorbDirectionalBarrier} from './hero-defense.js?v=r378x';
 export class Bastion {
  get isBoss(){return true;}// bosses: a vampire lunge drains 2 s, then backflips off

@@ -1,4 +1,4 @@
-import {segmentBoxFraction,traceImpact} from './combat-collision.js?v=r378x';
+import {segmentBoxFraction,traceImpact} from './combat-collision.js?v=merge-1';
 import {terrainHeight,terrainNormal} from './runner-motion.js?v=feedback1';
 import {findPortalRescue} from './portal-policy.js?v=evacuation-57';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z),copy=p=>({x:p.x,y:p.y,z:p.z});

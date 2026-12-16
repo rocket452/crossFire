@@ -1,3 +1,4 @@
+import {WalkerFall} from './walker-fall.js?v=1';
 import {ENEMY_ALERT} from './enemy-alert.js?v=421';
 import {WalkerWeapons,WALKER_WEAPON_HIT_MULTIPLIER} from './walker-weapons.js?v=r378x';
 import {CannonTracking,CANNON_TRACKING} from './cannon-tracking.js?v=beam-tracking-150';
@@ -101,8 +102,8 @@ export class SiegeWalker {
  get isBoss(){return true;}// bosses: a vampire lunge drains 2 s, then backflips off
  // Elites and bosses ignore tag fear (see enemy-fear.js).
  get resistsFear(){return true;}
- constructor(scene,gltf,spec,{onFire,onDebris,onEffect,onFootfall=()=>{},onBeam=()=>{},onDeath=null,onWeaponDestroyed=()=>{},onWreck=()=>{},onRemoveDebris=()=>{},weaponHealthMultiplier=1}){
-  Object.assign(this,{scene,spec,onFire,onDebris,onEffect,onFootfall,onBeam,onWreck,onRemoveDebris,onWeaponDestroyed});this.onDeath=onDeath||((p)=>this.onEffect(p,false));
+ constructor(scene,gltf,spec,{onFire,onDebris,onEffect,onCrush=()=>{},onFootfall=()=>{},onBeam=()=>{},onDeath=null,onWeaponDestroyed=()=>{},onWreck=()=>{},onRemoveDebris=()=>{},weaponHealthMultiplier=1}){
+  Object.assign(this,{scene,spec,onCrush,onFire,onDebris,onEffect,onFootfall,onBeam,onWreck,onRemoveDebris,onWeaponDestroyed});this.onDeath=onDeath||((p)=>this.onEffect(p,false));
   this.root=new THREE.Group();this.root.name=spec.appearance?.name || 'Siege Walker';scene.add(this.root);
   this.nodes={};this.meshes={};this.boxes={};this.restPositions={};this.wrecks=[];this.gait=new WalkerGait();this.cannonTracking=new CannonTracking();this.weapon=new BeamCycle();
   this.ik={hip:new THREE.Vector3(),upper:new THREE.Vector3(),lower:new THREE.Vector3(),down:new THREE.Vector3(0,-1,0),axis:new THREE.Vector3(0,1,0),parent:new THREE.Quaternion(),yaw:new THREE.Quaternion(),rotation:new THREE.Quaternion()};
@@ -183,11 +184,11 @@ export class SiegeWalker {
  walkableDecks(){return this.decks.filter(deck=>deck.isActive());}
  noticeDamageFrom(hero){this.retaliation={hero,until:this.perceptionTime+ENEMY_ALERT.seconds};}
  isAlertedTo(hero){return !!hero&&this.retaliation?.hero===hero&&this.perceptionTime<this.retaliation.until;}
- reset({yaw=0}={}){this.retaliation=null;this.perceptionTime=0;
+ reset({yaw=0}={}){this.fall=null;this.root.visible=true;this.retaliation=null;this.perceptionTime=0;
   for(const w of this.wrecks){this.onRemoveDebris(w.body);w.group.remove(w.mesh);this.nodes[w.name].add(w.mesh);w.mesh.position.set(0,0,0);w.mesh.quaternion.identity();this.scene.remove(w.group);}
   for(const signal of this.signalMeshes.values())signal.visible=true;
   this.wrecks=[];this.detachedParts.clear();this.weapons.reset();this.staggerPose=null;this.stunRemaining=0;this.stunKind=null;this.stuns=0;this.dead=false;this.deathTime=0;this.broken=false;this.hits={shell:0,rocket:0,infantry:0};this.damageByTeam=[0,0];this.heroDamage=0;this.returnShots=0;this.target=null;this.aiming=false;this.lastSmoke=-1;this.targetIndex=0;this.flash=0;this.podRecoil=0;this.plasmaRecoil=0;this.plasmaCharging=false;this.plasmaAim=null;this.beamAllowed=true;this.podWarning={active:false,progress:0,pulse:false};
-  this.cannonTracking.reset();this.beamCue=false;this.weapon.reset();this.eyeTarget=null;this.gazeTarget=null;this.beamAim=null;this.beamSweepOrigin=null;this.onBeam(null);this.root.position.set(0,0,0);this.root.rotation.set(0,0,0);
+  this.cannonTracking.reset();this.beamCue=false;this.weapon.reset();this.eyeTarget=null;this.gazeTarget=null;this.beamAim=null;this.beamSweepOrigin=null;this.onBeam(null);this.root.position.set(0,0,0);this.root.rotation.set(0,0,0,"XYZ");
   for(const [name,n]of Object.entries(this.nodes)){n.rotation.set(0,0,0);n.position.copy(this.restPositions[name]);}
   if(this.nodes.rocket_pod)this.nodes.rocket_pod.rotation.x=-Math.PI/4;if(this.nodes.plasma_cannon)this.nodes.plasma_cannon.rotation.x=0;
   this.walkPose=this.gait.reset(yaw);this.applyWalkPose(this.walkPose);
@@ -222,7 +223,7 @@ export class SiegeWalker {
   const modules=this.weapons.modules;let count=0;for(const m of modules)if(!m.destroyed)count++;if(count){const index=Math.floor(Math.abs(variant))%count;let seen=0,pick=null;for(const m of modules)if(!m.destroyed&&seen++===index){pick=m;break;}this.meshes[pick.part].updateWorldMatrix(true,false);return this.meshes[pick.part].localToWorld(this.boxes[pick.part].center.clone());}return this.root.position.clone().add(new THREE.Vector3(0,12.8,0));
  }
  recordHit(kind,team,amount){if(amount<=0)return;this.hits[kind]=(this.hits[kind]||0)+1;if(team===0||team===1)this.damageByTeam[team]+=amount;else this.heroDamage+=amount;}
- destroy(){if(this.dead)return;this.restoreStagger();this.stunRemaining=0;this.weapon.stop();this.onBeam(null);this.dead=true;this.deathTime=0;this.deathPose={y:this.root.position.y,chest:this.nodes.chest.rotation.x,head:this.nodes.head.rotation.x,thigh:this.nodes.thigh_l.rotation.x,shin:this.nodes.shin_l.rotation.x};this.onDeath(this.meshes.reactor.localToWorld(this.boxes.reactor.center.clone().add(new THREE.Vector3(0,0,this.boxes.reactor.size.z*.5+.4))),{large:true});}
+ destroy(){if(this.dead)return;this.restoreStagger();this.stunRemaining=0;this.weapon.stop();this.onBeam(null);this.dead=true;this.deathTime=0;this.fall=new WalkerFall(this);this.onDeath(this.meshes.reactor.localToWorld(this.boxes.reactor.center.clone().add(new THREE.Vector3(0,0,this.boxes.reactor.size.z*.5+.4))),{large:true});}
  restoreStagger(){if(!this.staggerPose)return;for(const [name,q]of Object.entries(this.staggerPose))this.nodes[name].quaternion.copy(q);this.staggerPose=null;this.root.updateMatrixWorld(true);}
  stun(seconds=1,kind='electric'){
   if(this.dead)return false;
@@ -245,13 +246,7 @@ export class SiegeWalker {
   this.plasmaRecoil=Math.max(0,this.plasmaRecoil-dt*1.5);if(this.nodes.plasma_cannon)this.nodes.plasma_cannon.position.z=this.restPositions.plasma_cannon.z-this.plasmaRecoil;this.flash=Math.max(0,this.flash-dt);this.podRecoil=Math.max(0,this.podRecoil-dt*.8);if(this.nodes.rocket_pod)this.nodes.rocket_pod.position.z=this.restPositions.rocket_pod.z-this.podRecoil;
   if(this.dead){
    this.deathTime+=dt;
-   if(!this.broken){
-    const t=Math.min(1,this.deathTime/1.5);
-    this.nodes.chest.rotation.x=THREE.MathUtils.lerp(this.deathPose.chest,.55,t);this.nodes.head.rotation.x=THREE.MathUtils.lerp(this.deathPose.head,.35,t);this.nodes.thigh_l.rotation.x=THREE.MathUtils.lerp(this.deathPose.thigh,-.45,t);this.nodes.shin_l.rotation.x=THREE.MathUtils.lerp(this.deathPose.shin,.9,t);
-    this.root.position.y=THREE.MathUtils.lerp(this.deathPose.y,-1.7,t);this.root.rotation.z=t*.16;
-    this.meshes.reactor.material.emissiveIntensity=Math.max(0,2*(1-t));this.meshes.visor.material.emissiveIntensity=0;
-    if(t===1)this.breakApart();
-   }
+   this.fall?.update(dt);
    return;
   }
   const available=targets.filter(u=>u.alive&&!u.dashPhased&&u.kind!=='robot'&&u.id!==this.protectedUnit);
@@ -460,11 +455,6 @@ export class SiegeWalker {
    shin.getWorldQuaternion(k.parent).invert();ankle.quaternion.copy(k.parent).multiply(k.rotation);
    ankle.updateWorldMatrix(false,true);
   }
- }
- breakApart(){
-  if(this.broken)return;this.broken=true;this.root.updateMatrixWorld(true);
-  this.onDeath(this.root.position.clone().add(new THREE.Vector3(0,11,0)),{large:true,secondary:true});
-  for(const p of this.spec.parts)this.detachPart(p.name);
  }
  hitBoxes(name){
   return name==='plasma_cannon'?[this.boxes[name],this.sniperBarrelBox]:[this.boxes[name]];

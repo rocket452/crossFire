@@ -85,10 +85,10 @@ for(const dt of[1/30,1/60,1/120]){
  }
  assert.equal(boss.health,0,'all weapon durability consumed once; hull damage contributes nothing');
  for(let i=0;i<Math.ceil(6/dt);i++){arsenal.beforeBeam(robot,pod,artillery);robot.update(dt,i*dt,[]);arsenal.update(dt,robot,pod,artillery);physics.step(dt);robot.syncWrecks();fx.update(dt);}
- assert.equal(arsenal.phase,'off');assert(!boss.alive);assert.equal(physics.wrecks.length,18);assert(fx.smoke.count>0);assert([...robot.signalMeshes.values()].every(signal=>!signal.visible));for(const m of WALKER_WEAPONS)assert.equal(robot.meshes[m.part].material.emissiveIntensity,0);
-damage.hurt(boss,14400);for(let i=0;i<Math.ceil(2/dt);i++)robot.update(dt,i*dt,[]);assert(robot.broken);assert.equal(robot.wrecks.length,18);assert.equal(physics.wrecks.length,18,'detached weapons never duplicate on boss death');robot.breakApart();assert.equal(physics.wrecks.length,18);
+ assert.equal(arsenal.phase,'off');assert(!boss.alive);assert.equal(physics.wrecks.length,3);assert(fx.smoke.count>0);assert([...robot.signalMeshes.values()].every(signal=>!signal.visible));for(const m of WALKER_WEAPONS)assert.equal(robot.meshes[m.part].material.emissiveIntensity,0);
+damage.hurt(boss,14400);for(let i=0;i<Math.ceil(4/dt);i++)robot.update(dt,i*dt,[]);assert(robot.broken);assert.equal(robot.wrecks.length,3);assert.equal(physics.wrecks.length,3,'detached weapons never duplicate on boss death');robot.destroy();assert.equal(physics.wrecks.length,3);
  fx.reset();robot.reset();damage.reset();assert.equal(physics.wrecks.length,0);for(const m of WALKER_WEAPONS){assert(robot.isWeaponWorking(m.id));assert.equal(robot.meshes[m.part].parent,robot.nodes[m.part]);assert.equal(robot.weapons.forPart(m.part).health,m.health);}assert.equal(robot.shapes().length,17);assert([...robot.signalMeshes.values()].every(signal=>signal.visible));
- console.log('PASS',dt,'real-model part collision, direct/blast durability, armored hull, automatic defeat on final weapon, airborne ordnance, 18 total death parts and full rebuild');
+ console.log('PASS',dt,'real-model part collision, direct/blast durability, armored hull, automatic defeat on final weapon, airborne ordnance, intact fallen chassis and three detached modules and full rebuild');
 }
 // Every remaining-weapon combination must keep cycling, including a completely disarmed boss.
 for(let mask=0;mask<8;mask++)for(const dt of[1/30,1/60,.075]){

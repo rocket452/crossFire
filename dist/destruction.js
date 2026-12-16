@@ -2,7 +2,7 @@ import {SectionQueryGrid} from './section-query-grid.js?v=r378x';
 import * as CANNON from './vendor/cannon-es.js';
 import {CityBroadphase} from './physics-grid.js?v=r378x';
 import {getPreset,getQuality,onApply} from './quality-presets.js?v=r378x';
-import {segmentBoxFraction} from './combat-collision.js?v=r378x';
+import {segmentBoxFraction} from './combat-collision.js?v=merge-1';
 import {perfTradeoffs} from './perf-tradeoffs.js?v=r378x';
 export const BUILDING_DURABILITY_MULTIPLIER=1.3;
 export const BUILDING_COLLISION_RELEASE_FRACTION=.75;
@@ -165,6 +165,16 @@ export class DestructionWorld {
   // Nearby detached bodies retain their damage tint and respond to blast impulse.
   for(const c of this.dynamic){const d=c.body.position.vsub(new CANNON.Vec3(point.x,point.y,point.z));const length=d.length();if(c!==direct&&length<radius)this.damageChunk(c,power*Math.max(.20,1-length/(radius+.1)),{source});if(length<radius*2&&length>.05){d.normalize();d.scale((1-length/(radius*2))*power*.18*c.body.mass,d);c.body.wakeUp();c.body.applyImpulse(d);}}
   for(const id of affected)this.checkSupports(id);
+ }
+ // A falling Walker overloads the whole frame. Use the same ballistic
+ // collapse as a destroyed tower without exhausting the rigid-body budget.
+ crushBuilding(id){
+  const b=this.buildings.get(id);
+  if(!b||b.collisionDisabled||b.chunks.some(c=>c.indestructible))return;
+  this.impacts++;
+  if(!b.failed.has(0)){b.failed.add(0);this.collapses++;this.onCollapse(id,0);}
+  for(const c of b.chunks){c.hp=0;b.destroyed.add(c);}
+  this.disableBuildingCollision(b);
  }
  checkSupports(id){const b=this.buildings.get(id);if(!b||b.collisionDisabled)return;const floors=[...new Set(b.chunks.map(c=>c.floor))].sort((a,b)=>a-b);for(const floor of floors){if(b.failed.has(floor))continue;const cols=b.chunks.filter(c=>c.floor===floor&&c.type==='column');if(cols.length&&cols.filter(c=>c.state==='intact'&&!this.pending.has(c)).length<=2){
    b.failed.add(floor);this.collapses++;const origin={x:cols[0].x,y:floor*3,z:cols[0].z};for(const c of b.chunks)if(c.floor>=floor)this.queueDetach(c,origin,.10);this.onCollapse(id,floor);break;

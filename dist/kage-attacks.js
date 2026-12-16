@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {traceImpact} from './combat-collision.js?v=r378x';
+import {traceImpact} from './combat-collision.js?v=merge-1';
 import {prepareKunaiModel} from './kage-kunai-model.js?v=original-kunai-441';
 import {LightningKit} from './lightning-kit.js?v=r378x';
 import {KageSlashDigital} from './kage-slash-digital.js?v=1';

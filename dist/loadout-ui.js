@@ -1,8 +1,9 @@
 import {controls} from './controls.js?v=r378x';
 import {LiberationUI,roundClock} from './liberation-ui.js?v=r378x';
 import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=kage-playstyle-1';
-import {validateLoadout,loadoutComplete,debugAvailable,debugSettings,setDebug,debugInvincible} from './loadout-store.js?v=remove-sidearm-1';
+import {validateLoadout,loadoutComplete,debugAvailable,debugSettings,setDebug,debugInvincible} from './loadout-store.js?v=merge-1';
 import {HEROES as ROSTER} from './hero-roster.js?v=r378x';
+import {quickFeature,renderQuick} from './quick-loadout.js?v=1';
 import {guideFor} from './hero-guide.js?v=hunt-1';
 import {sfx} from './sfx.js?v=prio-1';
 // City Liberation Loadout screens: the pre-deployment loadout builder and the in-mission HUD (no XP, credits, shop
@@ -13,20 +14,37 @@ const HERO_ORDER=['volt','ninja','lux'];
 export class LoadoutScreen{
  // testing: Combat Testing's builder (every variant and passive unlocked, no mastery, for the selected arena hero).
  // heroPicker: this screen also owns hero choice; otherwise the hero was chosen before it opened.
- constructor({store,inputMode,onDeploy,onBack=null,host=document.body,testing=false,heroPicker=false,eyebrow='City Liberation Loadout · pre-deployment'}){
-  Object.assign(this,{store,inputMode,onDeploy,onBack,host,testing,heroPicker,eyebrow});this.drafts={};this.notice='';this.stage='build';this.tab='guide';this.rowOpen={};
+ constructor({store,inputMode,onDeploy,onBack=null,host=document.body,testing=false,heroPicker=false,mission=null,eyebrow='City Liberation Loadout · pre-deployment'}){
+  Object.assign(this,{store,inputMode,onDeploy,onBack,host,testing,heroPicker,mission,eyebrow});this.drafts={};this.notice='';this.stage='build';this.tab='guide';this.rowOpen={};
   this.dialog=document.createElement('dialog');this.dialog.className='loadout-screen'+(testing?' is-testing':'');this.dialog.setAttribute('aria-labelledby','loadout-title');
   this.dialog.addEventListener('cancel',e=>{e.preventDefault();this.back();});
  }
  open(hero=this.store.data.lastHero){
   this.stage=this.heroPicker&&arguments.length===0?'heroes':'build';this.tab='guide';this.rowOpen={};this.pendingBuy=null;
   this.hero=HEROES[hero]?hero:'volt';this.notice='';
+  if(this.mission){
+   // Reports can bank points after the screen has been constructed.
+   this.store.data=this.store.load();
+   delete this.drafts[this.hero];
+   this.setupQuick();
+  }
   if(!this.dialog.isConnected)this.host.append(this.dialog);this.render();if(!this.dialog.open)this.dialog.showModal();
   this.dialog.querySelector('h2')?.focus();
  }
+ setupQuick(){
+  this.stage='quick';this.pendingBuy=null;this.notice='';this.quickOffset=0;
+  this.feature=quickFeature(this.store,this.hero,this.draft());
+ }
  close(){if(this.dialog.open)this.dialog.close();this.dialog.remove();}
  // Back steps out one level: build -> hero selection (inside this screen when it owns hero choice), otherwise to the screen before it.
- back(){if(this.stage==='build'&&this.heroPicker){if(this.complete())this.store.setLoadout(this.hero,this.draft());this.stage='heroes';this.notice='';this.pendingBuy=null;this.render();return;}this.close();this.onBack?.();}
+ back(){
+  if(this.stage==='quick'&&this.pendingBuy){this.pendingBuy=null;this.render();return;}
+  if(this.mission&&this.stage==='build'){
+   const {loadout}=this.store.setLoadout(this.hero,this.draft());
+   this.drafts[this.hero]=loadout;this.setupQuick();this.render();
+   this.dialog.querySelector('[data-full]').focus();return;
+  }
+  if(this.stage==='build'&&this.heroPicker){if(this.complete())this.store.setLoadout(this.hero,this.draft());this.stage='heroes';this.notice='';this.pendingBuy=null;this.render();return;}this.close();this.onBack?.();}
  draft(hero=this.hero){return this.drafts[hero]??=structuredClone(this.store.loadout(hero));}
  // ---- selection rules (the UI never produces an invalid build; validateLoadout still guards deploy)
  toggleBasic(id){const d=this.draft();this.notice='';
@@ -92,6 +110,7 @@ export class LoadoutScreen{
  backLabel(){return this.testing?(this.heroPicker&&this.stage==='build'?'← Hero selection':'✕ Cancel'):this.stage==='build'?(this.heroPicker?'← Hero selection':'← Back'):'← Back';}
  render(){
   const hero=HEROES[this.hero];this.dialog.style.setProperty('--hero-accent',hero.color);
+  if(this.stage==='quick'){renderQuick(this,esc);return;}
   const points=this.canBuy()?`<p class="loadout-points" title="Earned from mission reports. Spend them to unlock variants and passive perks."><b>${this.store.points.toLocaleString()}</b><span>mission points</span></p>`:'<span></span>';
   const picker=this.stage==='heroes';
   const title=picker?'Choose your hero':this.testing?'Test a loadout':'Build '+hero.name;

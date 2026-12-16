@@ -5,13 +5,13 @@ import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r378x';
 import {scaledCount,missileInterval} from './mission-difficulty.js?v=r378x';
 import {Dreadnought} from './dreadnought.js?v=mission2-gradual-climb-1';
 import {MissionMusic} from './mission-music.js?v=r378x';
-import {Mission1Battle} from './mission1-battle.js?v=ckpt-1';
+import {Mission1Battle} from './mission1-battle.js?v=merge-1';
 import {MissionDialogue} from './mission-dialogue.js?v=mission2-shield-dialogue-1';
 import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds,mission2Solids} from './mission2-map.js?v=r378x';
 import {lodStep,perfTradeoffs} from './perf-tradeoffs.js?v=r378x';
 import {buildHeavyMissile,flickerMissile,MissileSmoke,MISSILE_SCALE} from './mission2-missile.js?v=blowup-1';
 import {MissionCheckpoints} from './mission-checkpoints.js?v=ckpt-1';
-import {segmentBoxFraction} from './combat-collision.js?v=r378x';
+import {segmentBoxFraction} from './combat-collision.js?v=merge-1';
 // Mission 2 — Dreadnought fleet. Four DREADNOUGHT battleships cruise in from the open ground north of the city in
 // formation. Each one joins the fight (its full boss AI) when it crosses its engagement line; the mission is won when
 // all four are down.

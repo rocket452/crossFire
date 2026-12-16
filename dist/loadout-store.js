@@ -57,6 +57,7 @@ export class LoadoutStore{
   const data=LoadoutStore.empty();if(!raw||typeof raw!=='object')return data;
   if(HEROES[raw.lastHero])data.lastHero=raw.lastHero;
   data.points=Math.floor(finite(raw.points));
+  if([1,2,3,4].includes(raw.completedMission))data.completedMission=raw.completedMission;
   for(const [id,record] of Object.entries(raw.heroes||{})){
    if(!HEROES[id]||!record||typeof record!=='object')continue;
    const mastery={},stats={};
@@ -75,6 +76,11 @@ export class LoadoutStore{
  bought(hero){return this.data.heroes[hero]?.bought||{variants:[],passives:[]};}
  // ---- mission points
  get points(){return this.data.points||0;}
+ // Replays and defeats never push the recommendation backwards.
+ completeMission(number){
+  if(![1,2,3,4].includes(number)||number<=(this.data.completedMission||0))return;
+  this.data.completedMission=number;this.save();
+ }
  awardPoints(amount){const n=Math.floor(finite(amount));if(n>0){this.data.points=this.points+n;this.save();}return this.points;}
  variantPrice(abilityId,variantId){const a=abilityById(abilityId),i=a?.variants.findIndex(v=>v.id===variantId)??-1;return i>0?POINT_PRICES.variant:0;}
  passivePrice(){return POINT_PRICES.passive;}
@@ -82,6 +88,11 @@ export class LoadoutStore{
  buyVariant(hero,abilityId,variantId){const a=abilityById(abilityId);if(a?.hero!==hero||!a.variants.some(v=>v.id===variantId))return{ok:false,reason:'unknown'};
   if(this.variantUnlocked(hero,abilityId,variantId))return{ok:false,reason:'owned'};
   return this.buy(this.variantPrice(abilityId,variantId),()=>this.record(hero).bought.variants.push(abilityId+':'+variantId));}
+ buyPassive(hero,id){
+  if(passiveById(id)?.hero!==hero)return{ok:false,reason:'unknown'};
+  if(this.passiveUnlocked(hero,id))return{ok:false,reason:'owned'};
+  return this.buy(this.passivePrice(),()=>this.record(hero).bought.passives.push(id));
+ }
  lockedPassives(hero){return heroPassives(hero).filter(x=>!this.passiveUnlocked(hero,x.id));}
  // Spends `passive` points and permanently unlocks one of the hero's still-locked passives, chosen at random.
  unlockRandomPassive(hero,random=Math.random){if(!HEROES[hero])return{ok:false,reason:'unknown'};const pool=this.lockedPassives(hero);

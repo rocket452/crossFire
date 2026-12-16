@@ -10,7 +10,7 @@ import {applyRoninWalkerPalette} from './ronin-walker-palette.js?v=2';
 //  - The mesh is bound with the arms swung out to its T-pose and the legs to its stance, then the limbs return to rest.
 //  - The Ronin's energy sword stays in the hand and the hard-light ward still rises on guard; the procedural armour
 //    and shield plates hide. Its paint is recoloured to the SIEGE WALKER's gunmetal and orange (ronin-walker-palette.js).
-//  - Wreck snapshots come from RoninShogun (the bones are Ronin joints), so defeat breaks up the textured body.
+//  - The live weighted mesh follows the articulated defeat rig.
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const SIDES=['left','right'];
 

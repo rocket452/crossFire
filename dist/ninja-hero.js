@@ -15,7 +15,7 @@ import {KageGlitch} from './kage-glitch.js?v=r378x';
 import {KageTearField} from './kage-tears.js?v=r378x';
 import {ThousandCuts} from './kage-thousand-cuts.js?v=r378x';
 import {KageDashCut} from './kage-dash-cut.js?v=r378x';
-import {traceImpact} from './combat-collision.js?v=r378x';
+import {traceImpact} from './combat-collision.js?v=merge-1';
 import {HeroHurt} from './hero-hurt.js?v=r378x';
 import {HeroRagdoll} from './hero-ragdoll.js?v=r378x';
 import * as THREE from './vendor/three.module.js';

@@ -1,6 +1,7 @@
 import {RoninFlight} from './astra-ronin-flight.js?v=r378x';
+import {RoninFall} from './ronin-fall.js?v=1';
 import * as THREE from './vendor/three.module.js';
-import {Mireguard} from './mireguard.js?v=mire-1';
+import {Mireguard} from './mireguard.js?v=merge-1';
 import {AstraRoninModel} from './astra-ronin-model.js?v=r378x';
 import {modelOptions} from './model-options.js?v=r378x';
 import {RoninWaves} from './astra-ronin-waves.js?v=507';
@@ -54,7 +55,7 @@ export class AstraRonin extends Mireguard{
  spawnWreck(node){const look=this.model.look;if(!look)return super.spawnWreck(node);const count=this.wrecks.length,snapshot=look.wreck(node.name);super.spawnWreck(snapshot);snapshot.removeFromParent();if(this.wrecks.length===count)snapshot.traverse(o=>{if(o.isMesh)o.geometry.dispose();});}
  get dashWindupDuration(){return this.dashComboIndex>1?this.config.dashComboInterval:this.config.dashWindup;}
  get flight(){return this.flightController?.state||null;}
- reset(){super.reset();this.roninFlinchCooldown=0;this.flightController?.reset();this.patrolGoal=null;this.patrolPause=0;this.patrolAge=0;this.huntClock=0;this.knockdowns=0;this.swordState=false;this.swordAge=0;this.swings=0;this.swordHit=false;this.buildingStrikeApplied=false;this.dying=false;this.ragdoll=null;this.deathAge=0;this.dashAttack=false;this.dashStage=null;this.dashClock=0;this.dashElapsed=0;this.dashLength=0;this.dashes=0;this.dashComboIndex=0;this.struck=new Set();this.dashStart=this.dashEnd=this.dashDirection=null;this.dashArea=null;this.dashTracking=null;this.guard=null;this.guardWeight=0;this.guardFlash=0;this.guardCooldown=this.config?.guardInitialDelay??RONIN.guardInitialDelay;this.guardCount=this.blockedHits=0;this.suppressDamageFlash=false;this.waveAttack=false;this.waveClock=0;this.waveYaw=0;this.waveLocked=false;this.wavePlans=[null,null];this.waveLaunched=[0,0];this.rangedAttacks=0;this.wavesFired=0;this.waveHits=0;this.waves?.reset();}
+ reset(){this.fall?.clear();this.fall=null;super.reset();this.roninFlinchCooldown=0;this.flightController?.reset();this.patrolGoal=null;this.patrolPause=0;this.patrolAge=0;this.huntClock=0;this.knockdowns=0;this.swordState=false;this.swordAge=0;this.swings=0;this.swordHit=false;this.buildingStrikeApplied=false;this.dying=false;this.ragdoll=null;this.deathAge=0;this.dashAttack=false;this.dashStage=null;this.dashClock=0;this.dashElapsed=0;this.dashLength=0;this.dashes=0;this.dashComboIndex=0;this.struck=new Set();this.dashStart=this.dashEnd=this.dashDirection=null;this.dashArea=null;this.dashTracking=null;this.guard=null;this.guardWeight=0;this.guardFlash=0;this.guardCooldown=this.config?.guardInitialDelay??RONIN.guardInitialDelay;this.guardCount=this.blockedHits=0;this.suppressDamageFlash=false;this.waveAttack=false;this.waveClock=0;this.waveYaw=0;this.waveLocked=false;this.wavePlans=[null,null];this.waveLaunched=[0,0];this.rangedAttacks=0;this.wavesFired=0;this.waveHits=0;this.waves?.reset();}
  cancelBurst(){const active=this.swordState||this.dashAttack;super.cancelBurst();this.waveAttack=false;this.waves?.setLanes([]);this.swordState=false;this.swordAge=0;this.dashAttack=false;this.dashStage=null;this.dashClock=0;this.dashArea=null;this.dashComboIndex=0;this.cancelGuard();if(active)this.model?.animation?.cancelDash();}
  modifyDamage(power,point,part){if(this.dead)return 0;if(part==='ronin-shield'&&this.guardBlocking){this.blockedHits++;this.guardFlash=this.config.guardFlashDuration;this.suppressDamageFlash=true;this.model.updateShieldVisual(this);return 0;}this.suppressDamageFlash=false;
   // Only a headshot staggers him, and a flinch needs a breather: head hits inside the cooldown still hurt (x1.5) but do not stagger again.
@@ -167,15 +168,13 @@ export class AstraRonin extends Mireguard{
   // With the wave slash up next he holds his ground at range rather than closing to sword reach.
   if(this.waveTurn&&this.lastSeen&&this.targetVisible){const d=this.root.position.distanceTo(this.lastSeen);if(d>=this.config.waveHold&&d<=this.config.waveRange)return false;}
   return super.moveToward(goal,speed,dt);}
- // A highly charged Thunder Punch that kills him throws him as a limp ragdoll: launched along the punch, tumbling,
- // bouncing and sliding to rest on the street before the usual collapse finishes.
- ragdollDeath(velocity,power=1){if(this.ragdoll)return false;const axis=new THREE.Vector3(-velocity.z,0,velocity.x).normalize();if(!(axis.lengthSq()>.5))axis.set(1,0,0);
-  this.ragdoll={v:velocity.clone(),axis,spin:5+7*power,age:0,bounces:0,settled:false,floor:Math.min(this.root.position.y,.1)};this.flightController?.reset();return true;}
- stepRagdoll(dt){const r=this.ragdoll;if(!r||r.settled)return;r.age+=dt;r.v.y-=26*dt;const p=this.root.position;p.addScaledVector(r.v,dt);
-  this.root.rotateOnAxis(r.axis,r.spin*dt);
-  if(p.y<=r.floor){p.y=r.floor;if(r.v.y<-4&&r.bounces<3){r.v.y*=-.38;r.v.x*=.75;r.v.z*=.75;r.spin*=.6;r.bounces++;}else{r.v.y=0;const k=Math.exp(-3.2*dt);r.v.x*=k;r.v.z*=k;r.spin*=Math.exp(-4*dt);if(Math.hypot(r.v.x,r.v.z)<.8)r.settled=true;}}
-  if(r.age>5)r.settled=true;}
- destroy(){if(this.dead)return;this.waves.dissipate();this.flightController.reset();this.dead=true;this.dying=true;this.deathAge=0;this.cancelBurst();this.target=null;if(this.combatUnit){this.combatUnit.alive=false;this.combatUnit.shapes=[];}this.model.animation.beginDefeat();}
+ // Lethal charged hits carry the same connected rig into the air.
+ ragdollDeath(velocity){
+  if(this.ragdoll||!this.dying)return false;
+  this.ragdoll={v:velocity.clone()};return true;
+ }
+ syncWrecks(){super.syncWrecks();this.fall?.sync();}
+ destroy(){if(this.dead)return;this.waves.dissipate();this.flightController.reset();this.dead=true;this.dying=true;this.deathAge=0;this.cancelBurst();this.target=null;if(this.combatUnit){this.combatUnit.alive=false;this.combatUnit.shapes=[];}this.mode='staggering';this.model.animation.beginDefeat();this.model.updateShieldVisual({});this.fall=new RoninFall(this);}
  // Upward slash angle toward an airborne or elevated target (0 on the ground); the animation leans into it.
  shoulder(){const arm=this.parts['right-upper-arm'];return arm?arm.getWorldPosition(V()):this.root.position.clone().setY(this.root.position.y+this.config.height*.72*this.root.scale.y);}
  airPitch(point){const c=this.config.airSlash;if(!c||!point||point.y-this.root.position.y<c.above)return 0;const pivot=this.shoulder(),h=Math.hypot(point.x-pivot.x,point.z-pivot.z);
@@ -183,6 +182,9 @@ export class AstraRonin extends Mireguard{
  slashPoint(){const live=this.target?.alive&&this.target.shapes?.[0]?.center;return live?V().copy(live):this.lastSeen;}
  // One footfall per planted foot: the gait phase advances with distance walked, and a foot lands every half cycle.
  footsteps(){const n=Math.floor((this.walkPhase-Math.PI/2)/Math.PI);if(this.stepIndex===undefined||n<this.stepIndex){this.stepIndex=n;return;}if(n===this.stepIndex)return;this.stepIndex=n;if(this.dead||this.dying||!this.root.visible)return;sfx.play('roninStep',{at:this.root.position});}
- update(dt,time){this.roninFlinchCooldown=Math.max(0,(this.roninFlinchCooldown||0)-dt);this.footsteps();this.slashPitch=this.swordState&&!this.waveAttack&&!this.dashAttack?this.airPitch(this.slashPoint()):0;this.waves.update(dt,time,this.waveContext());if(this.dying){const r=this.ragdoll;this.deathAge+=dt;if(r&&!r.settled)this.deathAge=Math.min(this.deathAge,this.config.collapseDuration*.97);this.model.animation.defeat(this.deathAge/this.config.collapseDuration);if(r)this.stepRagdoll(dt);if(this.deathAge>=this.config.collapseDuration){this.dying=false;this.dead=false;this.ragdoll=null;this.root.rotation.set(0,0,0);super.destroy();}return;}if(this.config.flightEnabled&&this.flightController.update(dt))return;super.update(dt,time);}
+ update(dt,time){this.roninFlinchCooldown=Math.max(0,(this.roninFlinchCooldown||0)-dt);this.footsteps();this.slashPitch=this.swordState&&!this.waveAttack&&!this.dashAttack?this.airPitch(this.slashPoint()):0;this.waves.update(dt,time,this.waveContext());if(this.dead){
+   this.deathAge+=dt;this.fall?.update();return;
+  }
+  if(this.config.flightEnabled&&this.flightController.update(dt))return;super.update(dt,time);}
  diagnostics(){return{...super.diagnostics(),name:'Astra Ronin',knockdowns:this.knockdowns||0,slashPitch:+(this.slashPitch||0).toFixed(3),wave:{attack:this.waveAttack,clock:this.waveClock,locked:this.waveLocked,fired:this.wavesFired,hits:this.waveHits,...this.waves.diagnostics()},appearance:this.model.look?.diagnostics()||this.model.shogun?.diagnostics()||{selected:'original',available:!!this.model.vanguard},propulsion:this.model.propulsion.diagnostics(),guard:{phase:this.guard?.phase||'off',weight:this.guardWeight,blocking:this.guardBlocking,cooldown:this.guardCooldown,blockedHits:this.blockedHits,count:this.guardCount},flight:this.flightController.diagnostics(),swings:this.swings,swordState:this.swordState,swordAge:this.swordAge,dashAttack:this.dashAttack,dashStage:this.dashStage,dashClock:this.dashClock,dashes:this.dashes,dashComboIndex:this.dashComboIndex,dashComboTotal:this.config.dashComboCount,dashLength:this.dashLength,dashEnd:this.dashEnd?.toArray()||null,dashArea:this.dashArea?{center:this.dashArea.center.toArray(),radius:this.dashArea.radius,height:this.dashArea.height,locked:this.dashArea.locked,leadTime:this.dashArea.leadTime}:null};}
 }
