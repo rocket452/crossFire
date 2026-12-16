@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {EnergyBeamEffect} from './energy-beam.js?v=r372x';
+import {EnergyBeamEffect} from './energy-beam.js?v=r373x';
 export function violetBeamEffect(scene){
  const fx=new EnergyBeamEffect(scene);
  fx.blue.color.set('#b738ff');fx.violet.color.set('#6d20ed');fx.white.color.set('#ffe6ff');

@@ -1,7 +1,7 @@
 import {sfx} from './sfx.js?v=feedback1';
 import * as THREE from './vendor/three.module.js';
-import {EmbercatCharacter} from './embercat-character.js?v=r372x';
-import {SolaraFireTrail} from './solara-fire-trail.js?v=r372x';
+import {EmbercatCharacter} from './embercat-character.js?v=r373x';
+import {SolaraFireTrail} from './solara-fire-trail.js?v=r373x';
 export const EMBERCAT=Object.freeze({speed:33.8,landingSpeed:28.6,orbitRate:.312,flightTrailLifeScale:2.5,cruiseClearance:7,airSeconds:6,castSeconds:7,transformSeconds:.8,chargeSeconds:.45,shotCooldown:1.1,shotSpeed:48,shotDamage:65,shotLife:4,range:160,maxShots:8,surfaceCheckSeconds:.25});
 export class EmbercatHero {
  constructor(scene,model,{getUnits,getLanding,clearFlight,trace,onHit,groundHeight=()=>.08,cruiseHeight=45,bounds={minX:-56,maxX:56,minZ:-56,maxZ:56}}){

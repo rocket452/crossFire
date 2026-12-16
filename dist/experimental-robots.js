@@ -1,6 +1,6 @@
 import {sfx} from './sfx.js?v=feedback1';
 import * as THREE from './vendor/three.module.js';
-import {EvacRaider,RAIDER_COMBAT} from './evac-raider.js?v=r372x';
+import {EvacRaider,RAIDER_COMBAT} from './evac-raider.js?v=r373x';
 // Simulation seconds, metres and damage. Each type owns exactly one special.
 export const ROBOT_EXPERIMENTS=Object.freeze({
  aegis:{health:900,speed:1.5,turn:Math.PI/2,shieldReduction:.9,coverage:120,range:32,damage:14,cooldown:1.25},

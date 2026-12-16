@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {UAL2_SWORD,UAL2_JOINTS,UAL2_FPS} from './astra-ronin-ual2.js?v=r372x';
+import {UAL2_SWORD,UAL2_JOINTS,UAL2_FPS} from './astra-ronin-ual2.js?v=r373x';
 // Plays the baked Quaternius UAL2 sword clips (astra-ronin-ual2.js) on the Astra Ronin during its sword attacks.
 // Each attack maps windows of the clips onto its own clock (windup, strike, follow-through); the sampled local
 // rotations (pelvis, chest, neck, head, both arm chains) and the pelvis height are slerped over the sprung keyed pose

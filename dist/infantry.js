@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {HumanoidCharacter} from './humanoid-character.js?v=r372x';
+import {HumanoidCharacter} from './humanoid-character.js?v=r373x';
 // Shared Blender animation palettes drive instanced, rigid-skinned body segments.
 // The crowd does not allocate one renderer or one skinned draw per soldier.
 export const LOD=Object.freeze({near:45,far:90,targetSeconds:.12});
