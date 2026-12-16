@@ -43,7 +43,7 @@ export const MISSION3=Object.freeze({
   volcanoEruptAtRaise:.6,
   volcanoBalls:10,
   volcanoBallInterval:.48,
-  maxLavaSpawns:8,
+  maxLavaSpawns:12,
   phase3MaxLavaSpawns:6,
   reportDelay:13
 });
@@ -320,7 +320,8 @@ export class Mission3Battle {
   onLavaImpact(point) {
     const y=this.options.groundHeight?.(point.x,point.z)??.08;
     const alive=this.lavaSpawns.filter(spawn=>!spawn.dead);
-    if(alive.length>=MISSION3.maxLavaSpawns){const oldest=alive[0];this.lavaSpawns.splice(this.lavaSpawns.indexOf(oldest),1);oldest.destroy();}
+    // At the cap a new lava ball leaves no spawn; living spawns are never culled (the oldest used to vanish without being killed).
+    if(alive.length>=MISSION3.maxLavaSpawns)return;
     const spawn=new LavaSpawn(this.scene,this.damage,{
       id:'mission3-lava-spawn-'+(++this.spawnSequence),
       position:{x:point.x,y,z:point.z},
