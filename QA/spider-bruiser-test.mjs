@@ -197,3 +197,17 @@ for(const lose of ['phased','hidden','gone']){
  r.targetClock=1;r.selectTarget(r.aimPoint());assert.equal(r.target.id,'hero','after the dwell the higher-priority hero takes over');
  console.log('PASS Bruiser target hysteresis: no flip-flopping between near-equal targets');
 }
+
+{
+ // Regression: a target whose sight flickers on and off must not hand the lock to another target each time it drops out.
+ const {r}=fixture();r.moveSpeed=0;r.cooldown=100;
+ const mk=(id,x)=>({id,kind:'helicopter',alive:true,shapes:[{center:{x,y:1.4,z:30},half:{x:.5,y:1,z:.5}}]}),a=mk('a',0),b=mk('b',2);
+ r.getTargets=()=>[a,b];r.selectTarget(r.aimPoint());const first=r.target.id;let switches=0,drop=true;
+ const vis=r.visible.bind(r);r.visible=(o,p)=>!(drop&&Math.abs(p.x-(first==='a'?a:b).shapes[0].center.x)<.01)&&vis(o,p);
+ for(let i=0;i<120;i++){r.targetClock=(r.targetClock||0)+1/60;drop=i%4<2;const before=r.target.id;r.selectTarget(r.aimPoint());if(r.target.id!==before)switches++;}
+ assert.equal(switches,0,'a target flickering in and out of sight keeps the lock');
+ // A target that stays gone is replaced once the grace period ends.
+ drop=true;for(let i=0;i<60;i++){r.targetClock+=1/60;r.selectTarget(r.aimPoint());}
+ assert.notEqual(r.target.id,first,'a target lost for good is replaced after the grace period');
+ console.log('PASS Bruiser keeps its lock through brief sight flicker');
+}

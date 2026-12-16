@@ -7,7 +7,7 @@ import {DroneTracks} from './drone-tracks.js?v=tracked-drones-64';
 import {EVACUATION_CONFIG} from './evacuation-config.js?v=evacuation-57';
 import {projectileSilhouette} from './projectile-silhouette.js?v=charged-shuriken-130';
 import {sfx} from './sfx.js?v=feedback2';
-export const RAIDER_COMBAT=Object.freeze({modelScale:1.3,headshotMultiplier:2,heroRange:42,weaponRange:47.6,turnRate:120*Math.PI/180,pitchRate:120*Math.PI/180,alignment:7*Math.PI/180,switchDwell:.6,switchMargin:5,windup:.5,cooldown:1.25,burstSize:4,leadChance:.33,burstInterval:.25,maxLeadSeconds:1,maxLeadDistance:24,maxTrackedSpeed:65,projectileSpeed:36,projectileRadius:1.32});
+export const RAIDER_COMBAT=Object.freeze({modelScale:1.3,headshotMultiplier:2,heroRange:42,weaponRange:47.6,turnRate:120*Math.PI/180,pitchRate:120*Math.PI/180,alignment:7*Math.PI/180,switchDwell:.6,lockGrace:.6,switchMargin:5,windup:.5,cooldown:1.25,burstSize:4,leadChance:.33,burstInterval:.25,maxLeadSeconds:1,maxLeadDistance:24,maxTrackedSpeed:65,projectileSpeed:36,projectileRadius:1.32});
 const angleDelta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 export class EvacRaider {
  fear=null;
@@ -52,7 +52,12 @@ export class EvacRaider {
   const targets=this.getTargets(origin).filter(u=>u.alive&&!u.dashPhased&&u.shapes.length&&(u.kind!=='hero'||this.canAcquireHero(u,distance(u)))&&this.visible(origin,u.shapes[0].center));targets.sort((a,b)=>priority(a)-priority(b)||distance(a)-distance(b));let next=targets[0]||null;
   // Hysteresis so a raider never flip-flops between two targets: keep the current target while it is still valid unless the
   // newcomer is clearly better (a decoy or an alerting hero), or it is a more urgent kind and the current one has been held a while.
-  const cur=this.target&&targets.includes(this.target)?this.target:null,held=(this.targetClock||0)-(this.targetSince??-Infinity);
+  // A target that merely flickers out of sight or out of the detection cone keeps the lock for a short grace period instead of
+   // handing it to whichever other target is valid this frame (that made Bruisers snap back and forth between targets).
+   const clock=this.targetClock||0;
+   if(this.target&&targets.includes(this.target))this.targetSeenAt=clock;
+   else if(this.target?.alive&&!this.target.dashPhased&&this.target.shapes?.length&&this.getTargets(origin).includes(this.target)&&clock-(this.targetSeenAt??clock)<RAIDER_COMBAT.lockGrace&&targets.length)return;
+   const cur=this.target&&targets.includes(this.target)?this.target:null,held=(this.targetClock||0)-(this.targetSince??-Infinity);
   if(cur&&next&&next.id!==cur.id){
    const pn=priority(next),pc=priority(cur),urgent=pn<pc&&pn<=-1,close=pn===pc&&distance(cur)<=distance(next)+RAIDER_COMBAT.switchMargin;
    if(!urgent&&(close||held<RAIDER_COMBAT.switchDwell))next=cur;
