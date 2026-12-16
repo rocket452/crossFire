@@ -11,7 +11,7 @@ export class KunaiMarks {
   this.hero=hero;this.marks=new Map();this.clock=0;
   this.markerGeometry=new OctahedronGeometry(.15);
   this.partial=new MeshBasicMaterial({color:'#74c7cf',toneMapped:false});
-  this.ready=new MeshBasicMaterial({color:'#c7fff2',toneMapped:false});
+  this.readyMaterial=new MeshBasicMaterial({color:'#c7fff2',toneMapped:false});
   this.aimed=new MeshBasicMaterial({color:'#ffd978',toneMapped:false});
  }
  valid(unit){return unit?.kind==='robot'&&unit.alive&&!unit.hidden&&!unit.dashPhased&&unit.shapes.length>0;}
@@ -67,7 +67,7 @@ export class KunaiMarks {
    center.y=top+.5;
    mark.group.quaternion.copy(this.hero.camera.quaternion);
    const material=target===unit&&mark.count===KUNAI_MARKS_REQUIRED?this.aimed:
-    mark.count===KUNAI_MARKS_REQUIRED?this.ready:this.partial;
+    mark.count===KUNAI_MARKS_REQUIRED?this.readyMaterial:this.partial;
    for(const [i,gem] of mark.group.children.entries()){
     gem.visible=i<mark.count;gem.material=material;
    }

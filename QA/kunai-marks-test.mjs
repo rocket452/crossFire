@@ -13,6 +13,7 @@ const origin=v(0,0,15);
 const hero={scene,camera:{quaternion:new Quaternion()},shurikenConfig,shurikenWorld:world,shuriken:{},shurikenEffects:{event(){}},
  arrive:(point,config,faceOrigin)=>{hero.arrival={point,config,faceOrigin};return origin;}};
 const marks=new KunaiMarks(hero);
+assert.equal(marks.ready(),false);
 function target(x,z){
  const root=new Group();root.position.set(x,0,z);
  const unit={kind:'robot',alive:true,entity:{root},shapes:[{center:v(x,1.5,z),half:v(1,1.5,1)}]};
@@ -25,14 +26,14 @@ marks.place(a);marks.place(a);marks.place(b);
 assert.equal(marks.count(a),0);assert.equal(marks.count(b),1);assert.equal(marks.marked(),b);
 assert(!marks.teleport());
 marks.place(a);assert.equal(marks.count(b),0);marks.place(a);marks.place(a);marks.place(a);marks.step(.016);
-assert.equal(marks.count(a),3);assert.equal(marks.marks.size,1);
+assert.equal(marks.count(a),3);assert.equal(marks.marks.size,1);assert.equal(marks.ready(),true);
 assert.equal(marks.marks.get(a).group.children[0].material,marks.aimed);
 const rear=world.rearLanding.bind(world);
 world.rearLanding=()=>({valid:false});assert(!marks.teleport());assert.equal(marks.count(a),3);
 // Q teleports without any aim input.
 world.rearLanding=rear;assert(marks.teleport());
 assert(hero.arrival.point.z<6);assert(hero.arrival.faceOrigin);assert(hero.arrival.config.refreshDash);
-assert.equal(marks.count(a),0);assert.equal(marks.marks.size,0);assert.equal(hero.shuriken.crosscutTarget,a);
+assert.equal(marks.count(a),0);assert.equal(marks.marks.size,0);assert.equal(marks.ready(),false);assert.equal(hero.shuriken.crosscutTarget,a);
 marks.place(b);b.alive=false;marks.step(.1);assert.equal(scene.children.length,0);
 marks.place(a,3,3);marks.step(3);assert(!marks.teleport());
 // Default marks fade 15 s after the latest one lands.
