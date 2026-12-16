@@ -66,6 +66,7 @@ export const SFX_FILES={
  pyroclastFireball:['pyroclast_fireball_01.wav'],
  // Pyroclast's flame tornadoes: the supplied 15 s high-speed tornado roar, played once when the funnels rise.
  pyroclastTornado:['pyroclast_tornado_01.wav'],
+ volcanoQuake:['volcano_earthquake.wav'], // Pyroclast raising the volcano: the looping earthquake rumble
  // Volt Rush's ball lightning: a user-supplied clip, its 2.9 s of leading silence trimmed away.
  voltOrb:['volt_orb_01.wav'],
  // Volt Rush Sky Strike: the supplied gathering-electricity swell, its last 3 s (the strike delay) ending on the peak as the bolt lands.
@@ -106,7 +107,7 @@ const generated={
  luxLance:'luxmancer_sunlance_fire.wav',
  luxLanceImpact:'luxmancer_sunlance_impact.wav',energyHitConfirmation:'luxmancer_sunlance_impact.wav'
 };
-const engineFallback={helicopterRotor:'spaceEngineLarge',dreadnoughtEngine:'spaceEngineLarge',droneEngine:'thrusterFire'};
+const engineFallback={volcanoQuake:'spaceEngineLarge',helicopterRotor:'spaceEngineLarge',dreadnoughtEngine:'spaceEngineLarge',droneEngine:'thrusterFire'};
 Object.assign(DEFAULTS,{
  uiFocus:{volume:.12,range:0,gap:.105,spread:0},uiConfirm:{volume:.27,range:0,gap:.075,spread:0},
  uiBack:{volume:.23,range:0,gap:.09,spread:0},
@@ -133,7 +134,7 @@ Object.assign(DEFAULTS,{
  gunShot:{volume:.35,range:220,gap:.05,spread:.1},shotgun:{volume:.5,range:240,gap:.2,spread:.06},electricZap:{volume:.4,range:200,gap:.08,spread:.1},voltBolt:{volume:.55,range:260,gap:.03,spread:.12},
  pyroclastFireball:{volume:.6,range:320,gap:.12,spread:.1},
  // The whole 15 s funnel roar carries across the arena and is not culled mid-play.
- pyroclastTornado:{volume:.7,range:480,gap:.5,spread:.02},
+ pyroclastTornado:{volume:.7,range:480,gap:.5,spread:.02},volcanoQuake:{volume:.9,range:520,gap:0,spread:0},
  // Only the finale is this loud: it is the close of the shower and must survive the voice cap.
  pyroclastMeteorFinale:{volume:.7,range:520,gap:1,spread:.03},
  // Small rocks land about five times a second, so the strike stays short and modest.

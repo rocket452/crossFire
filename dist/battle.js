@@ -111,7 +111,7 @@ import {RobotEyeBeams} from './robot-eye-beams.js?v=charged-shuriken-130';
 import {RobotArsenal} from './robot-arsenal.js?v=relay-targeting-385';
 import {setTerrainMoundsEnabled,terrainHeight,traceTerrain} from './runner-motion.js?v=feedback1';
 import {HeroRagdoll} from './hero-ragdoll.js?v=r378x';
-import {sfx} from './sfx.js?v=feedback1';
+import {sfx} from './sfx.js?v=quake-1';
 import {installMenuFeedback,MovementFeedback} from './feedback-sounds.js?v=feedback1';
 installMenuFeedback(document,sfx);
 const movementFeedback=new MovementFeedback(sfx);
@@ -1518,7 +1518,7 @@ const bruiserOptions={spiderModel,isRooftopHero,onDebris:spec=>physics.addWreck(
    arc:(from,to,color)=>ui.arc(from,to,color),
    visible:districtVisible,walker:robot,startArsenal:()=>arsenal.reset(),pyroclastGround,onPyroclastImpact:pyroclastImpact,onPyroclastDeath:(p,o)=>robotDeathEffects.explode(p,o),onLavaSpawnDeath:point=>{const burst=point.clone().add(new THREE.Vector3(0,.8,0));emitParticle('flash',burst,1,1.1);emitParticle('spark',burst,12,.75);},
     // Mission 3's volcano rumbles the camera, rolls a deep sub-bass drone and booms through the city as it climbs.
-    onRocketShake:power=>{droneImpactShake=Math.max(droneImpactShake,power);},onVolcanoRumble:(power,volcano)=>{droneImpactShake=Math.max(droneImpactShake,Math.min(1.7,power*2.4));sfx.loop('volcano-rumble','spaceEngineLarge',{at:volcano?.center,volume:.3+.45*power,rate:.3+.2*power});},
+    onRocketShake:power=>{droneImpactShake=Math.max(droneImpactShake,power);},onVolcanoRumble:(power,volcano)=>{droneImpactShake=Math.max(droneImpactShake,Math.min(1.7,power*2.4));sfx.loop('volcano-rumble','volcanoQuake',{at:volcano?.center,volume:.45+.55*power,rate:.9+.1*power});},
     onVolcanoBoom:(point,power=1)=>sfx.play('lowFrequency_explosion',{at:point,volume:.72+.45*power,rate:.74-.24*power}),
    titanModel,vanguardModel,roninTexturedModel,pyroclastTexturedModel,onTitanImpact:titanImpact,groundHeight:(x,z)=>terrainHeight(x,z),skitterBuildingBoxes:climbableBuildingBoxes,
    // The DREADNOUGHT mini-boss keeps its keel above every roof, the arcology's cap included.

@@ -1,4 +1,4 @@
-import {sfx} from './sfx.js?v=feedback2';
+import {sfx} from './sfx.js?v=quake-2';
 import * as THREE from './vendor/three.module.js';
 import {EvacRaider} from './evac-raider.js?v=r378x';
 import {MIREGUARD} from './mireguard-config.js?v=mireguard-direct-275';
