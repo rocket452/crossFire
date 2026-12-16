@@ -38,7 +38,7 @@ assert.equal(calls[0].name,'walkerBeamCharge');
 assert.equal(calls[0].phase,'charging','the charge-up sound starts with the charge phase');
 assert.equal(calls[1].name,'walkerBeam');
 assert.equal(calls[1].phase,'charging','the firing clip starts during the charge, so its blast (about 3 s into the clip) lands as the beam fires');
-{const lead=calls[1].charge-calls[1].elapsed;assert(lead>2.9&&lead<3.05,'the clip leads the beam by about 2.95 s, got '+lead.toFixed(2));}
+{const lead=calls[1].charge-calls[1].elapsed;assert(lead>3&&lead<3.15,'the clip leads the beam by about 3.03 s, got '+lead.toFixed(2));}
 for(const c of calls){
  assert(c.opts.at instanceof THREE.Vector3,'sound is placed at the cannon muzzle');
  assert(c.opts.at.distanceTo(muzzle)<12,'muzzle position comes from the walker arm');

@@ -96,8 +96,8 @@ class SniperServo{
   [this.pitch,this.vp]=this.axis(this.pitch,this.vp,wantPitch,SNIPER_SERVO.pitchRate,dt);
  }
 }
-// Seconds into walker_beam_02.wav where the beam blast hits; the clip is started this long before the beam fires.
-const BEAM_FIRE_SOUND_LEAD=2.95;
+// Seconds into walker_beam_02.wav where the beam blast hits (the loud hit rises at 2.975 s and peaks at 3.035 s); the clip is started this long before the beam fires, a little over the onset to cover frame and audio-output latency.
+const BEAM_FIRE_SOUND_LEAD=3.03;
 export class SiegeWalker {
  get isBoss(){return true;}// bosses: a vampire lunge drains 2 s, then backflips off
  // Elites and bosses ignore tag fear (see enemy-fear.js).
@@ -181,6 +181,8 @@ export class SiegeWalker {
    mesh.getWorldQuaternion(deck.body.quaternion);
   }
  }
+ // The decks are only the standable tops; the body itself is solid to the hero (HeroEnemyContact).
+ solidBody=true;
  walkableDecks(){return this.decks.filter(deck=>deck.isActive());}
  noticeDamageFrom(hero){this.retaliation={hero,until:this.perceptionTime+ENEMY_ALERT.seconds};}
  isAlertedTo(hero){return !!hero&&this.retaliation?.hero===hero&&this.perceptionTime<this.retaliation.until;}

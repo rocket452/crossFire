@@ -40,6 +40,7 @@ const walk=(contact,units,from,dir,speed=10,seconds=3)=>{const body={p:{...from}
  assert.equal(c.update(hero,[enemy('a',s,{alive:false})],{p:{...p},v:null}).contacts,0,'dead');
  assert.equal(c.update(hero,[enemy('a',s,{entity:{sections:[],root:{visible:true}}})],{p:{...p},v:null}).contacts,0,'Bastion (sections)');
  assert.equal(c.update(hero,[enemy('a',s,{entity:{walkableDecks(){},root:{visible:true}}})],{p:{...p},v:null}).contacts,0,'DREADNOUGHT deck');
+ assert.ok(c.update(hero,[enemy('a',s,{entity:{walkableDecks(){},solidBody:true,root:{visible:true}}})],{p:{...p},v:null}).contacts>0,'Siege Walker body is solid');
  assert.equal(c.update(hero,[enemy('a',s,{kind:'hero'})],{p:{...p},v:null}).contacts,0,'allies');
  assert.equal(c.update(hero,[enemy('a',s,{entity:{root:{visible:false}}})],{p:{...p},v:null}).contacts,0,'hidden');
  const body={p:{...p},v:null};assert(c.update(hero,[enemy('a',s)],body).contacts>0&&Math.max(Math.abs(body.p.x),Math.abs(body.p.z))>=1*C.shrink+C.radius-1e-6,'pushed out');}

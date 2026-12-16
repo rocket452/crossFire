@@ -2,7 +2,7 @@
 // pushed horizontally out of every living enemy's hit boxes (boxes turned by their yaw), and the part of its velocity
 // driving into the enemy is removed, so it slides around them. Bosses and mini-bosses are solid in the same way.
 // Not applied while the hero dashes or is phased (dash attacks pass through enemies by design), while ragdolled, or to
-// enemies whose bodies are already walkable collision sections (the Bastion, the DREADNOUGHT's deck). A hero whose
+// enemies whose bodies are already walkable collision sections (the Bastion, the DREADNOUGHT's deck); a walker with deck slabs on top (the Siege Walker, `solidBody`) is also solid at its sides. A hero whose
 // feet are above a box (standing or landing on top) or whose head is below it (under a flying drone) is not pushed.
 // An enemy's lowest boxes (within `legReach` m of its lowest) reach down to its feet (its root), so tall walkers whose
 // leg hit boxes stop short of the street (the Astra Ronin) and raised bodies (the Skitter) are solid to the ground.
@@ -32,7 +32,7 @@ export class HeroEnemyContact{
  // hero: the controlled hero; units: the damage router's units; body: {p:{x,y,z}, v:{x,y,z}|null} for the hero.
  update(hero,units,body,{skip=false}={}){
   this.last={contacts:0,pushed:0,enemies:[]};if(!hero||!body||skip)return this.last;const c=this.config,p=body.p;
-  const solid=units.filter(u=>u.kind==='robot'&&u.alive&&u.shapes?.length&&!u.hidden&&u.entity!==hero&&!u.entity?.sections&&!u.entity?.walkableDecks&&u.entity?.root?.visible!==false);
+  const solid=units.filter(u=>u.kind==='robot'&&u.alive&&u.shapes?.length&&!u.hidden&&u.entity!==hero&&!u.entity?.sections&&(!u.entity?.walkableDecks||u.entity.solidBody)&&u.entity?.root?.visible!==false);
   let pushedX=0,pushedZ=0;
   // Per enemy: which boxes reach down to its feet.
   const floors=new Map();for(const u of solid){const spans=u.shapes.filter(s=>s.center&&s.half).map(s=>spanY(s)[0]),lowest=Math.min(...spans),feet=u.entity?.root?.position?.y;

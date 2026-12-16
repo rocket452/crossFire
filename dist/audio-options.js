@@ -14,13 +14,15 @@ export const audioOptions={
  onChange(f){listeners.add(f);return()=>listeners.delete(f);}
 };
 // The old synthesized (oscillator) cues are silenced in the training arena, where only the recorded effects should play.
-export const legacySound={enabled:true,set(on){this.enabled=!!on;for(const f of legacyListeners)f();}};
+export const legacySound={enabled:true,world:false,set(on){this.enabled=!!on;for(const f of legacyListeners)f();},
+ // The title screen mutes the world: synthesized cues stop with the recorded ones.
+ mute(on){this.world=!!on;for(const f of legacyListeners)f();}};
 const legacyListeners=new Set();
 // One gain node per AudioContext, between the synthesized cues and the speakers, following the sound-effects slider.
 const outs=new WeakMap();
 export function sfxOut(ctx){
  let g=outs.get(ctx);
- if(!g){g=ctx.createGain();const level=()=>legacySound.enabled?audioOptions.sfx:0;g.gain.value=level();g.connect(ctx.destination);outs.set(ctx,g);audioOptions.onChange(k=>{if(k==='sfx')g.gain.value=level();});legacyListeners.add(()=>{g.gain.value=level();});}
+ if(!g){g=ctx.createGain();const level=()=>legacySound.enabled&&!legacySound.world?audioOptions.sfx:0;g.gain.value=level();g.connect(ctx.destination);outs.set(ctx,g);audioOptions.onChange(k=>{if(k==='sfx')g.gain.value=level();});legacyListeners.add(()=>{g.gain.value=level();});}
  return g;
 }
 // Slider block shared by the title Options dialog and the pause menu.

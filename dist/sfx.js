@@ -1,5 +1,5 @@
 import {arcadeSounds,attackFallbacks} from './arcade-sounds.js?v=titan-step-1';
-import {audioOptions} from './audio-options.js?v=r378x';
+import {audioOptions,legacySound} from './audio-options.js?v=r378x';
 // Sound effects (Kenney Sci-Fi Sounds, CC0). One shared WebAudio player: clips are fetched and decoded on first use, played from
 // buffers with random variant/pitch, attenuated by distance from the listener (the camera) and panned left/right, with a cap
 // on simultaneous voices and a minimum gap per sound so a burst of explosions cannot turn into noise. Everything is optional:
@@ -286,7 +286,7 @@ export class Sfx {
  // Keep title navigation audible while suppressing the world simulation until a
  // mission starts. This is separate from the player's own sound preference (`enabled`).
  setWorldMuted(value){
-  this.worldMuted=!!value;
+  this.worldMuted=!!value;legacySound.mute(value);
   if(value)this.stopAll();
  }
  setMuted(value=true){const muted=!!value;if(muted===this.muted)return;this.muted=muted;if(muted)this.stopAll();}

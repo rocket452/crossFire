@@ -1,6 +1,6 @@
 import {ENEMY_ALERT,inFrontOfEnemy} from './enemy-alert.js?v=421';
 import {fearDirection,tickFear} from './enemy-fear.js?v=r378x';
-import {legacySound} from './audio-options.js?v=r378x';
+import {legacySound,sfxOut} from './audio-options.js?v=r378x';
 import * as THREE from './vendor/three.module.js';
 import {sfx} from './sfx.js?v=prio-2';
 import * as CANNON from './vendor/cannon-es.js';
@@ -226,7 +226,7 @@ export class CombatDrone {
  sound(kind,seconds){
   if(kind==='shot'){sfx.play('droneGun',{at:this.root.position,volume:1});return;}
   const audio=this.options.audio();
-  if(!legacySound.enabled||!audio||audio.state!=='running')return;
+  if(!legacySound.enabled||legacySound.world||!audio||audio.state!=='running')return;
   const now=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();
   osc.type=kind==='spin'?'triangle':'sawtooth';
   osc.frequency.setValueAtTime(kind==='spin'?78:kind==='engine'?360:kind==='shot'?150:98,now);
@@ -234,7 +234,7 @@ export class CombatDrone {
   gain.gain.setValueAtTime(.001,now);
   gain.gain.linearRampToValueAtTime(kind==='spin'?.08:kind==='shot'?.041:.14,now+seconds*.18);
   gain.gain.exponentialRampToValueAtTime(.001,now+seconds);
-  osc.connect(gain);gain.connect(audio.destination);osc.start(now);osc.stop(now+seconds);
+  osc.connect(gain);gain.connect(sfxOut(audio));osc.start(now);osc.stop(now+seconds);
  }
  plan(targets,preferred){
   const c=this.config.flight;
