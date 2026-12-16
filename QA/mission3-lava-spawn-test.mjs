@@ -24,7 +24,7 @@ spawn.useModel(model);
 assert(spawn.model?.isSkinnedMesh&&spawn.model.geometry===model.geometry&&spawn.model.material===model.material,'actual geometry is skinned and shared');
 assert.equal(spawn.placeholder.length,0);assert.equal(spawn.model.scale.y,1);
 assert.equal(spawn.shapes[0].half.y,LAVA_MONSTER.height/2);
-spawn.useModel(model);assert.equal(spawn.root.children.length,4,'a second swap is ignored (rig root, model and health-bar sprites)');
+spawn.useModel(model);assert.equal(spawn.root.children.length,2,'a second swap is ignored (rig root and model)');
 // Updating keeps the hit box centred on the model and it still faces the player.
 spawn.update(.1,1,{x:10,y:0,z:0});
 assert(Math.abs(spawn.shapes[0].center.y-(spawn.root.position.y+LAVA_MONSTER.height/2))<1e-9);
@@ -55,8 +55,8 @@ console.log('PASS lava spawn weighted rig, walk/throw animation, hand attachment
  console.log('PASS rolling magma balls');
 }
 {const sc=new T.Scene(),u={alive:true,health:275,maxHealth:275},s3=new LavaSpawn(sc,{add:(id,k,e,hp)=>{u.maxHealth=u.health=hp;return u;}},{id:'h',position:{x:0,y:0,z:0},getTargets:()=>[],hurtHeroes:()=>{}});
- assert.equal(u.maxHealth,275,'a lava spawn has a Mireguard\'s 275 HP');s3.update(1/60,0,{x:10,y:0,z:0});assert(Math.abs(s3.barFill.scale.x-2.2)<1e-9,'full health bar');
- u.health=137.5;s3.update(1/60,0,{x:10,y:0,z:0});assert(Math.abs(s3.barFill.scale.x-1.1)<1e-9,'bar shrinks with damage');console.log('PASS lava spawn HP and health bar');}
+ assert.equal(u.maxHealth,275,'a lava spawn has a Mireguard\'s 275 HP');s3.update(1/60,0,{x:10,y:0,z:0});
+ assert(!s3.barFill&&!s3.barBack,'a lava spawn has no health bar object');assert(!s3.root.children.some(c=>c.isSprite),'and no sprites in its hierarchy');console.log('PASS lava spawn HP and no health bar');}
  {
   const asset=new URL('../dist/city-assets/licensed-robots/magma-ball-material.glb',import.meta.url);
   if(!existsSync(asset)){console.log('SKIP private magma-ball material validation; runtime asset is absent');}
