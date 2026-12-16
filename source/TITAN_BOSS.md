@@ -92,34 +92,14 @@ How the brain uses them:
 - **Flinch:** damage throws the chest and head back on a spring, added on top of any clip.
 - **Death:** the knees give (`KneelFire`'s kneel), then it falls forward onto its face.
 
-## Cyberpunk makeover — v3 "iconic"
+## Cobalt armour
 
-`titan-cyber.js` restyles the Star Fox build at load, after the user's concept sheet. The GLB is unchanged. The goals are an iconic silhouette, minimal detail, bold colour blocks and clear readability. Revision 494 replaced the busier v2, which had circuit traces, a scan band, a back reactor pack, exhaust stacks, cables, decals and a hologram.
+`titan-cyber.js` restyles the Star Fox model at load in combat and in the Forge preview. The original GLB, skeleton and animation clips stay intact.
 
-- **Palette:**
-  - near-black navy armour (`#25274b`), darker panels and slate mid-tones;
-  - a hot magenta V-chest (`#e3187c`) with its white V inlay and an ice-cyan lens;
-  - ice-white horns and trim;
-  - dark plum knuckles and hip skirts.
-- **Colour blocks:** painted per face. The geometry is made non-indexed at load, and each face is classed by its bone, its bind-space normal and its position within the part. That gives magenta shoulder tops, elbow trim, knee pads (the shin's upper front), hip plates and toe caps.
-- **Neon lines:** a few long cyan strips, ray-projected onto the armour in one draw call:
-  - down each forearm's outer face, with a short foot at the wrist;
-  - on each upper arm, shin front and calf;
-  - one spine line down the back.
-
-  They are rigid on their bones, so the forearm line flies with the rocket fist.
-- **Single centre eye** (revision 495): the source's two eye pods are now a dark socket behind a visor band, with a brow bar above it. One glowing magenta mono-eye (an octagonal lens with a hot core) sits in the slit.
-  - It slides across the slit toward the target: 0.6 m per radian of relative bearing, clamped to the slit, with +x being the Titan's left.
-  - It scans side to side when there is no target, centres while the chest beam fires, and drifts back to centre once the Titan is down.
-  - A vertex-shader offset on the head-bone mesh does the sliding, so no extra bone is needed.
-- **Hardware:** the visor band and brow, and a thin antenna on the head with a glowing magenta tip. Hit boxes ignore these and the eye, like every `TITAN-06 …` mesh.
-- **Shading:** flat and matte, with a soft violet-magenta rim light.
-- **Effects:**
-  - `setGlow` pulses the glows (beam charge, Taunt, Overdrive) and fades them on death;
-  - `setHeat` turns the lines, eye, lens and rim red in Overdrive;
-  - `hit()` gives a brief magenta flash.
-
-  The beam is magenta, and the thrusters, rounds and shockwave are cyan; the fist's aim lane stays orange-red as a warning.
+- The material and bone determine each section's colour. Cobalt armour (`#2455bd`), dark joints and cyan lights match Mireguard. An amber chest V, ivory horns and a single tracking eye distinguish TITAN-06.
+- The shoulder plates, gauntlets, shin guards and boots follow the existing bones. The forearm lights travel with the flying fist. Cosmetic meshes are excluded from hit measurements.
+- Mission 4's four Titans share panel geometry. Each keeps its own pose and heat state.
+- The eye scans when idle, follows a target and centres during the beam. Overdrive turns the running lights, eye and lens red. The magenta beam and orange-red fist warning retain their combat colours.
 
 ## City Liberation mini-boss
 
@@ -138,7 +118,7 @@ How the brain uses them:
 
 ## Verification
 
-- `node QA/titan-boss-test.mjs` drives the real GLB and clips with stand-in heroes. It checks the authored gaits (planted-foot drift, soles on the ground), step-turns, walk versus run, the drop-in, the Overdrive taunt, flinch, retreat and the kneel-then-fall death, and the skin (palette roles and magenta blocks, neon lines riding the flying fist, the antenna on the head adding no hit parts, the mono-eye replacing the two eyes and tracking the target or scanning, hit flash and Overdrive heat). It also checks:
+- `node QA/titan-boss-test.mjs` drives the real GLB and clips with stand-in heroes. It checks the authored gaits (planted-foot drift, soles on the ground), step-turns, walk versus run, the drop-in, the Overdrive taunt, flinch, retreat and the kneel-then-fall death, and the skin (armour colours and bone attachments, lights riding the flying fist, cosmetic geometry adding no hit parts, the mono-eye replacing the two eyes and tracking the target or scanning, hit flash and Overdrive heat). It also checks:
   - **Rig and fist:** the rig measurements, then the Rocket Fist timing and flight.
   - **Fist hunt:** repeated hits at least the cooldown apart, the Titan fighting on with another attack meanwhile, and docking. A hero running rings round it is hunted for the full 9 s, and it smashes through a wall to reach a hero behind it.
   - **Fist counters:** the shoot-down, disarm and recall.
