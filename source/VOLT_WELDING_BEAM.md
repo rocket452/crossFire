@@ -29,7 +29,7 @@ A narrow white-hot core, blue halo, pulsing contact flare, 24 fixed spark instan
 
 Primary fire is suppressed while welding; holding primary can resume its normal behavior once welding stops. Charging Critical Mass and rescue dashing take priority over welding. Critical Mass overload clears the weld input. Touch uses pointer capture with release/cancel/lost-capture handling; keyboard release, input-device changes, pause, settings, blur, switching heroes and scene reset clear the ability. CPU Volt continues using its existing attacks rather than automatically welding.
 
-The previous `runner-whip.js` and its historical tests remain unused archives. Current gameplay imports `runner-welder.js`; the HUD and controls no longer expose the whip.
+The previous `runner-whip.js` and its tests were removed in the Dec 2026 cleanup (see branch `backup/pre-cleanup-2026-12-16`). Current gameplay imports `runner-welder.js`; the HUD and controls no longer expose the whip.
 
 ## Verification
 

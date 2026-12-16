@@ -695,3 +695,6 @@ Solara now carries momentum through bounded heading changes instead of cutting t
 ## Revision 40 — running builds electric charge
 
 Volt Rush now stores 0–100 static charge from real running/wall-running distance. Roughly six seconds of full-speed travel fills it; each lightning attack costs 25 at release after the existing half-second wind-up. Empty means no attack; idle keeps charge. Movement, BOOST, jumping, wall running and rescue DASH remain free, and dashing/falling cannot farm charge. Player and CPU share the rules; CPU moves to recharge. The HUD displays cost/readiness, with a ready flash/ping and stronger stored-energy arcs. Rebuild clears energy; control handoff preserves it. See `QA/runner-energy-validation.md`.
+
+
+> Repository cleanup (Dec 2026): the `build_*.py` generators listed above now live only in `source/` (the copies under `dist/city-assets/` were identical duplicates), and the old wizard prototype (`dist/assets/`) was removed. Restore from branch `backup/pre-cleanup-2026-12-16` if needed.
