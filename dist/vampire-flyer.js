@@ -57,7 +57,7 @@ export function predatorColor(f,time=0){
 
 // Latch economy is tuned separately from the legacy grounded drain.
 const PLUNGE={cooldown:4,recovery:.4,accel:40,minDamage:60,maxDamage:200,minRadius:4,maxRadius:9};
-const PREDATOR={execution:60,reversalCost:25,reversalDamage:56,feedRate:26};
+const PREDATOR={execution:60,reversalCost:25,reversalDamage:56,feedRate:26,maxLatch:3};   // maxLatch: seconds before the latch ends in an automatic Crimson Reversal
 const UP=new T.Vector3(0,1,0);
 function placeholder(){
  const g=new T.Group(),skin=new T.MeshStandardMaterial({color:0x2a1730,roughness:.6}),red=new T.MeshStandardMaterial({color:0xc0102a,emissive:0x600010});
@@ -1224,6 +1224,7 @@ export class VampirePlayer extends ManualHeroControls {
    const n=this.followLatch(),boss=!!u.entity?.isBoss;
    if(!n)return this.unlatch();
    h.biteTime+=dt;
+   if(h.biteTime>=PREDATOR.maxLatch){if(h.fuel>=PREDATOR.reversalCost&&!h.mist)this.reversal();else this.unlatch();return;}
    const tick=boss?VAMPIRE.lunge.bossTick:B.tick;
    h.biteTick+=dt;h.latchClawTick+=dt;
    while(h.biteTick+1e-9>=tick){

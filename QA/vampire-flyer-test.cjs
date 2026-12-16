@@ -59,6 +59,8 @@ const out=await p.evaluate(async()=>{
  v.tags.clear();robot.shapes[0].center.set(0,1,40);v.form='air';v.fuel=60;v.root.position.set(0,6,16);v.heading.set(0,-.2,1).normalize();v.speed=22;v.player.yaw=0;v.player.pitch=-.23;v.lungeCooldown=0;v.mistCooldown=0;kinds.length=0;v.stagger=0;v.biting=false;v.diving=false;
  const fl0=v.fuel;v.player.press('Shield');run(.1);r.lungeStart=[!!v.lunge,v.fuel<fl0];
  run(1);r.latch=[v.form,!!v.latched,v.biting,kinds.filter(k=>k==='vampire-bite').length>=2];
+ // a latch lasts 3 s at most, then ends in an automatic Crimson Reversal
+ v.fuel=60;kinds.length=0;run(1.5);r.latchHeld=!!v.latched;run(1.2);r.autoReversal=[!v.latched,kinds.includes('vampire-reversal')];
  // boss: keep draining until voluntary takeoff
  v.player.keys.delete('Shield');v.latched=null;v.biting=false;v.form='air';v.lunge=null;robot.entity.isBoss=true;robot.shapes[0].center.set(0,1,40);v.root.position.set(0,6,16);v.heading.set(0,-.2,1).normalize();v.speed=22;v.lungeCooldown=0;v.fuel=60;v.player.pitch=-.23;stuns.length=0;kinds.length=0;
  v.player.press('Shield');run(1);const bl=[!!v.latched,stuns.length];v.player.keys.delete('Shield');run(1.3);r.bossLatch=[bl,!v.latched,v.form,!!v.backflip,kinds.filter(k=>k==='vampire-bite').length>=6];v.player.press("KeyC");run(.8);r.bossAfter=[v.form,v.backflip,v.speed>10];robot.entity.isBoss=false;v.form='air';v.lungeCooldown=0;v.root.position.set(0,6,16);v.heading.set(0,-.2,1).normalize();v.speed=22;v.player.press('Shield');run(1);
@@ -96,4 +98,4 @@ assert.deepEqual(out.noBomb,[true,true,true,true],'the Blood Bomb is gone from t
 assert.equal(out.heldAfterRelease,true,'drain keeps channelling after RMB release');assert.deepEqual(out.lungeStart,[true,true]);assert.deepEqual(out.latch,['ground',true,true,true],'lunge latches and drains');assert.ok(out.unlatch[0]&&['falling','ground'].includes(out.unlatch[1]));assert.deepEqual(out.lungeGround,['ground',true,true],'ground hit only transforms');
 assert.deepEqual(out.lungeRoof,['ground',20,true],'lunge lands on the rooftop');assert.deepEqual(out.drainSurvivesHit,[true,true,true],'draining cannot be interrupted');
 assert.deepEqual(out.perch,[true,true,true]);assert.equal(out.unperch,false);assert.equal(out.colors[0],'3dff6e');assert.equal(out.colors[1],'ffd21a');assert.ok(out.colors[2]);
-assert.deepEqual(errs,[]);console.log('PASS vampire flyer stages 1-5');await b.close();})();
+assert.equal(out.latchHeld,true,'still latched at 2.5 s');assert.deepEqual(out.autoReversal,[true,true],'auto-reversal at 3 s');assert.deepEqual(errs,[]);console.log('PASS vampire flyer stages 1-5');await b.close();})();
