@@ -1,7 +1,7 @@
 // Attack controls: primary / secondary / ultimate bindings, defaults, persistence, swaps, role-to-ability mapping, swallowed legacy inputs.
 import assert from 'node:assert/strict';
 const store=new Map();globalThis.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v))};
-const {controls,DEFAULT_BINDINGS,bindingLabel,LEGACY,swallowSets,controlsHtml}=await import('../dist/controls.js');
+const {controls,DEFAULT_BINDINGS,bindingLabel,LEGACY,legacyFor,swallowSets,controlsHtml}=await import('../dist/controls.js');
 assert.deepEqual(controls.bindings,{primary:'Mouse0',secondary:'Mouse2',ultimate:'KeyC'},'left click, right click, C');
 assert.deepEqual(['Mouse0','Mouse2','KeyE','ShiftLeft','Digit4','KeyQ'].map(bindingLabel),['LMB','RMB','E','Shift','4','Q']);
 const loadout={basics:['welding-beam','lightning-beam'],ultimate:'ball-lightning'};
@@ -9,6 +9,7 @@ assert.equal(controls.roleOf(loadout,'welding-beam'),'primary');assert.equal(con
 assert.equal(controls.labelOf(loadout,'welding-beam'),'LMB');
 const kage={basics:['shadow-strike','slash','kunai'],ultimate:'laser-star'};
 assert.equal(controls.roleOf(kage,'shadow-strike'),'shadow-strike','Shadow Strike has the fixed Shift role');
+assert.equal(legacyFor({hero:'ninja',basics:['slash'],ultimate:'thousand-cuts'},'thousand-cuts')?.key,'x','Thousand Cuts is fired through the ultimate binding');
 assert.equal(controls.labelOf(kage,'shadow-strike'),'Shift');
 assert.equal(controls.roleOf(kage,'slash'),'primary','basics after Shadow Strike follow Primary');
 assert.equal(controls.roleOf(kage,'kunai'),'secondary','remaining basics follow Secondary');

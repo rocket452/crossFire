@@ -1,4 +1,4 @@
-import {controls as abilityControls} from './controls.js?v=r378x';
+import {controls as abilityControls} from './controls.js?v=tc-1';
 import {legacySound} from './audio-options.js?v=r378x';
 import {crushWalkerContacts} from './walker-fall.js?v=1';
 import {alertEnemiesToAttacker,inFrontOfEnemy} from './enemy-alert.js?v=421';

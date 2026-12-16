@@ -3,7 +3,7 @@ import {sfx} from './sfx.js?v=prio-2';
 // Feeding and claw hits replenish blood. Legacy tuning stays in VAMPIRE. Predator-specific tuning lives below it.
 import {segmentBoxFraction} from './combat-collision.js?v=merge-1';
 import * as T from './vendor/three.module.js';
-import {ManualHeroControls} from './manual-hero-controls.js?v=r378x';
+import {ManualHeroControls} from './manual-hero-controls.js?v=tc-1';
 import {VampireCloak} from './vampire-cloak.js?v=predator-2';
 import {HumanoidCharacter,cloneSkinned} from './humanoid-character.js?v=r378x';
 import {createVampireVisuals,bindBloodGlow} from './vampire-visuals.js?v=bat-trail-1';

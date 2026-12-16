@@ -45,7 +45,7 @@ export const controls={
 const K=(key,code)=>({key,code});
 export const LEGACY=Object.freeze({
  volt:{'lightning-beam':{mouse:0},'charged-orb':{mouse:0},'welding-beam':K('r','KeyR'),'ball-lightning':K('v','KeyV'),'sky-strike':K('z','KeyZ'),'thunder-punch':{mouse:2},'volt-bomb':K('c','KeyC')},
- ninja:{kunai:{mouse:0},'laser-star':K('g','KeyG'),'shadow-strike':K('Shift','ShiftLeft'),slash:K('r','KeyR')},
+ ninja:{kunai:{mouse:0},'laser-star':K('g','KeyG'),'thousand-cuts':K('x','KeyX'),'shadow-strike':K('Shift','ShiftLeft'),slash:K('r','KeyR')},
  lux:{sunlance:{mouse:0},sunburst:K('q','KeyQ'),comet:K('e','KeyE'),sunfall:K('v','KeyV'),'solar-cannon':K('v','KeyV')}
 });
 // Volt's Charged Orb and Lightning Bolts both read the left mouse button. When both are equipped they would collide, so the orb moves to its

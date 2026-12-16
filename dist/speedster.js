@@ -6,7 +6,7 @@ const SKY_STRIKE_SELF_STUN=1.5;
 import {VoltBomb,VOLT_BOMB} from './volt-bomb.js?v=r378x';
 import {ChargedOrb,CHARGED_ORB} from './charged-orb.js?v=r378x';
 import {debugShootWhileMoving} from './loadout-store.js?v=merge-1';
-import {controls,controls as abilityControls} from './controls.js?v=r378x';
+import {controls,controls as abilityControls} from './controls.js?v=tc-1';
 import {LightningBoltFX} from './lightning-bolt-fx.js?v=remove-sidearm-1';
 import {boltRangeFactor} from './volt-bolt-range.js?v=r378x';
 // Volt's basic attack is a stream of single lightning bolts (about 9 a second), not a held beam. Each bolt is one instant hit worth
