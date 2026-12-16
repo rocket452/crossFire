@@ -61,6 +61,7 @@ import {NinjaHero} from './ninja-hero.js?v=nobuf-1';
 import {RobotDeathEffects} from './robot-death-effects.js?v=r378x';
 import {shieldBeamIntersection,frontBarrierHit,absorbDirectionalBarrier} from './hero-defense.js?v=390';
 import {EnemyDamageFlash} from './enemy-damage-flash.js?v=npc-1';
+import {TitanBars} from './titan-bars.js?v=1';
 import {HeroMinimap} from './hero-minimap.js?v=r378x';
 import {inputMode} from './input-mode.js?v=device-controls-59';
 import {projectileSilhouette} from './projectile-silhouette.js?v=charged-shuriken-130';
@@ -877,8 +878,10 @@ function setRocketBars(hud,text,hp,takeoff){
   ui.takeoff.fill.style.width=(Math.min(1,takeoff)*100).toFixed(2)+'%';ui.takeoff.track.setAttribute('aria-valuenow',t);
  }
 }
+let titanBars=null;
 function defenseStatus(mission){
  const hud=$('defense-hud'),timer=$('defense-countdown');
+ if(mission4Mode){titanBars??=new TitanBars(document.querySelector('.viewer')||document.body);titanBars.update(mission.stage==='fight'||mission.stage==='titans'?(mission.titans||[]).slice(0,mission.activeTitanCount||0):[]);}
  hud.hidden=false;
  const custom=mission.hud?.();
  const state=mission.phase==='waiting'?'Preparing':mission.phase==='launching'?(mission.launchElapsed<EVAC_ROCKET.ignition?'Thrusters igniting':'Liftoff'):'Wave '+mission.wave+' / 3';

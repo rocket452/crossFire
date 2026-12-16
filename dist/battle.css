@@ -375,3 +375,15 @@ body.mission3-intro .runner-reticle,body.mission3-intro .pilot-reticle,body.miss
 @media (prefers-reduced-motion:reduce){.mission-report-spend{animation:none;box-shadow:0 0 16px 3px rgba(255,200,60,.65)}}
 /* No aiming reticle of any hero over a cinematic (Violet's ring, the Volt/Kage ring and aim-assist circle). */
 body.cinematic-active .runner-reticle,body.cinematic-active .pilot-reticle,body.cinematic-active #runner-aim-assist,body.cinematic-active .violet-player>i,body.mission3-intro .violet-player>i,.viewer:has(.skip-hint-float) .violet-player>i{visibility:hidden!important}
+/* Mission 4: a health bar for each Titan, side by side at the top of the screen */
+.titan-bars{position:absolute;z-index:12;top:18px;left:50%;transform:translateX(-50%);display:flex;gap:10px;width:min(92vw,900px);pointer-events:none}
+.titan-bars[hidden]{display:none}
+.titan-bar{flex:1 1 0;min-width:0;padding:7px 10px;background:#172c32ed;border:1px solid #c5a57577;border-radius:5px;color:#ffe3b1}
+.titan-bar[hidden]{display:none}
+.titan-bar-top{display:flex;justify-content:space-between;gap:8px;font-size:10px;letter-spacing:1px;white-space:nowrap}
+.titan-bar-top b{font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.titan-bar-meter{height:8px;margin-top:6px;overflow:hidden;border-radius:3px;background:#07191f}
+.titan-bar-meter i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#e7995b,#ffd28c);transition:width .15s linear}
+.titan-bar.is-overdrive .titan-bar-meter i{background:linear-gradient(90deg,#d63a2c,#ff8a4a)}
+.titan-bar.is-dead{opacity:.45}
+@media(max-width:700px){.titan-bars{top:62px;gap:5px;width:calc(100vw - 16px)}.titan-bar{padding:4px 6px}.titan-bar-top{font-size:8px}.titan-bar-meter{height:6px;margin-top:3px}}
