@@ -249,6 +249,7 @@ export class Mission4Battle {
    if(this.defendLeft<=0){this.stage='launching';this.phase='launching';this.launchElapsed=0;this.onEvent('Timer up · evacuation rocket igniting.');}
   }else if(this.stage==='launching'){
    this.launchElapsed+=dt;this.rocket.climb(this.launchElapsed);
+   {const {ignition,launchSeconds}=EVAC_ROCKET,t=this.launchElapsed,rise=Math.min(1,t/ignition),fade=1-Math.min(1,Math.max(0,(t-ignition)/(launchSeconds-ignition)))*.6;this.options.onRocketShake?.(.1+.35*rise*fade);}  // minor rumble: builds through ignition, eases off as the rocket climbs away
    if(this.launchElapsed>=EVAC_ROCKET.launchSeconds){
     this.relay.alive=false;this.relay.shapes=[];this.rocket.root.visible=false;this.rocket.padExhaust.visible=false;
     this.stage='titans';this.phase='titans';this.titanTimer=K.titans.telegraph;this.warnTitans();

@@ -93,7 +93,7 @@ import {tipsHtml} from './mission-tips.js?v=r378x';
 import {MissionHeroHealth} from './mission-hero-health.js?v=feedback1';
 import {Mission2Battle} from './mission2-battle.js?v=mission2-missile-navigation-1';
 import {Mission3Battle} from './mission3-battle.js?v=mire-1';
-import {Mission4Battle} from './mission4-battle.js?v=ragdoll-1';
+import {Mission4Battle} from './mission4-battle.js?v=rocket-shake-1';
 import {MissionDialogue} from './mission-dialogue.js?v=mission2-shield-dialogue-1';
 import {showMissionTitleCard} from './mission-title-card.js?v=r378x';
 import {Mission2Terrain,MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2MovementBounds} from './mission2-map.js?v=r378x';
@@ -1518,7 +1518,7 @@ const bruiserOptions={spiderModel,isRooftopHero,onDebris:spec=>physics.addWreck(
    arc:(from,to,color)=>ui.arc(from,to,color),
    visible:districtVisible,walker:robot,startArsenal:()=>arsenal.reset(),pyroclastGround,onPyroclastImpact:pyroclastImpact,onPyroclastDeath:(p,o)=>robotDeathEffects.explode(p,o),onLavaSpawnDeath:point=>{const burst=point.clone().add(new THREE.Vector3(0,.8,0));emitParticle('flash',burst,1,1.1);emitParticle('spark',burst,12,.75);},
     // Mission 3's volcano rumbles the camera, rolls a deep sub-bass drone and booms through the city as it climbs.
-    onVolcanoRumble:(power,volcano)=>{droneImpactShake=Math.max(droneImpactShake,Math.min(1.7,power*2.4));sfx.loop('volcano-rumble','spaceEngineLarge',{at:volcano?.center,volume:.3+.45*power,rate:.3+.2*power});},
+    onRocketShake:power=>{droneImpactShake=Math.max(droneImpactShake,power);},onVolcanoRumble:(power,volcano)=>{droneImpactShake=Math.max(droneImpactShake,Math.min(1.7,power*2.4));sfx.loop('volcano-rumble','spaceEngineLarge',{at:volcano?.center,volume:.3+.45*power,rate:.3+.2*power});},
     onVolcanoBoom:(point,power=1)=>sfx.play('lowFrequency_explosion',{at:point,volume:.72+.45*power,rate:.74-.24*power}),
    titanModel,vanguardModel,roninTexturedModel,pyroclastTexturedModel,onTitanImpact:titanImpact,groundHeight:(x,z)=>terrainHeight(x,z),skitterBuildingBoxes:climbableBuildingBoxes,
    // The DREADNOUGHT mini-boss keeps its keel above every roof, the arcology's cap included.
