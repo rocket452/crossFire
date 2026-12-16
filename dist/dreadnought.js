@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {DREADNOUGHT} from './dreadnought-config.js?v=r372x';
-import {DreadnoughtModel} from './dreadnought-model.js?v=r372x';
+import {DreadnoughtModel} from './dreadnought-model.js?v=drop-1';
 import {DreadnoughtFX} from './dreadnought-fx.js?v=r372x';
 import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r372x';
 import {DreadnoughtDebris} from './dreadnought-debris.js?v=r372x';

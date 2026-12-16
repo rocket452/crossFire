@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
 const root=new URL('../dist/',import.meta.url).href;
 const T=await import(root+'vendor/three.module.js');
-const {LavaSpawn,LAVA_MONSTER,MAGMA_BALL_MATERIAL,skinLavaMonsterGeometry}=await import(root+'mission3-volcano.js?v=r299x');
+const {LavaSpawn,LAVA_MONSTER,MAGMA_BALL_MATERIAL,skinLavaMonsterGeometry,makeBasaltSpawn}=await import(root+'mission3-volcano.js?v=r299x');
 const {UnitDamage}=await import(root+'combat-collision.js');
 const damage=new UnitDamage(),scene=new T.Scene();
 const spawn=new LavaSpawn(scene,damage,{id:'s',position:{x:0,y:0,z:0},getTargets:()=>[],hurtHeroes:()=>{}});
@@ -11,7 +11,7 @@ assert.equal(spawn.model,undefined);assert.equal(spawn.placeholder.length,3);ass
 assert.equal(spawn.combatUnit.shapes,spawn.shapes,'the registered combat unit uses the lava spawn hit collider');
 assert.equal(damage.hurt(spawn.combatUnit,25,new T.Vector3()),25,'the combat system can damage the lava spawn');assert.equal(spawn.combatUnit.health,250);
 // Rigging adds normalized weights to the real mesh geometry and binds it to the procedural bone hierarchy.
-const model={...skinLavaMonsterGeometry(new T.BoxGeometry(1,.8,1)),material:new T.MeshBasicMaterial()};
+const model={...skinLavaMonsterGeometry(new T.BoxGeometry(1,.8,1,10,10,10)),material:new T.MeshBasicMaterial()};
 assert(Math.abs(model.geometry.boundingBox.getSize(new T.Vector3()).y-LAVA_MONSTER.height)<1e-5);
 assert.equal(model.geometry.attributes.skinIndex.count,model.geometry.attributes.position.count);
 assert.equal(model.geometry.attributes.skinWeight.count,model.geometry.attributes.position.count);
@@ -86,10 +86,20 @@ console.log('PASS lava spawn weighted rig, walk/throw animation, hand attachment
   const indexAccessor=gltf.accessors[primitive.indices],indices=readAccessor(primitive.indices,Buffer.prototype.readUInt16LE,2);
   assert.equal(positionAccessor.type,'VEC3');assert.equal(indexAccessor.componentType,5123);
   const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));geometry.setIndex(new T.Uint16BufferAttribute(indices,1));
+  // Match the orientation applied by GLTFLoader before weighting.
+  const node=gltf.nodes.find(n=>n.mesh===0);
+  if(node.rotation)geometry.applyQuaternion(new T.Quaternion().fromArray(node.rotation));
   const model={...skinLavaMonsterGeometry(geometry),material:new T.MeshBasicMaterial()},sc=new T.Scene(),actor=new LavaSpawn(sc,{add:()=>({alive:true})},{id:'private-model',position:{x:0,y:0,z:0},getTargets:()=>[],hurtHeroes:()=>{}});
   actor.useModel(model);assert(actor.model.isSkinnedMesh);assert.equal(actor.model.geometry.attributes.position.count,positionAccessor.count);
   assert.equal(actor.model.skeleton.bones.length,27);
   const bone=actor.model.skeleton.bones.findIndex(b=>b.name==='upperLegR'),skinI=actor.model.geometry.attributes.skinIndex,skinW=actor.model.geometry.attributes.skinWeight;
+  const pos=model.geometry.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    if(pos.getY(i)>.06*LAVA_MONSTER.height)continue;
+    const foot=pos.getX(i)>0?'footR':'footL';
+    assert.equal(actor.model.skeleton.bones[skinI.getX(i)].name,foot,'all sole vertices follow their own ankle');
+    assert.equal(skinW.getX(i),1);
+  }
   let vertex=-1,weight=0;for(let i=0;i<skinI.count;i++)for(let k=0;k<4;k++)if(skinI.getComponent(i,k)===bone&&skinW.getComponent(i,k)>weight){vertex=i;weight=skinW.getComponent(i,k);}
   assert(vertex>=0&&weight>.1,'supplied mesh has vertices weighted to the moving leg');
   const before=new T.Vector3(),after=new T.Vector3();actor.model.skeleton.update();actor.model.getVertexPosition(vertex,before);
@@ -98,4 +108,41 @@ console.log('PASS lava spawn weighted rig, walk/throw animation, hand attachment
   for(const side of ['R','L']){actor.nextThrowSide=side;actor.throwFireball({x:10,y:0,z:0});const hand=actor.handAttachments[side].getWorldPosition(new T.Vector3());assert(actor.handAttachments[side].parent===actor.rig['hand'+side]);assert(actor.fireballs[actor.fireballs.length-1].mesh.position.distanceTo(hand)<.36,'projectile launches from each weighted hand attachment');}
   actor.destroy();console.log('PASS private lava monster GLB rig, deformation and both hand attachments');
  }
+}
+
+// The public creature uses the same articulated gait and alternating throw cycle.
+{
+ const model=makeBasaltSpawn();
+ const actor=new LavaSpawn(new T.Scene(),new UnitDamage(),{
+  id:'basalt',position:{x:3,y:2,z:-7},groundHeight:()=>2
+ });
+ actor.useModel(model);
+ const target={x:3,z:80};
+ actor.throwClock=10;
+ actor.walkBlend=1;
+ const ankle=()=>actor.rig.footL.getWorldPosition(new T.Vector3());
+ actor.animateRig();
+ const start=ankle();
+ for(let i=0;i<16;i++){
+  actor.update(1/60,i/60,target);
+  assert(ankle().distanceTo(start)<.002,'support foot stays planted through stance');
+ }
+ assert.equal(actor.root.position.y,2);
+ actor.throwClock=.5;
+ for(let i=0;i<12;i++)actor.update(1/60,i/60,target);
+ assert(actor.windup>.4&&actor.fireballs.length===0,'anticipation precedes release');
+ for(let i=0;i<19;i++)actor.update(1/60,i/60,target);
+ assert.equal(actor.fireballs.length,1);
+ assert.equal(actor.throwSide,'R');
+ const q=actor.rig.shoulderR.quaternion.clone();
+ for(let i=0;i<50;i++)actor.animateRig();
+ assert(q.angleTo(actor.rig.shoulderR.quaternion)<1e-6,'reapplying the pose never compounds shoulder roll');
+ for(let i=0;i<40;i++)actor.update(1/60,i/60,target);
+ assert.equal(actor.attackStrength,0);
+ assert(Math.abs(actor.rig.shoulderR.rotation.z)<.04);
+ actor.throwFireball(target);
+ assert.equal(actor.throwSide,'L');
+ assert.equal(actor.fireballs.length,2);
+ actor.destroy();
+ console.log('PASS public basalt model, stance, windup, alternating release and recovery');
 }

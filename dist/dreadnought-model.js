@@ -311,7 +311,13 @@ export class DreadnoughtModel {
  // 0 closed .. 1 open.
 // Closed hatches/bay: the additive glow multiplies colour and alpha by level, so at 0 the draw adds nothing; skip it.
  setHatches(k){this.hatch=k;for(const v of this.vls)v.hinge.rotation.z=v.side*k*1.95;this.cellsMat.uniforms.level.value=k;this.cellsMat.visible=k>0;}
- setBay(k){this.bay=k;const e=k*k*(3-2*k);for(const d of this.hangar.doors)d.hinge.rotation.z=d.side*e*1.25;this.hangar.bay.material.uniforms.level.value=k;this.hangar.bay.material.visible=k>0;this.hangar.light.visible=k>.05;}
+ // Two visual requests share the hinges. Only the Bruiser cycle controls
+ // the gameplay weak point, and a wrecked hangar cannot be reopened.
+ setBay(k){this.bay=k;this.poseBay();}
+ setMissileBay(k){this.missileBay=k;this.poseBay();}
+ poseBay(){
+  const k=this.hangar.dead?0:Math.max(this.bay,this.missileBay||0);
+  const e=k*k*(3-2*k);for(const d of this.hangar.doors)d.hinge.rotation.z=d.side*e*1.25;this.hangar.bay.material.uniforms.level.value=k;this.hangar.bay.material.visible=k>0;this.hangar.light.visible=k>.05;}
  setThrust(main,lift){
   this.thrust={main,lift};
   this.engineMouthMat.uniforms.level.value=.35+main*.9;this.enginePlumeMat.uniforms.level.value=main;
@@ -335,7 +341,7 @@ export class DreadnoughtModel {
  update(dt){
   this.time+=dt;const u=this.hullMaterial.userData.uniforms;u.uTime.value=this.time;u.uHit.value=Math.max(0,u.uHit.value-dt*5);
   this.engineMouthMat.uniforms.time.value=this.enginePlumeMat.uniforms.time.value=this.liftPadMat.uniforms.time.value=this.liftJetMat.uniforms.time.value=this.cellsMat.uniforms.time.value=this.hangar.bay.material.uniforms.time.value=this.time;
-  if(this.hangar.light.visible){this.hangar.light.scale.setScalar(1.4+.6*Math.sin(this.time*9));this.hangar.light.material.uniforms.opacity.value=this.bay;}
+  if(this.hangar.light.visible){this.hangar.light.scale.setScalar(1.4+.6*Math.sin(this.time*9));this.hangar.light.material.uniforms.opacity.value=Math.max(this.bay,this.missileBay||0);}
   for(const l of this.lights){const on=(this.time*.8+l.phase)%1<.18;l.glow.material.uniforms.opacity.value=on?1:.15;l.glow.scale.setScalar(on?1.3:.7);}
  }
  // Hit boxes for one part as world boxes {center, half, rotation}.

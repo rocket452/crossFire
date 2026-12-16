@@ -50,10 +50,11 @@ const battle=new Mission2Battle(new THREE.Scene(),{units:[]},{onMissionComplete:
 assert.deepEqual([battle.bunker.root.position.x,battle.bunker.root.position.z],[MISSION2.bunker.x,MISSION2.bunker.z],'evacuation bunker stands on the city side');
 for(const color of ['#c5dbec','#192437','#30244d','#7e9cb8'])assert(battle.bunker.root.children.some(o=>o.material?.color?.equals(new THREE.Color(color))),'bunker uses the Mission 4 rocket palette '+color);
 assert.equal(MISSION2.missile.first,10,'the first heavy missile keeps its 10-second trigger');assert.equal(MISSION2.missile.prep,5,'the heavy missile spends five seconds preparing in its opened bay');assert.equal(MISSION2.missile.interval,60,'heavy missile preparation repeats on the doubled 60-second cadence');
-{const hull=new THREE.Group(),ship={ship:{hull}},bay=Mission2Battle.prototype.makeBay.call({}, {ship});
- assert.deepEqual(bay.group.position.toArray(),[0,-.25,-6.72],'heavy missile bay is seated on the Dreadnought stern circle');
- const rear=new THREE.Vector3(0,1,0).applyQuaternion(bay.group.quaternion);assert.ok(rear.z<-.99,'missile rises out through the rear-facing circle');assert.equal(bay.doors.length,4,'circular iris doors frame the existing stern feature');}
-battle.ships=MISSION2.ships.map(spot=>{const ship=fake();return{ship,spot,engaged:false,bay:{ship,group:new THREE.Group(),doors:[],missile:new THREE.Group()}};});battle.showDialogue=t=>lines.push(t);battle.intro.onLine=t=>lines.push(t);
+battle.ships=MISSION2.ships.map(spot=>{
+ const ship=fake(),group=new THREE.Group();group.scale.setScalar(3.2);ship.root.add(group);
+ Object.assign(ship.ship,{scale:3.2,hangar:{group},setMissileBay(k){this.missileBay=k;}});
+ return {ship,spot,engaged:false};
+});battle.showDialogue=t=>lines.push(t);battle.intro.onLine=t=>lines.push(t);
 battle.reset();assert.equal(battle.phase,'waiting');assert.ok(battle.ships.every(s=>!s.ship.root.visible));
 {const base=new THREE.Vector3(),direction=new THREE.Vector3(0,0,1),mesh=new THREE.Group();mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction);
  const missile={id:'mission2-bunker-missile-qa',alive:true,health:420,position:base,previous:base.clone(),direction,mesh,radius:1.05,materials:[],hitFlash:0};battle.missiles.push(missile);
@@ -70,6 +71,10 @@ step(.2);assert.ok(battle.ships.every(s=>s.engaged&&s.ship.mode==='active'&&!s.a
 {const hp=battle.bunker.health;assert.ok(battle.preparing&&battle.preparing.time>2.5,'first heavy missile has begun preparing on its original schedule');
  assert.equal(lines.filter(line=>line.text==="The Shield is holding! Their weapons can't damage it!").length,1,'soldiers react once as the dreadnoughts first shoot the shield');
  assert.ok(!lines.some(line=>line.text==='That missile is huge! That thing can damage the shield for sure!'),'missile warning waits until launch, not preparation');
+ const {ship,mesh}=battle.preparing;
+ assert.equal(mesh.parent,ship.ship.hangar.group);
+ assert.equal(ship.ship.missileBay,1);
+ assert(mesh.visible&&!mesh.userData.halo.visible);
  step(2.2);assert.ok(battle.preparing,'large missile is still preparing before it launches');
  assert.ok(!lines.some(line=>line.text==='That missile is huge! That thing can damage the shield for sure!'),'launch warning has not played before launch');
  step(.2);assert.ok(battle.missiles.length>0,'large missile has launched');assert.ok(lines.some(line=>line.text==='That missile is huge! That thing can damage the shield for sure!'),'soldiers warn after the first large missile launches');
@@ -79,6 +84,14 @@ step(.2);assert.ok(battle.ships.every(s=>s.engaged&&s.ship.mode==='active'&&!s.a
  assert(entry,'heavy missile has a colored hull material');const undamaged=entry.material.color.clone();
  assert.equal(battle.hurtMissile(launched,1),1);battle.updateMissiles(1/60);
  assert(entry.material.color.r>undamaged.r&&entry.material.color.g<undamaged.g&&entry.material.color.b<undamaged.b,'damaged heavy missile flashes red');
+ assert.equal(launched.mesh,mesh);
+ const releaseY=launched.position.y;
+ battle.updateMissiles(.28);
+ assert(launched.falling&&launched.position.y<releaseY&&!mesh.userData.flames[0].visible);
+ assert(!launched.smokeCarry);
+ battle.updateMissiles(.45);
+ assert(!launched.falling&&mesh.userData.halo.visible&&mesh.userData.flames.every(f=>f.visible));
+ assert(launched.position.y<releaseY-4);
  const shieldHealth=battle.bunker.health,impactStart=battle.bunker.root.position.clone().add(new THREE.Vector3(0,3.5,20));let impactPoint=null;
  battle.options.onMissileDestroyed=point=>{impactPoint=point.clone();};launched.position.copy(impactStart);launched.previous.copy(impactStart);launched.direction.set(0,0,-1);launched.shieldHit=false;launched.alive=true;launched.age=1;launched.scale=1;
  battle.updateMissiles(1);assert.equal(launched.alive,false,'the missile detonates when it reaches the shield');

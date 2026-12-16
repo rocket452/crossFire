@@ -85,42 +85,50 @@ export const LAVA_MONSTER={url:'city-assets/licensed-robots/lava-monster.glb?v=1
 let lavaMonster=null,lavaMonsterReady=null;
 export const MAGMA_BALL_MATERIAL={url:'city-assets/licensed-robots/magma-ball-material.glb?v=1'};
 let magmaBallReady=null,magmaBallLoading=null;
+// Fractions of the upright mesh bounds. The long dorsal flame pulls the
+// bounding centre well behind the hips, and the skull sits below its tip.
+const sides=['L','R'];
 const LAVA_JOINTS=[
-  {name:'root',parent:null,x:0,y:0,z:0},
-  {name:'hips',parent:'root',x:0,y:.48,z:-.1},
-  {name:'spine',parent:'hips',x:0,y:.59,z:-.1},
-  {name:'chest',parent:'spine',x:0,y:.72,z:-.06},
-  {name:'neck',parent:'chest',x:0,y:.83,z:.03},
-  {name:'head',parent:'neck',x:0,y:.91,z:.03},
-  {name:'headTip',parent:'head',x:0,y:.99,z:.02},
-  {name:'shoulderL',parent:'chest',x:-.17,y:.76,z:-.02},
-  {name:'upperArmL',parent:'shoulderL',x:-.3,y:.64,z:-.01},
-  {name:'forearmL',parent:'upperArmL',x:-.39,y:.46,z:.06},
-  {name:'handL',parent:'forearmL',x:-.44,y:.34,z:.12},
-  {name:'fingersL',parent:'handL',x:-.46,y:.32,z:.2},
-  {name:'shoulderR',parent:'chest',x:.17,y:.76,z:-.02},
-  {name:'upperArmR',parent:'shoulderR',x:.3,y:.64,z:-.01},
-  {name:'forearmR',parent:'upperArmR',x:.39,y:.46,z:.06},
-  {name:'handR',parent:'forearmR',x:.44,y:.34,z:.12},
-  {name:'fingersR',parent:'handR',x:.46,y:.32,z:.2},
-  {name:'upperLegL',parent:'hips',x:-.1,y:.47,z:-.08},
-  {name:'lowerLegL',parent:'upperLegL',x:-.12,y:.29,z:-.03},
-  {name:'footL',parent:'lowerLegL',x:-.11,y:.07,z:.07},
-  {name:'toeL',parent:'footL',x:-.11,y:.03,z:.35},
-  {name:'toeTipL',parent:'toeL',x:-.11,y:.02,z:.48},
-  {name:'upperLegR',parent:'hips',x:.1,y:.47,z:-.08},
-  {name:'lowerLegR',parent:'upperLegR',x:.12,y:.29,z:-.03},
-  {name:'footR',parent:'lowerLegR',x:.11,y:.07,z:.07},
-  {name:'toeR',parent:'footR',x:.11,y:.03,z:.35},
-  {name:'toeTipR',parent:'toeR',x:.11,y:.02,z:.48}
-];
-const LAVA_SKIN_SEGMENTS=[
-  ['root','root','hips',.17],['hips','hips','spine',.17],['spine','spine','chest',.18],['chest','chest','neck',.12],['neck','neck','head',.17],['head','head','headTip',.17],
-  ['chest','chest','shoulderL',.12],['shoulderL','shoulderL','upperArmL',.12],['upperArmL','upperArmL','forearmL',.12],['forearmL','forearmL','handL',.11],['handL','handL','fingersL',.15],
-  ['chest','chest','shoulderR',.12],['shoulderR','shoulderR','upperArmR',.12],['upperArmR','upperArmR','forearmR',.12],['forearmR','forearmR','handR',.11],['handR','handR','fingersR',.15],
-  ['hips','hips','upperLegL',.15],['upperLegL','upperLegL','lowerLegL',.15],['lowerLegL','lowerLegL','footL',.13],['footL','footL','toeL',.16],['toeL','toeL','toeTipL',.17],
-  ['hips','hips','upperLegR',.15],['upperLegR','upperLegR','lowerLegR',.15],['lowerLegR','lowerLegR','footR',.13],['footR','footR','toeR',.16],['toeR','toeR','toeTipR',.17]
-];
+  ['root',null,0,0,0],['hips','root',0,.38,.15],['spine','hips',0,.46,.15],
+  ['chest','spine',0,.58,.16],['neck','chest',0,.69,.25],
+  ['head','neck',0,.745,.34],['headTip','head',0,.81,.39],
+  ...sides.flatMap(side=>{
+    const sign=side==='R'?1:-1;
+    return [
+      ['shoulder','chest',.17,.64,.165],['upperArm','shoulder',.28,.6,.16],
+      ['forearm','upperArm',.375,.44,.13],['hand','forearm',.415,.30,.24],
+      ['fingers','hand',.425,.21,.285],['upperLeg','hips',.108,.38,.15],
+      ['lowerLeg','upperLeg',.168,.214,.22],['foot','lowerLeg',.198,.074,.12],
+      ['toe','foot',.206,.036,.25],['toeTip','toe',.21,.02,.35]
+    ].map(([name,parent,x,y,z])=>[name+side,['hips','chest'].includes(parent)?parent:parent+side,sign*x,y,z]);
+  })
+].map(([name,parent,x,y,z])=>({name,parent,x,y,z}));
+const jointIndex=new Map(LAVA_JOINTS.map(({name},i)=>[name,i]));
+
+// Blend only adjacent links. Nearest-bone weighting let the stationary root
+// pull the shins apart and the head take pieces of the back flame with it.
+function lavaWeights(x,y,z,indices,weights,i){
+  const side=x<0?'L':'R',width=Math.abs(x);
+  function blend(a,b,t){
+    const k=smoothstep(clamp01(t));
+    indices[i]=jointIndex.get(a);indices[i+1]=jointIndex.get(b);
+    weights[i]=1-k;weights[i+1]=k;
+  }
+  if((width>.266 && y>.135 && y<.57) || (width>.204 && y>=.57 && z>.015)){
+    if(y<.365)return blend('hand'+side,'forearm'+side,(y-.26)/.09);
+    if(y<.52)return blend('forearm'+side,'upperArm'+side,(y-.39)/.10);
+    if(width>.29)return blend('shoulder'+side,'upperArm'+side,(width-.29)/.078);
+    return blend('chest','shoulder'+side,(width-.204)/.082);
+  }
+  if(y<.435){
+    if(y<.15)return blend('foot'+side,'lowerLeg'+side,(y-.064)/.063);
+    if(y<.30)return blend('lowerLeg'+side,'upperLeg'+side,(y-.163)/.107);
+    return blend('upperLeg'+side,'hips',Math.max((y-.31)/.12,(.09-width)/.085));
+  }
+  if(y>.61&&width<.129&&z>.265)return blend('chest','head',Math.min((z-.265)/.095,(y-.61)/.075));
+  if(y<.51)return blend('hips','spine',(y-.435)/.075);
+  blend('spine','chest',(y-.51)/.09);
+}
 export function skinLavaMonsterGeometry(source,height=LAVA_MONSTER.height){
   const geometry=source.clone();
   geometry.computeBoundingBox();
@@ -132,20 +140,9 @@ export function skinLavaMonsterGeometry(source,height=LAVA_MONSTER.height){
   geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
   const dimensions=geometry.boundingBox.getSize(new THREE.Vector3()),joints={};
   for(const joint of LAVA_JOINTS)joints[joint.name]=new THREE.Vector3(joint.x*dimensions.x,joint.y*height,joint.z*dimensions.z);
-  const skinIndex=new Uint16Array(position.count*4),skinWeight=new Float32Array(position.count*4),boneIndex=new Map(LAVA_JOINTS.map((joint,index)=>[joint.name,index]));
+  const skinIndex=new Uint16Array(position.count*4),skinWeight=new Float32Array(position.count*4);
   for(let i=0;i<position.count;i++){
-    const p=new THREE.Vector3(position.getX(i),position.getY(i),position.getZ(i)),bestScore=[-1,-1,-1,-1],bestBone=[0,0,0,0];
-    for(const [bone,aName,bName,radius] of LAVA_SKIN_SEGMENTS){
-      const a=joints[aName],b=joints[bName],abX=b.x-a.x,abY=b.y-a.y,abZ=b.z-a.z,denom=abX*abX+abY*abY+abZ*abZ;
-      const t=denom>1e-9?clamp01(((p.x-a.x)*abX+(p.y-a.y)*abY+(p.z-a.z)*abZ)/denom):0;
-      const dx=p.x-a.x-abX*t,dy=p.y-a.y-abY*t,dz=p.z-a.z-abZ*t,score=Math.exp(-(dx*dx+dy*dy+dz*dz)/(2*radius*radius));
-      if(score>bestScore[3]){
-        let k=3;while(k>0&&score>bestScore[k-1]){bestScore[k]=bestScore[k-1];bestBone[k]=bestBone[k-1];k--;}
-        bestScore[k]=score;bestBone[k]=boneIndex.get(bone);
-      }
-    }
-    const total=bestScore[0]+bestScore[1]+bestScore[2]+bestScore[3];
-    for(let k=0;k<4;k++){skinIndex[i*4+k]=bestBone[k];skinWeight[i*4+k]=bestScore[k]/total;}
+    lavaWeights(position.getX(i)/(dimensions.x||1),position.getY(i)/height,position.getZ(i)/(dimensions.z||1),skinIndex,skinWeight,i*4);
   }
   geometry.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(skinIndex,4));
   geometry.setAttribute('skinWeight',new THREE.Float32BufferAttribute(skinWeight,4));
@@ -161,21 +158,87 @@ function makeLavaRig(root,model){
   }
   const skinned=new THREE.SkinnedMesh(model.geometry,model.material);skinned.name='Lava Spawn weighted mesh';skinned.castShadow=skinned.receiveShadow=true;skinned.frustumCulled=false;root.add(skinned);
   const attachments={};
-  for(const side of ['L','R']){const hand=new THREE.Object3D();hand.name='lava-hand-'+side+'-fire-attachment';hand.position.z=.06*LAVA_MONSTER.height;bones.get('hand'+side).add(hand);attachments[side]=hand;}
+  for(const side of ['L','R']){const hand=new THREE.Object3D();hand.name='lava-hand-'+side+'-fire-attachment';hand.position.set(0,-.055*LAVA_MONSTER.height,.045*model.dimensions.z);bones.get('hand'+side).add(hand);attachments[side]=hand;}
   root.updateWorldMatrix(true,true);
   const skeleton=new THREE.Skeleton(LAVA_JOINTS.map(joint=>bones.get(joint.name)));
   skinned.bind(skeleton,root.matrixWorld);
   return{mesh:skinned,bones:Object.fromEntries(bones),attachments};
 }
+// Isolate hot seams from the albedo already sampled by the standard shader.
+// Stone retains its normal map and shadow response, even with bloom disabled.
+function temperBasalt(material){
+  material.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+      float heat=smoothstep(.065,.52,diffuseColor.r-diffuseColor.b);
+      totalEmissiveRadiance+=heat*vec3(2.5,.14+diffuseColor.g*1.25,.012);
+      diffuseColor.rgb*=mix(vec3(.26,.30,.39),vec3(1.),heat);
+    `);
+  };
+  return material;
+}
+
+// Public build: one shared low-poly mesh of articulated basalt plates.
+// Assign each rigid plate to its joint directly, including the glowing core.
+export function makeBasaltSpawn(){
+  const parts=[],dimensions=new THREE.Vector3(1.6,LAVA_MONSTER.height,1.6);
+  const joints=Object.fromEntries(LAVA_JOINTS.map(j=>[j.name,new THREE.Vector3(j.x,j.y,j.z).multiply(dimensions)]));
+  const rock='#605974',edge='#918ca2',dark='#302938',lava='#ff5a0a',gold='#ffcd51';
+  function plate(bone,color,x,y,z,w,h,d,tilt=0,spike=false){
+    const g=spike?new THREE.ConeGeometry(1,2,5).toNonIndexed():new THREE.IcosahedronGeometry(1);
+    g.scale(w,h,d).rotateZ(tilt).translate(x,y,z);
+    const n=g.attributes.position.count,c=new THREE.Color(color);
+    const rgb=new Float32Array(n*3),indices=new Uint16Array(n*4),weights=new Float32Array(n*4);
+    for(let i=0;i<n;i++){
+      c.toArray(rgb,i*3);indices[4*i]=jointIndex.get(bone);weights[4*i]=1;
+    }
+    g.setAttribute('color',new THREE.BufferAttribute(rgb,3));
+    g.setAttribute('skinIndex',new THREE.BufferAttribute(indices,4));
+    g.setAttribute('skinWeight',new THREE.BufferAttribute(weights,4));
+    parts.push(g);
+  }
+  plate('hips',dark,0,.887,.24,.43,.28,.28);
+  plate('spine',lava,0,1.14,.25,.31,.39,.24);
+  plate('chest',rock,0,1.394,.24,.61,.408,.36);
+  plate('chest',lava,0,1.38,.53,.19,.235,.091);
+  plate('chest',gold,0,1.39,.594,.1,.146,.05);
+  plate('head',dark,0,1.73,.51,.29,.274,.244);
+  plate('head',rock,0,1.61,.64,.206,.084,.139);
+  for(const side of sides){
+    const s=side==='R'?1:-1;
+    plate('head',gold,s*.096,1.76,.707,.103,.037,.045,s*.23);
+    plate('head',rock,s*.129,1.846,.65,.18,.09,.116,s*.22);
+    plate('head',edge,s*.218,1.978,.48,.093,.224,.088,-s*.5,true);
+    plate('chest',lava,s*.16,1.88,.015,.115,.414,.113,-s*.32,true);
+    plate('chest',rock,s*.15,1.75,.014,.156,.3,.15,-s*.32,true);
+    plate('chest',edge,s*.25,1.51,.469,.29,.139,.133,s*.35);
+    plate('shoulder'+side,rock,s*.5,1.51,.27,.292,.269,.321);
+    plate('shoulder'+side,edge,s*.62,1.68,.21,.122,.217,.137,-s*.63,true);
+    plate('upperArm'+side,lava,s*.545,1.2,.234,.13,.33,.137,-s*.31);
+    plate('upperArm'+side,dark,s*.56,1.24,.225,.173,.199,.188);
+    plate('forearm'+side,rock,s*.637,.93,.304,.208,.33,.236);
+    plate('hand'+side,lava,s*.662,.688,.386,.16,.14,.16);
+    plate('hand'+side,dark,s*.662,.563,.426,.201,.202,.221);
+    plate('upperLeg'+side,rock,s*.217,.681,.267,.196,.29,.212,s*.23);
+    plate('lowerLeg'+side,lava,s*.274,.407,.29,.134,.277,.146);
+    plate('lowerLeg'+side,edge,s*.276,.471,.436,.159,.143,.101);
+    plate('lowerLeg'+side,dark,s*.305,.298,.221,.18,.154,.182);
+    plate('foot'+side,rock,s*.318,.132,.295,.228,.155,.313);
+    for(let j=-1;j<=1;j++)plate('foot'+side,gold,s*.318+j*.104,.066,.49,.066,.074,.14);
+  }
+  const geometry=mergeGeometries(parts);
+  geometry.computeBoundingSphere();
+  return {geometry,joints,dimensions,material:temperBasalt(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.83}))};
+}
+
 export function loadLavaMonster(){
   if(!lavaMonster)lavaMonster=typeof location==='undefined'?Promise.resolve(null):import('./vendor/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().loadAsync(LAVA_MONSTER.url)).then(gltf=>{
     gltf.scene.updateMatrixWorld(true);let mesh=null;gltf.scene.traverse(o=>{if(o.isMesh&&!mesh)mesh=o;});
-    if(!mesh)return null;
+    if(!mesh)throw new Error('No lava monster mesh');
     const material=mesh.material;
-    if(material.map){material.emissiveMap=material.map;material.emissive.setRGB(.5,.25,.1);material.emissiveIntensity=.55;}
+    temperBasalt(material);
     const source=mesh.geometry.clone().applyMatrix4(mesh.matrixWorld),rigged=skinLavaMonsterGeometry(source);
     return lavaMonsterReady={...rigged,material};
-  }).catch(()=>null);
+  }).catch(()=>{lavaMonsterReady=makeBasaltSpawn();return lavaMonsterReady;});
   return lavaMonster;
 }
 export function loadMagmaBallMaterial(){
@@ -1479,6 +1542,7 @@ export class LavaSpawn {
     this.walkPhase = 0;
     this.walkBlend = 0;
     this.attackStrength = 0;
+    this.windup = 0;
     this.throwSide = 'R';
     this.nextThrowSide = 'R';
     this.fireballs = [];
@@ -1511,6 +1575,11 @@ export class LavaSpawn {
   useModel(model) {
     if (this.model) return;
     const rig=makeLavaRig(this.root,model);
+    this.restHipY=rig.bones.hips.position.y;
+    const thigh=rig.bones.lowerLegL.position,shin=rig.bones.footL.position;
+    this.leg={a:Math.hypot(thigh.y,thigh.z),b:Math.hypot(shin.y,shin.z),
+      hip:Math.atan2(thigh.z,-thigh.y),knee:Math.atan2(shin.z,-shin.y),
+      drop:-thigh.y-shin.y,reach:thigh.z+shin.z};
     this.model=rig.mesh;this.rig=rig.bones;this.handAttachments=rig.attachments;
     for (const part of this.placeholder) { this.root.remove(part); part.geometry.dispose(); part.material.dispose(); }
     this.placeholder.length = 0;
@@ -1538,7 +1607,7 @@ export class LavaSpawn {
     const dir = new THREE.Vector3(player.x - this.root.position.x, 0, player.z - this.root.position.z);
     if (dir.lengthSq() < 1e-6) dir.set(Math.sin(this.root.rotation.y), 0, Math.cos(this.root.rotation.y));
     dir.normalize();
-    this.throwSide=this.nextThrowSide;this.nextThrowSide=this.nextThrowSide==='R'?'L':'R';this.attackStrength=1;
+    this.throwSide=this.nextThrowSide;this.nextThrowSide=this.nextThrowSide==='R'?'L':'R';this.attackStrength=1;this.windup=0;
     this.animateRig();this.root.updateWorldMatrix(true,true);
     const hand=this.handAttachments?.[this.throwSide];
     if(hand)from.copy(hand.getWorldPosition(new THREE.Vector3())).addScaledVector(dir,.35);
@@ -1555,26 +1624,44 @@ export class LavaSpawn {
     sfx.play('magmaRoll',{at:from});this.fireballs.push({ mesh, velocity: dir.multiplyScalar(MAGMA_BALL.speed), life: MAGMA_BALL.life, axis, hitClock: 0, groundY: this.groundY });
   }
 
+  // Solve the two leg links in the sagittal plane. The planted ankle
+  // travels backwards at chase speed, then clears the street on the return.
+  plantFoot(side,phase,bob) {
+    const {a,b,hip,knee,drop,reach}=this.leg;
+    const swing=phase>=.5,t=swing?phase*2-1:phase*2;
+    const step=.31*this.walkBlend;
+    const forward=reach+step*(swing?2*smoothstep(t)-1:1-2*t);
+    const down=drop+bob-(swing ? .17*Math.sin(Math.PI*t)**2*this.walkBlend : 0);
+    const bend=Math.acos(THREE.MathUtils.clamp((forward*forward+down*down-a*a-b*b)/(2*a*b),-1,1));
+    const thigh=Math.atan2(forward,down)+Math.atan2(b*Math.sin(bend),a+b*Math.cos(bend));
+    const upper=this.rig['upperLeg'+side],lower=this.rig['lowerLeg'+side];
+    upper.rotation.x=hip-thigh;
+    lower.rotation.x=bend+knee-hip;
+    this.rig['foot'+side].rotation.x=-upper.rotation.x-lower.rotation.x;
+  }
+
   animateRig() {
     if(!this.rig)return;
-    const gait=Math.sin(this.walkPhase)*this.walkBlend,liftL=Math.max(0,Math.cos(this.walkPhase))*this.walkBlend,liftR=Math.max(0,-Math.cos(this.walkPhase))*this.walkBlend;
-    const bob=this.walkBlend*(.025+.045*(.5+.5*Math.cos(this.walkPhase*2)));
-    this.rig.hips.position.y=this.rig.hips.userData.restY??(this.rig.hips.userData.restY=this.rig.hips.position.y);
-    this.rig.hips.position.y+=bob;
-    this.rig.spine.rotation.x=-.025+Math.sin(this.age*2.1)*.025-this.hitReaction*.12-this.attackStrength*.08;
-    this.rig.chest.rotation.x=Math.sin(this.age*2.1)*.035-this.hitReaction*.13-this.attackStrength*.12;
-    this.rig.chest.rotation.z=-.07*gait;
-    this.rig.head.rotation.x=Math.sin(this.age*1.8)*.045+this.hitReaction*.2;
-    this.rig.head.rotation.z=Math.sin(this.age*1.35)*.035+.04*gait;
-    this.rig.upperLegL.rotation.x=.5*gait;this.rig.upperLegR.rotation.x=-.5*gait;
-    this.rig.lowerLegL.rotation.x=.62*liftL;this.rig.lowerLegR.rotation.x=.62*liftR;
-    this.rig.footL.rotation.x=-this.rig.lowerLegL.rotation.x*.55;this.rig.footR.rotation.x=-this.rig.lowerLegR.rotation.x*.55;
-    this.rig.shoulderL.rotation.x=-.22*gait;this.rig.shoulderR.rotation.x=.22*gait;
-    this.rig.upperArmL.rotation.x=0;this.rig.upperArmR.rotation.x=0;
-    this.rig.forearmL.rotation.x=0;this.rig.forearmR.rotation.x=0;
-    const arm=this.throwSide,side=arm==='R'?1:-1,attack=this.attackStrength;
-    this.rig['shoulder'+arm].rotation.x-=.22*attack;this.rig['shoulder'+arm].rotation.z+=side*.38*attack;
-    this.rig['upperArm'+arm].rotation.x-=.9*attack;this.rig['forearm'+arm].rotation.x+=.48*attack;
+    const r=this.rig,phase=this.walkPhase/(2*Math.PI),gait=Math.cos(this.walkPhase)*this.walkBlend;
+    const arm=this.windup>0?this.nextThrowSide:this.throwSide,sign=arm==='R'?1:-1;
+    const load=this.windup,release=smoothstep(this.attackStrength);
+    const breath=Math.sin(this.age*2.3);
+    const bob=-this.walkBlend*(.038+.057*gait*gait)-.076*load-.04*this.hitReaction;
+    r.hips.position.y=this.restHipY+bob;
+    this.plantFoot('L',phase,bob);
+    this.plantFoot('R',(phase+.5)%1,bob);
+    r.spine.rotation.x=.025*breath+.055*this.walkBlend-.16*this.hitReaction-.10*load+.14*release;
+    r.chest.rotation.set(.025*breath-.08*this.hitReaction+.1*release,
+      -.09*gait+sign*(.32*load-.38*release),.055*gait+sign*(.09*load-.065*release));
+    r.head.rotation.set(-.7*(r.spine.rotation.x+r.chest.rotation.x),-.72*r.chest.rotation.y,-.65*r.chest.rotation.z);
+    for(const side of sides){
+      const s=side==='R'?1:-1,active=side===arm;
+      const pull=active?load:0,push=active?release:0;
+      r['shoulder'+side].rotation.set(-s*.31*gait+.55*pull-.69*push,0,s*(.03+.18*pull-.13*push));
+      r['upperArm'+side].rotation.x=-s*.13*gait+.18*pull-.23*push;
+      r['forearm'+side].rotation.x=-.075+.04*breath-.42*pull+.28*push;
+      r['hand'+side].rotation.x=.1*pull-.24*push;
+    }
   }
 
   update(dt, time, player) {
@@ -1587,8 +1674,22 @@ export class LavaSpawn {
       if (distance > 6) { p.x += dx / distance * 2.2 * dt; p.z += dz / distance * 2.2 * dt; walking=true; }
       this.root.rotation.y = Math.atan2(dx, dz);
     }
-    this.walkBlend+=((walking?1:0)-this.walkBlend)*Math.min(1,dt*8);this.walkPhase+=dt*(walking?7.5:2.2);this.attackStrength=Math.max(0,this.attackStrength-dt*2.8);this.hitReaction=Math.max(0,this.hitReaction-dt*3.5);
-    this.root.position.y = .06 + Math.abs(Math.sin(time * 2 + this.age)) * .06;
+    this.walkBlend+=((walking?1:0)-this.walkBlend)*(1-Math.exp(-dt*12));
+    if(walking)this.walkPhase=(this.walkPhase+dt*2.2*Math.PI/.62)%(2*Math.PI);
+    this.attackStrength=Math.max(0,this.attackStrength-dt/.48);
+    this.hitReaction=Math.max(0,this.hitReaction-dt*3.5);
+    this.throwClock-=dt;
+    const remaining=this.throwClock;
+    this.windup=player?smoothstep(clamp01((.52-remaining)/.36)):0;
+    // Bring the arm through before the existing release tick.
+    if(player&&remaining<.16){
+      const through=smoothstep(clamp01(1-remaining/.16));
+      this.windup*=1-through;
+      this.throwSide=this.nextThrowSide;
+      this.attackStrength=through;
+    }
+    const floor=this.groundHeight?.(p.x,p.z);
+    p.y=Number.isFinite(floor)?floor:this.groundY;
     if(this.shell){this.shell.rotation.y+=dt*1.8;this.shell.rotation.x+=dt*1.1;}
     this.animateRig();this.root.updateWorldMatrix(true,true);
     const shape = this.shapes[0];
@@ -1599,7 +1700,6 @@ export class LavaSpawn {
       this.barBack.position.set(0, top, 0); this.barFill.position.set(-1.1, top, 0); this.barFill.scale.set(2.2 * fraction, .24, 1);
     }
     this.root.scale.setScalar(1 + this.flash * (this.model ? .5 : 2));
-    this.throwClock -= dt;
     if (this.throwClock <= 0 && player) { this.throwClock = 2.8 + Math.random() * 1.2; this.throwFireball(player); }
     for (let i = this.fireballs.length - 1; i >= 0; i--) {
       const fireball = this.fireballs[i];
