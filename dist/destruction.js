@@ -12,9 +12,9 @@ export const DEBRIS_SECONDS=9; // a fragment still moving this long after it bro
 const sectionHealth=type=>({column:10,slab:6,wall:4}[type]??4)*BUILDING_DURABILITY_MULTIPLIER;
 // Physics-only module: real rigid bodies, support bookkeeping, and bounded activation.
 export class DestructionWorld {
- constructor({onDamage=()=>{},onDetach=()=>{},onCollapse=()=>{},onFreeze=()=>{},onMove=()=>{},maxDynamic=160,playerReserve=0}={}){
+ constructor({onDamage=()=>{},onDetach=()=>{},onCollapse=()=>{},onBuildingDestroyed=()=>{},onFreeze=()=>{},onMove=()=>{},maxDynamic=160,playerReserve=0}={}){
   this.world=new CANNON.World({gravity:new CANNON.Vec3(0,-9.81,0),allowSleep:true});this.world.broadphase=new CityBroadphase();this.world.collisionMatrix=new CANNON.ObjectCollisionMatrix();this.world.collisionMatrixPrevious=new CANNON.ObjectCollisionMatrix();this.presetIterations=getPreset(getQuality()).physicsIterations;onApply(p=>{this.presetIterations=p.physicsIterations;this.applyPerfDebris();});this.world.defaultContactMaterial.friction=.62;this.world.defaultContactMaterial.restitution=.07;
-  this.chunks=[];this.queryGrid=new SectionQueryGrid();this.chunks.querySegment=(a,b,r)=>this.queryGrid.query(a,b,r);this.buildings=new Map();this.dynamic=[];this.falling=new Set();this.wrecks=[];this.robotWrecks=new Map();this.queue=[];this.pending=new Set();this.groundContacts=new Set();this.terrainBodies=new Set();this.terrainSlopes=[];this.collisionlessFragments=0;this.clock=0;this.impacts=0;this.detached=0;this.collapses=0;this.baseMaxDynamic=maxDynamic;this.presetDebris=getPreset(getQuality()).maxActiveDebris;onApply(p=>{this.presetDebris=p.maxActiveDebris;this.applyPerfDebris();});this.playerReserve=Math.max(0,Math.min(maxDynamic-1,playerReserve));this.applyPerfDebris();perfTradeoffs.onChange(id=>{if(id==='debris')this.applyPerfDebris();});this.onDamage=onDamage;this.onDetach=onDetach;this.onCollapse=onCollapse;this.onFreeze=onFreeze;this.onMove=onMove;
+  this.chunks=[];this.queryGrid=new SectionQueryGrid();this.chunks.querySegment=(a,b,r)=>this.queryGrid.query(a,b,r);this.buildings=new Map();this.dynamic=[];this.falling=new Set();this.wrecks=[];this.robotWrecks=new Map();this.queue=[];this.pending=new Set();this.groundContacts=new Set();this.terrainBodies=new Set();this.terrainSlopes=[];this.collisionlessFragments=0;this.clock=0;this.impacts=0;this.detached=0;this.collapses=0;this.baseMaxDynamic=maxDynamic;this.presetDebris=getPreset(getQuality()).maxActiveDebris;onApply(p=>{this.presetDebris=p.maxActiveDebris;this.applyPerfDebris();});this.playerReserve=Math.max(0,Math.min(maxDynamic-1,playerReserve));this.applyPerfDebris();perfTradeoffs.onChange(id=>{if(id==='debris')this.applyPerfDebris();});this.onDamage=onDamage;this.onDetach=onDetach;this.onCollapse=onCollapse;this.onBuildingDestroyed=onBuildingDestroyed;this.onFreeze=onFreeze;this.onMove=onMove;
   const ground=new CANNON.Body({mass:0,shape:new CANNON.Plane()});ground.quaternion.setFromEuler(-Math.PI/2,0,0);ground.position.y=.08;ground.aabbNeedsUpdate=true;this.world.addBody(ground);this.terrainBodies.add(ground);
  }
  // Performance switch 5 (less debris): fewer debris bodies and falling sections, earlier settling, fewer solver passes.
@@ -80,7 +80,7 @@ export class DestructionWorld {
  // Count each original section once, including structural collapse detachments.
  recordDestroyed(c){const b=this.buildings.get(c.building);if(!b||b.collisionDisabled)return;b.destroyed.add(c);if(b.destroyed.size>=Math.ceil(b.chunks.length*BUILDING_COLLISION_RELEASE_FRACTION))this.disableBuildingCollision(b);}
  disableBuildingCollision(b){
-  b.collisionDisabled=true;const members=new Set(b.chunks);this.queue=this.queue.filter(t=>!members.has(t.c));
+  b.collisionDisabled=true;this.onBuildingDestroyed(b.chunks[0]?.building);const members=new Set(b.chunks);this.queue=this.queue.filter(t=>!members.has(t.c));
   this.dynamic=this.dynamic.filter(c=>!members.has(c));
   // Collision release must not freeze a half-collapsed tower in mid-air. Finish
   // its collapse with cheap ballistic debris, outside the bounded rigid-body pool.
@@ -141,7 +141,7 @@ export class DestructionWorld {
  }
  // Every weapon shares health and persistent scorch, including nonlethal hits.
  damageChunk(c,amount,{source=null}={}){
-  amount*=(source==='siege-walker'||source==='bastion'||source==='argus'||source==='astra-ronin'||source==='solar-cannon'||source==='pyroclast')?1:NON_ROBOT_BUILDING_DAMAGE_MULTIPLIER;
+  amount*=(source==='siege-walker'||source==='bastion'||source==='argus'||source==='astra-ronin'||source==='titan'||source==='solar-cannon'||source==='pyroclast')?1:NON_ROBOT_BUILDING_DAMAGE_MULTIPLIER;
   // Sections flagged indestructible (landmark structures) ignore all damage, detachment and collapse.
   if(!(amount>0)||c.collisionDisabled||c.indestructible)return;
   c.hp=Math.max(0,c.hp-amount);

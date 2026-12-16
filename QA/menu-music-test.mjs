@@ -56,7 +56,7 @@ assert.equal(document.count('pointerdown'),0);
 
 const battle=fs.readFileSync('dist/battle.js','utf8');
 assert.match(battle,/\nif\(!embeddedMission\(\)&&\(districtMode\|\|practiceMode\)\)menuMusic\.start\(\);/, 'opens with the score');
-assert.match(battle,/\n onStart:\(id,build\)=>\{\r?\n  [^\n]*menuMusic\.stop\(1\.2\);MissionMusic\.stopMenu\(1\.2\);/, 'stops when a mission deploys');
+assert.match(battle,/\n onStart:\(id,build\)=>\{\r?\n  [^\n]*menuMusic\.stop\(\);MissionMusic\.stopMenu\(\);stopParentMenuMusic\(0\);/, 'stops title music immediately when a mission deploys');
 assert.ok((battle.match(/menuMusic\.start\(\)/g)||[]).length>=3,'returns when a briefing reopens');
 console.log('PASS menu music: starts with the menu, survives autoplay blocking, persists across menus and stops for missions');
 {
@@ -67,4 +67,24 @@ console.log('PASS menu music: starts with the menu, survives autoplay blocking, 
  menuMusic.hold(false);menuMusic.start();
  assert.equal(menuMusic.active,true,'released menu score starts normally');menuMusic.stop();
  console.log('PASS menu music stays silent while held after a quit');
+}
+{
+ const windowListeners=new Map();
+ const window={parent:null,addEventListener(type,fn){(windowListeners.get(type)||windowListeners.set(type,new Set()).get(type)).add(fn);},removeEventListener(type,fn){windowListeners.get(type)?.delete(fn);}};
+ window.parent=window;
+ globalThis.window=window;globalThis.location={origin:'http://game.test',href:'http://game.test/'};
+ globalThis.document.createElement=()=>({contentWindow:{postMessage(){}},style:{},dataset:{},setAttribute(){},addEventListener(){},focus(){},remove(){}});
+ globalThis.document.body={appendChild(){}};
+ const dispatch=event=>(windowListeners.get('message')||[]).forEach(fn=>fn(event));
+ const {startBackgroundMission,setMenuMusicStopper}=await import('../dist/mission-handoff.js?zero-fade-test');
+ let parentFade=null,frameFade=null;
+ setMenuMusicStopper(fade=>{parentFade=fade;});
+ const handoff=startBackgroundMission('http://game.test/mission',{onMenuMusicStop:fade=>{frameFade=fade;}});
+ const source=handoff.frame.contentWindow;
+ dispatch({origin:location.origin,source,data:{type:'crossfire-stop-menu-music',fade:0}});
+ assert.equal(frameFade,0,'embedded mission stop preserves a zero-second fade');
+ dispatch({origin:location.origin,source:window,data:{type:'crossfire-stop-menu-music',fade:0}});
+ assert.equal(parentFade,0,'parent stop preserves a zero-second fade');
+ dispatch({origin:location.origin,source,data:{type:'crossfire-return-to-missions'}});
+ console.log('PASS zero-duration music stop survives mission handoff');
 }

@@ -1,4 +1,4 @@
-import {embeddedMission,setMenuMusicStopper} from './mission-handoff.js?v=r374x';
+import {embeddedMission,setMenuMusicStopper} from './mission-handoff.js?v=music-stop-1';
 const url=new URL(location.href);
 // Feedback box and anonymous play data. Started first (and not awaited) so console errors during loading are captured; does nothing while FEEDBACK_ENDPOINT is empty.
 import('./feedback.js?v=r374x').then(m=>m.initFeedback()).catch(error=>console.warn('Feedback unavailable',error));
@@ -15,5 +15,5 @@ const scene=url.searchParams.get('scene')||'mission-1',practice=url.searchParams
 let quietTitle=false;try{quietTitle=sessionStorage.getItem('crossfire.quietTitle')==='1';sessionStorage.removeItem('crossfire.quietTitle');}catch{}
 menuMusic.hold(quietTitle);
 if(!embeddedMission()&&!quietTitle&&(scene==='mission-1'||scene==='wave-defense'||practice))menuMusic.start();
-await import('./battle.js?v=port-combined-1');
+await import('./battle.js?v=mission2-missile-navigation-1');
 menuMusic.hold(false);

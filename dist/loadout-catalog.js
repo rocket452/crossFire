@@ -24,7 +24,7 @@ export const HEROES=Object.freeze({
   color:'#77e4ff'},
  ninja:{id:'ninja',name:'Kage',role:'Precision ninja · aerial assassin',
   description:'A shadow ninja who strikes from above and vanishes before the return fire lands.',
-  identity:'Get high, pick the target, land a precise attack, use movement or a takedown to reposition, chain into the next. Powerful when played well, never an auto-kill teleporter.',
+  identity:'Get high, pick the target, land a precise attack, use movement or a takedown to reposition, chain into the next.',
   resource:'No energy: every ability runs on its own cooldown. Kills and clean hits feed his tempo.',
   movement:'Double jump, wall jumps and long air time. The most vertical hero; weak on open ground.',
   mastery:'Each ability earns mastery from the damage it really deals, its takedowns and multi-target hits. Unequipped abilities earn a share at mission end.',

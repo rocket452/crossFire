@@ -13,7 +13,7 @@ import {MissionDialogue} from './mission-dialogue.js?v=mission2-shield-dialogue-
 
 // Mission 4 — Last Lift. The wave-defense map and rocket, with a different enemy script: packs of three Mireguards walk in
 // from random angles toward the rocket, Skitters climb in from the map edges and hunt the player, and once the timer runs
-// out and the rocket has lifted off, four TITAN-06 units beam down around the middle of the map to finish the fight.
+// out and the rocket has lifted off, one to four TITAN-06 units beam down based on difficulty.
 export const MISSION4=Object.freeze({
  music:'./audio/mission4-theme.mp3?v=1',
  prepSeconds:4,
@@ -24,6 +24,7 @@ export const MISSION4=Object.freeze({
  victoryDelay:9
 });
 const TAU=Math.PI*2;
+const TITAN_COUNT_BY_DIFFICULTY=Object.freeze({easy:1,normal:2,hard:3,'zero-hour':4});
 const bounds=WAVE_DEFENSE_BOUNDS;
 const centre=new THREE.Vector3(RELAY.x,0,RELAY.z);
 
@@ -38,12 +39,14 @@ export class Mission4Battle {
   this.rocket=new DefenseRocket(scene,RELAY);
   this.relay=damage.add(RELAY.id,'structure',{root:this.rocket.root,evac:true},EVAC_ROCKET.health);
   this.relay.shapes=this.rocket.shapes;
+  this.activeTitanCount=0;
   const K=MISSION4;
   this.energy=new RaiderEnergyEffects(scene);this.beamIn=new BeamInFX(scene);
   const common={...options.bruiser,getBuildings:()=>options.buildings||[],isMireguardPathClear:options.roninPathClear,isPathClear:options.roninPathClear||(()=>true),energyEffects:this.energy,onEvent:()=>{},bounds};
   this.mireguards=Array.from({length:K.mireguards.pool},(_,i)=>{
    const unit=new Mireguard(scene,damage,{...common,id:'mission4-mireguard-'+i,config:{walkSpeed:K.mireguards.walkSpeed,flinchDamage:Infinity,headFlinchCooldown:K.mireguards.headFlinchCooldown},getTargets:origin=>this.mireguardTargets(origin,unit)});
    unit.sensesHero=()=>true;   // awareness is just the aggro radius, not the front-facing vision cone
+   unit.wander=dt=>this.marchToRocket(unit,dt);
    unit.arena={movementBounds:{...bounds},dashBounds:{...bounds}};   // Mireguard otherwise clamps to the +-112 m Combat Testing arena
    return unit;
   });
@@ -62,7 +65,7 @@ export class Mission4Battle {
  }
  reset(){
   this.dialogue?.clear();this.prepLineShown=false;this.exportLineShown=false;this.cleanupDialogueShown=false;
-  this.relayFlashRemaining=0;this.relayFlash=0;this.rocket.reset();this.launchElapsed=0;this.victoryRemaining=null;this.upgrades.clear();
+  this.relayFlashRemaining=0;this.relayFlash=0;this.rocket.reset();this.launchElapsed=0;this.victoryRemaining=null;this.activeTitanCount=0;this.upgrades.clear();
   this.relay.shapes=this.rocket.shapes;this.relay.health=this.relay.maxHealth;this.relay.alive=true;
   this.walker.dead=true;this.walker.root.visible=false;if(this.walker.combatUnit){this.walker.combatUnit.alive=false;this.walker.combatUnit.shapes=[];}
   if(!this.mireguards)return;
@@ -120,6 +123,7 @@ export class Mission4Battle {
   if(!legs)return;
   const speed=legs===2?unit.config.walkSpeed:unit.config.crippledSpeed;
   if(unit.moveToward(goal,speed,dt)){
+   unit.moving=true;
    const yaw=Math.atan2(goal.x-unit.root.position.x,goal.z-unit.root.position.z),d=Math.atan2(Math.sin(yaw-unit.root.rotation.y),Math.cos(yaw-unit.root.rotation.y)),max=unit.config.turnRate*dt;
    unit.root.rotation.y+=Math.max(-max,Math.min(max,d));
   }
@@ -128,9 +132,9 @@ export class Mission4Battle {
  // The HUD (battle.js defenseStatus) reads this instead of the wave labels.
  hud(){
   if(!this.titans)return {text:'EVAC ROCKET',countdown:''};
-  const stage=this.stage,T=MISSION4.titans;
+  const stage=this.stage;
   const alive=this.titans.filter(t=>t.spawned&&!t.dead).length;
-  const state=stage==='prep'?'Preparing':stage==='defend'?'Defend the rocket':stage==='launching'?(this.launchElapsed<EVAC_ROCKET.ignition?'Thrusters igniting':'Liftoff'):stage==='titans'?'Titans inbound':'Titans: '+alive+' / '+T.count;
+  const state=stage==='prep'?'Preparing':stage==='defend'?'Defend the rocket':stage==='launching'?(this.launchElapsed<EVAC_ROCKET.ignition?'Thrusters igniting':'Liftoff'):stage==='titans'?'Titans inbound':'Titans: '+alive+' / '+this.activeTitanCount;
   const text='EVAC ROCKET · '+Math.ceil(100*this.relay.health/this.relay.maxHealth)+'% · '+state;
   const countdown=stage==='defend'?'Liftoff in '+Math.ceil(this.defendLeft)+'s':stage==='titans'?'Titans beam down in '+Math.ceil(Math.max(0,this.titanTimer))+'s':'';
   return {text,countdown};
@@ -195,17 +199,19 @@ export class Mission4Battle {
  }
  // Spots spread round the middle of the map, clear of the (now departed) rocket pad.
  titanSpots(){
-  const T=MISSION4.titans,offset=Math.random()*TAU;
-  return Array.from({length:T.count},(_,i)=>{const a=offset+i*TAU/T.count;return this.clamp(new THREE.Vector3(centre.x+Math.sin(a)*T.ring,0,centre.z+Math.cos(a)*T.ring),20);});
+  const T=MISSION4.titans,count=this.activeTitanCount||T.count,offset=Math.random()*TAU;
+  return Array.from({length:count},(_,i)=>{const a=offset+i*TAU/count;return this.clamp(new THREE.Vector3(centre.x+Math.sin(a)*T.ring,0,centre.z+Math.cos(a)*T.ring),20);});
  }
  warnTitans(){
+  const difficulty=this.options.getDifficulty?.()?.id||'normal';
+  this.activeTitanCount=TITAN_COUNT_BY_DIFFICULTY[difficulty]??TITAN_COUNT_BY_DIFFICULTY.normal;
   this.titanSpotList=this.titanSpots();
   this.showWarnings(true);
   this.onEvent('TITAN-06 units are beaming down!');
  }
  dropTitans(){
   const hero=this.playerUnit()?.shapes[0]?.center||centre,T=MISSION4.titans;
-  this.titans.forEach((titan,i)=>{
+  this.titans.slice(0,this.activeTitanCount).forEach((titan,i)=>{
    const p=this.titanSpotList[i];if(!p)return;
    titan.spawn({x:p.x,z:p.z},Math.atan2(hero.x-p.x,hero.z-p.z),{intro:'drop',health:T.health});
   });
@@ -219,7 +225,7 @@ export class Mission4Battle {
    this.warnMeshes=Array.from({length:MISSION4.titans.count},()=>{const g=new THREE.Group(),ring=new THREE.Mesh(new THREE.RingGeometry(.82,1,48).rotateX(-Math.PI/2),mat('#ff7a3d')),col=new THREE.Mesh(new THREE.CylinderGeometry(1,1,90,24,1,true).translate(0,45,0),mat('#ffb36b'));g.add(ring,col);g.ring=ring;g.col=col;this.warnGroup.add(g);return g;});
   }
   this.warnGroup.visible=on;
-  if(on)this.warnMeshes.forEach((g,i)=>{const p=this.titanSpotList[i];if(!p)return;g.position.set(p.x,(this.options.groundHeight?.(p.x,p.z)??0)+.15,p.z);g.ring.scale.setScalar(9);g.col.scale.set(9,1,9);});
+  if(on)this.warnMeshes.forEach((g,i)=>{const p=this.titanSpotList[i];g.visible=!!p;if(!p)return;g.position.set(p.x,(this.options.groundHeight?.(p.x,p.z)??0)+.15,p.z);g.ring.scale.setScalar(9);g.col.scale.set(9,1,9);});
  }
  // ---- update -----------------------------------------------------------------------------------------
  update(dt,time){
@@ -252,14 +258,14 @@ export class Mission4Battle {
    this.titanTimer-=dt;{const k=1-Math.max(0,this.titanTimer)/MISSION4.titans.telegraph;for(const g of this.warnMeshes||[]){g.col.scale.x=g.col.scale.z=9*(1-.85*k);g.col.material.opacity=.25+.55*k;g.ring.material.opacity=.4+.4*Math.sin(this.clock*14);}}
    if(this.titanTimer<=0&&!this.titansDropped){this.dropTitans();this.stage='fight';this.phase='fight';}
   }else if(this.stage==='fight'){
-   const done=this.titans.length&&this.titans.every(t=>t.spawned&&t.dead);
+   const active=this.titans.slice(0,this.activeTitanCount),done=active.length>0&&active.every(t=>t.spawned&&t.dead);
    if(done){
     if(this.victoryRemaining===null){this.victoryRemaining=K.victoryDelay;if(!this.cleanupDialogueShown){this.cleanupDialogueShown=true;this.dialogue.play([MissionDialogue.line('m4.cleanup.1'),MissionDialogue.line('m4.cleanup.2',{delay:3})]);}}else this.victoryRemaining=Math.max(0,this.victoryRemaining-dt);
     if(this.victoryRemaining<=1e-8){this.finish(true);return;}
    }
   }
   const bolts=[];
-  for(const a of this.pool){if(!a.spawned)continue;a.update(dt,time);if(a.type==='mireguard')this.marchToRocket(a,dt);bolts.push(...(a.bolts||[]));}
+  for(const a of this.pool){if(!a.spawned)continue;a.update(dt,time);bolts.push(...(a.bolts||[]));}
   this.energy.update(dt,bolts);this.beamIn?.update(dt);
   for(const t of this.titans)if(t.spawned)t.update(dt,time);
   this.options.status(this);
@@ -277,7 +283,7 @@ export class Mission4Battle {
  diagnostics(){
   return {mission:4,stage:this.stage,clock:+this.clock.toFixed(1),defendLeft:Math.ceil(this.defendLeft),packs:this.packs,skitterSpawns:this.skitterSpawns,
    mireguards:this.mireguards.filter(a=>a.spawned&&!a.dead).length,skitters:this.skitters.filter(a=>a.spawned&&!a.dead).length,
-   titans:this.titans.map(t=>({spawned:t.spawned,dead:t.dead,health:t.combatUnit?.health||0})),relay:this.relay.health,alerts:[]};
+   titans:this.titans.slice(0,this.activeTitanCount||this.titans.length).map(t=>({spawned:t.spawned,dead:t.dead,health:t.combatUnit?.health||0})),relay:this.relay.health,alerts:[]};
  }
  waveAlerts(){return [];}
 }

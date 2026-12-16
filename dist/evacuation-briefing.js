@@ -7,7 +7,7 @@ import {MissionMusic} from './mission-music.js?v=r374x';
 import {telemetry} from './telemetry.js?v=r374x';
 import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=remove-sidearm-1';
 import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=433';
-import {startBackgroundMission,signalHeroReady} from './mission-handoff.js?v=mission-select-return-1';
+import {startBackgroundMission,signalHeroReady} from './mission-handoff.js?v=music-stop-1';
 
 const training={
  lux:{tip:'Use the highway sightlines. Aim slightly above distant targets to account for Sunlance drop.',

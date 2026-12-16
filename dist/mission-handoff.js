@@ -5,7 +5,7 @@ let stopMenuMusic=()=>{};
 if(typeof window!=='undefined')window.addEventListener('message',event=>{
  if(event.origin!==location.origin||event.source!==window.parent||!event.data)return;
  if(event.data.type===SELECT){receiveHero?.(event.data.hero);return;}
- if(event.data.type===STOP)stopMenuMusic(+event.data.fade||1.2);
+ if(event.data.type===STOP)stopMenuMusic(Number.isFinite(+event.data.fade)?+event.data.fade:1.2);
 });
 export const embeddedMission=()=>{try{return window.parent!==window&&new URLSearchParams(location.search).has('embed');}catch{return false;}};
 export function setHeroReceiver(callback){receiveHero=callback;}
@@ -32,7 +32,7 @@ const finish=()=>{closed=true;clearTimeout(timer);window.removeEventListener('me
   if(event.origin!==location.origin||event.source!==frame.contentWindow||!event.data)return;
   if(event.data.type===READY){ready=true;frame.dataset.ready='true';onReady?.();if(selected)frame.contentWindow.postMessage({type:SELECT,hero:selected},location.origin);}
   else if(event.data.type===HERO_READY)reveal();
-  else if(event.data.type===STOP){if(onMenuMusicStop)onMenuMusicStop(+event.data.fade||1.2);else stopMenuMusic(+event.data.fade||1.2);}
+  else if(event.data.type===STOP){const fade=Number.isFinite(+event.data.fade)?+event.data.fade:1.2;if(onMenuMusicStop)onMenuMusicStop(fade);else stopMenuMusic(fade);}
   else if(event.data.type===RETURN){finish();frame.remove();window.__suspendRender=false;onReturnToMissions?.();}
  };
  window.addEventListener('message',handle);

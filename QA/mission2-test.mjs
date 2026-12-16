@@ -49,7 +49,7 @@ let completed=0,reported=0,lines=[];
 const battle=new Mission2Battle(new THREE.Scene(),{units:[]},{onMissionComplete:()=>completed++,onMissionReport:()=>reported++});
 assert.deepEqual([battle.bunker.root.position.x,battle.bunker.root.position.z],[MISSION2.bunker.x,MISSION2.bunker.z],'evacuation bunker stands on the city side');
 for(const color of ['#c5dbec','#192437','#30244d','#7e9cb8'])assert(battle.bunker.root.children.some(o=>o.material?.color?.equals(new THREE.Color(color))),'bunker uses the Mission 4 rocket palette '+color);
-assert.equal(MISSION2.missile.first,10,'the first heavy missile keeps its 10-second trigger');assert.equal(MISSION2.missile.prep,5,'the heavy missile spends five seconds preparing in its opened bay');assert.equal(MISSION2.missile.interval,60,'heavy missile preparation repeats on the doubled 60-second cadence');
+assert.equal(MISSION2.bunkerAssault.shieldLineAt,17.5,'soldiers report the shield holding five seconds later');assert.equal(MISSION2.missile.first,15,'the first heavy missile launch sequence shifts five seconds later');assert.equal(MISSION2.missile.prep,5,'the heavy missile spends five seconds preparing in its opened bay');assert.equal(MISSION2.missile.interval,60,'heavy missile preparation repeats on the doubled 60-second cadence');
 {const hull=new THREE.Group(),ship={ship:{hull}},bay=Mission2Battle.prototype.makeBay.call({}, {ship});
  assert.deepEqual(bay.group.position.toArray(),[0,-.25,-6.72],'heavy missile bay is seated on the Dreadnought stern circle');
  const rear=new THREE.Vector3(0,1,0).applyQuaternion(bay.group.quaternion);assert.ok(rear.z<-.99,'missile rises out through the rear-facing circle');assert.equal(bay.doors.length,4,'circular iris doors frame the existing stern feature');}
@@ -67,18 +67,31 @@ const bunkerPose=battle.intro.pose(0),early=battle.intro.pose(2.5),late=battle.i
 assert.equal(bunkerPose.look.z,MISSION2.bunker.z,'opens looking at the evacuation bunker');assert.ok(early.look.z>-80,'moves across the soldiers at the city edge');assert.ok(late.look.z<-240&&late.look.y>20&&late.eye.z<early.eye.z-40,'turns to the fleet in the sky');
 step(MISSION2.intro.seconds);assert.ok(!battle.intro.active);assert.deepEqual(lines.slice(0,3).map(line=>line.text),["We can't let them destroy the bunker! There are civilians inside!",'But what about—','Focus, soldier!']);
 step(.2);assert.ok(battle.ships.every(s=>s.engaged&&s.ship.mode==='active'&&!s.arrived&&!s.ship.hold&&s.ship.scriptedFlight),'damageable once the cinematic ends, on the scripted approach but targeting and firing normally');assert.ok(MISSION2.cruiseSpeed<=6,'slow approach');
-{const hp=battle.bunker.health;assert.ok(battle.preparing&&battle.preparing.time>2.5,'first heavy missile has begun preparing on its original schedule');
- assert.equal(lines.filter(line=>line.text==="The Shield is holding! Their weapons can't damage it!").length,1,'soldiers react once as the dreadnoughts first shoot the shield');
+{const hp=battle.bunker.health;assert.equal(battle.preparing,null,'the first missile sequence waits until 15 seconds');
+ assert.equal(lines.filter(line=>line.text==="The Shield is holding! Their weapons can't damage it!").length,0,'the shield line is delayed to 17.5 seconds');
  assert.ok(!lines.some(line=>line.text==='That missile is huge! That thing can damage the shield for sure!'),'missile warning waits until launch, not preparation');
- step(2.2);assert.ok(battle.preparing,'large missile is still preparing before it launches');
- assert.ok(!lines.some(line=>line.text==='That missile is huge! That thing can damage the shield for sure!'),'launch warning has not played before launch');
- step(.2);assert.ok(battle.missiles.length>0,'large missile has launched');assert.ok(lines.some(line=>line.text==='That missile is huge! That thing can damage the shield for sure!'),'soldiers warn after the first large missile launches');
+ step(2.2);assert.equal(battle.preparing,null,'missile preparation has not started before 15 seconds');
+ step(.2);assert.ok(battle.preparing&&battle.preparing.time<.2,'the first heavy missile begins preparing at 15 seconds');
+ step(2.2);assert.equal(lines.filter(line=>line.text==="The Shield is holding! Their weapons can't damage it!").length,0,'shield dialogue remains delayed while the missile prepares');
+ step(.3);assert.ok(battle.preparing&&battle.preparing.time>2.5,'missile preparation is underway at 17.5 seconds');
+ assert.equal(lines.filter(line=>line.text==="The Shield is holding! Their weapons can't damage it!").length,1,'soldiers say the shield line five seconds later');
+ assert.ok(!lines.some(line=>line.text==='That missile is huge! That thing can damage the shield for sure!'),'follow-up warning waits for the delayed launch');
+ step(2.2);assert.ok(battle.preparing,'large missile is still preparing before its delayed launch');
+ step(.3);assert.ok(battle.missiles.length>0,'large missile launches at 20 seconds');assert.ok(lines.some(line=>line.text==='That missile is huge! That thing can damage the shield for sure!'),'soldiers warn after the delayed launch');
  assert.equal(battle.bunker.health,hp,'nothing damages the bunker before a heavy missile arrives');
  const {MissionDialogue}=await import('../dist/mission-dialogue.js');assert.equal(MissionDialogue.line('m2.missile.first').text,'That missile is huge! That thing can damage the shield for sure!');
  const launched=battle.missiles[0],entry=launched.materials.find(material=>material.material.color);
  assert(entry,'heavy missile has a colored hull material');const undamaged=entry.material.color.clone();
  assert.equal(battle.hurtMissile(launched,1),1);battle.updateMissiles(1/60);
  assert(entry.material.color.r>undamaged.r&&entry.material.color.g<undamaged.g&&entry.material.color.b<undamaged.b,'damaged heavy missile flashes red');
+ const terrain=mission2Solids();let checkedFrames=0;
+ for(;checkedFrames<1200&&launched.alive;checkedFrames++){
+  for(const s of terrain){const c=Math.cos(s.yaw||0),si=Math.sin(s.yaw||0),hx=Math.abs(c)*s.sx/2+Math.abs(si)*s.sz/2+6,hz=Math.abs(si)*s.sx/2+Math.abs(c)*s.sz/2+6;
+   const overlaps=Math.abs(launched.position.x-s.x)<hx&&Math.abs(launched.position.z-s.z)<hz&&launched.position.y-launched.radius<s.y+s.sy/2&&launched.position.y+launched.radius>s.y-s.sy/2;
+   assert.ok(!overlaps,'guided missile stays clear of the desert terrain');}
+  battle.updateMissiles(1/30);
+ }
+ assert.ok(checkedFrames<1200&&!launched.alive,'guided missile reaches the bunker shield without crossing terrain');
  const shieldHealth=battle.bunker.health,impactStart=battle.bunker.root.position.clone().add(new THREE.Vector3(0,3.5,20));let impactPoint=null;
  battle.options.onMissileDestroyed=point=>{impactPoint=point.clone();};launched.position.copy(impactStart);launched.previous.copy(impactStart);launched.direction.set(0,0,-1);launched.shieldHit=false;launched.alive=true;launched.age=1;launched.scale=1;
  battle.updateMissiles(1);assert.equal(launched.alive,false,'the missile detonates when it reaches the shield');

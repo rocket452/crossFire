@@ -7,7 +7,7 @@ import {Dreadnought} from './dreadnought.js?v=mission2-gradual-climb-1';
 import {MissionMusic} from './mission-music.js?v=r374x';
 import {Mission1Battle} from './mission1-battle.js?v=mire-1';
 import {MissionDialogue} from './mission-dialogue.js?v=mission2-shield-dialogue-1';
-import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds} from './mission2-map.js?v=r374x';
+import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds,mission2Solids} from './mission2-map.js?v=r374x';
 import {lodStep,perfTradeoffs} from './perf-tradeoffs.js?v=r374x';
 import {buildHeavyMissile,flickerMissile,MissileSmoke,MISSILE_SCALE} from './mission2-missile.js?v=r374x';
 import {segmentBoxFraction} from './combat-collision.js?v=r374x';
@@ -25,8 +25,8 @@ export const MISSION2=Object.freeze({
  cruiseSpeed:6,health:4200,bruisers:2,
  tipDelay:8,
  intro:{dialogueTimes:[.3,3,5.6],turnAt:2.8,seconds:8.5},
- bunkerAssault:{shieldLineAt:12.5},
- missile:{first:10,interval:60,prep:5,speed:13,health:300},
+ bunkerAssault:{shieldLineAt:17.5},
+ missile:{first:15,interval:60,prep:5,speed:13,health:300},
  bunker:{x:0,z:-30,health:9000},
  reportDelay:10,
  // Soft collision between flying ships: closer than `radius` (flat, centre to centre; a hull is ~59 m long) they are
@@ -35,7 +35,68 @@ export const MISSION2=Object.freeze({
 });
 const MISSION2_MISSILE_HIT_COLOR=new THREE.Color('#ff2626');
 const BUNKER_SHIELD_CENTER_Y=2.0,BUNKER_SHIELD_RADIUS=13.8,BUNKER_SHIELD_UP=new THREE.Vector3(0,1,0);
+const MISSILE_ROUTE_CELL=6,MISSILE_ROUTE_CLEARANCE=18,MISSILE_ROUTE_LOOKAHEAD=36;
 const ease=t=>t*t*(3-2*t);
+function planMissileRoute(start,target,solids){
+ const cell=MISSILE_ROUTE_CELL,minX=MISSION2_MAP.minX+cell,maxX=MISSION2_MAP.maxX-cell,minZ=MISSION2_MAP.minZ+cell,maxZ=MISSION2_MAP.maxZ-cell;
+ const width=Math.floor((maxX-minX)/cell)+1,height=Math.floor((maxZ-minZ)/cell)+1,size=width*height,blocked=new Uint8Array(size);
+ const index=(x,z)=>z*width+x,coordinates=i=>({x:minX+i%width*cell,z:minZ+Math.floor(i/width)*cell});
+ const cellAt=(x,z)=>({x:Math.round((x-minX)/cell),z:Math.round((z-minZ)/cell)});
+ const inside=(x,z)=>x>=0&&x<width&&z>=0&&z<height;
+ for(const s of solids){
+  const c=Math.cos(s.yaw||0),si=Math.sin(s.yaw||0),halfX=Math.abs(c)*s.sx/2+Math.abs(si)*s.sz/2+MISSILE_ROUTE_CLEARANCE,halfZ=Math.abs(si)*s.sx/2+Math.abs(c)*s.sz/2+MISSILE_ROUTE_CLEARANCE;
+  const low=cellAt(s.x-halfX,s.z-halfZ),high=cellAt(s.x+halfX,s.z+halfZ);
+  for(let z=Math.max(0,low.z);z<=Math.min(height-1,high.z);z++)for(let x=Math.max(0,low.x);x<=Math.min(width-1,high.x);x++){
+   const p=coordinates(index(x,z));if(Math.abs(p.x-s.x)<=halfX&&Math.abs(p.z-s.z)<=halfZ)blocked[index(x,z)]=1;
+  }
+ }
+ const nearestOpen=point=>{
+  const at=cellAt(point.x,point.z);if(!inside(at.x,at.z))throw new Error('Mission 2 missile route endpoint is outside the navigation area');
+  if(!blocked[index(at.x,at.z)])return at;
+  for(let radius=1;radius<=8;radius++)for(let z=-radius;z<=radius;z++)for(let x=-radius;x<=radius;x++){
+   if(Math.max(Math.abs(x),Math.abs(z))!==radius)continue;const candidate={x:at.x+x,z:at.z+z};
+   if(inside(candidate.x,candidate.z)&&!blocked[index(candidate.x,candidate.z)])return candidate;
+  }
+  throw new Error('Mission 2 missile route endpoint is enclosed by terrain');
+ };
+ const source=nearestOpen(start),destination=nearestOpen(target),sourceIndex=index(source.x,source.z),destinationIndex=index(destination.x,destination.z);
+ const costs=new Float64Array(size);costs.fill(Infinity);costs[sourceIndex]=0;
+ const cameFrom=new Int32Array(size);cameFrom.fill(-1);const closed=new Uint8Array(size),heap=[];
+ const heuristic=(x,z)=>{const dx=Math.abs(x-destination.x),dz=Math.abs(z-destination.z);return Math.max(dx,dz)+(Math.SQRT2-1)*Math.min(dx,dz);};
+ const push=(node,priority)=>{let i=heap.length;heap.push({node,priority});while(i){const parent=(i-1)>>1;if(heap[parent].priority<=priority)break;heap[i]=heap[parent];i=parent;}heap[i]={node,priority};};
+ const pop=()=>{const first=heap[0],last=heap.pop();if(heap.length){let i=0;while(true){const left=i*2+1,right=left+1;if(left>=heap.length)break;const child=right<heap.length&&heap[right].priority<heap[left].priority?right:left;if(heap[child].priority>=last.priority)break;heap[i]=heap[child];i=child;}heap[i]=last;}return first;};
+ push(sourceIndex,heuristic(source.x,source.z));
+ const neighbors=[[-1,-1,Math.SQRT2],[-1,0,1],[-1,1,Math.SQRT2],[0,-1,1],[0,1,1],[1,-1,Math.SQRT2],[1,0,1],[1,1,Math.SQRT2]];
+ while(heap.length){
+  const current=pop(),i=current.node;if(closed[i])continue;if(i===destinationIndex)break;closed[i]=1;
+  const x=i%width,z=Math.floor(i/width);
+  for(const [dx,dz,step] of neighbors){const nx=x+dx,nz=z+dz;if(!inside(nx,nz))continue;const ni=index(nx,nz);if(blocked[ni]||closed[ni])continue;
+   if(dx&&dz&&(blocked[index(x+dx,z)]||blocked[index(x,z+dz)]))continue;
+   const next=costs[i]+step;if(next>=costs[ni])continue;costs[ni]=next;cameFrom[ni]=i;push(ni,next+heuristic(nx,nz));
+  }
+ }
+ if(destinationIndex!==sourceIndex&&cameFrom[destinationIndex]<0)throw new Error('Mission 2 missile could not find a clear route to the bunker');
+ const path=[];for(let i=destinationIndex;i!==-1;i=cameFrom[i]){path.push(coordinates(i));if(i===sourceIndex)break;}path.reverse();
+ if(!path.length||path[0].x!==coordinates(sourceIndex).x||path[0].z!==coordinates(sourceIndex).z)throw new Error('Mission 2 missile route reconstruction failed');
+ const nodes=[start,...path.slice(1,-1),target],clear=(a,b)=>{
+  const steps=Math.ceil(Math.max(Math.abs(b.x-a.x),Math.abs(b.z-a.z))/(cell*.35));
+  for(let i=0;i<=steps;i++){const t=steps?i/steps:0,p=cellAt(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t);if(!inside(p.x,p.z)||blocked[index(p.x,p.z)])return false;}
+  return true;
+ };
+ const route=[nodes[0]];let from=0;
+ while(from<nodes.length-1){let furthest=from+1;for(let next=nodes.length-1;next>from+1;next--)if(clear(nodes[from],nodes[next])){furthest=next;break;}route.push(nodes[furthest]);from=furthest;}
+ return route;
+}
+function missileRouteAim(missile){
+ const route=missile.route;let next=missile.routeIndex||1;
+ while(next<route.length-1){
+  const previous=route[next-1],waypoint=route[next],segment=waypoint.clone().sub(previous),passed=missile.position.clone().sub(waypoint).dot(segment)>=0;
+  if(!passed&&missile.position.distanceTo(waypoint)>10)break;next++;
+ }
+ missile.routeIndex=next;let remaining=MISSILE_ROUTE_LOOKAHEAD,cursor=missile.position.clone();
+ for(let i=next;i<route.length;i++){const segment=route[i].clone().sub(cursor),distance=segment.length();if(distance>=remaining)return cursor.addScaledVector(segment,remaining/Math.max(distance,1e-6));remaining-=distance;cursor.copy(route[i]);}
+ return route[route.length-1].clone();
+}
 // Pushes overlapping ships apart (in place). `ships`: objects with root.position and an optional vel (Vector3).
 export function separateShips(ships,dt,S=MISSION2.separation){
  for(let i=0;i<ships.length;i++)for(let j=i+1;j<ships.length;j++){
@@ -112,7 +173,7 @@ export class Mission2Battle{
   for(const s of this.ships)s.bay=this.makeBay(s);
   this.dreadnoughts=this.ships.map(s=>s.ship);
   this.members=this.carrierDrones.map(d=>d.b);this.flightDrones=[];
-  this.dialogue=options.dialogue||new MissionDialogue({host:options.viewer});this.bunker=this.makeBunker();this.assaultTarget={id:'mission2-bunker-assault-target',kind:'building',entity:{active:false,root:this.bunker.root},alive:true,shapes:[{part:'bunker',center:this.bunker.root.position.clone().add(new THREE.Vector3(0,4.5,0)),half:{x:6.2,y:4.5,z:6.2},rotation:new THREE.Quaternion()}]};this.missiles=[];this.nextMissile=MISSION2.missile.first;this.missileSequence=0;this.missileSmoke=new MissileSmoke(scene);this.random=options.random||Math.random;
+  this.dialogue=options.dialogue||new MissionDialogue({host:options.viewer});this.bunker=this.makeBunker();this.assaultTarget={id:'mission2-bunker-assault-target',kind:'building',entity:{active:false,root:this.bunker.root},alive:true,shapes:[{part:'bunker',center:this.bunker.root.position.clone().add(new THREE.Vector3(0,4.5,0)),half:{x:6.2,y:4.5,z:6.2},rotation:new THREE.Quaternion()}]};this.missiles=[];this.missileObstacles=mission2Solids();this.nextMissile=MISSION2.missile.first;this.missileSequence=0;this.missileSmoke=new MissileSmoke(scene);this.random=options.random||Math.random;
   this.intro=new Mission2Intro({getFleetCenter:()=>this.fleetCenter(),getBunker:()=>this.bunker.root.position,onLine:text=>this.showDialogue(text)});
   this.music=new MissionMusic('./audio/mecha-assault-run.mp3?v=1',{volume:.5});
   this.reset();
@@ -302,13 +363,37 @@ export class Mission2Battle{
  updateMissiles(dt){
   const M=MISSION2.missile;
   if(!this.preparing&&this.elapsed>=this.nextMissile){const eligible=this.ships.filter(s=>s.bay&&s.ship.mode==='active'&&s.ship.combatUnit?.alive);this.nextMissile+=M.interval;if(eligible.length){const chosen=eligible[Math.min(eligible.length-1,Math.floor(this.random()*eligible.length))];this.preparing={bay:chosen.bay,time:0,unit:chosen.ship.combatUnit};this.preparing.bay.missile.visible=true;}}
-  if(this.preparing){const p=this.preparing;p.time+=dt;const k=Math.min(1,p.time/M.prep);for(const d of p.bay.doors)d.hinge.rotation.y=d.angle+d.side*k*.9;p.bay.missile.position.y=.3+k*3.2;if(!p.unit.alive||p.bay.ship.mode!=='active'){p.bay.missile.visible=false;p.bay.doors.forEach(d=>d.hinge.rotation.y=d.angle);this.preparing=null;}else if(p.time>=M.prep){p.bay.group.updateWorldMatrix(true,false);const pos=p.bay.group.localToWorld(new THREE.Vector3(0,3.5,0));const mesh=buildHeavyMissile(),fxSet=new Set([...(mesh.userData.flames||[]),mesh.userData.halo].filter(Boolean)),materials=[];mesh.traverse(o=>{if(!o.isMesh||fxSet.has(o))return;o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();for(const m of [].concat(o.material))if(m.color)materials.push({material:m,color:m.color.clone()});});mesh.position.copy(pos);const dir=new THREE.Vector3(MISSION2.bunker.x-pos.x,0,MISSION2.bunker.z-pos.z).normalize();mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);this.scene.add(mesh);const missile={id:'mission2-bunker-missile-'+(++this.missileSequence),alive:true,health:M.health,position:mesh.position,previous:mesh.position.clone(),direction:dir,mesh,materials,radius:1.05,scale:1,age:0,hitFlash:0};this.missiles.push(missile);p.bay.missile.visible=false;p.bay.doors.forEach(d=>d.hinge.rotation.y=d.angle);this.preparing=null;this.bunkerAssault=false;this.onEvent('Dreadnought launched a heavy missile at the evacuation bunker!');sfx.play('missileAlarm',{volume:1,priority:true});if(!this.heavyMissileSpoken){this.heavyMissileSpoken=true;this.showDialogue(MissionDialogue.line('m2.missile.first'));}}}
+  if(this.preparing){
+   const p=this.preparing;p.time+=dt;const k=Math.min(1,p.time/M.prep);
+   for(const d of p.bay.doors)d.hinge.rotation.y=d.angle+d.side*k*.9;
+   p.bay.missile.position.y=.3+k*3.2;
+   if(!p.unit.alive||p.bay.ship.mode!=='active'){
+    p.bay.missile.visible=false;p.bay.doors.forEach(d=>d.hinge.rotation.y=d.angle);this.preparing=null;
+   }else if(p.time>=M.prep){
+    p.bay.group.updateWorldMatrix(true,false);
+    const pos=p.bay.group.localToWorld(new THREE.Vector3(0,3.5,0)),target=new THREE.Vector3(MISSION2.bunker.x,3.5,MISSION2.bunker.z);
+    const route2d=planMissileRoute(pos,target,this.missileObstacles),total=route2d.slice(1).reduce((sum,point,i)=>sum+Math.hypot(point.x-route2d[i].x,point.z-route2d[i].z),0);
+    let traveled=0;
+    const route=route2d.map((point,i)=>{
+     if(i)traveled+=Math.hypot(point.x-route2d[i-1].x,point.z-route2d[i-1].z);
+     return new THREE.Vector3(point.x,pos.y+(target.y-pos.y)*(total?traveled/total:1),point.z);
+    });
+    const dir=route.length>1?route[1].clone().sub(pos).normalize():target.sub(pos).normalize();
+    const mesh=buildHeavyMissile(),fxSet=new Set([...(mesh.userData.flames||[]),mesh.userData.halo].filter(Boolean)),materials=[];
+    mesh.traverse(o=>{if(!o.isMesh||fxSet.has(o))return;o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();for(const m of [].concat(o.material))if(m.color)materials.push({material:m,color:m.color.clone()});});
+    mesh.position.copy(pos);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);this.scene.add(mesh);
+    const missile={id:'mission2-bunker-missile-'+(++this.missileSequence),alive:true,health:M.health,position:mesh.position,previous:mesh.position.clone(),direction:dir,route,routeIndex:1,mesh,materials,radius:1.05,scale:1,age:0,hitFlash:0};
+    this.missiles.push(missile);p.bay.missile.visible=false;p.bay.doors.forEach(d=>d.hinge.rotation.y=d.angle);this.preparing=null;this.bunkerAssault=false;
+    this.onEvent('Dreadnought launched a heavy missile at the evacuation bunker!');sfx.play('missileAlarm',{volume:1,priority:true});
+    if(!this.heavyMissileSpoken){this.heavyMissileSpoken=true;this.showDialogue(MissionDialogue.line('m2.missile.first'));}
+   }
+  }
   for(const m of this.missiles){
    if(!m.alive)continue;
    m.previous.copy(m.position);m.age+=dt;m.hitFlash=Math.max(0,m.hitFlash-dt);
    for(const entry of m.materials||[])entry.material.color.copy(entry.color).lerp(MISSION2_MISSILE_HIT_COLOR,Math.min(1,m.hitFlash/.16));
    m.scale=Math.min(MISSILE_SCALE,1+m.age*.5);m.mesh.scale.setScalar(m.scale*(1+m.hitFlash*.35));flickerMissile(m.mesh,(this.elapsed||0)+m.age);
-   const target=new THREE.Vector3(MISSION2.bunker.x,3.5,MISSION2.bunker.z),want=target.sub(m.position).normalize();
+   const want=missileRouteAim(m).sub(m.position).normalize();
    m.direction.lerp(want,Math.min(1,dt*.45)).normalize();
    const step=M.speed*dt;m.position.addScaledVector(m.direction,step);
    if(!m.shieldHit){

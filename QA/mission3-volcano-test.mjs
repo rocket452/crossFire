@@ -7,6 +7,7 @@ globalThis.document = { getElementById: () => null,createElement:()=>({getContex
 const root = new URL('../dist/', import.meta.url).href;
 const T = await import(root + 'vendor/three.module.js');
 const { Volcano,CityFire } = await import(root + 'mission3-volcano.js');
+const {DestructionWorld}=await import(root+'destruction.js');
 
 const cityFire=new CityFire(new T.Scene(),[{id:'burning-building',x:4,z:-3,footprint:12,floors:10}]);
 cityFire.update(1/60,2);
@@ -23,6 +24,12 @@ for(const mesh of [...cityFire.fireLayers,...cityFire.fireCores,...cityFire.fire
 }
 cityFire.reset();cityFire.update(1/60,3);
 assert(cityFire.flameAt(flamePoint),'reset restores the building fire effects');
+const fireDestruction=new DestructionWorld({onBuildingDestroyed:id=>cityFire.removeBuilding(id)});
+const fireChunks=Array.from({length:4},(_,i)=>fireDestruction.addChunk({type:'wall',building:'burning-building',floor:0,x:i*3,y:12,z:0,size:[2.5,2.72,.32]}));
+for(const chunk of fireChunks.slice(0,2))fireDestruction.damageChunk(chunk,100,{source:'pyroclast'});
+assert(cityFire.flameAt(flamePoint),'flames remain while most of the building is still intact');
+fireDestruction.damageChunk(fireChunks[2],100,{source:'pyroclast'});
+assert.equal(cityFire.flameAt(flamePoint),null,'flames are removed when structural destruction releases the building');
 const sparseFires=new CityFire(new T.Scene(),Array.from({length:10},(_,i)=>({x:i*20,z:0,footprint:10,floors:8})));
 assert.equal(sparseFires.glowSpots.length,5,'only half of the standing buildings start on fire');
 assert.equal(sparseFires.flames.length,40,'initial facade and roof flames are limited to the five burning buildings');

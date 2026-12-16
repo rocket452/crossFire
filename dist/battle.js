@@ -74,7 +74,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {damageRoninBuildings} from './ronin-building-damage.js?v=r374x';
-import {DestructionWorld} from './destruction.js?v=r374x';
+import {DestructionWorld} from './destruction.js?v=mission4-boss-1';
 import {InfantryCrowd} from './infantry.js?v=r374x';
 import {HelicopterPilot,HELICOPTER_PILOT_ENABLED} from './helicopter-pilot.js?v=560';
 import {traceImpact,UnitDamage} from './combat-collision.js?v=r374x';
@@ -91,9 +91,9 @@ import {addCityBarrier} from './city-barrier.js?v=r374x';
 import {Mission1Battle} from './mission1-battle.js?v=mire-1';
 import {tipsHtml} from './mission-tips.js?v=r374x';
 import {MissionHeroHealth} from './mission-hero-health.js?v=feedback1';
-import {Mission2Battle} from './mission2-battle.js?v=mire-1';
+import {Mission2Battle} from './mission2-battle.js?v=mission2-missile-navigation-1';
 import {Mission3Battle} from './mission3-battle.js?v=mire-1';
-import {Mission4Battle} from './mission4-battle.js?v=titan-cobalt-1';
+import {Mission4Battle} from './mission4-battle.js?v=mission4-boss-1';
 import {MissionDialogue} from './mission-dialogue.js?v=mission2-shield-dialogue-1';
 import {showMissionTitleCard} from './mission-title-card.js?v=r374x';
 import {Mission2Terrain,MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2MovementBounds} from './mission2-map.js?v=r374x';
@@ -104,7 +104,7 @@ import {SolaraHero} from './solara-hero.js?v=r374x';
 import {HeroRoster,HEROES as ROSTER_HEROES} from './hero-roster.js?v=r374x';
 import {getDifficulty} from './mission-difficulty.js?v=r374x';
 import {telemetry} from './telemetry.js?v=r374x';
-import {EvacuationBriefing,evacuationTeam,MISSIONS as BRIEFING_MISSIONS} from './evacuation-briefing.js?v=mission-select-return-1';
+import {EvacuationBriefing,evacuationTeam,MISSIONS as BRIEFING_MISSIONS} from './evacuation-briefing.js?v=music-stop-1';
 import {segmentBoxFraction} from './combat-collision.js?v=r374x';
 import {WalkerSniper,WALKER_SNIPER} from './walker-sniper.js?v=r374x';
 import {RobotEyeBeams} from './robot-eye-beams.js?v=charged-shuriken-130';
@@ -121,8 +121,8 @@ import {scorch} from './scorch-marks.js?v=r374x';
 import {PracticeArena} from './practice-arena.js?v=2';
 import {menuMusic} from './menu-music.js?v=r374x';
 import {MissionMusic} from './mission-music.js?v=r374x';
-import {embeddedMission,signalMissionReady,stopParentMenuMusic,setHeroReceiver,returnToMissionSelect} from './mission-handoff.js?v=mission-select-return-1';
-import {ActionBar} from './action-bar.js?v=remove-sidearm-1';
+import {embeddedMission,signalMissionReady,stopParentMenuMusic,setHeroReceiver,returnToMissionSelect} from './mission-handoff.js?v=music-stop-1';
+import {ActionBar} from './action-bar.js?v=kage-playstyle-1';
 const testingMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='testing';legacySound.set(!testingMode); // the training arena plays only the recorded effects, not the old synthesized cues
 const practiceMode=testingMode&&new URLSearchParams(location.search).has('practice');let testingArena=null,assetCity=null,testingLoadout=null,testingLoadoutUI=null,testingLoadoutScreen=null,practiceArena=null;
 function activeRaiders(){return testingArena||evacuation?.raider||missionRaiders;}
@@ -147,7 +147,7 @@ const {LoadoutStore,debugUnlocked}=loadoutMode||armyMission||mission4Mode?await 
 const loadoutStore=loadoutMode?new LoadoutStore():null;
 // Missions: after the hero is chosen, the hero's loadout (saved progress, mission points) is picked and applied in the
 // field through the same wrapper Combat Testing uses.
-const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission||mission4Mode?await Promise.all([import('./testing-loadout.js?v=remove-sidearm-1'),import('./loadout-ui.js?v=feedback1'),import('./loadout-catalog.js?v=remove-sidearm-1')]):[];
+const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission||mission4Mode?await Promise.all([import('./testing-loadout.js?v=kage-playstyle-1'),import('./loadout-ui.js?v=kage-playstyle-1'),import('./loadout-catalog.js?v=kage-playstyle-1')]):[];
 // The two towers on the sightline between the player's start (0, 96) and the Walker (0, 0) that are farthest from the player.
 // B02 and B03 stand directly behind the Walker's street: with them gone a 60 m wide lane runs from the Walker north to the map edge, where the second force arrives.
 const MISSION1_CLEARED_TOWERS=['EVAC-ROUTE-TOWER-1','EVAC-ROUTE-TOWER-2','B02','B03'];
@@ -493,7 +493,7 @@ function takeRestart(){try{const raw=sessionStorage.getItem('crossfire.restart')
 const evacuationBriefing=districtMode||practiceMode?new EvacuationBriefing({
  inputMode,defenseMode,liberationMode,armyMission,mission3Mode,practice:practiceMode,combatOnly:mission1Mode,loadout:loadoutScreen,heroLoadout:missionLoadoutScreen,hasLoadout:id=>missionLoadoutHeroes.includes(id),
  onStart:(id,build)=>{
-  lastMissionStart={id,build};pauseGraceUntil=performance.now()+1500;menuMusic.stop(1.2);MissionMusic.stopMenu(1.2);stopParentMenuMusic(1.2);openingTitle?.finish();
+  lastMissionStart={id,build};pauseGraceUntil=performance.now()+1500;menuMusic.stop();MissionMusic.stopMenu();stopParentMenuMusic(0);openingTitle?.finish();
   if(practiceMode){const pick=$('test-hero');if(pick){pick.value=id;pick.dispatchEvent(new Event('change'));}$('test-play').click();return;}
   roster.apply(mission1Mode?[id]:evacuationTeam(id,roster.active),{persist:false});
   setView('overview');
@@ -1376,7 +1376,7 @@ if(port){
  port.addPortDistrict(scene,layout.buildings,districtRoads,RELAY,districtBounds,groundMat,asphalt);
 }
 soldierParts=infantryModel;soldierMotion=infantryMotion;humanoidModel=humanoid;// Rainbow Star and Cinder Fang share the humanoid body now that the female model is not deployed.
-HeroRagdoll.world={ground:terrainHeight,trace:(from,to)=>traceImpact(from,to,{sections:arenaSections(),ground:false}),bounds:()=>runner?.motion?.bounds||null};const female=humanoid;physics=new DestructionWorld({maxDynamic:innerWidth<700?110:160,playerReserve:innerWidth<700?20:28,onDamage:buildingDamaged,onDetach:syncChunkColor,onFreeze:syncChunk,onMove:syncChunk,onCollapse:(id,f)=>{missionRaiders?.fire?.removeBuilding(id);feed(id+' · structural supports failed. Floors '+(f+1)+' and above collapsing.');const b=buildingRecords.get(id);emitParticle('smoke',new THREE.Vector3(b.x,f*3+2,b.z),9,.9);}});addChunks();
+HeroRagdoll.world={ground:terrainHeight,trace:(from,to)=>traceImpact(from,to,{sections:arenaSections(),ground:false}),bounds:()=>runner?.motion?.bounds||null};const female=humanoid;physics=new DestructionWorld({maxDynamic:innerWidth<700?110:160,playerReserve:innerWidth<700?20:28,onDamage:buildingDamaged,onDetach:syncChunkColor,onFreeze:syncChunk,onMove:syncChunk,onCollapse:(id,f)=>{missionRaiders?.fire?.removeBuilding(id);feed(id+' · structural supports failed. Floors '+(f+1)+' and above collapsing.');const b=buildingRecords.get(id);emitParticle('smoke',new THREE.Vector3(b.x,f*3+2,b.z),9,.9);},onBuildingDestroyed:id=>missionRaiders?.fire?.removeBuilding(id)});addChunks();
  if(assetCity){
   const {loadPackagedCityTextures}=await import('./asset-city-textures.js?v=r374x');
   await loadPackagedCityTextures(assetCity);
@@ -1442,7 +1442,7 @@ const bruiserOptions={spiderModel,isRooftopHero,onDebris:spec=>physics.addWreck(
    restart:()=>{resetDistrict();if(loadoutMode)loadoutScreen.deploy();}
   }):null;
   missionRaiders=new WaveController(scene,unitDamage,{
-   dialogue:missionDialogue,
+   dialogue:missionDialogue,getDifficulty,
    viewer:viewport,openSpot,spread:MISSION1_SPREAD,buildings:liberationMode?[...layout.buildings,ARCOLOGY.footprint]:layout.buildings,mission3Rubble:mission3ClearedBuildings,bruiser:bruiserOptions,drone:droneCombatOptions(),getTargets:raiderHeroTargets,onEvent:feed,
    ui,applyHit:(hit,power,kind)=>damageRobotHit(hit,power,kind,true),
    bossUnits:()=>[robot.combatUnit,evacuationReinforcement?.adapter.boss.combatUnit].filter(Boolean),
@@ -1676,7 +1676,7 @@ function testingEnemies(){const heroes=new Set([runner,ninja,lux,hero,solara,por
 async function openTestingLoadout({heroPicker=false}={}){
  const id=$('test-hero').value;if(!heroPicker&&!TESTING_LOADOUT_HEROES.includes(id))return;
  if(!testingLoadoutScreen){
-  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=remove-sidearm-1'),import('./loadout-ui.js?v=feedback1'),import('./liberation-ui.js?v=r374x')]);
+  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=kage-playstyle-1'),import('./loadout-ui.js?v=kage-playstyle-1'),import('./liberation-ui.js?v=r374x')]);
   testingLoadoutUI=new EffectsUI(viewer,scene,{release(){},resume(){},restart(){}});testingLoadoutUI.reset();
   testingLoadout=new TestingLoadout({enemies:testingEnemies,damage:unitDamage,applyHit:(hit,power,kind)=>damageRobotHit(hit,power,kind,true),
    visible:(a,b)=>!traceImpact(a,b,{sections:physics.chunks,ground:false}),ring:(p,r,c)=>testingLoadoutUI.ring(p,r,c),arc:(a,b,c)=>testingLoadoutUI.arc(a,b,c),

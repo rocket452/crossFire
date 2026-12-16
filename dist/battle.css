@@ -339,4 +339,5 @@ dialog.pause-menu .pause-actions{position:sticky;bottom:0;z-index:2;padding:10px
 .mission-loading i{width:46px;height:46px;border-radius:50%;border:4px solid #58d6ff33;border-top-color:#58d6ff;animation:mission-spin .8s linear infinite}
 @keyframes mission-spin{to{transform:rotate(360deg)}}
 .viewer.is-mission.is-running #runner-hud .runner-top>b{display:none}
+body.show-defense-title .runner-reticle,body.show-defense-title .pilot-reticle,.viewer:has(.skip-hint-float) .runner-reticle,.viewer:has(.skip-hint-float) .pilot-reticle{visibility:hidden}
 @media(max-width:480px){.viewer.is-mission.is-running:has(#defense-countdown:not([hidden])) #runner-keys{display:none}.viewer.is-mission.is-running:has(#defense-countdown:not([hidden])) #runner-hud .runner-top{justify-content:flex-end}}

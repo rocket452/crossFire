@@ -78,7 +78,7 @@ None of these clips are committed to public GitHub. Copy them into `dist/audio/s
 
 ## Title screen
 
-The title keeps world audio muted while allowing the menu score and deliberate UI feedback. `game-entry.js` starts `menuMusic` before it fetches `battle.js`, so the score is already attempting to play while the district loads (browsers may hold it until the first gesture; the retry logic is in `menu-music.js`). Scenes that deploy straight into a mission — convoy, the testing arena, Mission 2 and Mission 3 — start no menu score.
+The title keeps world audio muted while allowing the menu score and deliberate UI feedback. `game-entry.js` starts `menuMusic` before it fetches `battle.js`, so the score is already attempting to play while the district loads (browsers may hold it until the first gesture; the retry logic is in `menu-music.js`). Mission deployment stops the title score immediately, including when a mission is loaded in an embedded frame. Scenes that deploy straight into a mission — convoy, the testing arena, Mission 2 and Mission 3 — start no menu score.
 
 The simulation runs behind the title. `battle.js` calls `setWorldMuted(true)` to stop live voices and suppress new world sounds. Only explicit UI events can play while the title and its menus are open. The player’s mute and SFX volume apply to those events too. Deployment restores world audio.
 
