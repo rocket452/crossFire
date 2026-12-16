@@ -110,6 +110,7 @@ export class AssetCity {
      .map(([,batch]) => batch.material)
    : this.signMaterials;
   for (const material of materials) {
+   if (material.userData.customFacade) continue;
    if (slot.endsWith('Color')) {
     material.map = texture;
     material.vertexColors = false;
