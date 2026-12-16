@@ -1,6 +1,7 @@
 import {HEROES,abilityById,passiveById,heroPassives,heroAbilities} from './loadout-catalog.js?v=kage-playstyle-1';
 import {debugUnlocked} from './loadout-store.js?v=merge-1';
 import {sfx} from './sfx.js?v=prio-2';
+import {controls} from './controls.js?v=r378x';
 
 // Follow saved slot order. Most heroes' third main slot is their ultimate.
 export function quickFeature(store,hero,build){
@@ -196,34 +197,53 @@ export function renderQuick(screen,esc){
  };
 }
 
-// Pre-mission: a read-only look at what is equipped, with a short description of each variant.
+// Pre-mission: what is equipped, its hotkey and a short description. Clicking a row opens a dropdown of replacements for that slot.
 export function renderReview(screen,esc){
- const {hero,dialog,mission}=screen,build=screen.draft();
- const slots=[...build.basics,build.ultimate];
- const cards=slots.map((id,n)=>{
-  const ability=abilityById(id),variant=ability.variants.find(v=>v.id===build.variants[id])||ability.variants[0];
-  const glyph=icons[id]?.[ability.variants.indexOf(variant)]||'burst';
-  return {glyph,name:ability.name,variant:variant.name,text:benefits[variant.id]||variant.summary,label:n===build.basics.length?'Ultimate':'Main ability 0'+(n+1)};
- });
- for(const pid of build.passives){
-  const perk=passiveById(pid);
-  if(perk)cards.push({glyph:'shield',name:perk.name,variant:'Passive perk',text:benefits[perk.id]||perk.summary,label:'Passive perk'});
- }
- const card=c=>`<div class="ql-card is-review">${icon(c.glyph)}<strong>${esc(c.name)}</strong><span>${c.variant!==c.name&&c.variant!=='Passive perk'?`<em>${esc(c.variant)}</em>`:''}${esc(c.text||'')}</span><b>${c.label}</b></div>`;
+ const {hero,store,dialog,mission}=screen,build=screen.draft();
+ const rows=[];
+ build.basics.forEach((id,n)=>rows.push({kind:'basic',index:n,id,label:'Main ability 0'+(n+1)}));
+ rows.push({kind:'ultimate',index:0,id:build.ultimate,label:'Ultimate'});
+ build.passives.forEach((id,n)=>rows.push({kind:'passive',index:n,id,label:'Passive perk'}));
+ const equippedIds=[...build.basics,build.ultimate];
+ const options=r=>r.kind==='passive'
+  ?heroPassives(hero).filter(x=>x.id!==r.id&&store.passiveUnlocked(hero,x.id)).map(x=>({id:x.id,name:x.name,text:benefits[x.id]||x.summary}))
+  :heroAbilities(hero,r.kind).filter(a=>!equippedIds.includes(a.id)).map(a=>({id:a.id,name:a.name,text:a.description}));
+ const row=r=>{
+  let name,variant='',text,glyph='shield',key='';
+  if(r.kind==='passive'){const perk=passiveById(r.id);if(!perk)return '';name=perk.name;text=benefits[perk.id]||perk.summary;}
+  else{
+   const ability=abilityById(r.id),v=ability.variants.find(x=>x.id===build.variants[r.id])||ability.variants[0];
+   name=ability.name;variant=v.name!==name?v.name:'';text=benefits[v.id]||v.summary;glyph=icons[r.id]?.[ability.variants.indexOf(v)]||'burst';
+   key=controls.labelOf(build,r.id)||(r.kind==='ultimate'?controls.label('ultimate'):'');
+  }
+  const slot=r.kind+':'+r.index,open=screen.reviewOpen===slot,list=open?options(r):[];
+  const drop=open?`<div class="ql-swap" role="listbox" aria-label="Replace ${esc(name)}">${list.length?list.map(o=>`<button type="button" role="option" data-swap="${slot}" data-id="${o.id}"><strong>${esc(o.name)}</strong><span>${esc(o.text||'')}</span></button>`).join(''):'<p class="ql-note">No other choices unlocked for this slot.</p>'}</div>`:'';
+  return `<div class="ql-slot${open?' is-open':''}"><button type="button" class="ql-card is-review" data-slot="${slot}" aria-expanded="${open}">${icon(glyph)}<strong>${esc(name)}</strong><span>${variant?`<em>${esc(variant)}</em>`:''}${esc(text||'')}</span><b>${key?`<kbd>${esc(key)}</kbd>`:''}${r.label} <i aria-hidden="true">${open?'▴':'▾'}</i></b></button>${drop}</div>`;
+ };
  dialog.innerHTML=`<div class="ql" data-character="${hero}">
   <div class="ql-portrait" aria-hidden="true"></div>
   <div class="ql-head"><button data-back aria-label="Back to mission briefing">‹</button><strong>${esc(HEROES[hero].name)}</strong><span>Mission 0${mission}</span></div>
   <div class="ql-scroll"><div class="ql-content">
    <div class="ql-meta"><span>Equipped abilities</span></div>
    <div class="ql-title"><h2 id="loadout-title" tabindex="-1">Your loadout</h2></div>
-   <div class="ql-cards" data-count="${cards.length}">${cards.map(card).join('')}</div>
-   <p class="ql-note">Unlock new variants from the mission report after a mission.</p>
+   <div class="ql-cards" data-count="${rows.length}">${rows.map(row).join('')}</div>
+   <p class="ql-note">Select an ability to swap it. Unlock new variants from the mission report after a mission.</p>
    <div class="ql-status" role="status">${esc(screen.notice)}</div>
   </div></div>
-  <div class="ql-foot"><button data-change>Change loadout <span class="ql-out" aria-hidden="true">→</span></button><button data-deploy>Start mission <span>→</span></button></div>
+  <div class="ql-foot"><button data-change>Unlock &amp; variants <span class="ql-out" aria-hidden="true">→</span></button><button data-deploy>Start mission <span>→</span></button></div>
  </div>`;
  const find=s=>dialog.querySelector(s);
  find('[data-back]').onclick=()=>screen.back();
  find('[data-change]').onclick=()=>{screen.setupQuick();screen.render();find('h2').focus();};
  find('[data-deploy]').onclick=()=>{sfx.play('impactMetal',{ui:true,volume:.8,rate:.8});screen.deploy();};
+ for(const b of dialog.querySelectorAll('[data-slot]'))b.onclick=()=>{
+  screen.reviewOpen=screen.reviewOpen===b.dataset.slot?null:b.dataset.slot;screen.notice='';screen.render();
+  dialog.querySelector('[data-slot="'+b.dataset.slot+'"]')?.focus();
+ };
+ for(const b of dialog.querySelectorAll('[data-swap]'))b.onclick=()=>{
+  const [kind,index]=b.dataset.swap.split(':');
+  sfx.play('laserRetro',{ui:true,volume:.5,rate:1.6});
+  screen.swapSlot(kind,Number(index),b.dataset.id);
+  dialog.querySelector('[data-slot="'+b.dataset.swap+'"]')?.focus();
+ };
 }

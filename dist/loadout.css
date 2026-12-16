@@ -303,3 +303,16 @@ dialog.loadout-screen[open] { display: block; }
 .ql .ql-card.is-review span { flex:1;padding:0 }
 .ql .ql-card.is-review span em { display:block;font-style:normal;font-weight:800;color:var(--accent);margin-bottom:.15em }
 .ql .ql-card.is-review b { flex:none;width:auto;margin:0;border:0;padding:0;font-size:clamp(.8rem,1vw,1.15rem);text-align:right;min-width:7.5em }
+/* Review rows are buttons that open a replacement dropdown. */
+.ql-slot { width:100% }
+.ql .ql-card.is-review { cursor:pointer;text-align:left }
+.ql .ql-card.is-review:hover,.ql .ql-slot.is-open .ql-card.is-review { border-color:var(--accent) }
+.ql .ql-card.is-review b kbd { display:inline-block;margin-right:.6em;padding:.1em .55em;border:1px solid var(--accent);border-radius:5px;background:#0a1626;color:#fff;font:700 .95em/1.4 system-ui,sans-serif }
+.ql .ql-card.is-review b i { font-style:normal;margin-left:.3em }
+.ql .ql-card.is-review b { min-width:12em }
+.ql-swap { margin:4px 0 2px clamp(16px,3vw,48px);display:grid;gap:4px;padding:6px;border:1px solid #7791ab9c;border-radius:8px;background:#071322f2 }
+.ql-swap button { display:flex;align-items:baseline;gap:1.2rem;width:100%;padding:.6rem .9rem;border:1px solid transparent;border-radius:6px;background:#0f2036;color:#e8f2ff;text-align:left;cursor:pointer }
+.ql-swap button:hover,.ql-swap button:focus-visible { border-color:var(--accent);background:#17304f }
+.ql-swap strong { flex:none;width:clamp(120px,14vw,220px);font-size:clamp(.95rem,1.2vw,1.3rem) }
+.ql-swap span { font-size:clamp(.82rem,.95vw,1.1rem);color:#cfdeef;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden }
+.ql-swap .ql-note { margin:.4rem .6rem }

@@ -3,7 +3,7 @@ import {LiberationUI,roundClock} from './liberation-ui.js?v=r378x';
 import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=kage-playstyle-1';
 import {validateLoadout,loadoutComplete,debugAvailable,debugSettings,setDebug,debugInvincible} from './loadout-store.js?v=merge-1';
 import {HEROES as ROSTER} from './hero-roster.js?v=r378x';
-import {quickFeature,renderQuick,renderReview} from './quick-loadout.js?v=spend-1';
+import {quickFeature,renderQuick,renderReview} from './quick-loadout.js?v=swap-1';
 import {guideFor} from './hero-guide.js?v=hunt-1';
 import {sfx} from './sfx.js?v=prio-1';
 // City Liberation Loadout screens: the pre-deployment loadout builder and the in-mission HUD (no XP, credits, shop
@@ -35,7 +35,17 @@ export class LoadoutScreen{
  }
  openSpend(hero,onDone){this.open(hero,{spend:true,onDone});}
  home(){if(this.spend)this.setupQuick();else this.setupReview();}
- setupReview(){this.stage='review';this.pendingBuy=null;this.notice='';}
+ setupReview(){this.stage='review';this.pendingBuy=null;this.notice='';this.reviewOpen=null;}
+ // Replace one equipped slot from the review screen; an invalid result is rolled back.
+ swapSlot(kind,index,id){
+  const before=structuredClone(this.draft()),d=this.draft();
+  if(kind==='basic'){d.basics[index]=id;d.variants[id]??=this.defaultVariant(id);}
+  else if(kind==='ultimate'){d.ultimate=id;d.variants[id]??=this.defaultVariant(id);}
+  else d.passives=d.passives.map((x,n)=>n===index?id:x);
+  if(!this.complete()){this.drafts[this.hero]=before;this.notice='That swap is not a valid build.';}
+  else{const {loadout}=this.store.setLoadout(this.hero,d);this.drafts[this.hero]=loadout;this.reviewOpen=null;
+   const a=abilityById(id)||passiveById(id);this.notice=(a?.name||'Slot')+' equipped';}
+  this.render();}
  setupQuick(){
   this.stage='quick';this.pendingBuy=null;this.notice='';this.quickOffset=0;
   this.feature=quickFeature(this.store,this.hero,this.draft());
