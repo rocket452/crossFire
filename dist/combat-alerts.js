@@ -1,5 +1,5 @@
 import {Vector3,MathUtils} from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=r372x';
+import {sfx} from './sfx.js?v=r378x';
 
 const RED='#ff5364',AMBER='#ff953b',YELLOW='#ffdf60',CYAN='#58faff',VIOLET='#d3a0ff';
 const v=new Vector3(),forward=new Vector3();

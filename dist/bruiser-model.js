@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
-import {DroneTracks} from './drone-tracks.js?v=r377x';
+import {DroneTracks} from './drone-tracks.js?v=r378x';
 export const BRUISER_ART=Object.freeze({headshotSeconds:.35,sparks:18,recoilSeconds:.12});
 // Shared geometry per articulated part/material; detail does not add a draw per plate.
 function plateGeometry(){const s=new THREE.Shape(),c=.13;s.moveTo(-.5+c,-.5);for(const p of[[.5-c,-.5],[.5,-.5+c],[.5,.5-c],[.5-c,.5],[-.5+c,.5],[-.5,.5-c],[-.5,-.5+c],[-.5+c,-.5]])s.lineTo(...p);return new THREE.ExtrudeGeometry(s,{depth:1,bevelEnabled:false,steps:1,curveSegments:1}).translate(0,0,-.5);}

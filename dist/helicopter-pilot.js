@@ -1,4 +1,4 @@
-import {inputMode} from './input-mode.js?v=r377x';
+import {inputMode} from './input-mode.js?v=r378x';
 import * as THREE from 'three';
 import {HelicopterFlight} from './helicopter-flight.js';
 // Taking control of a helicopter is switched off: the pilot tags are hidden and clicking an aircraft does nothing.

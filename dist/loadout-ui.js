@@ -1,8 +1,8 @@
-import {controls} from './controls.js?v=r377x';
-import {LiberationUI,roundClock} from './liberation-ui.js?v=r377x';
+import {controls} from './controls.js?v=r378x';
+import {LiberationUI,roundClock} from './liberation-ui.js?v=r378x';
 import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=kage-playstyle-1';
 import {validateLoadout,loadoutComplete,debugAvailable,debugSettings,setDebug,debugInvincible} from './loadout-store.js?v=remove-sidearm-1';
-import {HEROES as ROSTER} from './hero-roster.js?v=r377x';
+import {HEROES as ROSTER} from './hero-roster.js?v=r378x';
 import {guideFor} from './hero-guide.js?v=hunt-1';
 import {sfx} from './sfx.js?v=feedback1';
 // City Liberation Loadout screens: the pre-deployment loadout builder and the in-mission HUD (no XP, credits, shop

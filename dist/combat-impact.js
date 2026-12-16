@@ -1,7 +1,7 @@
 import {Vector3} from './vendor/three.module.js';
 import {hitReact,contactShape} from './hit-react.js?v=feedback-1';
-import {sfx} from './sfx.js?v=r372x';
-import {juice} from './juice.js?v=r372x';
+import {sfx} from './sfx.js?v=r378x';
+import {juice} from './juice.js?v=r378x';
 
 // Snapshot before damage: disabled components can disappear from the collider list.
 export function component(unit,part){

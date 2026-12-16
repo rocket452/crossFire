@@ -1,12 +1,12 @@
 import {sfx} from './sfx.js?v=feedback2';
 import * as THREE from './vendor/three.module.js';
-import {RiftSpell,RIFT_CAST_SECONDS} from './rift-spell.js?v=r377x';
-import {PortalEnergy} from './portal-energy.js?v=r377x';
-import {findPortalRescue,choosePortalExit,roadPortalPositions} from './portal-policy.js?v=r377x';
+import {RiftSpell,RIFT_CAST_SECONDS} from './rift-spell.js?v=r378x';
+import {PortalEnergy} from './portal-energy.js?v=r378x';
+import {findPortalRescue,choosePortalExit,roadPortalPositions} from './portal-policy.js?v=r378x';
 const UP=new THREE.Vector3(0,1,0),FORWARD=new THREE.Vector3(0,0,1);
 const SHOT_INTERVAL=.25,BOLT_SPEED=65,TRACE_LIMIT=8;
 export const PERSONAL_TELEPORT_TRACE=Object.freeze({speed:160,minDuration:.22,maxDuration:.38,fade:.10,length:6,radius:.045,pathRadius:.025});
-import {HumanoidCharacter} from './humanoid-character.js?v=r377x';
+import {HumanoidCharacter} from './humanoid-character.js?v=r378x';
 export class PortalHero {
  constructor(scene,model,spec,{characterModel=null,getRobot,getUnits,getThreats,traceThreat,traceBolt,isExitClear,onTeleport,onBoltHit,onEvent=()=>{},getTravelPositions=roadPortalPositions}){
   Object.assign(this,{scene,spec,getRobot,getUnits,getThreats,traceThreat,traceBolt,isExitClear,onTeleport,onBoltHit,onEvent,getTravelPositions});this.root=new THREE.Group();this.root.name='Rift Warden';scene.add(this.root);this.nodes={};model.scene.updateMatrixWorld(true);

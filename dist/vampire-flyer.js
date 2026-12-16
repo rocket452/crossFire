@@ -1,11 +1,11 @@
 import {sfx} from './sfx.js?v=feedback2';
 // Digital Vampire Flyer (stages 1-5): free, momentum-based bat flight supports a blood-fueled ground and aerial offense.
 // Feeding and claw hits replenish blood. Legacy tuning stays in VAMPIRE. Predator-specific tuning lives below it.
-import {segmentBoxFraction} from './combat-collision.js?v=r372x';
+import {segmentBoxFraction} from './combat-collision.js?v=r378x';
 import * as T from './vendor/three.module.js';
-import {ManualHeroControls} from './manual-hero-controls.js?v=r372x';
+import {ManualHeroControls} from './manual-hero-controls.js?v=r378x';
 import {VampireCloak} from './vampire-cloak.js?v=predator-2';
-import {HumanoidCharacter,cloneSkinned} from './humanoid-character.js?v=r372x';
+import {HumanoidCharacter,cloneSkinned} from './humanoid-character.js?v=r378x';
 import {createVampireVisuals,bindBloodGlow} from './vampire-visuals.js?v=predator-2';
 
 const F_BOOST=30;

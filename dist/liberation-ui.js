@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 
-import {cloneSkinned} from './humanoid-character.js?v=r377x';
-import {HeroHealthBar} from './hero-health-bar.js?v=r377x';
+import {cloneSkinned} from './humanoid-character.js?v=r378x';
+import {HeroHealthBar} from './hero-health-bar.js?v=r378x';
 import {debugInvincible} from './loadout-store.js?v=remove-sidearm-1';
 const BANNER_SECONDS=3.2;
 export const roundClock=seconds=>{const s=Math.max(0,Math.floor(seconds)),h=Math.floor(s/3600),m=Math.floor(s/60)%60,r=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+r:m+':'+r;};

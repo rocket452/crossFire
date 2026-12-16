@@ -1,5 +1,5 @@
 import {sfx} from './sfx.js?v=feedback1';
-import {audioOptions} from './audio-options.js?v=r377x';
+import {audioOptions} from './audio-options.js?v=r378x';
 // A sound that plays while something is held (for example charging a punch) and fades out when it is let go.
 // Cheap to call every frame: hold(true/false). Missing files or blocked playback are harmless.
 export class HoldSound {
