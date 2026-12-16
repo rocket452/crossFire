@@ -2,7 +2,7 @@
  * Skin a static, textured T-pose Pyroclast GLB onto the game's procedural joint rig
  * without requiring Blender (`bpy`), using Node.js + ImageMagick (`convert`).
  *
- * Outputs a web-optimized skinned GLB (~1.8 MB) with:
+ * Outputs a web-optimized skinned GLB with:
  * - Normalized Y-up +Z-forward 1.86 m mesh + baked node transform
  * - Accurate joint landmarks matching `dist/pyroclast-model.js`
  * - Geodesic + UV-color-aware skinning weights (waist coat isolated from legs;
@@ -35,6 +35,10 @@ export const PYROCLAST_JOINTS = {
   hipR:      ['pelvis',    [-0.115, 0.845, 0.105]],
   kneeR:     ['hipR',      [-0.155, 0.480, 0.105]],
   ankleR:    ['kneeR',     [-0.180, 0.160, 0.075]],
+  // Secondary animation stays on the existing skinned draw.
+  hemL:      ['pelvis',    [ 0.145, 0.825, 0.025]],
+  hemR:      ['pelvis',    [-0.145, 0.825, 0.025]],
+  plume:     ['head',      [ 0.000, 1.595, 0.085]],
 };
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -196,9 +200,9 @@ function buildTexturesAndSampleBase(gltf, bin, tmpDir) {
   const emissiveRgbPath = path.join(tmpDir, 'emissive_1024.rgb');
   const emissiveJpg = path.join(tmpDir, 'emissive.jpg');
 
-  execFileSync('convert', [baseRaw, '-resize', '1024x1024!', '-quality', '88', baseJpg]);
-  execFileSync('convert', [baseJpg, '-depth', '8', baseRgbPath]);
-  if (normalRaw) execFileSync('convert', [normalRaw, '-resize', '1024x1024!', '-quality', '84', normalJpg]);
+  execFileSync('convert', [baseRaw, '-resize', '2048x2048!', '-sampling-factor', '4:4:4', '-quality', '92', baseJpg]);
+  execFileSync('convert', [baseRaw, '-resize', '1024x1024!', '-depth', '8', baseRgbPath]);
+  if (normalRaw) execFileSync('convert', [normalRaw, '-resize', '1024x1024!', '-sampling-factor', '4:4:4', '-quality', '92', normalJpg]);
   if (mrRaw) execFileSync('convert', [mrRaw, '-resize', '512x512!', '-quality', '82', mrJpg]);
 
   // Build selective emissive glow map: flame hair, eyes, chest flame emblem, wrist rings,
@@ -212,7 +216,7 @@ function buildTexturesAndSampleBase(gltf, bin, tmpDir) {
       smoothstep(0.14, 0.36, g) *
       smoothstep(0.45, 0.78, r);
     const hotCore = smoothstep(0.55, 0.85, g) * smoothstep(0.75, 0.96, r) * smoothstep(0.25, 0.55, r - b);
-    const scale = 0.05 + 0.95 * warmOrangeYellow + 0.25 * hotCore;
+    const scale = 0.72 * warmOrangeYellow + 0.28 * hotCore;
     emissiveRgb[i]     = Math.min(255, Math.round(baseRgb[i] * scale));
     emissiveRgb[i + 1] = Math.min(255, Math.round(baseRgb[i + 1] * scale));
     emissiveRgb[i + 2] = Math.min(255, Math.round(baseRgb[i + 2] * scale));
@@ -409,9 +413,14 @@ export function buildPyroclastGlb({ modelPath, outPath }) {
       const ax = Math.abs(x);
       const off = i * B;
 
-      // 1. Waist Coat / Back Cape -> purely pelvis so legs never drag or tear coat flaps.
+      // 1. Keep the belt on the pelvis. Blend into two independently trailing
+      // panels, sharing influence across the back seam, never with the legs.
       if (y < 0.855 && !inLeg[i]) {
-        dense[off + BIDX.pelvis] = 1.0;
+        const loose = 1 - smoothstep(0.39, 0.82, y);
+        const left = smoothstep(-0.125, 0.125, x);
+        dense[off + BIDX.pelvis] = 1 - loose;
+        dense[off + BIDX.hemL] = loose * left;
+        dense[off + BIDX.hemR] = loose * (1 - left);
         pinnedCoat[i] = 1;
         continue;
       }
@@ -492,9 +501,13 @@ export function buildPyroclastGlb({ modelPath, outPath }) {
     for (let i = 0; i < N; i++) {
       const cid = canonOf[i];
       const off = cid * B;
+      // Preserve the helmet and face. Only the upper flame moves relative to the head.
+      const plume = smoothstep(1.595, 1.815, canonPos[cid * 3 + 1]);
       const pairs = [];
       for (let b = 0; b < B; b++) {
-        const w = cur[off + b];
+        let w = cur[off + b];
+        if (b === BIDX.head) w *= 1 - plume;
+        if (b === BIDX.plume) w = cur[off + BIDX.head] * plume;
         if (w > 1e-4) pairs.push([b, w]);
       }
       pairs.sort((a, b) => b[1] - a[1]);

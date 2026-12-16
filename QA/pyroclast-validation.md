@@ -1,6 +1,9 @@
 # Pyroclast validation
 
-Pyroclast is the flying flame supervillain in Combat Testing (Test setup → Enemy preset → "Pyroclast — flying flame supervillain", or `?scene=testing&enemy=pyroclast`). Model, fire and effects are procedural (`dist/pyroclast-model.js`, `dist/pyroclast-fx.js`); no licensed assets.
+Pyroclast is the flying flame supervillain in Combat Testing (Test setup → Enemy preset → "Pyroclast — flying flame supervillain", or `?scene=testing&enemy=pyroclast`). Mission 3 and Combat Testing load the private textured body when available. The public build uses the procedural fallback.
+
+- Run `node QA/pyroclast-textured-test.mjs` with the [private character build](../source/PRIVATE_ASSETS.md) to check the flame crown, coat weights, boot and glove alignment, and alternating palm releases at 30, 60 and 120 Hz.
+- Run `node QA/licensed-missions.cjs 3` to check that the private Mission 3 encounter displays the textured model and completes its scripted phases.
 
 - `node QA/pyroclast-test.mjs`: one 9,800 HP boss unit with head/torso/leg shapes (head ×1.5); full fireball → tornado → meteor cycle at 30/60/120 fps; stays airborne; three giant moving flame tornadoes (4.6 m radius, 24 m tall) rise in a telegraphed ring around the hero and lift them; 16 meteors plus a giant finale on the target, falling out of a burning sky rift; each has a warning ring with a converging lock-on ring and a target beam that must finish its telegraph before the rock falls; impacts throw molten debris, roll a dust ring and leave crater fires, and the rift closes after the shower or if Pyroclast falls; 60 m/s fireballs home gently, fuse on near misses and drop after overshooting; protected heroes take no damage; stun pauses attacks; death falls, explodes, reports defeat and respawns cleanly.
 - Browser smoke (`?scene=testing` via the preset UI and `?scene=city-test&enemy=pyroclast&hero=volt`): PYROCLAST boss bar visible and falling, all three attacks fire, no page errors.

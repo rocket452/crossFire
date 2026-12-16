@@ -52,7 +52,7 @@ import {BuildingSmoke} from './building-smoke.js?v=building-smoke-155';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=argus-sustained-205';
 import {EnemySeparation} from './enemy-separation.js?v=r371x';
 import {HeroEnemyContact} from './hero-enemy-contact.js?v=523';
-import {CombatTesting} from './combat-testing.js?v=r371x';
+import {CombatTesting} from './combat-testing.js?v=mire-1';
 import {ActorSilhouettes} from './actor-silhouettes.js?v=r371x';
 import {RAIDER_COMBAT} from './evac-raider.js?v=r371x';
 import {targetedCivilianGroups} from './civilian-targeting.js?v=415';
@@ -88,12 +88,12 @@ import {missionSkyMaterial} from './mission-sky.js?v=1';
 import {MapBackdrop} from './map-backdrop.js?v=b131';
 import {CriticalHitFx} from './critical-hit-fx.js?v=r371x';
 import {addCityBarrier} from './city-barrier.js?v=r371x';
-import {Mission1Battle} from './mission1-battle.js?v=mission2-shield-dialogue-1';
+import {Mission1Battle} from './mission1-battle.js?v=mire-1';
 import {tipsHtml} from './mission-tips.js?v=r371x';
 import {MissionHeroHealth} from './mission-hero-health.js?v=r371x';
-import {Mission2Battle} from './mission2-battle.js?v=mission2-shield-impact-1';
-import {Mission3Battle} from './mission3-battle.js?v=mission2-shield-dialogue-1';
-import {Mission4Battle} from './mission4-battle.js?v=mission2-shield-dialogue-1';
+import {Mission2Battle} from './mission2-battle.js?v=mire-1';
+import {Mission3Battle} from './mission3-battle.js?v=mire-1';
+import {Mission4Battle} from './mission4-battle.js?v=mire-1';
 import {MissionDialogue} from './mission-dialogue.js?v=mission2-shield-dialogue-1';
 import {showMissionTitleCard} from './mission-title-card.js?v=r371x';
 import {Mission2Terrain,MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2MovementBounds} from './mission2-map.js?v=r371x';
@@ -259,8 +259,9 @@ const soloRoster=testingMode||mission1Mode;
 const roster=new HeroRoster({luxAvailable:defenseMode||liberationMode||testingMode||armyMission,vampireAvailable:testingMode||defenseMode||armyMission,maxHeroes:soloRoster?1:3,...(soloRoster?{storage:null}:{}),onOpen:()=>{hero?.player?.exit();portalHero?.player?.exit();lux?.player.exit();vampire?.player.exit();ninja?.exit();runner?.exit();pilot?.exit();rosterPause=paused;paused=true;keys.clear();heightInput=0;},onClose:()=>{paused=rosterPause;$('pause').textContent=paused?'▶':'Ⅱ';$('pause').setAttribute('aria-label',paused?'Resume simulation':'Pause simulation');},onApply:()=>{telemetry.track('roster_set',{heroes:[...roster.active]});if(!loaded)return;if(roster.storage&&modelOptions.pendingReload().some(id=>roster.active.includes(id))){location.reload();return;}if(testingMode)$('test-hero').value=roster.active[0];configureHeroes();refreshModelStrips();$('reset').click();if(practiceMode&&deployTestHero){deployTestHero();updateStats();return;}setView(roster.has('ember')?'ember':roster.has('axo')?'axo':roster.has('prism')?'prism':roster.has('mochi')?'mochi':roster.has('rift')?'portal':roster.has('solara')?'solara':roster.has('violet')?'hero':'overview');updateStats();}});roster.bind();
 // Model strips: the hero dialog shows the looks of the heroes being picked and the enemies in this scene; the testing
 // panel shows the chosen hero and enemy. Both refill themselves whenever the selection changes.
-const sceneEnemyIds=()=>testingMode?[{ronin:'ronin',pyroclast:'pyroclast'}[$('test-enemy-preset')?.value]].filter(Boolean):liberationMode?['ronin','pyroclast']:mission2Mode?[]:armyMission?['ronin']:[];
-const modelAvailable=(id,value)=>{try{const a=activeRaiders()?.[id];if(!a)return true;if(id==='ronin'){const m=a.model;return value==='textured'?!!m.textured:value.startsWith('vanguard')?!!m.vanguard:true;}if(id==='pyroclast')return value!=='textured'||a.texturedAvailable;}catch{}return true;};
+const sceneEnemyIds=()=>testingMode?[{ronin:'ronin',pyroclast:'pyroclast'}[$('test-enemy-preset')?.value]].filter(Boolean):liberationMode?['ronin','pyroclast']:mission3Mode?['pyroclast']:mission2Mode?[]:armyMission?['ronin']:[];
+const modelActor=id=>mission3Mode&&id==='pyroclast'?missionRaiders?.pyro:activeRaiders()?.[id];
+const modelAvailable=(id,value)=>{try{const a=modelActor(id);if(!a)return true;if(id==='ronin'){const m=a.model;return value==='textured'?!!m.textured:value.startsWith('vanguard')?!!m.vanguard:true;}if(id==='pyroclast')return value!=='textured'||a.texturedAvailable;}catch{}return true;};
 const modelStrips=[];
 for(const [root,heroIds,note] of [[$('hero-model-options'),()=>roster.draft,''],[$('test-model-options'),()=>[$('test-hero')?.value],'Enemy looks switch at once; hero looks load with the battle.']])if(root)modelStrips.push(new ModelStrip(root,{options:modelOptions,heroIds,enemyIds:sceneEnemyIds,available:modelAvailable,note}));
 const refreshModelStrips=()=>{for(const strip of modelStrips)strip.refresh();};
@@ -287,7 +288,7 @@ const pauseMenu=armyMission||liberationMode||defenseMode||testingMode?new PauseM
  onRestart:restartMission
 }):null;
 // Enemy looks apply to the running actor; hero looks load with the battle (the strip offers the reload).
-modelOptions.onChange(({id,value,apply})=>{if(apply!=='live')return;const actor=activeRaiders()?.[id];if(id==='ronin')actor?.setModelVariant?.(value);else if(id==='pyroclast')actor?.setModelLook?.(value);});
+modelOptions.onChange(({id,value,apply})=>{if(apply!=='live')return;const actor=modelActor(id);if(id==='ronin')actor?.setModelVariant?.(value);else if(id==='pyroclast')actor?.setModelLook?.(value);});
 const viewer=document.querySelector('.viewer');
 const missionDialogue=new MissionDialogue({host:viewport});
 let desktopPlayStarted=false,fullscreenWanted=false,wasGamePointerLocked=false;
@@ -1360,7 +1361,7 @@ async function initialize(){try{const [g,data,infantryModel,infantryMotion,cockp
  // Mochi Pink's textured model (a separate private file); without it she keeps the colored humanoid body.
  const mochiTexturedModel=await new GLTFLoader().loadAsync('city-assets/licensed-characters/mochi-model.glb?v=1').catch(()=>null);
  const [roninTexturedModel,pyroclastTexturedModel]=await Promise.all([testingMode||liberationMode||armyMission?new GLTFLoader().loadAsync('city-assets/licensed-characters/ronin-model.glb?v=1').catch(()=>null):null,
-  testingMode||liberationMode?new GLTFLoader().loadAsync('city-assets/licensed-characters/pyroclast-model.glb?v=3').catch(()=>null):null]);
+  testingMode||liberationMode||mission3Mode?new GLTFLoader().loadAsync('city-assets/licensed-characters/pyroclast-model.glb?v=pyro-4').catch(()=>null):null]);
  const vanguardModel=testingMode||liberationMode||armyMission?await new GLTFLoader().loadAsync('city-assets/forge-mecha/vanguard-07-starfox.glb?v=500').catch(error=>{console.warn('VANGUARD-07 unavailable; the Astra Ronin keeps its original look.',error);return null;}):null;const dreadnoughtModel=testingMode||liberationMode||mission2Mode?await new GLTFLoader().loadAsync('city-assets/quaternius/imperial-dreadnought.glb?v=501').catch(error=>{console.warn('DREADNOUGHT unavailable; its preset is disabled.',error);document.querySelector('#test-enemy-preset option[value=dreadnought]')?.remove();return null;}):null;const titanModel=testingMode||liberationMode||mission4Mode?await import('./forge-mecha.js?v=r371x').then(m=>m.loadForgeMecha(new GLTFLoader(),'titan-06')).catch(error=>{console.warn('TITAN-06 unavailable; its preset is disabled.',error);return null;}):null;extract(g);if(cyberpunkCity){const [cityModel,cityManifest]=await Promise.all([new GLTFLoader().loadAsync(ASSET_CITY.modelUrl),fetch(ASSET_CITY.manifestUrl).then(r=>{if(!r.ok)throw Error('City asset manifest unavailable');return r.json();})]);assetCity=new AssetCity(cityModel,cityManifest);}layout=testingMode?{...data,buildings:COMBAT_ARENA.buildings.map((position,i)=>({...data.buildings[i],id:'TEST-'+i,...position,floors:position.floors??12}))}:districtMode?{...data,buildings:assetCity.fitEvacuationBuildings(defenseMode?waveDefenseBuildings(mission1CityBuildings(data.buildings)):(mission1Mode?(armyMission?(list=>{const all=mission1CityBuildings(list).concat(mission1LaneBuildings()).filter(t=>!MISSION1_CLEARED_TOWERS.includes(t.id)&&insideMission1Map(t));return mission2Mode?mission2CityBuildings(all):all;}):mission1CityBuildings):evacuationCityBuildings)(data.buildings))}:data;
 // Mission 3 starts in a burning street: the buildings right in front of the hero are cleared and left as burning rubble.
 if(mission3Mode){const start=MISSION1_HERO_START,zone={halfWidth:45,ahead:85,minBehind:5},kept=[],cleared=[];for(const b of layout.buildings){const dz=start.z-b.z,inFront=dz>=zone.minBehind&&dz<=zone.ahead&&Math.abs(b.x-start.x)<=zone.halfWidth,flankCover=b.floors<=4&&Math.abs(b.x-start.x)>26,ruined=!inFront&&b.floors>4&&Math.hypot(b.x-start.x,b.z-start.z)>40&&((Math.abs(Math.round(b.x*7+b.z*13))%10)<3);(inFront&&!flankCover||ruined?cleared:kept).push(b);}layout={...layout,buildings:kept};mission3ClearedBuildings=cleared;}

@@ -5,8 +5,8 @@ import {buildPyroclast} from './pyroclast-model.js?v=r371x';
 import {PyroclastFX,FlameTornado,flame,meteorTail,fireballTail,FIRE} from './pyroclast-fx.js?v=r371x';
 import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=r371x';
 import {glowBillboard} from './lightning-kit.js?v=r371x';
-import {PyroclastRig} from './pyroclast-rig.js?v=r371x';
-import {applyTexturedPyroclast} from './pyroclast-textured.js?v=r371x';
+import {PyroclastRig} from './pyroclast-rig.js?v=pyro-4';
+import {applyTexturedPyroclast} from './pyroclast-textured.js?v=pyro-4';
 import {PyroclastJets} from './pyroclast-jets.js?v=r371x';
 import {modelOptions} from './model-options.js?v=r371x';
 import {sfx} from './sfx.js?v=r371x';
@@ -46,6 +46,13 @@ export class Pyroclast {
   });
   // Charge-up fireball in the hand and a body aura.
   this.charge=this.fireballArt.pop();this.charge.tail.visible=false;
+  // Start the held flames inside the orb so the growing meteor leaves his
+  // face and raised arms visible. Travelling fireballs keep their full trail.
+  this.charge.flames.forEach((fl,i)=>{
+   fl.position.y=config.fireballs.radius*(-.23+.055*i);
+   fl.scale.x*=.57;fl.scale.y*=.72;
+   fl.material.uniforms.intensity.value=.68;
+  });
   // Embers that stream into his hands while he gathers fire for the fireball combo.
   this.motes=Array.from({length:90},()=>{const m=new THREE.Mesh(moteGeometry,new THREE.MeshBasicMaterial({color:0xff8a2a,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));m.visible=false;m.frustumCulled=false;scene.add(m);return {mesh:m,age:0,life:1,from:new THREE.Vector3(),hand:'L',on:false};});this.moteCursor=0;
   // The body aura and head glow are gone: he flies on boot and hand jets (see pyroclast-jets.js).

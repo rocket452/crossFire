@@ -6,20 +6,12 @@ import {readTexturedBody,placeJoint,stretchJoint,bindTexturedBody,texturedMateri
 // swung to its T-pose, and PyroclastRig then drives it cleanly. The rigid parts, cloth and crown flames hide
 // (the mesh has its own coat and flame hair); the drifting flame flecks stay.
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
-// Only trim the uppermost flame wisps above the helmet brow (head.y=1.31 -> brow at ~1.59) so the mask/eyes are untouched.
-export const HAIR_SCALE=.92,HAIR_LINE=.28;
-function shrinkHair(mesh,head){
- const pos=mesh.geometry.attributes.position,ax=head.x,ay=head.y+HAIR_LINE,az=head.z;
- for(let i=0;i<pos.count;i++){const y=pos.getY(i);if(y<=ay)continue;pos.setXYZ(i,ax+(pos.getX(i)-ax)*HAIR_SCALE,ay+(y-ay)*HAIR_SCALE,az+(pos.getZ(i)-az)*HAIR_SCALE);}
- pos.needsUpdate=true;mesh.geometry.computeBoundingSphere();mesh.geometry.computeBoundingBox();
-}
 const SIDES=['L','R'];
 // Hit shapes for the new proportions (design units, see Pyroclast.syncShapes): [part, joint, offset, half size].
 const HIT=[['head','head',[0,.3,0],[.26,.33,.26]],['torso','torso',[0,.17,0],[.25,.2,.18]],['legs','pelvis',[0,-.5,0],[.2,.55,.16]]];
 
 export function applyTexturedPyroclast(model,gltf,height){
  const {mesh,joints}=readTexturedBody(gltf),P=model.parts,root=model.root;
- if(joints.head)shrinkHair(mesh,joints.head);
  const need=['pelvis','torso','head',...SIDES.flatMap(s=>['shoulder','elbow','hand','hip','knee','ankle'].map(j=>j+s))];
  const missing=need.filter(j=>!joints[j]||!P[j]);if(missing.length)throw Error('Textured Pyroclast is missing '+missing.join(', '));
  root.updateWorldMatrix(true,true);
@@ -27,9 +19,17 @@ export function applyTexturedPyroclast(model,gltf,height){
  const bob=model.body.position.y;model.body.position.y=0;root.updateWorldMatrix(true,true);
  const moved=[P.pelvis,P.torso,P.head,...SIDES.flatMap(s=>['shoulder','elbow','hand','hip','knee','ankle','pauldron'].map(j=>P[j+s]).filter(Boolean))],originalAt=new Map(moved.map(n=>[n,n.position.clone()]));
  placeJoint(root,P.pelvis,J.pelvis);placeJoint(root,P.torso,J.torso);placeJoint(root,P.head,J.head);
+ // Landmarks are in root space. The limb nodes live beneath the scaled
+ // procedural body, so their local lengths must not include that scale twice.
+ const fit=(child,parent)=>stretchJoint(P[child],J[child].distanceTo(J[parent])/model.scale);
+ for(const [name,parent] of [['hemL','pelvis'],['hemR','pelvis'],['plume','head']]){
+  if(!J[name])continue; // Earlier private builds have only the 15 main joints.
+  const bone=P[name]=new THREE.Bone();bone.name=name;
+  P[parent].add(bone);placeJoint(root,bone,J[name]);
+ }
  for(const s of SIDES){
-  placeJoint(root,P['shoulder'+s],J['shoulder'+s]);stretchJoint(P['elbow'+s],J['elbow'+s].distanceTo(J['shoulder'+s]));stretchJoint(P['hand'+s],J['hand'+s].distanceTo(J['elbow'+s]));
-  placeJoint(root,P['hip'+s],J['hip'+s]);stretchJoint(P['knee'+s],J['knee'+s].distanceTo(J['hip'+s]));stretchJoint(P['ankle'+s],J['ankle'+s].distanceTo(J['knee'+s]));
+  placeJoint(root,P['shoulder'+s],J['shoulder'+s]);fit('elbow'+s,'shoulder'+s);fit('hand'+s,'elbow'+s);
+  placeJoint(root,P['hip'+s],J['hip'+s]);fit('knee'+s,'hip'+s);fit('ankle'+s,'knee'+s);
   // Pauldrons and coat flaps (hidden) keep riding their joints.
   if(P['pauldron'+s])P['pauldron'+s].position.copy(P['shoulder'+s].position).add(V(0,.03,0));
  }
@@ -37,7 +37,7 @@ export function applyTexturedPyroclast(model,gltf,height){
  const keep=new Set();for(const f of model.flames)if(!model.crowns?.includes(f))keep.add(f);
  const hidden=[];model.body.traverse(o=>{if(o.isMesh&&!keep.has(o)){hidden.push(o);o.visible=false;}});
  const selective=!!mesh.material?.emissiveMap;
- const mat=texturedMaterial(mesh.material,{glow:selective?1.15:.35});
+ const mat=texturedMaterial(mesh.material,{glow:selective?.84:.35});
  const body=bindTexturedBody({root,parts:P,mesh,points:J,scale,swing,material:mat});body.name='Pyroclast textured body';
  model.body.position.y=bob;
  const texturedAt=new Map(moved.map(n=>[n,n.position.clone()]));

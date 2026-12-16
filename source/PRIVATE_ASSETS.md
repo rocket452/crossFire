@@ -11,17 +11,22 @@ The user supplied three static, textured T-pose GLBs (Google Drive). They stay p
 - `kage-model.glb` (now Kage's default model) skins the Kage mesh onto the licensed humanoid rig and its 17 clips
   (re-proportioned joints, Blender automatic weights, the `B_KageScarf` bone). It embeds the licensed animation data:
   `python source/build_textured_rig.py --rig humanoid.glb --model kage.glb --out kage-model.glb --config kage`.
-- `ronin-model.glb` and `pyroclast-model.glb` skin the other two meshes onto bones named after the game's own
-  procedural joints (no licensed rig data, but the meshes and textures are the user's upload):
-  `python source/build_textured_procedural.py --model ronin.glb --out ronin-model.glb --config ronin` (and
-  `--config pyroclast`). At runtime `dist/textured-body.js` re-proportions the Ronin's or Pyroclast's joints to the
-  mesh, binds it with the limbs swung to the T-pose and lets the existing procedural animation drive it.
+- Build `ronin-model.glb` with
+  `python source/build_textured_procedural.py --model ronin.glb --out ronin-model.glb --config ronin`.
+- Build Pyroclast from the original static T-pose GLB with Node.js and ImageMagick (`convert`).
+  The 18-joint skin adds an articulated flame crown and two coat panels. Earlier 15-joint files
+  still load with the main body animation. Run these commands from the repository root.
+
+  ```sh
+  node source/build_pyroclast_glb.mjs --model /private/pyroclast.glb --out dist/city-assets/licensed-characters/pyroclast-model.glb
+  node QA/pyroclast-textured-test.mjs
+  ```
 
 After building `kage-model.glb`, run `python source/add_eye_glow.py --glb kage-model.glb --out kage-model.glb`: it bakes
 an eye-only emissive mask into the GLB so Kage's cyan eyes glow (`dist/humanoid-character.js` raises the emissive
 intensity of models marked `textured`).
 
-Run the scripts with the `bpy` module's Python (bpy 4.2, Python 3.11, numpy, Pillow). Place the three outputs in the
+Run the Python scripts with the `bpy` module's Python (bpy 4.2, Python 3.11, numpy, Pillow). Place the three outputs in the
 ignored `dist/city-assets/licensed-characters/` directory for testing and publish them only with the private build.
 Without them the game falls back to the previous looks (Cyber Ninja Kage, ASTRA MK-II Ronin, procedural Pyroclast).
 

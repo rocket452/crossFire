@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 import {WAVE_DEFENSE_BOUNDS,RELAY} from './wave-defense.js?v=r371x';
 import {DefenseRocket,EVAC_ROCKET} from './defense-rocket.js?v=427';
-import {Mireguard} from './mireguard.js?v=r371x';
+import {Mireguard} from './mireguard.js?v=mire-1';
 import {Skitter} from './skitter.js?v=r371x';
 import {SKITTER} from './skitter-config.js?v=521';
 import {TitanBoss} from './titan.js?v=r371x';

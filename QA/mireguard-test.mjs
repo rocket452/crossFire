@@ -13,3 +13,30 @@ const reaction=setup();const gunBefore=reaction.r.model.rifle.getWorldPosition(n
 const search=setup();let seen=true;search.r.visible=()=>seen;search.target.shapes[0].center.set(0,1.4,20);search.r.update(.02,0);seen=false;const mark=search.r.lastSeen.clone(),shots=search.r.shots;search.target.shapes[0].center.set(70,1.4,80);for(let t=0;t<8;t+=1/120)search.r.update(1/120,t);assert(search.r.lastSeen.equals(mark),'no hidden-position tracking');assert(search.r.root.position.z>17,'investigates inside normal engagement range');assert(search.r.searchGoal);assert.equal(search.r.shots,shots,'no blind firing');seen=true;search.r.update(.02,9);assert(search.r.targetVisible&&search.r.lastSeen.x===70);assert.equal(search.r.searchGoal,null);search.r.reset();assert.equal(search.r.lastSeen,null);console.log('PASS persistent last-seen pursuit, local searching, no hidden tracking/fire, immediate reacquisition and reset');
 
 const direct=setup();for(const velocity of[new THREE.Vector3(50,0,0),new THREE.Vector3(-50,20,0),new THREE.Vector3(0,0,-60)]){direct.target.entity.motion={velocity};direct.target.shapes[0].center.add(new THREE.Vector3(2,0,-1));direct.r.burstRemaining=12;direct.r.chooseTarget(1/60);assert(direct.r.desiredPoint.equals(direct.target.shapes[0].center),'moving target is aimed at its current position');direct.r.chooseTarget(1/60);assert(direct.r.desiredPoint.equals(direct.target.shapes[0].center),'no prediction during burst');}console.log('PASS Mireguard uses current target position for moving/jumping/reversing targets, including during bursts');
+
+// Each robot has one visible hand. The other elbow drives the whole gun arm.
+{
+ const a=setup(),b=setup(),{model,parts}=a.r;
+ assert.deepEqual(Object.keys(parts).filter(id=>id.endsWith('-hand')),['left-hand']);
+ assert.equal(parts['left-hand'].parent,parts['left-lower-arm']);
+ assert.equal(model.rifle.parent,parts['right-lower-arm']);
+ assert.equal(model.muzzle.parent,model.rifle);
+ assert.equal(model.hitParts.filter(h=>h.id==='right-lower-arm').length,1);
+ const armor=r=>r.parts.torso.children.find(m=>m.isMesh);
+ assert.equal(armor(a.r).geometry,armor(b.r).geometry,'squads share shell geometry');
+ assert.notEqual(armor(a.r).material,armor(b.r).material,'damage flashes stay local');
+ const {meshes,triangles}=model.stats();
+ assert.ok(meshes<=20&&triangles<=2872,'stay below the previous model budget');
+ for(const yaw of [-.8,0,.9]){
+  a.r.root.rotation.y=yaw;
+  a.r.targetPoint=new THREE.Vector3(7,1.5,54);
+  a.r.gunDirection.set(.15,-.21,1).normalize();
+  model.animate(1/60,.6,a.r);
+  const tip=model.point('muzzle'),elbow=model.point('right-lower-arm');
+  assert.ok(tip.sub(elbow).normalize().dot(a.r.gunDirection)>.9999,'forearm follows the game direction');
+ }
+ hit(a,'right-lower-arm',240);
+ assert.ok(!model.visible(model.muzzle)&&model.visible(parts['left-hand']));
+ assert.ok(b.r.model.visible(b.r.model.muzzle));
+ console.log('PASS single integrated arm, elbow tracking, surviving hand and independent squad materials');
+}

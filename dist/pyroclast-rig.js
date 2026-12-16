@@ -1,10 +1,10 @@
 import * as THREE from './vendor/three.module.js';
 
-// Procedural animation for Pyroclast's rigid-part model. Each frame builds a target pose from the
+// Procedural animation for Pyroclast's shared skeleton. Each frame builds a target pose from the
 // boss state (hover, fireball volley, tornado summon, meteor call, Flare Dash, burnout, stun, death)
 // and drives every joint toward it with a damped spring, so moves blend with anticipation and follow-through.
 const clamp=THREE.MathUtils.clamp,ease=t=>t*t*(3-2*t);
-const JOINTS=['pelvis','torso','head','shoulderL','shoulderR','elbowL','elbowR','handL','handR','hipL','hipR','kneeL','kneeR','ankleL','ankleR','cape','tassetL','tassetR','tail-1','tail1'];
+const JOINTS=['pelvis','torso','head','shoulderL','shoulderR','elbowL','elbowR','handL','handR','hipL','hipR','kneeL','kneeR','ankleL','ankleR','cape','tassetL','tassetR','tail-1','tail1','hemL','hemR','plume'];
 const SIDE={L:1,R:-1};
 const _tmp=new THREE.Vector3(),_diff=new THREE.Vector3(),_kick=new THREE.Vector3();
 
@@ -37,7 +37,7 @@ export class PyroclastRig {
   // stays level and the arms balance like a hovering diver. `localAccel` is the smoothed acceleration in body space (x left, z forward).
   const t=c.t,br=Math.sin(t*1.6),br2=Math.cos(t*1.6),lv=c.localVel,la=c.localAccel||{x:0,y:0,z:0},th=c.thrust??.6;
   const fwd=clamp(lv.z/13,-1,1),lat=clamp(lv.x/13,-1,1),up=clamp(lv.y/8,-1,1),af=clamp(la.z/9,-1,1),al=clamp(la.x/9,-1,1),au=clamp(la.y/8,-1,1);
-  const drift=Math.sin(t*1.1),drift2=Math.sin(t*1.1+2.1),tx=-.07+.025*br+fwd*.06+af*.1,tz=-lat*.06-al*.08+.02*Math.sin(t*.9);
+  const drift=Math.sin(t*1.1),drift2=Math.sin(t*1.1+2.1),tx=-.04+.035*br+fwd*.17+af*.13,tz=-lat*.14-al*.11+.03*Math.sin(t*.9);
   const yawCounter=clamp(c.look.yaw*.18,-.15,.15);
   return {
    pelvis:[0,-al*.05-yawCounter*.4,al*.03],torso:[tx,-al*.05+.02*drift+yawCounter,tz],head:[c.look.pitch*.85-tx*.6,c.look.yaw*.8-yawCounter*.5,-tz*.7],
@@ -45,9 +45,10 @@ export class PyroclastRig {
    shoulderR:[.14-fwd*.1+up*.15+af*.13+.03*drift2,0,-.5-.04*br-.02*br2-Math.max(0,lat)*.15-Math.max(0,-al)*.12-au*.06],
    elbowL:[-.55-.05*br-Math.abs(af)*.12,0,0],elbowR:[-.55-.05*br-Math.abs(af)*.12,0,0],
    handL:[-.2-th*.18,0,.15],handR:[-.2-th*.18,0,-.15],   // palms tip toward the ground as the thrust rises
-   hipL:[.02+fwd*.35+af*.16+.05*Math.sin(t*2.1)-up*.1,0,.07-lat*.05+al*.05],hipR:[.22+fwd*.35+af*.16+.05*Math.sin(t*2.1+1.3)-up*.1,0,-.06-lat*.05+al*.05],
-   kneeL:[.28+fwd*.25+Math.max(0,up)*.2+.06*drift+Math.abs(af)*.1,0,0],kneeR:[.68+fwd*.2+.06*drift2,0,0],
-   ankleL:[.5+.2*th+au*.08,0,0],ankleR:[.38+.2*th+au*.08,0,0],   // toes point at the jets
+   hipL:[-.19+fwd*.38+af*.16+.09*Math.sin(t*1.65)-up*.15,.08,.105-lat*.09+al*.05],
+   hipR:[.12+fwd*.33+af*.16+.08*Math.sin(t*1.65+2.2)-up*.08,-.08,-.11-lat*.09+al*.05],
+   kneeL:[.46+fwd*.16+Math.max(0,up)*.3+.10*drift+Math.abs(af)*.1,0,0],kneeR:[.54+fwd*.2+.1*drift2,0,0],
+   ankleL:[.28+.18*th+au*.08,0,0],ankleR:[.16+.16*th+au*.08,0,0],   // toes point at the jets
    curl:{L:.5-.14*th,R:.5-.14*th},k:{}
   };
  }
@@ -94,10 +95,11 @@ export class PyroclastRig {
   // Flare Dash: aerodynamic jet burst pose leaning into the dash vector.
   if(c.dashing){
    const ld=c.dashLocalDir||{x:0,z:-1},back=ld.z<0,lat=clamp(ld.x,-1,1);
-   p.torso=[back?-.28:.36,-lat*.28,-lat*.22];p.pelvis=[0,lat*.15,-lat*.08];p.head=[back?.25:-.2,c.look.yaw*.75+lat*.18,lat*.12];
+   // Bank into the turn and counter-rotate the head to keep sight of the target.
+   p.torso=[back?-.32:.49,-lat*.33,-lat*.32];p.pelvis=[0,lat*.15,-lat*.12];p.head=[back?.29:-.38,c.look.yaw*.75+lat*.18,lat*.22];
    p.shoulderL=[back?-.45:.65,0,.65-lat*.25];p.shoulderR=[back?-.45:.65,0,-.65-lat*.25];
    p.elbowL=[-.35,0,0];p.elbowR=[-.35,0,0];p.handL=[-.35,0,.25];p.handR=[-.35,0,-.25];p.curl={L:.15,R:.15};
-   p.hipL=[back?-.35:.55,0,.1];p.hipR=[back?.18:.22,0,-.1];
+   p.hipL=[back?-.45:.58,0,.13-lat*.22];p.hipR=[back?.2:-.12,0,-.13-lat*.22];
    p.kneeL=[back?.95:.25,0,0];p.kneeR=[back?.28:.85,0,0];
    p.ankleL=[.75,0,0];p.ankleR=[.75,0,0];
    p.k={all:28};return p;
@@ -128,25 +130,38 @@ export class PyroclastRig {
    p.torso=[-.12,0,0];p.head=[-.42,0,0];p.k={arms:11,torso:12,legs:18};return p;
   }
   const a=c.attack,active=s.name==='windup'||s.name==='attack';
-  if(a==='fireballs'&&(active||(s.name==='recover'&&c.throw.last&&t-c.throw.last.time<.45))){
-   const th=c.throw,lead=.1,w=s.name==='windup'?ease(Math.min(1,s.t/s.duration)):s.name==='recover'?1-ease(Math.min(1,s.t/s.duration)):1;
+  if(a==='fireballs'&&(active||s.name==='recover')){
+   // The projectile uses the live palm at release. Lead the arm spring, then
+   // transfer weight to the opposite side while the throwing hand recoils.
+   const th=c.throw,wind=s.name==='windup',recover=s.name==='recover';
+   const w=wind?ease(clamp(s.t/(s.duration*.68),0,1)):recover?1-ease(clamp(s.t/s.duration,0,1)):1;
+   const reach=ease(clamp((.21-th.untilNext)/.155,0,1));
    let twist=0;
-   for(const k of ['L','R']){
-    const sd=SIDE[k],recent=th.last&&th.last.hand===k&&t-th.last.time<.3,early=th.next===k&&th.untilNext<lead&&th.remaining>0;
-    if(recent||early){this.setArm(p,k,'thrust',pitch,s.name==='recover'?w:1);twist+=sd*-.26*w;}
-    else if(th.next===k&&th.remaining>0){this.setArm(p,k,'cock',pitch,s.name==='windup'?w:1);twist+=sd*.38*(s.name==='windup'?w:1);}
-    else this.setArm(p,k,s.name==='windup'?'aim':'guard',pitch,s.name==='windup'?w:s.name==='recover'?w:1);
+   for(const key of ['L','R']){
+    const sd=SIDE[key],next=th.next===key&&th.remaining>0;
+    const age=th.last?.hand===key?t-th.last.time:Infinity;
+    const release=1-ease(clamp((age-.055)/.22,0,1));
+    const push=next?reach:release;
+    this.setArm(p,key,next?'cock':'guard',pitch,w);
+    this.setArm(p,key,'thrust',pitch,push*w);
+    twist+=sd*((next?.38:0)*(1-push)-.24*push)*w;
    }
-   p.torso=[p.torso[0]-.08*w,clamp(twist,-.46,.46),p.torso[2]];p.pelvis=[0,-p.torso[1]*.38,0];p.head=[pitch*.9,c.look.yaw*.82-p.torso[1]*.85,0];
-   blendVec3(p.hipL,[-.16,0,.14],w);blendVec3(p.hipR,[.34,0,-.11],w);blendVec3(p.kneeL,[.5,0,0],w);blendVec3(p.kneeR,[.85,0,0],w);
-   p.k={arms:s.name==='windup'?15:s.name==='recover'?14:32,torso:22};return p;
+   const turn=clamp(twist,-.42,.42);
+   p.torso=[p.torso[0]+(.19*reach-.09)*w,turn,p.torso[2]+turn*.16];
+   p.pelvis=[0,-turn*.32,-turn*.1];p.head=[pitch*.86-p.torso[0]*.65,c.look.yaw*.82-turn*.68,0];
+   blendVec3(p.hipL,[-.22-turn*.32,0,.14],w);blendVec3(p.hipR,[.1+turn*.32,0,-.11],w);
+   blendVec3(p.kneeL,[.63,0,0],w);blendVec3(p.kneeR,[.74,0,0],w);
+   p.k={arms:recover?14:wind&&reach===0?16:32,torso:22};return p;
   }
   if(a==='tornadoes'&&(active||s.name==='recover')){
    if(s.name==='windup'){
     const w=ease(Math.min(1,s.t/s.duration)),swirl=Math.sin(t*7.5)*.08*w;
+    // Wind the shoulders against the hips before the two-handed slam.
+    const coil=Math.sin(Math.PI*w);
+    p.pelvis[1]=-.16*coil;
     for(const k of ['L','R']){const sd=SIDE[k];p['shoulder'+k]=[-.34*w+swirl*sd,0,sd*(.5+1.88*w)];p['elbow'+k]=[-.45+.28*w,0,0];p['hand'+k]=[-.25*w,0,sd*.35*w];p.curl[k]=w<.8?.5*(1-w/.8):(w-.8)/.2*.95;
      p['hip'+k]=[.1-.38*w,0,sd*(.07+.12*w)];p['knee'+k]=[.4+.65*w,0,0];p['ankle'+k]=[.52,0,0];}
-    p.torso=[-.07-.32*w,0,.04*Math.sin(t*6)*w];p.head=[pitch*(1-w)-.48*w,0,0];p.k={arms:10,torso:10};
+    p.torso=[-.07-.32*w,.42*coil,.04*Math.sin(t*6)*w];p.head=[pitch*(1-w)-.48*w,-.23*coil,0];p.k={arms:10,torso:10};
    }else{
     // Aerial slam: arms whip down and out, knees tuck, head drives down at the ground.
     const r=s.name==='recover'?ease(Math.min(1,s.t/s.duration)):0,hold=1-r;
@@ -173,8 +188,10 @@ export class PyroclastRig {
     if(s.t>=gatherAt){
      const g=ease(clamp((s.t-gatherAt)/.45,0,1)),slam=ease(clamp((s.t-slamAt)/M.slamSeconds,0,1)),shake=Math.sin(t*38)*.035*g*(1-slam);
      for(const k of ['L','R']){const sd=SIDE[k];
-      p['shoulder'+k]=[-3.0*g*(1-slam)+(-.4+pitch*.3)*slam+shake,0,sd*(.5-.4*g)*(1-slam)+sd*.14*slam];
-      p['elbow'+k]=[-.15*(1-slam)-.35*slam,0,0];p['hand'+k]=[-.4*(1-slam)-.9*slam,0,sd*-.2*g*(1-slam)];p.curl[k]=.95;
+      // Lift from the last pump's guard instead of dropping both arms to the sides.
+      const lift=-.75+pitch*.5+(-2.25-pitch*.5)*g;
+      p['shoulder'+k]=[lift*(1-slam)+(-.4+pitch*.3)*slam+shake,0,sd*(.32-.09*g)*(1-slam)+sd*.14*slam];
+      p['elbow'+k]=[(-1.2+1.05*g)*(1-slam)-.35*slam,0,0];p['hand'+k]=[-.4*(1-slam)-.9*slam,0,sd*-.2*g*(1-slam)];p.curl[k]=.95;
       p['hip'+k]=[.05,0,sd*.04];p['knee'+k]=[.2+.15*slam,0,0];p['ankle'+k]=[.75,0,0];}
      p.torso=[-.18*g*(1-slam)+.5*slam,0,0];p.head=[-.55*g*(1-slam)+.3*slam+pitch*.3,0,0];p.k={arms:slam>0?34:14,torso:slam>0?28:12};
     }else{
@@ -183,7 +200,7 @@ export class PyroclastRig {
      for(const k of ['L','R']){this.setArm(p,k,'guard',pitch,1);if((k==='L')===(phase===0))this.setArm(p,k,'raise',pitch,amt);}
      for(const k of ['L','R']){const sd=SIDE[k];p['hip'+k]=[.05+.04*Math.sin(t*2+sd),0,sd*.04];p['knee'+k]=[.2,0,0];p['ankle'+k]=[.75,0,0];}
      const lean=phase?amt:-amt;
-     p.torso=[-.05-.08*amt,lean*.14,0];p.head=[pitch*.9-.12*amt,c.look.yaw*.8,0];p.k={arms:26,torso:16};
+     p.pelvis[1]=-lean*.12;p.torso=[-.05-.11*amt,lean*.23,-lean*.13];p.head=[pitch*.9-.17*amt,c.look.yaw*.8-lean*.15,lean*.06];p.k={arms:26,torso:16};
     }
    }else if(s.name==='recover'){
     const u=1-ease(Math.min(1,s.t/s.duration));
@@ -199,14 +216,26 @@ export class PyroclastRig {
   const pose=this.pose(c),k=pose.k||{},P=this.P;
   const stiff=key=>k.all??(key.startsWith('shoulder')||key.startsWith('elbow')||key.startsWith('hand')?k.arms:key.startsWith('hip')||key.startsWith('knee')||key.startsWith('ankle')?k.legs:key==='torso'||key==='pelvis'||key==='head'?k.torso:null)??12;
   // Cape and front coat tassets lag behind the body; they stream back and lift with speed or dash.
-  const speed=c.localVel.length(),flowTarget=clamp(Math.max(speed/14,c.dashing?1:0),0,1.25);this.flow+=(flowTarget-this.flow)*Math.min(1,dt*3.2);
+  const speed=c.localVel.length(),flowTarget=clamp(Math.max(speed/14,c.dashing?1:0),0,1.25);this.flow=THREE.MathUtils.damp(this.flow,flowTarget,c.dashing?12:3.2,dt);
   const lat=clamp(c.localVel.x/13,-1,1),vert=clamp(c.localVel.y/10,-.4,.4);
   pose.cape=[.12+this.flow*.48-vert*.32,0,-lat*.14];
   pose['tail-1']=[.2+this.flow*.4,0,-.05];pose.tail1=[.2+this.flow*.4,0,.05];
+  if(P.plume){
+   // The plume rises against head tilt. The split coat trails the flight
+   // direction and clears the backs of the bent legs when he gathers power.
+   const t=c.t,forward=clamp(c.localVel.z/14,-1,1),heat=c.burnedOut?.2:1;
+   pose.plume=[-.28*(pose.head[0]+pose.torso[0])-.44*forward+.09*Math.sin(6*t)*heat,
+    .13*Math.sin(4.8*t)*heat,.34*lat+.11*Math.sin(7*t+.8)*heat];
+   for(const key of ['L','R']){
+    const sd=SIDE[key],leg=pose['hip'+key][0]+pose['knee'+key][0]*.42;
+    const lift=.13+.29*this.flow+.23*forward+.24*Math.max(0,leg);
+    pose['hem'+key]=[lift+.055*Math.sin(5*t+sd),sd*.05*Math.sin(t*3),sd*(.04+.15*this.flow)-lat*.3];
+   }
+  }
   const n=Math.max(1,Math.ceil(dt/(1/120))),h=dt/n,zeta=.72;
   for(const [key,j] of Object.entries(this.joints)){
    const target=pose[key];if(!target)continue;_tmp.set(target[0],target[1],target[2]);
-   const w=key==='cape'||key.startsWith('tail')||key.startsWith('tasset')?7:key==='head'?Math.max(10,stiff(key)):stiff(key);
+   const w=key==='plume'?16:key==='cape'||key.startsWith('hem')||key.startsWith('tail')||key.startsWith('tasset')?7:key==='head'?Math.max(10,stiff(key)):stiff(key);
    const w2h=w*w*h,damp=2*zeta*w*h;
    for(let i=0;i<n;i++){
     _diff.subVectors(_tmp,j.x);

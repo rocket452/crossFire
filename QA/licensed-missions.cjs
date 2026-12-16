@@ -23,6 +23,7 @@ function progressMission(){
   for(const titan of m.titans)titan.destroy();
   until(()=>m.ended);
  }else if(mission3Mode){
+  if(!m.pyro.model.textured?.body.visible)throw Error('Mission 3 fell back to procedural Pyroclast');
   until(()=>m.phase==='battle');
   m.pyro.combatUnit.health=m.pyro.combatUnit.maxHealth*.47;
   until(()=>m.phase==='eruption');
