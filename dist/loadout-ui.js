@@ -126,7 +126,13 @@ export class LoadoutScreen{
    ultimate:{label:'Ultimate',sub:d.ultimate?name(d.ultimate):'Choose one',count:(d.ultimate?1:0)+'/'+LOADOUT_SLOTS.ultimates,done:!!d.ultimate},
    passive:{label:'Passives',sub:d.passives.map(pass).join(' · ')||(pn?'Choose one':'None unlocked'),count:d.passives.length+'/'+Math.max(pn,d.passives.length||pn),done:d.passives.length>=pn}};}
  backLabel(){return this.testing?(this.heroPicker&&this.stage==='build'?'← Hero selection':'✕ Cancel'):this.stage==='build'?(this.heroPicker?'← Hero selection':'← Back'):'← Back';}
+ // Re-rendering rebuilds the dialog, so keep the scroll position when the same screen is redrawn (unlocking or picking an ability must not jump back to the top).
  render(){
+  const el=this.dialog.querySelector('.loadout-panel,.ql-scroll'),key=[this.stage,this.hero,this.tab].join('|'),keep=el&&key===this._renderKey?{top:el.scrollTop,left:el.scrollLeft}:null;
+  this._renderKey=key;this.renderScreen();
+  if(keep&&(keep.top||keep.left)){const n=this.dialog.querySelector('.loadout-panel,.ql-scroll');if(n){n.scrollTop=keep.top;n.scrollLeft=keep.left;}}
+ }
+ renderScreen(){
   const hero=HEROES[this.hero];this.dialog.style.setProperty('--hero-accent',hero.color);
   if(this.stage==='review'){renderReview(this,esc);return;}
   if(this.stage==='quick'){renderQuick(this,esc);return;}

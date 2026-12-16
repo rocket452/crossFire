@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {Pyroclast} from './pyroclast.js?v=pyro-5';
-import {DUEL} from './pyroclast-duel.js?v=r378x';
+import {DUEL} from './pyroclast-duel.js?v=scroll-1';
 import {PyroclastHeatHud} from './pyroclast-heat-hud.js?v=r378x';
 import {PYROCLAST} from './pyroclast-config.js?v=wave-1';
 import {Mission1Battle} from './mission1-battle.js?v=drones-1';

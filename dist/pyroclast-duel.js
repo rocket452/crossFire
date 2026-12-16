@@ -41,6 +41,9 @@ export class PyroclastDuel{
  canAfford(name){return this.heat>=this.cost(name)-1e-9;}
  // The next attack in his cycle that he can pay for, or null if he cannot afford any (he rests). `advance` is how far the cycle moves.
  pickAttack(cycle,index){
+  // His meteors are the signature attack of the cycle: when they are next in line but too dear, he waits for the Heat instead of
+  // skipping them for cheaper moves (which, with fuel always running low late in the fight, meant they never came round again).
+  if(cycle[index%cycle.length]==='meteors'&&!this.canAfford('meteors')){this.stats.rests++;return null;}
   for(let i=0;i<cycle.length;i++){const name=cycle[(index+i)%cycle.length];if(this.canAfford(name))return{name,advance:i+1};}
   this.stats.rests++;return null;
  }

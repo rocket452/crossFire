@@ -221,3 +221,15 @@ console.log('pyroclast duel ok');
  assert(d.heat>=DUEL.heat.regen*4,'fuel regenerates while he is under constant fire: '+d.heat.toFixed(1));assert(d.built>0,'and the hits still build Heat');
  console.log('PASS fuel regen under fire');
 }
+// Late in the fight his fuel runs low; the meteors must still come round (he waits for the Heat rather than skipping them).
+{
+ const d=new PyroclastDuel(),cycle=['fireballs','tornadoes','fireballs','meteors'];let index=0,time=0,meteors=0,total=0;d.enraged=true;d.heat=10;
+ for(let i=0;i<400&&time<900;i++){
+  const pick=d.pickAttack(cycle,index);
+  if(!pick){d.step(.6);time+=.6;continue;}
+  index+=pick.advance;d.spend(pick.name);total++;if(pick.name==='meteors')meteors++;
+  d.step(5);time+=5;   // an attack and its recovery
+ }
+ assert(meteors>=total/6,'meteors keep coming late in the fight ('+meteors+' of '+total+' attacks)');
+ console.log('PASS meteors are not starved out late in the fight');
+}
