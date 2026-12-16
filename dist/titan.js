@@ -151,12 +151,15 @@ export class TitanBoss {
   const active=list.find(u=>u.entity?.active);if(active&&this.random()<.75)return active;
   return list.reduce((a,b)=>this.flatDistance(this.heroPosition(a))<=this.flatDistance(this.heroPosition(b))?a:b);
  }
- hurtHero(u,point,power,{knock=10,lift=6,from=null,attack='other'}={}){
+ hurtHero(u,point,power,{knock=10,lift=6,from=null,attack='other',ragdoll=false}={}){
   const h=u.entity;if(!h||h.isDamageProtected?.())return false;
   if(h.receiveEyeHit?.(point,power*(this.options.heroPowerScale??1),undefined,from||this.root.position)===false)return false;
   this.stats.heroHits[attack]=(this.stats.heroHits[attack]||0)+1;
   const c=this.heroPosition(u),away=c.clone().sub(from||point).setY(0);if(away.lengthSq()<1e-4)away.set(this.random()-.5,0,this.random()-.5);
-  away.normalize().multiplyScalar(knock);away.y=lift;(h.motion?.body||h.motion)?.applyKnockback?.(away,{duration:.5,drag:1.6});
+  away.normalize().multiplyScalar(knock);away.y=lift;
+  // A rocket fist strike flings the hero into a ragdoll knockdown where the hero supports it, otherwise the usual shove.
+  if(ragdoll&&h.knockdown){h.knockdown(away.clone(),{point,source:'titan-rocket-fist'});return true;}
+  (h.motion?.body||h.motion)?.applyKnockback?.(away,{duration:.5,drag:1.6});
   return true;
  }
  // Heroes within radius of point (optionally only those on the ground), once per key/interval.
@@ -470,7 +473,7 @@ export class TitanBoss {
   const seg=to.clone().sub(from),len2=Math.max(1e-6,seg.lengthSq());
   for(const u of this.targets()){
    if(f.time-(f.hitAt.get(u.id)??-Infinity)<c.hitCooldown)continue;const p=this.heroPosition(u),t=THREE.MathUtils.clamp(p.clone().sub(from).dot(seg)/len2,0,1),q=from.clone().addScaledVector(seg,t);
-   if(q.distanceTo(p)<=c.radius+.7){f.hit.add(u.id);f.hitAt.set(u.id,f.time);f.hits++;this.hurtHero(u,q,c.power,{knock:c.knock,lift:c.lift,from:q.clone().addScaledVector(f.dir,-4),attack:'rocketPunch'});this.fx.kit.explosion(q,2.4,{ground:false});
+   if(q.distanceTo(p)<=c.radius+.7){f.hit.add(u.id);f.hitAt.set(u.id,f.time);f.hits++;this.hurtHero(u,q,c.power,{knock:c.knock,lift:c.lift,from:q.clone().addScaledVector(f.dir,-4),attack:'rocketPunch',ragdoll:true});this.fx.kit.explosion(q,2.4,{ground:false});
     // Overdrive: after a hit it peels off after another hero nearby (once per flight).
     if(this.overdrive&&f.state==='out'&&f.legs<1)this.ricochet();}
   }

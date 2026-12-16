@@ -16,7 +16,7 @@ async function loadModel(){const g=await new GLTFLoader().parseAsync(file.buffer
 
 function hero(name,x,z,{y=0,active=false}={}){
  const root=new THREE.Object3D();root.position.set(x,y,z);
- return{name,root,active,enabled:true,hits:[],knocks:[],motion:{velocity:new THREE.Vector3(),applyKnockback(v){this.owner.knocks.push(v.clone());}},
+ return{name,root,active,enabled:true,hits:[],knocks:[],downs:[],knockdown(v,o){this.downs.push({v:v.clone(),o});return true;},motion:{velocity:new THREE.Vector3(),applyKnockback(v){this.owner.knocks.push(v.clone());}},
   receiveEyeHit(point,power){this.hits.push({point:new THREE.Vector3().copy(point),power});}};
 }
 async function arena({heroes,sections=[],config=TITAN,redirect=null,seed=1,rainLanding=null,impacts=null}={}){
@@ -67,7 +67,7 @@ const report={};
   return T.fist.state==='return';},20);
  assert(T.fist.hits>=2&&T.fist.hits<=R.maxHits&&T.fist.hits===T.stats.heroHits.rocketPunch,'the seeker comes back round for more: '+T.fist.hits+' fist hits');
  for(let i=1;i<hitTimes.length;i++)assert(hitTimes[i]-hitTimes[i-1]>=R.hitCooldown-1e-6,'re-hits only after the cooldown');
- assert(target.knocks[0].length()>15,'heavy knockback');
+ assert(target.downs.length>=1&&target.downs[0].o.source==='titan-rocket-fist'&&target.downs[0].v.length()>15,'the rocket fist ragdolls the hero');
  assert(farthest>25,'the gauntlet bone itself flew out ('+farthest.toFixed(1)+' m)');
  assert(fightsOn&&!['rocketPunch','kneelFire'].includes(fightsOn),'the Titan fights on while its fist hunts: '+fightsOn);
  until(A,()=>T.fist.state==='docked',20);A.step(1/60);
