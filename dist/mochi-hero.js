@@ -1,4 +1,4 @@
-import {sfx} from './sfx.js?v=hurt-2';
+import {sfx} from './sfx.js?v=prio-2';
 import * as THREE from './vendor/three.module.js';
 import {HumanoidCharacter} from './humanoid-character.js?v=r378x';
 const UP=new THREE.Vector3(0,1,0);

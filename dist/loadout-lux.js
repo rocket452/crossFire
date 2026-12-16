@@ -2,7 +2,7 @@ import {Vector3,Mesh,SphereGeometry,MeshBasicMaterial,AdditiveBlending} from './
 import {SOLAR_CONFIG} from './lux-solar.js?v=r378x';
 import {SunfallFx} from './sunfall-fx.js?v=r378x';
 import {SolarCannonFx} from './solar-cannon-fx.js?v=7';
-import {sfx} from './sfx.js?v=hurt-2';
+import {sfx} from './sfx.js?v=prio-2';
 // Luxmancer in City Liberation Loadout: the Sunfall ultimate, the selected ability variants and passive perks on the
 // run's LoadoutCombat. Energy costs, charge/lock/recharge times and lock rules are retuned through the hero's hooks.
 const vec=p=>new Vector3().copy(p);
@@ -136,7 +136,7 @@ export function installLux(combat,hero){
    if(moving||hero.energy+1e-8<C.cost){this.cancel();if(hero.energy+1e-8<C.cost)hero.lowEnergy(C.cost);else hero.lowEnergyTime=.65;return null;}
    if(!held){if(this.t>=C.minHold&&aim)this.fire(aim,this.factor());else this.cancel();return null;}
    this.t+=dt;const p=Math.min(1,this.t/C.charge);
-   sfx.loop('lux-cannon-charge','luxCannonCharge',{at:this.muzzle(),volume:.3+.7*p});cfx.charge(this.muzzle(),p,dt);
+   sfx.loop('lux-cannon-charge','luxCannonCharge',{at:this.muzzle(),volume:.3+.7*p,priority:true});cfx.charge(this.muzzle(),p,dt);
    hero.shake?.(.12+.55*p*p+(p>=1?.2:0));
    return{label:p<1?'Charging '+Math.round(p*100)+'% · release to fire early':'FULL · release V to fire'};
   },
@@ -152,7 +152,7 @@ export function installLux(combat,hero){
    if(flat>C.range){target.x=from.x+(target.x-from.x)/flat*C.range;target.z=from.z+(target.z-from.z)/flat*C.range;}
    const T=Math.min(C.maxFlight,Math.max(C.minFlight,from.distanceTo(target)/C.speed)),v=target.clone().sub(from).divideScalar(T);v.y+=.5*C.gravity*T;
    const cast=combat.cast('solar-cannon',C.damage*factor,target);
-   sfx.play('solarRelease',{at:from});this.shell={p:from.clone(),v,age:0,T,factor,ctx:{...cast,kind:'solar-cannon'}};this.phase='idle';this.t=0;
+   sfx.play('solarRelease',{at:from,priority:true});this.shell={p:from.clone(),v,age:0,T,factor,ctx:{...cast,kind:'solar-cannon'}};this.phase='idle';this.t=0;
    run.options.ring?.(vec(hero.root.position),6,solar);hero.shake?.(1.5);hero.effects?.burst?.('lance',from,v.clone().normalize(),false);
   },
   step(dt){

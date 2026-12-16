@@ -4,7 +4,7 @@ import * as THREE from '../dist/vendor/three.module.js';
 const {installLux}=await import('../dist/loadout-lux.js');
 const sfxTag=fs.readFileSync('dist/loadout-lux.js','utf8').match(/sfx\.js\?v=[\w.-]+/)[0];
 const {sfx}=await import('../dist/'+sfxTag);
-const chargeCalls=[];sfx.loop=(key,name,o)=>{chargeCalls.push({key,name,v:o.volume,at:o.at});return true;};
+const chargeCalls=[];sfx.loop=(key,name,o)=>{chargeCalls.push({key,name,v:o.volume,at:o.at,priority:o.priority});return true;};
 const impactCalls=[];sfx.play=(name,o)=>{impactCalls.push({name,at:o.at,priority:o.priority});return true;};
 const dmg=[],rings=[],shakes=[];
 const L={has:()=>false,is:()=>false,param:(a,k,d)=>d,allows:id=>id==='solar-cannon',variant:()=>'solar-cannon'};
@@ -54,6 +54,7 @@ for(let i=0;i<80;i++)c.step(.016);assert.equal(c.orb.visible,false);console.log(
  assert(chargeCalls.length>100,'the charge refreshes the loop every frame');
  assert(chargeCalls.every(x=>x.key==='lux-cannon-charge'&&x.name==='luxCannonCharge'),'only the Solar Cannon charge loop is used');
  assert(chargeCalls[0].v<chargeCalls.at(-1).v,'the loop swells with the charge');
+ assert(chargeCalls.every(x=>x.priority===true),'the charge loop is prioritised so a busy mix cannot drop it');
  assert(chargeCalls.at(-1).at instanceof THREE.Vector3,'the loop is placed at the cannon muzzle');
  chargeCalls.length=0;c.update(.016,{held:false,pressed:false,moving:false,aim});
  assert.equal(chargeCalls.length,0,'release stops refreshing the loop so it fades out');

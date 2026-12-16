@@ -249,12 +249,12 @@ export class Sfx {
   let l=this.loops.get(key);
   if(!l){l={name,voice:null,loading:false,last:0,opts};this.loops.set(key,l);}
   l.opts=opts;l.last=this.ctx.currentTime;
-  if(!l.voice&&!l.loading&&!l.missing&&this.voices.size<this.maxVoices){
+  if(!l.voice&&!l.loading&&!l.missing&&(opts.priority||this.voices.size<this.maxVoices)){
    l.loading=true;
    this.clip(name,opts.variant??0).then(buf=>{
     l.loading=false;l.missing=!buf;
-    if(!buf||!this.enabled||this.muted||this.loops.get(key)!==l||this.ctx.currentTime-l.last>.25||!this.room())return;
-    l.voice=this.start(buf,0,opts.rate??1,0,true);this.stepLoop(key,l);
+    if(!buf||!this.enabled||this.muted||this.loops.get(key)!==l||this.ctx.currentTime-l.last>.25||!this.room(l.opts.priority))return;
+    l.voice=this.start(buf,0,opts.rate??1,0,true);l.voice.priority=!!l.opts.priority;this.stepLoop(key,l);
    });
   }
  }
