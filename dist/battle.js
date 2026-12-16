@@ -111,7 +111,7 @@ import {RobotEyeBeams} from './robot-eye-beams.js?v=charged-shuriken-130';
 import {RobotArsenal} from './robot-arsenal.js?v=relay-targeting-385';
 import {setTerrainMoundsEnabled,terrainHeight,traceTerrain} from './runner-motion.js?v=feedback1';
 import {HeroRagdoll} from './hero-ragdoll.js?v=r378x';
-import {sfx} from './sfx.js?v=quake-1';
+import {sfx} from './sfx.js?v=hurt-1';
 import {installMenuFeedback,MovementFeedback} from './feedback-sounds.js?v=feedback1';
 installMenuFeedback(document,sfx);
 const movementFeedback=new MovementFeedback(sfx);
@@ -395,7 +395,7 @@ function trackHeroDamage(){
    const hp=missionHealth.hp,protectedNow=h.isDamageProtected?.(),result=original(point,power,...rest);
    if(result!==false&&!protectedNow&&h.active)missionStats?.taken(power);
    // Only show the damage bearing for a confirmed loss of HP (no dodge, shield or grace hits).
-   if(h.active&&missionHealth.hp<hp)combatAlerts.damaged(rest[1]||point,h);
+   if(h.active&&missionHealth.hp<hp){combatAlerts.damaged(rest[1]||point,h);sfx.play('heroHurt',{priority:true});}
    return result;
   };
  }

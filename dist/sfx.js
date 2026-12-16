@@ -66,6 +66,7 @@ export const SFX_FILES={
  pyroclastFireball:['pyroclast_fireball_01.wav'],
  // Pyroclast's flame tornadoes: the supplied 15 s high-speed tornado roar, played once when the funnels rise.
  pyroclastTornado:['pyroclast_tornado_01.wav'],
+ heroHurt:['hero_hurt.mp3'], // the controlled hero loses health (flat, not positional)
  roninStep:['ronin_step.wav'], // Astra Ronin footfall (one per planted foot)
  titanStep:['titan_step.wav'], // Titan footfall
  pyroTornadoCharge:['fire_tornado_charge.wav'], // Fire Tornado windup build-up (looped call, cut off when the tornadoes appear)
@@ -137,7 +138,7 @@ Object.assign(DEFAULTS,{
  gunShot:{volume:.35,range:220,gap:.05,spread:.1},shotgun:{volume:.5,range:240,gap:.2,spread:.06},electricZap:{volume:.4,range:200,gap:.08,spread:.1},voltBolt:{volume:.55,range:260,gap:.03,spread:.12},
  pyroclastFireball:{volume:.6,range:320,gap:.12,spread:.1},
  // The whole 15 s funnel roar carries across the arena and is not culled mid-play.
- pyroclastTornado:{volume:.7,range:480,gap:.5,spread:.02},volcanoQuake:{volume:.9,range:520,gap:0,spread:0},pyroTornadoCharge:{volume:.85,range:480,gap:0,spread:0},titanStep:{volume:.7,range:200,gap:.18,spread:.04},roninStep:{volume:.6,range:150,gap:.2,spread:.05},
+ pyroclastTornado:{volume:.7,range:480,gap:.5,spread:.02},volcanoQuake:{volume:.9,range:520,gap:0,spread:0},pyroTornadoCharge:{volume:.85,range:480,gap:0,spread:0},titanStep:{volume:.7,range:200,gap:.18,spread:.04},roninStep:{volume:.6,range:150,gap:.2,spread:.05},heroHurt:{volume:.7,range:0,gap:.12,spread:.03},
  // Only the finale is this loud: it is the close of the shower and must survive the voice cap.
  pyroclastMeteorFinale:{volume:.7,range:520,gap:1,spread:.03},
  // Small rocks land about five times a second, so the strike stays short and modest.

@@ -1,4 +1,4 @@
-import {sfx} from './sfx.js?v=quake-2';
+import {sfx} from './sfx.js?v=hurt-2';
 import * as THREE from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
 

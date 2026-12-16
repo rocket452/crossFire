@@ -1,6 +1,6 @@
 import {markVisibleProjectile} from './projectile-silhouette.js?v=r378x';
 import * as THREE from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=quake-1';
+import {sfx} from './sfx.js?v=hurt-1';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r378x';
 
 // Locked targets and a bounded shell pool. All motion/warnings use the boss's world clock.
