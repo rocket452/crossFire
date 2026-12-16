@@ -93,7 +93,7 @@ import {Mission1Battle} from './mission1-battle.js?v=drones-1';
 import {tipsHtml} from './mission-tips.js?v=r378x';
 import {MissionHeroHealth} from './mission-hero-health.js?v=merge-1';
 import {Mission2Battle} from './mission2-battle.js?v=spend-1';
-import {Mission3Battle} from './mission3-battle.js?v=spend-1';
+import {Mission3Battle} from './mission3-battle.js?v=sparks-1';
 import {Mission4Battle} from './mission4-battle.js?v=spend-1';
 import {MissionDialogue} from './mission-dialogue.js?v=mission2-shield-dialogue-1';
 import {showMissionTitleCard} from './mission-title-card.js?v=r378x';
@@ -1558,7 +1558,13 @@ const bruiserOptions={spiderModel,isRooftopHero,onDebris:spec=>physics.addWreck(
    openStreet:p=>!traceImpact({x:p.x,y:.3,z:p.z},{x:p.x,y:24,z:p.z},{sections:physics.chunks,ground:false,radius:3}),
    ring:(p,r,color)=>ui.ring(p,r,color),
    arc:(from,to,color)=>ui.arc(from,to,color),
-   visible:districtVisible,walker:robot,startArsenal:()=>arsenal.reset(),pyroclastGround,onPyroclastImpact:pyroclastImpact,onPyroclastDeath:(p,o)=>robotDeathEffects.explode(p,o),onLavaSpawnDeath:point=>{const burst=point.clone().add(new THREE.Vector3(0,.8,0));emitParticle('flash',burst,1,1.1);emitParticle('spark',burst,12,.75);},
+   visible:districtVisible,walker:robot,startArsenal:()=>arsenal.reset(),pyroclastGround,onPyroclastImpact:pyroclastImpact,onPyroclastDeath:(p,o)=>robotDeathEffects.explode(p,o),onLavaSpawnDeath:point=>{
+    // A big fiery shower: a hot flash, a heavy burst of sparks, then three smaller bursts climbing as the embers settle.
+    const burst=point.clone().add(new THREE.Vector3(0,1,0));
+    particles.push({kind:'flash',p:burst.clone(),v:new THREE.Vector3(),life:.45,max:.45,size:9,scale:1});
+    emitParticle('spark',burst,70,2.4);emitParticle('smoke',burst,8,1.4);
+    for(let i=1;i<=3;i++)setTimeout(()=>emitParticle('spark',burst.clone().add(new THREE.Vector3((rand()-.5)*2,i*.8,(rand()-.5)*2)),28,1.8),i*110);
+   },
     // Mission 3's volcano rumbles the camera, rolls a deep sub-bass drone and booms through the city as it climbs.
     onRocketShake:power=>{droneImpactShake=Math.max(droneImpactShake,power);},onVolcanoRumble:(power,volcano)=>{droneImpactShake=Math.max(droneImpactShake,Math.min(1.7,power*2.4));sfx.loop('volcano-rumble','volcanoQuake',{at:volcano?.center,volume:.45+.55*power,rate:.9+.1*power});},
     onVolcanoBoom:(point,power=1)=>sfx.play('lowFrequency_explosion',{at:point,volume:.72+.45*power,rate:.74-.24*power}),

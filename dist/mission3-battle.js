@@ -368,7 +368,7 @@ export class Mission3Battle {
     if(this.pyro.combatUnit===unit){this.pyro.destroy();return true;}
     const index=this.lavaSpawns.findIndex(spawn=>spawn.combatUnit===unit);
     if(index>=0){
-      this.lavaSpawns[index].destroy();this.lavaSpawns.splice(index,1);
+      {const at=this.lavaSpawns[index].root.position.clone();this.lavaSpawns[index].destroy();this.options.onLavaSpawnDeath?.(at);}this.lavaSpawns.splice(index,1);
       this.rewardSpawnKill();
       if(this.phase==='eruption'&&this.volcano.erupting){
         this.eruptionKills++;

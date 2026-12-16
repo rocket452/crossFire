@@ -90,6 +90,8 @@ const { VampireFlyer, VampirePlayer, VAMPIRE } = await import(root + 'vampire-fl
     const s = battle.lavaSpawns[0];
     damage.hurt(s.combatUnit, 500, s.root.position);
   }
+  assert.equal(spawnDeathBursts.length, MISSION3.volcanoBreakKills, 'every LavaSpawn kill triggers the fiery death shower');
+  spawnDeathBursts.length = 0;
   assert(!battle.volcano.erupting, 'killing 4 LavaSpawns interrupts eruption');
   assert.equal(battle.volcano.stage, 'sinking', 'volcano immediately starts sinking');
   assert(hero.energy.amount > eBefore, 'killing LavaSpawns grants hero resource');
