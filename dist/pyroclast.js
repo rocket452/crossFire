@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r378x';
-import {PYROCLAST} from './pyroclast-config.js?v=r378x';
+import {PYROCLAST} from './pyroclast-config.js?v=wave-1';
 import {buildPyroclast} from './pyroclast-model.js?v=r378x';
 import {PyroclastFX,FlameTornado,flame,meteorTail,fireballTail,FIRE} from './pyroclast-fx.js?v=r378x';
 import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=r378x';
