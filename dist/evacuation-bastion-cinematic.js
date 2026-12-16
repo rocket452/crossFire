@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r373x';
+import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r374x';
 import {sfx} from './sfx.js?v=feedback1';
 const UP=new THREE.Vector3(0,1,0),FORWARD=new THREE.Vector3(0,0,1);
 const smooth=(a,b,t)=>THREE.MathUtils.smoothstep(t,a,b);

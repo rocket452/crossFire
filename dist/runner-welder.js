@@ -1,6 +1,6 @@
-import {WeldElectrifyFX} from './weld-electrify-fx.js?v=r373x';
+import {WeldElectrifyFX} from './weld-electrify-fx.js?v=r374x';
 import * as THREE from './vendor/three.module.js';
-import {LightningKit,Arc,glowBillboard,CYAN,WHITE} from './lightning-kit.js?v=r373x';
+import {LightningKit,Arc,glowBillboard,CYAN,WHITE} from './lightning-kit.js?v=r374x';
 const MOLTEN=new THREE.Color('#ff9a2a'),HOTSPOT=new THREE.Color('#ffe0a0');
 export const WELDING_BEAM=Object.freeze({range:6,damagePerSecond:600,drainPerSecond:17.5,stun:.2,radius:.16,pulseRate:20,coneHalfAngle:.4});
 const CONE_EDGE_RAYS=8;
