@@ -129,11 +129,11 @@ export function installLux(combat,hero){
   update(dt,{held,pressed,moving,aim}){
    if(this.phase==='idle'){
     if(!pressed||moving)return null;
-    if(state.cannonCooldown>0||hero.energy+1e-8<C.cost){hero.lowEnergyTime=.65;return null;}
+    if(state.cannonCooldown>0||hero.energy+1e-8<C.cost){if(hero.energy+1e-8<C.cost)hero.lowEnergy(C.cost);else hero.lowEnergyTime=.65;return null;}
     this.phase='charging';this.t=0;
    }
    this.aim=aim;
-   if(moving||hero.energy+1e-8<C.cost){this.cancel();hero.lowEnergyTime=.65;return null;}
+   if(moving||hero.energy+1e-8<C.cost){this.cancel();if(hero.energy+1e-8<C.cost)hero.lowEnergy(C.cost);else hero.lowEnergyTime=.65;return null;}
    if(!held){if(this.t>=C.minHold&&aim)this.fire(aim,this.factor());else this.cancel();return null;}
    this.t+=dt;const p=Math.min(1,this.t/C.charge);
    sfx.loop('lux-cannon-charge','luxCannonCharge',{at:this.muzzle(),volume:.3+.7*p});cfx.charge(this.muzzle(),p,dt);

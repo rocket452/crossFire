@@ -197,9 +197,11 @@ export class Luxmancer {
  receiveEyeHit(point,power){if(this.liberation&&this.liberation.run.hitHero?.(power)===false)return;if(this.onLiberationHit?.(power)===false)return;if(this.active){this.liberation?.cannon?.interrupt?.();this.player.hurt.hit();}}
  recycle(shot){shot.mesh.visible=false;this.free[shot.kind].push(shot.mesh);}
  // `kind` lets the loadout scale the cost (variants and passives); a passive reserve can cover a shortfall.
+ // Not enough Solar Energy: flashes and shakes the energy bar and shows what the ability needs (see the meter in the HUD).
+ lowEnergy(need=0){this.lowEnergyNeed=need>0?need:this.lowEnergyNeed||0;this.lowEnergyTime=.65;}
  spend(cost,kind=null){
   if(this.liberation?.loadout)cost=this.liberation.loadoutCost?.(cost,kind)??cost;
-  if(this.energy+1e-8<cost){const drawn=this.liberation?.drawReserve?.(cost-this.energy)||0;if(this.energy+drawn+1e-8<cost){this.lowEnergyTime=.65;return false;}this.energy+=drawn;}
+  if(this.energy+1e-8<cost){const drawn=this.liberation?.drawReserve?.(cost-this.energy)||0;if(this.energy+drawn+1e-8<cost){this.lowEnergy(cost);return false;}this.energy+=drawn;}
   this.energy=Math.max(0,this.energy-cost);this.liberation?.expend(cost);
   if(this.energy<1e-8){
    this.energy=0;
@@ -248,7 +250,7 @@ export class Luxmancer {
   if(!held){this.clearLance();return false;}
   if(this.cool.lance>0)return false;
   if(this.energy+1e-8<SOLAR_CONFIG.attackCosts.lance){
-   this.lanceCharge=0;this.lowEnergyTime=.65;
+   this.lanceCharge=0;this.lowEnergy(this.liberation?.loadout?this.liberation.loadoutCost?.(SOLAR_CONFIG.attackCosts.lance,'lance')??SOLAR_CONFIG.attackCosts.lance:SOLAR_CONFIG.attackCosts.lance);
    return false;
   }
   this.lanceCharge=Math.min(this.lanceChargeTime,this.lanceCharge+dt*(1+(this.liberation?.v('Overclock Chip')||0)/100));
@@ -351,11 +353,11 @@ export class LuxPlayer extends RiftPlayer {
   this.rightButton='Zoom';this.jumpHeightScale=1.3;this.hud.classList.add('lux-player');
   const meter=document.createElement('div');
   meter.className='lux-energy';
-  meter.innerHTML='<div><strong>Solar Energy</strong><span data-energy-value></span></div><progress aria-label="Solar Energy"></progress>';
+  meter.innerHTML='<div><strong>Solar Energy</strong><span data-energy-value></span></div><progress aria-label="Solar Energy"></progress><em class="lux-energy-need" aria-live="polite"></em>';
   this.hud.append(meter);
   this.energyMeter=meter;
   this.energyBar=meter.querySelector('progress');
-  this.energyLabel=meter.querySelector('[data-energy-value]');
+  this.energyLabel=meter.querySelector('[data-energy-value]');this.energyNeed=meter.querySelector('.lux-energy-need');this.lowWasOn=false;
  }
  // City Liberation Loadout: buttons of unequipped abilities hide; Sunfall only exists in a loadout.
  gateLoadout(){if(typeof this.hud?.querySelector!=='function')return;const L=this.hero.liberation?.loadout,signature=L?[...L.equipped].join():'';if(signature===this.loadoutHud)return;this.loadoutHud=signature;
@@ -384,7 +386,7 @@ export class LuxPlayer extends RiftPlayer {
  // Solar Blink costs energy (25; the Unbound Blink passive doubles it and removes the cooldown). Returning is free.
  blinkCost(){const base=SOLAR_CONFIG.attackCosts.blink,l=this.hero.liberation;return l?.loadout?(l.loadoutCost?.(base,'blink')??base):base;}
  canStartBlink(){return this.hero.energy+1e-8>=this.blinkCost();}
- blink(direction,roof=null){if(!this.anchor&&this.blinkCooldown<=0&&!this.canStartBlink()){this.hero.lowEnergyTime=.65;return;}super.blink(direction,roof);}
+ blink(direction,roof=null){if(!this.anchor&&this.blinkCooldown<=0&&!this.canStartBlink()){this.hero.lowEnergy(this.blinkCost());return;}super.blink(direction,roof);}
  tickBlink(dt){super.tickBlink(dt);if(this.hero.liberation?.noBlinkCooldown?.())this.blinkCooldown=0;}
  get blinkRangeScale(){return 1.3;} // Solar Blink reaches 30% farther than the shared blink
  createBlinkAnchor(){return {};}
@@ -436,6 +438,10 @@ export class LuxPlayer extends RiftPlayer {
   const empty=h.energy===0;
   this.energyMeter.toggleAttribute('data-empty',empty);
   this.energyMeter.toggleAttribute('data-insufficient',h.lowEnergyTime>0&&!empty);
+  // Flash and shake on the moment the player is refused (restarts only after the last warning has ended), with the cost popup while it lasts.
+  const low=h.lowEnergyTime>0;if(low&&!this.lowWasOn){this.energyMeter.classList.remove('lux-energy-denied');void this.energyMeter.offsetWidth;this.energyMeter.classList.add('lux-energy-denied');}
+  if(low&&h.lowEnergyNeed)this.energyNeed.textContent='Needs '+Math.ceil(h.lowEnergyNeed-1e-8)+' energy';
+  this.energyNeed.toggleAttribute('data-show',low&&h.lowEnergyNeed>0);this.lowWasOn=low;
   this.energyBar.max=Math.max(SOLAR_CONFIG.capacity,h.energy);this.energyBar.value=h.energy;
   this.energyLabel.textContent=empty?'Depleted':h.lowEnergyTime>0?'Low energy · '+Math.ceil(h.energy):
    Math.ceil(h.energy)+' / '+SOLAR_CONFIG.capacity;
@@ -474,7 +480,7 @@ export class LuxPlayer extends RiftPlayer {
  }
  solarMovement(dt,allowInput,sprinting){
   const h=this.hero,c=SOLAR_CONFIG,held=this.keys;
-  h.lowEnergyTime=Math.max(0,h.lowEnergyTime-dt);
+  h.lowEnergyTime=Math.max(0,h.lowEnergyTime-dt);if(h.lowEnergyTime<=0)h.lowEnergyNeed=0;
   if(h.solarMode==='communion'&&(sprinting||!held.has('KeyR')))h.solarMode=null;
   if(!sprinting&&!h.solarMode&&this.grounded&&held.has('KeyR')&&!h.liberation?.communionBlocked?.()){
    h.solarMode='communion';h.windup=c.windup;h.clearLocks();h.clearLance();
@@ -493,7 +499,7 @@ export class LuxPlayer extends RiftPlayer {
   if(LUX_SOLAR_DISC_ENABLED&&allowInput&&!sprinting&&this.taps.has('KeyC')){
    if(h.solarMode==='flight')h.solarMode=this.grounded?null:'landing';
    else if(h.energy>0){h.solarMode='flight';this.platform=null;}
-   else h.lowEnergyTime=.65;
+   else h.lowEnergy(1);
   }
   if(h.solarMode==='flight'){
    const powered=Math.min(dt,h.energy/c.flightDrain);
@@ -594,7 +600,7 @@ export class LuxPlayer extends RiftPlayer {
   const volleyHeld=this.keys.has('KeyE')&&h.allows('comet');
   const canPayForComet=h.energy+1e-8>=SOLAR_CONFIG.attackCosts.comet;
   const wantsVolley=volleyHeld&&!h.cool.comet&&(canPayForComet||h.charging);
-  if(volleyHeld&&!h.cool.comet&&!canPayForComet)h.lowEnergyTime=.65;
+  if(volleyHeld&&!h.cool.comet&&!canPayForComet)h.lowEnergy(SOLAR_CONFIG.attackCosts.comet);
   const pose=h.lanceCharge>0?'lance':wantsVolley||h.charging?'comet':spray?'spray':h.castRemaining?h.castKind:null;
   this.face(dt,!!pose||lanceHeld);
   const onDisc=h.solarMode==='flight'||h.solarMode==='landing';
@@ -635,7 +641,7 @@ export class LuxPlayer extends RiftPlayer {
   if(h.charging&&(!volleyHeld||volleyReady)){
    const locked=h.locks.filter(targetable);
    const size=Math.min(locked.length,Math.floor((h.energy+1e-8)/SOLAR_CONFIG.attackCosts.comet));
-   if(size<locked.length)h.lowEnergyTime=.65;
+   if(size<locked.length)h.lowEnergy(SOLAR_CONFIG.attackCosts.comet*(size+1));
    const cast=size?h.liberation?.cast('comet',spells.comet.damage,origin):null;
    const seen=new Map(),parts=h.lockParts;
    for(const [i,u] of locked.slice(0,size).entries()){

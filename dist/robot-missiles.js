@@ -7,8 +7,8 @@ import {segmentBoxFraction} from './combat-collision.js?v=r378x';
 import {terrainHeight} from './runner-motion.js?v=feedback1';
 
 export const WALKER_SALVO_SIZE=12;
-export const WALKER_MISSILE_BLAST_RADIUS=7.6;
-export const WALKER_MISSILE_UNIT_BLAST_RADIUS=WALKER_MISSILE_BLAST_RADIUS+3.6;
+export const WALKER_MISSILE_BLAST_RADIUS=3.8; // halved from 7.6
+export const WALKER_MISSILE_UNIT_BLAST_RADIUS=5.6; // halved from 11.2
 const MISSILE_SPEED=27.2;
 const GUIDANCE_REFERENCE_SPEED=17;
 // Missiles are 30% less agile than the original tuning: steering gain is scaled by 0.7 (so the turn radius is about 43% wider).
