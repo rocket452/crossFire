@@ -1,9 +1,9 @@
 import {sfx} from './sfx.js?v=feedback2';
 import * as THREE from './vendor/three.module.js';
-import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r375x';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r376x';
 import {TITAN} from './titan-config.js?v=511';
-import {TitanFX,TITAN_HOT} from './titan-fx.js?v=r375x';
-import {segmentBoxFraction} from './combat-collision.js?v=r375x';
+import {TitanFX,TITAN_HOT} from './titan-fx.js?v=r376x';
+import {segmentBoxFraction} from './combat-collision.js?v=r376x';
 import {buildTitanMoves} from './titan-moves.js?v=489';
 import {cyberpunkTitan} from './titan-cyber.js?v=titan-cobalt-1';
 
@@ -153,7 +153,7 @@ export class TitanBoss {
  }
  hurtHero(u,point,power,{knock=10,lift=6,from=null,attack='other'}={}){
   const h=u.entity;if(!h||h.isDamageProtected?.())return false;
-  if(h.receiveEyeHit?.(point,power*(this.options.heroPowerScale??1))===false)return false;
+  if(h.receiveEyeHit?.(point,power*(this.options.heroPowerScale??1),undefined,from||this.root.position)===false)return false;
   this.stats.heroHits[attack]=(this.stats.heroHits[attack]||0)+1;
   const c=this.heroPosition(u),away=c.clone().sub(from||point).setY(0);if(away.lengthSq()<1e-4)away.set(this.random()-.5,0,this.random()-.5);
   away.normalize().multiplyScalar(knock);away.y=lift;(h.motion?.body||h.motion)?.applyKnockback?.(away,{duration:.5,drag:1.6});

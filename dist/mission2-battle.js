@@ -1,16 +1,16 @@
 import * as THREE from './vendor/three.module.js';
 import {sfx} from './sfx.js?v=feedback1';
-import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r375x';
-import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r375x';
-import {scaledCount} from './mission-difficulty.js?v=r375x';
+import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r376x';
+import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r376x';
+import {scaledCount} from './mission-difficulty.js?v=r376x';
 import {Dreadnought} from './dreadnought.js?v=mission2-gradual-climb-1';
-import {MissionMusic} from './mission-music.js?v=r375x';
+import {MissionMusic} from './mission-music.js?v=r376x';
 import {Mission1Battle} from './mission1-battle.js?v=mire-1';
 import {MissionDialogue} from './mission-dialogue.js?v=mission2-shield-dialogue-1';
-import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds,mission2Solids} from './mission2-map.js?v=r375x';
-import {lodStep,perfTradeoffs} from './perf-tradeoffs.js?v=r375x';
-import {buildHeavyMissile,flickerMissile,MissileSmoke,MISSILE_SCALE} from './mission2-missile.js?v=r375x';
-import {segmentBoxFraction} from './combat-collision.js?v=r375x';
+import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds,mission2Solids} from './mission2-map.js?v=r376x';
+import {lodStep,perfTradeoffs} from './perf-tradeoffs.js?v=r376x';
+import {buildHeavyMissile,flickerMissile,MissileSmoke,MISSILE_SCALE} from './mission2-missile.js?v=r376x';
+import {segmentBoxFraction} from './combat-collision.js?v=r376x';
 // Mission 2 — Dreadnought fleet. Four DREADNOUGHT battleships cruise in from the open ground north of the city in
 // formation. Each one joins the fight (its full boss AI) when it crosses its engagement line; the mission is won when
 // all four are down.
@@ -37,14 +37,14 @@ const MISSION2_MISSILE_HIT_COLOR=new THREE.Color('#ff2626');
 const BUNKER_SHIELD_CENTER_Y=2.0,BUNKER_SHIELD_RADIUS=13.8,BUNKER_SHIELD_UP=new THREE.Vector3(0,1,0);
 const MISSILE_ROUTE_CELL=6,MISSILE_ROUTE_CLEARANCE=18,MISSILE_ROUTE_LOOKAHEAD=36;
 const ease=t=>t*t*(3-2*t);
-function planMissileRoute(start,target,solids){
+function planMissileRoute(start,target,solids,clearance=MISSILE_ROUTE_CLEARANCE){
  const cell=MISSILE_ROUTE_CELL,minX=MISSION2_MAP.minX+cell,maxX=MISSION2_MAP.maxX-cell,minZ=MISSION2_MAP.minZ+cell,maxZ=MISSION2_MAP.maxZ-cell;
  const width=Math.floor((maxX-minX)/cell)+1,height=Math.floor((maxZ-minZ)/cell)+1,size=width*height,blocked=new Uint8Array(size);
  const index=(x,z)=>z*width+x,coordinates=i=>({x:minX+i%width*cell,z:minZ+Math.floor(i/width)*cell});
  const cellAt=(x,z)=>({x:Math.round((x-minX)/cell),z:Math.round((z-minZ)/cell)});
  const inside=(x,z)=>x>=0&&x<width&&z>=0&&z<height;
  for(const s of solids){
-  const c=Math.cos(s.yaw||0),si=Math.sin(s.yaw||0),halfX=Math.abs(c)*s.sx/2+Math.abs(si)*s.sz/2+MISSILE_ROUTE_CLEARANCE,halfZ=Math.abs(si)*s.sx/2+Math.abs(c)*s.sz/2+MISSILE_ROUTE_CLEARANCE;
+  const c=Math.cos(s.yaw||0),si=Math.sin(s.yaw||0),halfX=Math.abs(c)*s.sx/2+Math.abs(si)*s.sz/2+clearance,halfZ=Math.abs(si)*s.sx/2+Math.abs(c)*s.sz/2+clearance;
   const low=cellAt(s.x-halfX,s.z-halfZ),high=cellAt(s.x+halfX,s.z+halfZ);
   for(let z=Math.max(0,low.z);z<=Math.min(height-1,high.z);z++)for(let x=Math.max(0,low.x);x<=Math.min(width-1,high.x);x++){
    const p=coordinates(index(x,z));if(Math.abs(p.x-s.x)<=halfX&&Math.abs(p.z-s.z)<=halfZ)blocked[index(x,z)]=1;
@@ -387,7 +387,17 @@ export class Mission2Battle{
  // Route the ignited missile around terrain and buildings (main's route planner) from wherever its bay drop ended.
  planMissileFlight(m){
   const pos=m.position,target=new THREE.Vector3(MISSION2.bunker.x,3.5,MISSION2.bunker.z);
-  let route2d;try{route2d=planMissileRoute(pos,target,this.missileObstacles);}catch(error){route2d=[{x:pos.x,z:pos.z},{x:target.x,z:target.z}];}
+  let route2d=null;
+  // A tight pocket (valley mouth, ring of rocks) can be sealed off at full clearance: retry with less margin before giving up.
+  for(const clearance of [MISSILE_ROUTE_CLEARANCE,12,7]){
+   try{route2d=planMissileRoute(pos,target,this.missileObstacles,clearance);break;}catch(error){/* try a narrower margin */}
+  }
+  if(!route2d){
+   // Still no route (e.g. a ship beyond the map edge): route from the nearest edge point, then fall back to a straight shot.
+   const edge={x:THREE.MathUtils.clamp(pos.x,MISSION2_MAP.minX+MISSILE_ROUTE_CELL,MISSION2_MAP.maxX-MISSILE_ROUTE_CELL),z:THREE.MathUtils.clamp(pos.z,MISSION2_MAP.minZ+MISSILE_ROUTE_CELL,MISSION2_MAP.maxZ-MISSILE_ROUTE_CELL)};
+   try{route2d=[{x:pos.x,z:pos.z},...planMissileRoute(new THREE.Vector3(edge.x,pos.y,edge.z),target,this.missileObstacles,7)];}
+   catch(error){route2d=[{x:pos.x,z:pos.z},{x:target.x,z:target.z}];}
+  }
   const total=route2d.slice(1).reduce((sum,point,i)=>sum+Math.hypot(point.x-route2d[i].x,point.z-route2d[i].z),0);
   let traveled=0;
   m.route=route2d.map((point,i)=>{

@@ -1,13 +1,13 @@
 import * as THREE from './vendor/three.module.js';
-import {DREADNOUGHT} from './dreadnought-config.js?v=r375x';
-import {DreadnoughtModel} from './dreadnought-model.js?v=r375x';
-import {DreadnoughtFX} from './dreadnought-fx.js?v=r375x';
-import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r375x';
-import {DreadnoughtDebris} from './dreadnought-debris.js?v=r375x';
-import {HullSplit} from './dreadnought-split.js?v=r375x';
-import {segmentBoxFraction} from './combat-collision.js?v=r375x';
+import {DREADNOUGHT} from './dreadnought-config.js?v=r376x';
+import {DreadnoughtModel} from './dreadnought-model.js?v=r376x';
+import {DreadnoughtFX} from './dreadnought-fx.js?v=r376x';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r376x';
+import {DreadnoughtDebris} from './dreadnought-debris.js?v=r376x';
+import {HullSplit} from './dreadnought-split.js?v=r376x';
+import {segmentBoxFraction} from './combat-collision.js?v=r376x';
 import {sfx} from './sfx.js?v=feedback1';
-import {BunkerBarrage} from './dreadnought-bunker-fire.js?v=r375x';
+import {BunkerBarrage} from './dreadnought-bunker-fire.js?v=r376x';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
 // battery at once: four ventral turrets launch slow photon torpedoes with a wide blast, two dorsal gatling deck
 // guns hose any hero who lands on its walkable upper deck (knocking them off), and the main attacks take turns:
@@ -125,7 +125,7 @@ export class Dreadnought {
  }
  hurtHero(u,point,power,{knock=10,lift=6,from=null,attack='other'}={}){
   const h=u.entity;if(!h||h.isDamageProtected?.())return false;
-  if(h.receiveEyeHit?.(point,power*(this.options.heroPowerScale??1))===false)return false;
+  if(h.receiveEyeHit?.(point,power*(this.options.heroPowerScale??1),undefined,from||this.root.position)===false)return false;
   this.stats.heroHits[attack]=(this.stats.heroHits[attack]||0)+1;
   const c=this.heroPosition(u),away=c.clone().sub(from||point).setY(0);if(away.lengthSq()<1e-4)away.set(this.random()-.5,0,this.random()-.5);
   away.normalize().multiplyScalar(knock);away.y=lift;(h.motion?.body||h.motion)?.applyKnockback?.(away,{duration:.5,drag:1.6});

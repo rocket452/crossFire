@@ -1,8 +1,8 @@
-import {RoninFlight} from './astra-ronin-flight.js?v=r375x';
+import {RoninFlight} from './astra-ronin-flight.js?v=r376x';
 import * as THREE from './vendor/three.module.js';
 import {Mireguard} from './mireguard.js?v=mire-1';
-import {AstraRoninModel} from './astra-ronin-model.js?v=r375x';
-import {modelOptions} from './model-options.js?v=r375x';
+import {AstraRoninModel} from './astra-ronin-model.js?v=r376x';
+import {modelOptions} from './model-options.js?v=r376x';
 import {RoninWaves} from './astra-ronin-waves.js?v=507';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=mireguard-pairs-260';
 import {sfx} from './sfx.js?v=feedback2';
@@ -105,7 +105,7 @@ export class AstraRonin extends Mireguard{
   const reach=Math.min(distance,c.dashDistance+c.dashStandOff),center=start.clone().addScaledVector(direction,reach);this.dashEnd=start.clone().addScaledVector(direction,Math.max(0,reach-c.dashStandOff));this.dashLength=start.distanceTo(this.dashEnd);if(this.dashComboIndex>1&&distance<c.dashComboNearRange){this.dashEnd.copy(center).addScaledVector(direction,c.dashComboPassThrough);this.dashEnd.x=THREE.MathUtils.clamp(this.dashEnd.x,b.minX,b.maxX);this.dashEnd.z=THREE.MathUtils.clamp(this.dashEnd.z,b.minZ,b.maxZ);if(this.dashEnd.distanceTo(start)<1)this.dashEnd.copy(center).addScaledVector(direction,-c.dashComboPassThrough);this.dashEnd.x=THREE.MathUtils.clamp(this.dashEnd.x,b.minX,b.maxX);this.dashEnd.z=THREE.MathUtils.clamp(this.dashEnd.z,b.minZ,b.maxZ);this.dashLength=start.distanceTo(this.dashEnd);direction.copy(this.dashEnd).sub(start).normalize();}this.dashDirection=direction;this.dashArea={center:center.setY(.24),radius:c.dashAreaRadius,height:c.dashAreaHeight,locked:false,leadTime:time};
  }
  strikeBuildings(dash=false,{wide=false}={}){if(this.buildingStrikeApplied)return;this.buildingStrikeApplied=true;const c=this.config,area=this.dashArea;this.onBuildingStrike?.({center:(dash?area.center:this.root.position).clone(),radius:dash?area.radius:c.swordRange,height:dash?area.height:c.swordBuildingHeight,damage:dash?c.dashBuildingDamage:c.swordBuildingDamage,edgeMultiplier:c.buildingEdgeMultiplier,forward:dash?null:V().set(0,0,1).applyQuaternion(this.root.quaternion),minDot:wide?.05:this.overhead?.7:.05});}
- strikeDashArea(){const area=this.dashArea;if(!area)return;this.strikeBuildings(true);for(const unit of this.getTargets(area.center)){if(!unit.alive||unit.dashPhased||!unit.shapes.length||this.struck.has(unit))continue;const point=V().copy(unit.shapes[0].center);if(Math.hypot(point.x-area.center.x,point.z-area.center.z)>area.radius||Math.abs(point.y-area.center.y)>area.height)continue;this.struck.add(unit);this.onHeroHit(unit,point,this.config.dashDamage);this.knockHero(unit,point,point.clone().sub(area.center).setY(0).normalize().add(this.dashDirection?V().copy(this.dashDirection).setY(0).normalize():V()),'dash');this.energyEffects.impact(point,point.clone().sub(area.center).normalize(),1.3);this.heroHits++;}}
+ strikeDashArea(){const area=this.dashArea;if(!area)return;this.strikeBuildings(true);for(const unit of this.getTargets(area.center)){if(!unit.alive||unit.dashPhased||!unit.shapes.length||this.struck.has(unit))continue;const point=V().copy(unit.shapes[0].center);if(Math.hypot(point.x-area.center.x,point.z-area.center.z)>area.radius||Math.abs(point.y-area.center.y)>area.height)continue;this.struck.add(unit);this.onHeroHit(unit,point,this.config.dashDamage,this.root.position);this.knockHero(unit,point,point.clone().sub(area.center).setY(0).normalize().add(this.dashDirection?V().copy(this.dashDirection).setY(0).normalize():V()),'dash');this.energyEffects.impact(point,point.clone().sub(area.center).normalize(),1.3);this.heroHits++;}}
  // Melee or ranged by ground distance, so a hero in the air or on a roof close by gets an upward slash, not a dash.
  beginAttack(){const c=this.config,distance=Math.hypot(this.lastSeen.x-this.root.position.x,this.lastSeen.z-this.root.position.z),ranged=distance>=c.dashMinRange;
   // Ranged engagements alternate: dash combo first, then a wave slash. The wave turn waits (he dashes
@@ -140,12 +140,12 @@ export class AstraRonin extends Mireguard{
   if(t>=W+I+c.waveSwing+c.waveRecovery)this.finishAttack();
  }
  waveContext(){return{targets:this.spawned&&!this.dead?this.getTargets(this.root.position):[],
-  onHit:(unit,point,wave)=>{this.onHeroHit(unit,point,this.config.waveDamage);this.energyEffects?.impact(point,wave.dir,1.1);this.heroHits++;this.waveHits++;},
+  onHit:(unit,point,wave)=>{this.onHeroHit(unit,point,this.config.waveDamage,this.root.position);this.energyEffects?.impact(point,wave.dir,1.1);this.heroHits++;this.waveHits++;},
   onBuilding:(point)=>{const c=this.config;this.onBuildingStrike?.({center:point.clone(),radius:c.waveWidth*.9,height:c.waveHeight,damage:c.waveBuildingDamage,edgeMultiplier:c.buildingEdgeMultiplier,forward:null,minDot:-1});this.energyEffects?.impact(point.clone().setY(point.y+2),new THREE.Vector3(0,1,0),1.4);}};}
  launchDash(){if(!this.dashArea)this.planDash(0);this.dashArea.locked=true;this.dashStart=this.root.position.clone();this.dashDirection=this.dashEnd.clone().sub(this.dashStart).setY(0);this.dashLength=this.dashDirection.length();if(this.dashLength>.001)this.dashDirection.normalize();this.dashStage='dash';this.dashClock=0;this.dashElapsed=0;this.dashes++;}
  strike({ignoreBuildings=false,damage,wide=false}){this.strikeBuildings(false,{wide});const origin=this.root.position,forward=V().set(0,0,1).applyQuaternion(this.root.quaternion);for(const u of this.getTargets(origin)){if(!u.alive||u.dashPhased||!u.shapes.length||this.struck.has(u))continue;const point=V().copy(u.shapes[0].center),delta=point.clone().sub(origin),flat=delta.clone().setY(0),facing=flat.lengthSq()<4||flat.normalize().dot(forward)>=(wide?.05:this.overhead?.7:.05);
    const pitch=this.airPitch(point),air=pitch>0&&point.distanceTo(this.shoulder())<=this.config.swordRange*this.config.airSlash.reach;
-   if(!facing||delta.length()>this.config.swordRange&&!air||!ignoreBuildings&&!this.visible(this.aimPoint(),point))continue;this.struck.add(u);this.onHeroHit(u,point,damage);this.knockHero(u,point,delta,this.overhead?'overhead':'sweep');this.energyEffects.impact(point,delta.normalize(),1);this.heroHits++;}}
+   if(!facing||delta.length()>this.config.swordRange&&!air||!ignoreBuildings&&!this.visible(this.aimPoint(),point))continue;this.struck.add(u);this.onHeroHit(u,point,damage,this.root.position);this.knockHero(u,point,delta,this.overhead?'overhead':'sweep');this.energyEffects.impact(point,delta.normalize(),1);this.heroHits++;}}
  // A sword hit flings the hero: a ragdoll knockdown where the hero supports it, otherwise a hard shove.
  knockHero(u,point,away,kind){const k=this.config.knockdown?.[kind];if(!this.config.knockdown?.enabled||!k)return;const dir=away.clone().setY(0);if(dir.lengthSq()<1e-6)dir.set(0,0,1).applyQuaternion(this.root.quaternion).setY(0);dir.normalize();
   const velocity=dir.multiplyScalar(k.speed).setY(k.lift);if(u.entity?.knockdown){if(u.entity.knockdown(velocity.clone(),{point,source:'astra-ronin'})===true)this.knockdowns++;return;}

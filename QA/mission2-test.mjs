@@ -55,7 +55,8 @@ battle.ships=MISSION2.ships.map(spot=>{
  Object.assign(ship.ship,{scale:3.2,hangar:{group},setMissileBay(k){this.missileBay=k;}});
  return {ship,spot,engaged:false};
 });battle.showDialogue=t=>lines.push(t);battle.intro.onLine=t=>lines.push(t);
-battle.reset();assert.equal(battle.phase,'waiting');assert.ok(battle.ships.every(s=>!s.ship.root.visible));
+battle.reset();battle.random=()=>0; // deterministic: the first eligible ship launches
+assert.equal(battle.phase,'waiting');assert.ok(battle.ships.every(s=>!s.ship.root.visible));
 {const base=new THREE.Vector3(),direction=new THREE.Vector3(0,0,1),mesh=new THREE.Group();mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction);
  const missile={id:'mission2-bunker-missile-qa',alive:true,health:420,position:base,previous:base.clone(),direction,mesh,radius:1.05,materials:[],hitFlash:0};battle.missiles.push(missile);
  const hit=battle.traceMissile(new THREE.Vector3(-5,0,7),new THREE.Vector3(5,0,7));assert.equal(hit?.missile,missile,'the long missile hitbox covers the warhead, not only its tail');
