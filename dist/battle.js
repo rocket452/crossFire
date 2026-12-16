@@ -18,7 +18,7 @@ import {kageDashCanFinish} from './kage-attacks.js?v=r372x';
 import {NINJA} from './ninja-motion.js?v=r372x';
 import {AssetCityLighting} from './asset-city-lighting.js?v=r372x';
 import {ASSET_CITY} from './asset-city-config.js?v=311';
-import {AssetCity} from './asset-city.js?v=r372x';
+import {AssetCity} from './asset-city.js?v=port04-1';
 import {modelOptions} from './model-options.js?v=r372x';
 import {ModelStrip} from './model-strip.js?v=r372x';
 import {HeroGuide} from './hero-guide.js?v=r372x';
@@ -131,6 +131,7 @@ const convoyConfig=null;
 const loadoutMode=false;
 const liberationMode=false;
 const mission4Mode=new URLSearchParams(location.search).get('scene')==='mission-4';   // Mission 4 reuses the wave-defense map and rocket
+const port=mission4Mode?await import('./mission4-port.js?v=1'):null;
 const defenseMode=mission4Mode||(new URLSearchParams(location.search).get('scene')||'mission-1')==='wave-defense';
 // Mission 2 (the Dreadnought fleet at the city's northern edge) runs on Mission 1's army-battle setup with its own map.
 const mission2Mode=new URLSearchParams(location.search).get('scene')==='mission-2';
@@ -178,7 +179,8 @@ const scene=skipHiddenRootMatrices(new THREE.Scene());scene.background=new THREE
 scorch.attach(scene);const robotDeathEffects=new RobotDeathEffects(scene);const heroEnemyContact=new HeroEnemyContact();const enemyDamageFlash=new EnemyDamageFlash();const criticalFx=new CriticalHitFx(scene);const enemySeparation=new EnemySeparation({canMove:(e,a,b,r)=>{if(e.type==='mireguard')return e.isPathClear(a,b);const radius=Math.min(r,1.45*RAIDER_COMBAT.modelScale);return !traceImpact(new THREE.Vector3(a.x,a.y+radius+.15,a.z),new THREE.Vector3(b.x,b.y+radius+.15,b.z),{sections:physics.chunks,ground:false,radius});}});const missileExplosions=new MissileExplosions(scene,{cyberpunk:cyberpunkCity});const robotStunEffect=new RobotStunEffect(scene);
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,6,0);controls.enableDamping=true;controls.dampingFactor=.09;controls.maxPolarAngle=Math.PI*.49;controls.minDistance=4;controls.maxDistance=testingMode?390:districtMode?430:190;controls.screenSpacePanning=true;controls.zoomSpeed=.8;controls.panSpeed=.9;
 const skyLight=new THREE.HemisphereLight('#e4e9de','#6b736c',2.1);scene.add(skyLight);const sun=new THREE.DirectionalLight('#ffe2b8',2.8);sun.position.set(testingMode?-90:-45,testingMode?180:90,testingMode?70:35);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:testingMode?-135:districtMode?-95:-65,right:testingMode?135:districtMode?95:65,top:testingMode?135:districtMode?95:65,bottom:testingMode?-135:districtMode?-95:-65,near:1,far:testingMode?400:200});sun.shadow.normalBias=.08;sun.shadow.bias=-.0003;if(districtMode){const middle=(districtBounds.minZ+districtBounds.maxZ)/2;const centerX=(districtBounds.minX+districtBounds.maxX)/2;sun.position.set(centerX-90,180,middle+70);sun.target.position.set(centerX,0,middle);Object.assign(sun.shadow.camera,{left:-202,right:202,top:202,bottom:-202,far:500});scene.add(sun.target);}scene.add(sun);
-const cityLighting=cyberpunkCity?new AssetCityLighting(scene,renderer,skyLight,sun,districtMode?{fogDensity:.0048,skyMaterial:armyMission?missionSkyMaterial:null}:undefined):null;
+const cityLighting=cyberpunkCity?new AssetCityLighting(scene,renderer,skyLight,sun,districtMode?{fogDensity:.0048,skyMaterial:port?port.portSky:armyMission?missionSkyMaterial:null}:undefined):null;
+if(port)scene.fog.color.copy(scene.background);
 // District scenes keep the sun's shadow box over the view and cull the city's shadow casters to it.
 const shadowFocus=districtMode?new ShadowFocus(sun):null;if(shadowFocus)SpatialChunkBatch.shadowLight=sun;
 // Quality presets: every applier is registered before initQuality() runs at the end of this module.
@@ -1365,6 +1367,10 @@ async function initialize(){try{const [g,data,infantryModel,infantryMotion,cockp
  const vanguardModel=testingMode||liberationMode||armyMission?await new GLTFLoader().loadAsync('city-assets/forge-mecha/vanguard-07-starfox.glb?v=500').catch(error=>{console.warn('VANGUARD-07 unavailable; the Astra Ronin keeps its original look.',error);return null;}):null;const dreadnoughtModel=testingMode||liberationMode||mission2Mode?await new GLTFLoader().loadAsync('city-assets/quaternius/imperial-dreadnought.glb?v=501').catch(error=>{console.warn('DREADNOUGHT unavailable; its preset is disabled.',error);document.querySelector('#test-enemy-preset option[value=dreadnought]')?.remove();return null;}):null;const titanModel=testingMode||liberationMode||mission4Mode?await import('./forge-mecha.js?v=titan-cobalt-1').then(m=>m.loadForgeMecha(new GLTFLoader(),'titan-06')).catch(error=>{console.warn('TITAN-06 unavailable; its preset is disabled.',error);return null;}):null;extract(g);if(cyberpunkCity){const [cityModel,cityManifest]=await Promise.all([new GLTFLoader().loadAsync(ASSET_CITY.modelUrl),fetch(ASSET_CITY.manifestUrl).then(r=>{if(!r.ok)throw Error('City asset manifest unavailable');return r.json();})]);assetCity=new AssetCity(cityModel,cityManifest);}layout=testingMode?{...data,buildings:COMBAT_ARENA.buildings.map((position,i)=>({...data.buildings[i],id:'TEST-'+i,...position,floors:position.floors??12}))}:districtMode?{...data,buildings:assetCity.fitEvacuationBuildings(defenseMode?waveDefenseBuildings(mission1CityBuildings(data.buildings)):(mission1Mode?(armyMission?(list=>{const all=mission1CityBuildings(list).concat(mission1LaneBuildings()).filter(t=>!MISSION1_CLEARED_TOWERS.includes(t.id)&&insideMission1Map(t));return mission2Mode?mission2CityBuildings(all):all;}):mission1CityBuildings):evacuationCityBuildings)(data.buildings))}:data;
 // Mission 3 starts in a burning street: the buildings right in front of the hero are cleared and left as burning rubble.
 if(mission3Mode){const start=MISSION1_HERO_START,zone={halfWidth:45,ahead:85,minBehind:5},kept=[],cleared=[];for(const b of layout.buildings){const dz=start.z-b.z,inFront=dz>=zone.minBehind&&dz<=zone.ahead&&Math.abs(b.x-start.x)<=zone.halfWidth,flankCover=b.floors<=4&&Math.abs(b.x-start.x)>26,ruined=!inFront&&b.floors>4&&Math.hypot(b.x-start.x,b.z-start.z)>40&&((Math.abs(Math.round(b.x*7+b.z*13))%10)<3);(inFront&&!flankCover||ruined?cleared:kept).push(b);}layout={...layout,buildings:kept};mission3ClearedBuildings=cleared;}
+if(port){
+ port.fitPortTowers(assetCity,layout.buildings);
+ port.addPortDistrict(scene,layout.buildings,districtRoads,RELAY,districtBounds,groundMat,asphalt);
+}
 soldierParts=infantryModel;soldierMotion=infantryMotion;humanoidModel=humanoid;// Rainbow Star and Cinder Fang share the humanoid body now that the female model is not deployed.
 HeroRagdoll.world={ground:terrainHeight,trace:(from,to)=>traceImpact(from,to,{sections:arenaSections(),ground:false}),bounds:()=>runner?.motion?.bounds||null};const female=humanoid;physics=new DestructionWorld({maxDynamic:innerWidth<700?110:160,playerReserve:innerWidth<700?20:28,onDamage:buildingDamaged,onDetach:syncChunkColor,onFreeze:syncChunk,onMove:syncChunk,onCollapse:(id,f)=>{missionRaiders?.fire?.removeBuilding(id);feed(id+' · structural supports failed. Floors '+(f+1)+' and above collapsing.');const b=buildingRecords.get(id);emitParticle('smoke',new THREE.Vector3(b.x,f*3+2,b.z),9,.9);}});addChunks();
  if(assetCity){
