@@ -169,7 +169,7 @@ export class Skitter extends EvacRaider{
  clawHit(center,radius,damage,knock,lift,cone=-1){let hit=false;
   for(const u of this.getTargets(center)){if(!u.alive||u.kind!=='hero'||u.dashPhased||!u.shapes?.length)continue;const h=V().copy(u.shapes[0].center),d=h.clone().sub(center);
    if(d.length()>radius+.6)continue;const flat=V(h.x-this.root.position.x,0,h.z-this.root.position.z);if(cone>-1&&flat.lengthSq()>.25&&flat.normalize().dot(V(this.heading.x,0,this.heading.z).normalize())<cone)continue;
-   if(u.entity?.isDamageProtected?.())continue;hit=true;this.stats.hits++;this.heroHits++;this.onHeroHit(u,h.clone(),damage);this.energyEffects?.impact(h.clone(),d.normalize(),1);
+   if(u.entity?.isDamageProtected?.())continue;hit=true;this.stats.hits++;this.heroHits++;this.onHeroHit(u,h.clone(),damage,this.root.position);this.energyEffects?.impact(h.clone(),d.normalize(),1);
    const away=V(h.x-this.root.position.x,0,h.z-this.root.position.z);if(away.lengthSq()<1e-4)away.copy(this.heading);away.normalize().multiplyScalar(knock);away.y=lift;
    const motion=u.entity?.motion?.body||u.entity?.motion||u.entity?.player?.motion;motion?.applyKnockback?.(away,{duration:.4,drag:1.6});}
   return hit;}

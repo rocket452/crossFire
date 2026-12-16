@@ -39,7 +39,7 @@ export class CombatDrone {
   this.gun=new DroneGun(scene,this.model,config.gun,{
    owner:this.id,visible:options.visible,trace:options.trace,redirect:options.redirect,
    blocked:(a,b)=>this.combatUnit?.shapes.some(s=>segmentBoxFraction(a,b,s.center,s.half,s.rotation)!==null),
-   onHit:(hit,power)=>options.onRoundHit(hit,power),
+   onHit:(hit,power)=>options.onRoundHit(hit,power,this.root.position),
    sound:(kind,seconds)=>this.sound(kind,seconds),
    heat:p=>options.particle('smoke',p,2,.45)
   });

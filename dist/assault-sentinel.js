@@ -156,7 +156,7 @@ export class AssaultSentinel extends EvacRaider {
    const p=u.shapes[0].center,dx=p.x-center.x,dz=p.z-center.z,distance=Math.hypot(dx,dz);
    if(distance>c.radius+.5||p.y-center.y>c.height+1.4)continue;
    if(u.entity?.isDamageProtected?.())continue;
-   this.stats.slamHits++;this.heroHits++;this.onHeroHit(u,new THREE.Vector3(p.x,center.y+.5,p.z),c.damage);
+   this.stats.slamHits++;this.heroHits++;this.onHeroHit(u,new THREE.Vector3(p.x,center.y+.5,p.z),c.damage,this.root.position);
    const away=new THREE.Vector3(dx,0,dz);if(away.lengthSq()<1e-4)away.set(Math.sin(this.root.rotation.y),0,Math.cos(this.root.rotation.y));
    away.normalize().multiplyScalar(c.knock*(1-.4*distance/c.radius));away.y=c.lift;
    const motion=u.entity?.motion?.body||u.entity?.motion||u.entity?.player?.motion;motion?.applyKnockback?.(away,{duration:.45,drag:1.6});
