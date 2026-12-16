@@ -373,3 +373,5 @@ body.mission3-intro .runner-reticle,body.mission3-intro .pilot-reticle,body.miss
 .mission-report-spend:hover,.mission-report-spend:focus-visible{background:linear-gradient(180deg,#fff0b0,#ffcf4f)}
 @keyframes report-spend-glow{0%,100%{box-shadow:0 0 8px 1px rgba(255,200,60,.45)}50%{box-shadow:0 0 24px 6px rgba(255,200,60,.85)}}
 @media (prefers-reduced-motion:reduce){.mission-report-spend{animation:none;box-shadow:0 0 16px 3px rgba(255,200,60,.65)}}
+/* No aiming reticle of any hero over a cinematic (Violet's ring, the Volt/Kage ring and aim-assist circle). */
+body.cinematic-active .runner-reticle,body.cinematic-active .pilot-reticle,body.cinematic-active #runner-aim-assist,body.cinematic-active .violet-player>i,body.mission3-intro .violet-player>i,.viewer:has(.skip-hint-float) .violet-player>i{visibility:hidden!important}
