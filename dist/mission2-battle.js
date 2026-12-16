@@ -2,7 +2,7 @@ import * as THREE from './vendor/three.module.js';
 import {sfx} from './sfx.js?v=feedback1';
 import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r378x';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r378x';
-import {scaledCount} from './mission-difficulty.js?v=r378x';
+import {scaledCount,missileInterval} from './mission-difficulty.js?v=r378x';
 import {Dreadnought} from './dreadnought.js?v=mission2-gradual-climb-1';
 import {MissionMusic} from './mission-music.js?v=r378x';
 import {Mission1Battle} from './mission1-battle.js?v=mire-1';
@@ -415,7 +415,7 @@ export class Mission2Battle{
   }
   if(!this.preparing&&this.elapsed>=this.nextMissile){
    const eligible=this.ships.filter(({ship})=>ship.mode==='active'&&ship.combatUnit?.alive&&!ship.ship.hangar.dead);
-   this.nextMissile+=M.interval;
+   this.nextMissile+=missileInterval(M.interval);
    if(eligible.length)this.prepareMissile(eligible[Math.min(eligible.length-1,Math.floor(this.random()*eligible.length))].ship);
   }
   const p=this.preparing;
