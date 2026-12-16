@@ -7,26 +7,14 @@ export const wearStage=f=>f<=.1?4:f<=.25?3:f<=.5?2:f<=.75?1:0;
 const limit=20,slots=3;
 const fragment=`
  float wearDistance=2.;
- vec3 wearLocal=vec3(0.);
  for(int i=0;i<3;i++){
-  vec4 mark=wearMarks[i];
-  vec3 delta=(wearPos-mark.xyz)*mark.w;
-  float d=dot(delta,delta);
-  if(d<wearDistance){wearLocal=delta;wearDistance=d;}
+  vec3 delta=(wearPos-wearMarks[i].xyz)*wearMarks[i].w;
+  wearDistance=min(wearDistance,dot(delta,delta));
  }
- if(wearDistance<1.35){
-  vec3 cell=floor(wearLocal*19.);
-  float grit=fract(dot(fract(cell*.1031),vec3(17.23,53.09,31.73)));
-  vec2 plane=wearLocal.xy+vec2(.74,-.63)*wearLocal.z;
-  float d=sqrt(wearDistance)+grit*.125;
-  float soot=1.-smoothstep(.43,1.05,d);
-  float facet=abs(fract(atan(plane.y,plane.x)*1.11+d*.48+grit*.13)-.5);
-  float crack=1.-smoothstep(.02,.064,facet);
-  float core=1.-smoothstep(.21,.34,d);
-  float seam=max(core,crack*soot);
-  outgoingLight=mix(outgoingLight,outgoingLight*.19+vec3(.018,.012,.014)*grit,soot*.91);
-  outgoingLight+=vec3(.34,.31,.28)*(1.-smoothstep(.01,.06,abs(d-.44)))*grit*wearLevel.x;
-  outgoingLight+=seam*wearLevel.y*vec3(1.,.16+.28*core,.018)*(.74+.26*grit);
+ if(wearDistance<1.){
+  // A soft, slightly darkened patch: no cracks, grit or glowing seams.
+  float dark=1.-smoothstep(.12,1.,sqrt(wearDistance));
+  outgoingLight*=1.-dark*(.18+.07*wearLevel.x);
  }
 `;
 function coat(material,state){
@@ -36,7 +24,7 @@ function coat(material,state){
  try{material.userData={};copy=material.clone();}finally{material.userData=data;}
  copy.userData=data;
  const key=material.customProgramCacheKey();
- copy.customProgramCacheKey=()=>key+'-armor-wear-1';
+ copy.customProgramCacheKey=()=>key+'-armor-wear-2';
  copy.onBeforeCompile=(shader,renderer)=>{
   material.onBeforeCompile.call(copy,shader,renderer);
   shader.uniforms.wearMarks=state.marks;
@@ -90,8 +78,7 @@ export class ArmorWear{
    if(!unit.alive||unit.health<=0||unit.health>=unit.maxHealth||!units.includes(unit)){this.release(unit);continue;}
    if(unit.hidden||!unit.entity.root.visible)continue;
    const stage=s.stage=wearStage(unit.health/unit.maxHealth);
-   const heat=[0,0,.18,.76,1.85][stage];
-   s.level.value.set(stage>=2?1:0,heat*(.85+.15*Math.sin(time*17+s.spots[0].index)));
+   s.level.value.set(stage>=3?1:0,0);
    s.next-=dt;
    for(let i=0;i<s.spots.length;i++){
     const spot=s.spots[i],mark=s.marks.value[i];

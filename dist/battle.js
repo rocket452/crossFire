@@ -117,8 +117,8 @@ installMenuFeedback(document,sfx);
 const movementFeedback=new MovementFeedback(sfx);
 import {juice,JUICE} from './juice.js?v=r378x';
 import {hitReact} from './hit-react.js?v=feedback-1';
-import {ArmorWear} from './armor-wear.js?v=feedback-1';
-import {CombatAlerts} from './combat-alerts.js?v=feedback-1';
+import {ArmorWear} from './armor-wear.js?v=feedback-2';
+import {CombatAlerts} from './combat-alerts.js?v=feedback-2';
 import {CombatImpact,component,broken} from './combat-impact.js?v=feedback-1';
 import {scorch} from './scorch-marks.js?v=r378x';
 import {PracticeArena} from './practice-arena.js?v=2';
@@ -184,7 +184,7 @@ const PIXEL_RATIO_CAP=Math.min(2,Math.max(.75,+new URLSearchParams(location.sear
 const scene=skipHiddenRootMatrices(new THREE.Scene());scene.background=new THREE.Color('#a5b2b0');scene.fog=new THREE.Fog('#a5b2b0',testingMode?200:districtMode?160:100,testingMode?450:districtMode?520:240);const camera=new THREE.PerspectiveCamera(47,1,.2,testingMode||districtMode?700:450);sfx.setListener(camera);camera.position.set(77,68,85);
 const combatAlerts=new CombatAlerts(viewport),combatImpact=new CombatImpact(emitParticle);
 const armorWear=new ArmorWear((at,stage)=>{
- if(camera.position.distanceToSquared(at)<135*135)emitParticle('spark',at,stage-1,.36+stage*.12);
+ if(camera.position.distanceToSquared(at)<135*135){emitParticle('spark',at,stage-1,.36+stage*.12);emitParticle('smoke',at,1,.5+stage*.1);}
 });
 scorch.attach(scene);const robotDeathEffects=new RobotDeathEffects(scene);const heroEnemyContact=new HeroEnemyContact();const enemyDamageFlash=new EnemyDamageFlash();const criticalFx=new CriticalHitFx(scene);const enemySeparation=new EnemySeparation({canMove:(e,a,b,r)=>{if(e.type==='mireguard')return e.isPathClear(a,b);const radius=Math.min(r,1.45*RAIDER_COMBAT.modelScale);return !traceImpact(new THREE.Vector3(a.x,a.y+radius+.15,a.z),new THREE.Vector3(b.x,b.y+radius+.15,b.z),{sections:physics.chunks,ground:false,radius});}});const missileExplosions=new MissileExplosions(scene,{cyberpunk:cyberpunkCity});const robotStunEffect=new RobotStunEffect(scene);
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,6,0);controls.enableDamping=true;controls.dampingFactor=.09;controls.maxPolarAngle=Math.PI*.49;controls.minDistance=4;controls.maxDistance=testingMode?390:districtMode?430:190;controls.screenSpacePanning=true;controls.zoomSpeed=.8;controls.panSpeed=.9;
