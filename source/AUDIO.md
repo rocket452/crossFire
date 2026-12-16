@@ -181,3 +181,18 @@ Web Audio cannot play a buffer backwards, so the return clip is a separate, pre-
 Mix: wind-up volume 0.6, 260 m; throw 0.8, 320 m; return 0.75, 320 m; both directions keep a 0.2 s gap so repeated throws do not stack. All three respect `shurikenConfig.feedback.sound`.
 
 Verification: `node QA/digital-shuriken-sound-test.mjs` checks the registry and mix, each private WAV's header, duration and normalized peak, that the return file is the throw sampled backwards, that the reversal opens on the quiet tail and ends on the transient, the four `laser-shuriken.js` call sites (wind-up, throw, return and grind re-arm), and one shared `sfx.js` cache tag. `node QA/laser-shuriken-test.mjs` drives a real charge, throw and grind to confirm the loop keeps running in the grind, the riser restarts exactly once, and recall cuts the loop.
+
+## City evacuation broadcasts
+
+Missions 1–4 use two short public-address notices each. The script and captions
+live in `dist/city-pa.json` in mission order, first calls followed by follow-ups.
+The first call is due nine simulation seconds after deployment, the next 72
+seconds later. Mission dialogue takes priority. Pausing, death and restarting
+stop the notice. The chime and voice use the game's shared SFX output.
+Captions work when muted or when the optional WAVs are absent.
+
+To render the private voice tracks offline, install kokoro-onnx, numpy and scipy
+and run `python source/generate_city_pa.py /path/to/local/kokoro` with
+`model.onnx` and `voices.bin` in that directory. Existing recordings are skipped.
+Keep `city-pa-1.wav` through `city-pa-8.wav` under the ignored `dist/audio/sfx/`.
+Run `node QA/mission-life-test.mjs` for scheduling and fallback checks.

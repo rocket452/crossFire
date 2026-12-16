@@ -42,16 +42,16 @@ export function paintSky(ctx,horizon,{width:W,height:H,...S}=MISSION_SKY){
  for(let i=0;i<cfg.clouds;i++){
   const e=.06+Math.pow(rand(),1.6)*.62,az=rand()*Math.PI*2-Math.PI,x=col(az),y=row(e),w=(40+rand()*120)/Math.max(.3,Math.cos(e)),h=6+rand()*16;
   const warm=Math.max(0,Math.cos(az-cfg.sunsetAzimuth))*(1-e/.8);
-  const r=Math.round(105+warm*110),gg=Math.round(112+warm*10),b=Math.round(165+warm*5),a=(.22+rand()*.3)*(e<.12?e/.12:1);
+  const [cr,cg,cb]=cfg.cloud||[105,112,165],r=Math.round(cr+warm*110),gg=Math.round(cg+warm*10),b=Math.round(cb+warm*5),a=(.22+rand()*.3)*(e<.12?e/.12:1);
   wrap(x,cx=>{ctx.save();ctx.translate(cx,y);ctx.scale(w/h,1);const blob=ctx.createRadialGradient(0,0,0,0,0,h);
    blob.addColorStop(0,`rgba(${r},${gg},${b},${a.toFixed(3)})`);blob.addColorStop(1,`rgba(${r},${gg},${b},0)`);
    ctx.fillStyle=blob;ctx.fillRect(-h,-h,h*2,h*2);ctx.restore();});
  }
 }
 // The dome material: a drop-in replacement for the city lighting's gradient sky.
-export function missionSkyMaterial(horizon){
+export function missionSkyMaterial(horizon,palette={}){
  const canvas=document.createElement('canvas');canvas.width=MISSION_SKY.width;canvas.height=MISSION_SKY.height;
- paintSky(canvas.getContext('2d'),'#'+horizon.getHexString());
+ paintSky(canvas.getContext('2d'),'#'+horizon.getHexString(),{...MISSION_SKY,...palette});
  const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;map.wrapS=THREE.RepeatWrapping;
  map.generateMipmaps=false;map.minFilter=THREE.LinearFilter; // no mip seam where the azimuth wraps
  return new THREE.ShaderMaterial({
