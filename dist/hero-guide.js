@@ -9,7 +9,7 @@ export const GUIDES=Object.freeze({
   controls:[['W A S D','Move · in flight throttle, brake and strafe'],['Alt','Sprint or boost'],['Space / Ctrl','Jump or climb / descend'],
    ['Left-click','Pounce from range or claw up close. In flight hold to gather blood and release to fire along your heading.'],
    ['Right-click','Lunge and latch'],['Shift','Bat Burst · redirect speed with WASD or rise with Space'],['C / E','Take off / release prey or land'],
-   ['Q / R','Dive bomb / hold and release Blood Bomb in flight'],['R','While feeding, spend 25 blood to tear away with Crimson Reversal. Steer with WASD.'],['T / V','Tag shot / Predator Vision']],
+   ['Q','Dive bomb in flight'],['R','While feeding, spend 25 blood to tear away with Crimson Reversal. Steer with WASD.'],['T / V','Tag shot / Predator Vision']],
   tips:['Feeding heals you while you claw. You still take damage. Heavy knockback can tear you loose.','Flight is free. Harpoon spends 32 blood and returns 8 on a hit. Pounce on a marked target within 7 seconds for 60 extra damage.']},
  ninja:{name:'Kage',role:'Precision ninja · aerial assassin',
   goal:'Get high, pick a target, land a precise hit, then use movement or a takedown to reposition and chain into the next one.',

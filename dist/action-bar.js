@@ -26,7 +26,7 @@ export const ACTION_BARS=Object.freeze({
   {id:'vdive',key:'Q',symbol:'↯',name:'Dive Bomb',tip:'Plunge into a group from above'},
   {id:'vmist',key:'Shift',symbol:'☁',name:'Bat Burst',tip:'Use WASD to redirect speed or Space to burst upward. Dodge at the start to refund blood.'},
   {id:'vtag',key:'T',symbol:'◉',name:'Tag Shot',tip:'Tag an enemy; tagged enemies flee in fear'},
-  {key:'R',symbol:'✹',name:'Crimson Reversal / Blood Bomb',tip:'Latched · Spend 25 blood to strike and launch away. Air · Hold to charge a bomb and release to drop.'},
+  {key:'R',symbol:'✹',name:'Crimson Reversal',tip:'Latched · Spend 25 blood to strike and launch away.'},
   {key:'V',symbol:'◎',name:'Predator Vision',tip:'Reveal enemies and their health'},
   {key:'C',symbol:'🦇',name:'Take Off',tip:'Transform into a bat and take off (also works mid-jump)'},
   {key:'E',symbol:'⇩',name:'Release / Land',tip:'Drop from your prey or land from flight'}]},

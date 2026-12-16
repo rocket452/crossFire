@@ -204,6 +204,7 @@ dialog.defense-title[open]{display:flex;flex-direction:column;justify-content:sp
 .violet-player output,.violet-keys{position:absolute;left:50%;transform:translateX(-50%);padding:5px 10px;border-radius:5px;background:#20162fe6;text-align:center;width:max-content;max-width:90%}
 .violet-player output{bottom:52px}.violet-keys{bottom:24px}
 .violet-buttons,.violet-stick{display:none}
+.vampire-player .violet-keys{display:none}
 .piloting-violet #hero-readout,.piloting-violet #camera-hint,.piloting-violet .camera-badge{display:none}
 [data-input-mode=touch] .violet-keys{display:none}
 [data-input-mode=touch] .violet-buttons{position:absolute;bottom:16px;right:8px;display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
