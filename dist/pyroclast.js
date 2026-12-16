@@ -753,6 +753,8 @@ export class Pyroclast {
   const charging=a==='fireballs'&&(s.name==='windup'||(s.name==='attack'&&this.fired<fbTotal));
   // Fire Tornado windup: energy gathers in both hands like the volcano spell cast (embers spiral in, glow and sparks swell as the slam nears).
   const tornadoGather=a==='tornadoes'&&s.name==='windup'&&this.mode==='flying',tk=tornadoGather?ease(Math.min(1,s.t/s.duration)):0;
+  // The build-up sound runs only through the windup; the moment the tornadoes appear it is released and fades out.
+  if(tornadoGather)sfx.loop(this,'pyroTornadoCharge',{at:this.root.position});else sfx.stopLoop(this);
   this.updateMotes(dt,(a==='fireballs'&&s.name==='windup')||tornadoGather,a==='fireballs'&&s.name==='windup'?Math.min(1,s.t/s.duration):tk);
   if(tornadoGather)for(const hand of ['L','R']){const p=this.handPosition(hand);this.fx.kit.glow?.(p,{size:1.2+1.8*tk,life:.2,grow:1.5,color:FIRE.orange,peak:.35+.5*tk});if(Math.random()<dt*(20+60*tk))this.fx.kit.spark(p,2,2.2,-1.4,{life:.4,size:.12,sizeSpread:.1,gravity:-1,spread:.38});}
   this.charge.group.visible=(charging||gathering)&&this.mode==='flying';
