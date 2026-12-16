@@ -199,7 +199,7 @@ export class Mission1Battle extends MissionEnemyWaves {
   this.skitters.forEach((skitter,k)=>{const s=skitterSpots[k];skitter.spawnPosition={x:s.x,y:0,z:s.z};skitter.reset();skitter.spawn();
    skitter.target=this.playerUnit();skitter.pounceCooldown=1.5;{const h=this.heroPosition();skitter.heading.set(h.x-s.x,0,h.z-s.z).normalize();}});
   // The drones hover in one level line across the corridor, like the Bruisers' rows, just behind them.
-  {const n=this.reinforcementDrones.length;for(const [i,drone] of this.reinforcementDrones.entries()){const x=C.x+(i-(n-1)/2)*C.bruiserSpread;const at={x:THREE.MathUtils.clamp(x,bounds.minX,bounds.maxX),y:COMBAT_DRONE.flight.altitude+4,z:bounds.minZ+C.edgeInset+2};drone.spawn(at);this.beamIn.spawn({x:at.x,y:0,z:at.z},{radius:2.6});}}
+  {const n=this.reinforcementDrones.length;for(const [i,drone] of this.reinforcementDrones.entries()){const x=C.x+(i-(n-1)/2)*C.bruiserSpread;const at={x:THREE.MathUtils.clamp(x,bounds.minX,bounds.maxX),y:COMBAT_DRONE.flight.altitude+22,z:bounds.minZ+C.edgeInset+2};drone.spawn(at);this.beamIn.spawn({x:at.x,y:at.y-6,z:at.z},{radius:2.6});}}
  // The player's camera swings round to the edge where he appears (he is outlined through the buildings).
  this.options.onRoninSpawn?.(new THREE.Vector3(edge.x,2.5,edge.z));
  this.secondSpawned=true;
