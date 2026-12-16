@@ -86,7 +86,7 @@ export class Luxmancer {
   Object.assign(this,options);
   this.scene=scene;this.root=new T.Group();this.root.name='Luxmancer';
   shadeLuxmancerWhites(model.scene);
-  this.character=new HumanoidCharacter(model,{height:2.5});this.ragdoll=new HeroRagdoll(this.character,this.root);
+  this.character=new HumanoidCharacter(model,{height:2.5});this.character.shoulderRelief={clavicle:.2,arm:.2};this.ragdoll=new HeroRagdoll(this.character,this.root);
   this.root.add(this.character.root);scene.add(this.root);
   // HumanoidCharacter already gives each actor independent finish materials.
   // Reuse their emissive uniforms, including the crest seen from behind.

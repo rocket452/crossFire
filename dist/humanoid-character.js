@@ -41,6 +41,7 @@ const origin=new THREE.Vector3(),axis=new THREE.Vector3(),goal=new THREE.Vector3
 const rotation=new THREE.Quaternion(),delta=new THREE.Quaternion(),parentRotation=new THREE.Quaternion();
 const scale=new THREE.Vector3();
 
+const shoulderParent=new THREE.Quaternion(),shoulderTurn=new THREE.Quaternion(),shoulderRoot=new THREE.Quaternion(),shoulderAxis=new THREE.Vector3();
 export class HumanoidCharacter {
  constructor(gltf,{variant='north',height=1.86,phase=0}={}){
   this.metadata=gltf.scene.userData.character||{};this.root=new THREE.Group();this.body=cloneSkinned(gltf.scene);this.root.add(this.body);this.body.scale.setScalar(height/(this.metadata.nominalHeight||1.86));this.variant=variant;this.nodes={};this.meshes=[];this.clips=new Map(gltf.animations.map(c=>[c.name,c]));this.mixer=new THREE.AnimationMixer(this.body);this.actions={};this.phase=phase;this.seen=new Set();this.basePose=[];
@@ -97,7 +98,12 @@ export class HumanoidCharacter {
   // Explicitly sampled poses (jump, fall, get-up) need only one evaluation.
   if(time!==null)action.time=THREE.MathUtils.clamp(time,0,clip.duration);
   action.setEffectiveTimeScale(time===null?rate:0);
-  this.mixer.update(step);this.capture();this.root.updateWorldMatrix(true,true);
+  this.mixer.update(step);this.capture();this.root.updateWorldMatrix(true,true);this.relieveShoulders();
+ }
+ // Optional: turn both clavicles and upper arms outward/up (about the character's forward axis) so wide pauldrons clear the hood and chest.
+ relieveShoulders(){const r=this.shoulderRelief;if(!r)return;
+  for(const [name,angle] of[['B_L_Clavicle',r.clavicle],['B_R_Clavicle',-r.clavicle],['B_L_UpperArm',r.arm],['B_R_UpperArm',-r.arm]]){const b=this.nodes[name];if(!b||!angle)continue;b.parent.getWorldQuaternion(shoulderParent);shoulderTurn.setFromAxisAngle(shoulderAxis.set(0,0,1).applyQuaternion(this.root.getWorldQuaternion(shoulderRoot)),angle);b.quaternion.premultiply(shoulderParent.clone().invert().multiply(shoulderTurn).multiply(shoulderParent));}
+  this.root.updateWorldMatrix(true,true);
  }
  world(name){return this.nodes[name].getWorldPosition(new THREE.Vector3());}
  point(bone,child,target){
