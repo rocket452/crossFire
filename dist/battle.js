@@ -368,7 +368,7 @@ document.addEventListener('pointerlockchange',()=>{
  wasGamePointerLocked=locked;
 });
 // Mission 1 report: kills, damage dealt and taken, and a score for speed and low damage taken.
-const missionStats=armyMission?new MissionStats():null;
+const missionStats=armyMission||mission4Mode?new MissionStats():null;
 // Mission 1 / 2 hero health: 120 HP pool, big health bar, green orbs from defeated robots, Hero down screen (mission-hero-health.js).
 const missionHealth=armyMission||mission4Mode?new MissionHeroHealth({viewer:viewport,scene,groundHeight:(x,z)=>terrainHeight(x,z),onDown:()=>heroDeathSequence(),onRestart:restartMission}):null;const actionBar=new ActionBar(viewport);if(missionHealth)actionBar.adopt(missionHealth.bar.el);function actionBarHero(){return !inputMode.desktop?null:ninja?.active?'ninja':runner?.active?'volt':lux?.active?'lux':vampire?.active?'vampire':null;}
 function actionBarLoadout(id){return testingLoadout?.active&&testingLoadout.heroId===id?testingLoadout.loadout:null;}
@@ -384,13 +384,13 @@ function updateActionBar(){const id=actionBarHero();actionBar.update(id,id==='vo
 const finalMissionScene=BRIEFING_MISSIONS.filter(m=>m.select&&/^mission-\d+$/.test(m.scene||'')).pop()?.scene||'mission-3';
 const finalMissionMode=(new URLSearchParams(location.search).get('scene')||'mission-1')===finalMissionScene;
 let finalVictoryReport=null;
-const missionReport=armyMission?new MissionReport({host:document.querySelector('.viewer')||document.body,onContinue:()=>finalVictoryReport?openFinalThanks():returnToMissions()}):null;
+const missionReport=armyMission||mission4Mode?new MissionReport({host:document.querySelector('.viewer')||document.body,onContinue:()=>finalVictoryReport?openFinalThanks():returnToMissions()}):null;
 function trackHeroDamage(){
  if(heroDamageTracked||!missionHealth)return;heroDamageTracked=true;
  for(const h of [runner,ninja,hero,portalHero,lux,vampire,solara,mochi,prism,axo,ember]){
   if(!h||typeof h.receiveEyeHit!=='function')continue;
   // Invincible while ragdolled and for the get-up grace afterwards (HERO_RAGDOLL.grace): enemies skip the hero and hits are ignored.
-  if(missionStats&&h.ragdoll){const prior=h.isDamageProtected?.bind(h);h.isDamageProtected=()=>!!prior?.()||heroDowned(h);}
+  if(armyMission&&h.ragdoll){const prior=h.isDamageProtected?.bind(h);h.isDamageProtected=()=>!!prior?.()||heroDowned(h);}
   const original=h.receiveEyeHit.bind(h);
   h.receiveEyeHit=(point,power,...rest)=>{
    const hp=missionHealth.hp,protectedNow=h.isDamageProtected?.(),result=original(point,power,...rest);
@@ -529,7 +529,7 @@ const evacuationBriefing=districtMode||practiceMode?new EvacuationBriefing({
   const startHero=id==='lux'?lux:id==='vampire'?vampire:player;
   if(liberationMode)missionRaiders.start(id,startHero,build);
   if(armyMission){missionRaiders.start(id,startHero);applyMissionLoadout(id,build);missionStats.start(simTime);trackHeroDamage();missionReport.hide();missionHealth.start();if(pendingResume){const cp=pendingResume;pendingResume=null;missionRaiders.resume?.(cp.id);missionStats.restore({...cp.stats,restarts:cp.resumed||0},simTime);missionRaiders.checkpoints?.restore(cp,(cp.resumed||0)+1);}for(const a of [runner,ninja,lux,vampire])if(a)a.onLiberationHit=power=>a.active?(heroDowned(a)?false:missionHealth.hit(power)):true;}
-  if(mission4Mode){trackHeroDamage();missionRaiders.music.play({fadeIn:1.4});applyMissionLoadout(id,build);missionHealth.start();for(const a of [runner,ninja,lux,vampire])if(a)a.onLiberationHit=power=>a.active?(heroDowned(a)?false:missionHealth.hit(power)):true;}
+  if(mission4Mode){missionStats.start(simTime);missionReport.hide();trackHeroDamage();missionRaiders.music.play({fadeIn:1.4});applyMissionLoadout(id,build);missionHealth.start();for(const a of [runner,ninja,lux,vampire])if(a)a.onLiberationHit=power=>a.active?(heroDowned(a)?false:missionHealth.hit(power)):true;}
   cityLife?.deploy(simTime);
   feedbackMissionStart(id);
   if(mobileDefense)setGameFullscreen(true);
@@ -909,6 +909,11 @@ function defenseStatus(mission){
  }
 }
 function defenseResult(won){
+ // Mission 4 won: the same mission report as the other missions (it banks the points and completes the mission).
+ if(won&&mission4Mode&&missionStats?.active&&missionReport){
+  hero?.player?.exit();portalHero?.player?.exit();lux?.player.exit();vampire?.player.exit();runner?.exit();ninja?.exit();
+  missionCompleted();missionReportDue();return;
+ }
  if(won&&mission4Mode)new LoadoutStore().completeMission(4);
  sfx.play(won?'missionVictory':'missionDefeat',{priority:true});
  if(!won)robotDeathEffects.explode(new THREE.Vector3(RELAY.x,6,RELAY.z),{large:true});
