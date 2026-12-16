@@ -62,8 +62,10 @@ const _crater=new THREE.Vector3();
 // Opening shot: the camera drops in front of Pyroclast and pushes in on him as he descends. Enter skips it; the descent itself is scripted and unaffected.
 export class Mission3Intro {
   constructor({getTarget,getHero}){Object.assign(this,{getTarget,getHero});this.active=false;this.time=0;this.eye=new THREE.Vector3();this.look=new THREE.Vector3();}
-  start(){this.active=true;this.time=0;this.showHint();}
-  stop(){this.active=false;this.hideHint();}
+  start(){this.active=true;this.time=0;this.showHint();this.markCinematic(true);}
+  stop(){this.active=false;this.hideHint();this.markCinematic(false);}
+  // The player's reticle and aim marker stay hidden for the whole opening shot (battle.css: body.mission3-intro).
+  markCinematic(on){if(typeof document!=='undefined')document.body?.classList?.toggle('mission3-intro',on);}
   skip(){if(!this.active)return false;this.stop();return true;}
   // Browser-only; tests run without a DOM.
   showHint(){

@@ -361,3 +361,5 @@ body.show-defense-title .runner-reticle,body.show-defense-title .pilot-reticle,.
 #defense-hud .rocket-takeoff .rocket-track i{background:linear-gradient(90deg,#d99a2b,#ffd36a);transition:width 1s linear}
 #relay-intro:not([hidden]) + #defense-hud.rocket-hud{left:12px;transform:none}
 @media(max-width:700px){#defense-hud.rocket-hud{width:min(300px,64vw);top:8px!important}}
+
+body.mission3-intro .runner-reticle,body.mission3-intro .pilot-reticle,body.mission3-intro #runner-aim-assist,.viewer:has(.skip-hint-float) #runner-aim-assist{visibility:hidden!important}
