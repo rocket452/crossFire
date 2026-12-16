@@ -140,8 +140,15 @@ export class WalkerFall {
     w.onCrush(w);
    }
    if(this.angle===flat){
-    this.landed=this.time;w.broken=true;
-    w.onDeath(w.nodes.chest.getWorldPosition(v()),{large:true,secondary:true});
+    // First contact: the impact effects fire and the hull rebounds a little (about a fifth of its impact speed),
+    // then falls back and settles. The second contact ends the animation and breaks the wreck apart.
+    if(!this.bounced&&this.speed>.5){
+     this.bounced=true;this.landed=this.time;this.speed=-this.speed*.2;this.angle=flat-1e-4;
+     w.onDeath(w.nodes.chest.getWorldPosition(v()),{large:true,secondary:true});
+    }else{
+     if(!this.bounced){this.landed=this.time;w.onDeath(w.nodes.chest.getWorldPosition(v()),{large:true,secondary:true});}
+     w.broken=true;
+    }
    }
   }
  }

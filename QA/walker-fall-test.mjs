@@ -21,11 +21,15 @@ for(const [hz,yaw] of [[30,0],[60,Math.PI/2],[120,-.76]]){
   onCrush:actor=>crushWalkerContacts(world,actor),onDeath:()=>shots++,onFootfall:()=>steps++
  });
  w.reset({yaw});w.destroy();w.destroy();
+ let hops=0;
  for(let i=0;i<4*hz;i++){
-  w.update(dt,i*dt,[]);world.step(dt);
+  const before=w.fall?.speed||0;w.update(dt,i*dt,[]);world.step(dt);if(before>0&&(w.fall?.speed||0)<0)hops++;
   if(i===hz)assert(!w.broken&&tower.hp===tower.maxHp);
   if(i===2*hz)assert(!w.broken&&w.fall.angle>0);
  }
+ // The hull rebounds slightly on first contact, then settles on the second.
+  for(let i=0;i<3*hz&&!w.broken;i++){w.update(dt,(4*hz+i)*dt,[]);world.step(dt);}
+ assert.ok(w.fall.bounced&&w.broken&&hops===1,'rebounds once, then comes to rest');assert.ok(w.fall.landed>0);
  assert.deepEqual(events,['tower','clipped','low']);assert.equal(world.collapses,3);
  assert.ok(tower.collisionDisabled&&roof.collisionDisabled&&clipped.collisionDisabled&&low.collisionDisabled);
  for(const c of [neighbor,behind,landmark])assert.equal(c.hp,c.maxHp);

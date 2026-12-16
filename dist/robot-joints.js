@@ -1,6 +1,7 @@
 import * as T from './vendor/three.module.js';
 import * as C from './vendor/cannon-es.js';
 
+const REBOUND={minSpeed:2.4,fraction:.2,cap:2.6,maxResidual:.6,spin:.12};
 function joint(parent,child,pivot,id){
  const a=parent.body,b=child.body,at=new C.Vec3().copy(pivot);
  const neck=id==='head',distal=id.includes('lower');
@@ -43,6 +44,18 @@ export function connectRobot(actor,links){
  // dynamic until the assembly comes to rest, then sleep them together.
  if(!joints.length)return;
  for(const {body} of links.values())body.allowSleep=false;
+ // Heavy bodies thud rather than stick: the contact solver here is nearly inelastic, so each link that lands hard
+ // is given a small rebound (about a fifth of its impact speed, capped), which dies out within one or two hops.
+ const landings=[];
+ for(const {body} of links.values()){
+  const onLand=({contact})=>{
+   // Landings only: ignore glancing hits on walls (the contact normal must be mostly vertical).
+   if(Math.abs(contact.ni.y)<.6)return;
+   const vn=Math.abs(contact.getImpactVelocityAlongNormal()),u=body.userData||={};
+   if(vn>(u.impact||0))u.impact=vn;
+  };
+  body.addEventListener('collide',onLand);landings.push([body,onLand]);
+ }
  const active=activeRagdolls(world),rig={removed,settle};
  active.add(rig);
  let quiet=0;
@@ -50,6 +63,7 @@ export function connectRobot(actor,links){
   for(const link of joints)world.removeConstraint(link);
   for(const {body} of links.values())body.allowSleep=true;
   active.delete(rig);
+  for(const [b,fn] of landings){b.removeEventListener('collide',fn);if(b.userData)b.userData.impact=0;}
  }
  function removed(body){
   // The debris budget can evict one link before its neighbours.
@@ -61,6 +75,16 @@ export function connectRobot(actor,links){
   if(!joints.length)release();
  }
  function settle(){
+  for(const {body} of links.values()){
+   const hit=body.userData?.impact;
+   if(!(hit>REBOUND.minSpeed))continue;
+   body.userData.impact=0;
+   // Only on a landing: the solver has just removed the downward speed, so the body is now at rest against the ground.
+   if(body.velocity.y<REBOUND.maxResidual){
+    body.velocity.y=Math.min(REBOUND.cap,hit*REBOUND.fraction);
+    body.angularVelocity.scale(1+REBOUND.spin,body.angularVelocity);
+   }
+  }
   let moving=false;
   for(const {body} of links.values()){
    if(body.velocity.lengthSquared()>.64||body.angularVelocity.lengthSquared()>.49){moving=true;break;}
