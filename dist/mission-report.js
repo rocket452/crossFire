@@ -12,15 +12,20 @@ export const MISSION_SCORE=Object.freeze({
 });
 export class MissionStats{
  constructor(){this.reset();}
- reset(){this.started=false;this.startTime=0;this.endTime=0;this.kills=0;this.damageDealt=0;this.damageTaken=0;this.seen=new Set();this.done=false;}
+ reset(){this.started=false;this.startTime=0;this.endTime=0;this.kills=0;this.damageDealt=0;this.damageTaken=0;this.seen=new Set();this.done=false;this.checkpointRestarts=0;this.banked=0;}
  start(time){this.reset();this.started=true;this.startTime=time;}
  get active(){return this.started&&!this.done;}
+ // Checkpoints: the run so far is saved when one is reached and carried across the reload when the player restarts from it.
+ snapshot(time){return {seconds:Math.max(0,time-this.startTime),kills:this.kills,damageDealt:this.damageDealt,damageTaken:this.damageTaken,restarts:this.checkpointRestarts,banked:this.banked};}
+ restore(s,time){if(!s)return;this.startTime=time-(s.seconds||0);this.kills=s.kills||0;this.damageDealt=s.damageDealt||0;this.damageTaken=s.damageTaken||0;this.checkpointRestarts=(s.restarts||0)+1;this.banked=s.banked||0;}
  kill(unit){if(!this.active||!unit||this.seen.has(unit))return;this.seen.add(unit);this.kills++;}
  dealt(amount){if(this.active&&amount>0)this.damageDealt+=amount;}
  taken(amount){if(this.active&&amount>0)this.damageTaken+=amount;}
  finish(time){if(!this.started||this.done)return null;this.done=true;this.endTime=time;return this.report();}
  get seconds(){return Math.max(0,(this.done?this.endTime:this.endTime||this.startTime)-this.startTime);}
- report(){return scoreMission({seconds:this.seconds,kills:this.kills,damageDealt:this.damageDealt,damageTaken:this.damageTaken});}
+ report(){const r=scoreMission({seconds:this.seconds,kills:this.kills,damageDealt:this.damageDealt,damageTaken:this.damageTaken});
+  // A run that used a checkpoint is not an uninterrupted run: no completion-time medal.
+  if(this.checkpointRestarts>0){r.checkpointRestarts=this.checkpointRestarts;r.medal=null;}return r;}
 }
 export const medalFor=(seconds,C=MISSION_SCORE)=>(C.medals.find(([,limit])=>seconds<=limit)||[null])[0];
 export function scoreMission({seconds,kills,damageDealt,damageTaken},C=MISSION_SCORE){
@@ -38,7 +43,7 @@ export class MissionReport{
  }
  // `r.defeat` ({penalty:.75,kept,lost}) turns it into the mission-loss report: the same breakdown, then the death penalty and the points kept,
  // with Restart / Quit instead of the victory footer (`onRestart`, `onQuit`).
- show(r,{onRestart,onQuit,continueLabel='Back to missions',tips=''}={}){
+ show(r,{onRestart,onRestartCheckpoint,checkpointLabel='',onQuit,continueLabel='Back to missions',tips=''}={}){
   this.hide();const lost=!!r.defeat;
   const d=document.createElement('dialog');d.className='evac-briefing mission-report';d.setAttribute('aria-labelledby','mission-report-title');
   const row=(label,value,pts)=>`<tr><th scope="row">${label}</th><td>${value}</td><td>${pts===undefined?'':'+'+pts.toLocaleString()}</td></tr>`;
@@ -56,9 +61,10 @@ export class MissionReport{
    ${lost?`<p class="mission-report-bank"><b>+${r.defeat.kept.toLocaleString()}</b> mission points banked (${Math.round(r.defeat.penalty*100)}% death penalty).</p>`:''}
    ${!lost&&r.wallet!=null?`<p class="mission-report-bank"><b>+${r.banked.toLocaleString()}</b> mission points banked · ${r.wallet.toLocaleString()} total. Spend them to unlock variants and perks on the Hero Loadout screen.</p>`:''}
    ${lost?tips:''}
-   <footer>${lost?'<button type="button" data-restart>Restart mission</button><button type="button" data-quit>Quit to mission select</button>':`<button type="button" data-continue>${continueLabel}</button>`}</footer></div>`;
+   ${r.checkpointRestarts?`<p class="mission-report-bank">Checkpoint restarts: <b>${r.checkpointRestarts}</b> · no completion-time medal. Restart the whole mission for an uninterrupted score.</p>`:''}
+   <footer>${lost?`${onRestartCheckpoint?`<button type="button" data-checkpoint>Restart from checkpoint · ${checkpointLabel}</button>`:''}<button type="button" data-restart>${onRestartCheckpoint?'Restart entire mission':'Restart mission'}</button><button type="button" data-quit>Quit to mission select</button>`:`<button type="button" data-continue>${continueLabel}</button>`}</footer></div>`;
   d.addEventListener('cancel',e=>e.preventDefault());
-  const on=(sel,fn)=>{const b=d.querySelector(sel);if(b)b.onclick=fn;};on('[data-continue]',()=>this.onContinue?.());on('[data-restart]',()=>(onRestart||this.onContinue)?.());on('[data-quit]',()=>onQuit?.());
+  const on=(sel,fn)=>{const b=d.querySelector(sel);if(b)b.onclick=fn;};on('[data-continue]',()=>this.onContinue?.());on('[data-checkpoint]',()=>onRestartCheckpoint?.());on('[data-restart]',()=>(onRestart||this.onContinue)?.());on('[data-quit]',()=>onQuit?.());
   this.host.append(d);this.dialog=d;d.showModal();
   sfx.play(lost?'missionDefeat':'missionVictory',{priority:true});
   d.querySelector('h2').focus();

@@ -7,7 +7,9 @@ srv.listen(0,async()=>{const port=srv.address().port;const b=await chromium.laun
  const out=await p.evaluate(async port=>{const {MissionReport,scoreMission}=await import(`http://localhost:${port}/mission-report.js`);
   const r=scoreMission({seconds:300,kills:12,damageDealt:5000,damageTaken:900});const kept=Math.round(r.total*.25);r.defeat={penalty:.75,kept,lost:r.total-kept};
   const rep=new MissionReport({host:document.querySelector('.viewer')});let restarted=false;rep.show(r,{onRestart:()=>restarted=true});
+  let cpHit=false;const rep2=new MissionReport({host:document.querySelector('.viewer')});rep2.show(r,{onRestart:()=>{},onRestartCheckpoint:()=>cpHit=true,checkpointLabel:'Siege Walker destroyed'});
+  const cpBtn=document.querySelector('[data-checkpoint]'),cpText=cpBtn?.textContent,full=rep2.dialog.querySelector('[data-restart]').textContent;cpBtn.click();rep2.hide();
   document.querySelector('[data-restart]').click();
-  return {text:document.querySelector('dialog').innerText,restarted,quit:!!document.querySelector('[data-quit]'),total:r.total,kept,penaltyColor:getComputedStyle(document.querySelector('.mission-report-penalty td:last-child')).color};},port);
- const ok=/Mission failed/.test(out.text)&&/Death penalty/.test(out.text)&&/Points kept/.test(out.text)&&/Enemies defeated/.test(out.text)&&/Completion time/.test(out.text)&&out.restarted&&out.quit&&out.text.includes(out.kept.toLocaleString())&&out.penaltyColor==='rgb(255, 107, 107)';
+  return {cpHit,cpText,full,text:document.querySelector('dialog').innerText,restarted,quit:!!document.querySelector('[data-quit]'),total:r.total,kept,penaltyColor:getComputedStyle(document.querySelector('.mission-report-penalty td:last-child')).color};},port);
+ const ok=out.cpHit&&/checkpoint · Siege Walker destroyed/.test(out.cpText)&&out.full==='Restart entire mission'&&/Mission failed/.test(out.text)&&/Death penalty/.test(out.text)&&/Points kept/.test(out.text)&&/Enemies defeated/.test(out.text)&&/Completion time/.test(out.text)&&out.restarted&&out.quit&&out.text.includes(out.kept.toLocaleString())&&out.penaltyColor==='rgb(255, 107, 107)';
  console.log(ok?'PASS defeat report matches the victory detail with the death penalty':'FAIL '+JSON.stringify(out));await b.close();srv.close();process.exit(ok?0:1);});

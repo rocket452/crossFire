@@ -5,11 +5,12 @@ import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r378x';
 import {scaledCount,missileInterval} from './mission-difficulty.js?v=r378x';
 import {Dreadnought} from './dreadnought.js?v=mission2-gradual-climb-1';
 import {MissionMusic} from './mission-music.js?v=r378x';
-import {Mission1Battle} from './mission1-battle.js?v=mire-1';
+import {Mission1Battle} from './mission1-battle.js?v=ckpt-1';
 import {MissionDialogue} from './mission-dialogue.js?v=mission2-shield-dialogue-1';
 import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds,mission2Solids} from './mission2-map.js?v=r378x';
 import {lodStep,perfTradeoffs} from './perf-tradeoffs.js?v=r378x';
 import {buildHeavyMissile,flickerMissile,MissileSmoke,MISSILE_SCALE} from './mission2-missile.js?v=blowup-1';
+import {MissionCheckpoints} from './mission-checkpoints.js?v=ckpt-1';
 import {segmentBoxFraction} from './combat-collision.js?v=r378x';
 // Mission 2 — Dreadnought fleet. Four DREADNOUGHT battleships cruise in from the open ground north of the city in
 // formation. Each one joins the fight (its full boss AI) when it crosses its engagement line; the mission is won when
@@ -176,12 +177,12 @@ export class Mission2Battle{
   this.dialogue=options.dialogue||new MissionDialogue({host:options.viewer});this.bunker=this.makeBunker();this.assaultTarget={id:'mission2-bunker-assault-target',kind:'building',entity:{active:false,root:this.bunker.root},alive:true,shapes:[{part:'bunker',center:this.bunker.root.position.clone().add(new THREE.Vector3(0,4.5,0)),half:{x:6.2,y:4.5,z:6.2},rotation:new THREE.Quaternion()}]};this.missiles=[];this.missileObstacles=mission2Solids();this.nextMissile=MISSION2.missile.first;this.missileSequence=0;this.missileSmoke=new MissileSmoke(scene);this.random=options.random||Math.random;
   this.intro=new Mission2Intro({getFleetCenter:()=>this.fleetCenter(),getBunker:()=>this.bunker.root.position,onLine:text=>this.showDialogue(text)});
   this.music=new MissionMusic('./audio/mecha-assault-run.mp3?v=1',{volume:.5});
-  this.reset();
+  this.checkpoints=new MissionCheckpoints();this.reset();
  }
  get bolts(){return this.carrierDrones.flatMap(d=>d.b.bolts||[]);}
  get started(){return this.phase!=='waiting';}
  reset(){
-  this.music?.stop();this.phase='waiting';this.hero=null;this.result=null;this.reportIn=0;this.elapsed=0;this.tipIn=null;this.mopUp=false;
+  this.music?.stop();this.checkpoints?.reset();this.phase='waiting';this.hero=null;this.result=null;this.reportIn=0;this.elapsed=0;this.tipIn=null;this.mopUp=false;
   this.clearMissileBay();
   this.banner?.remove();this.banner=null;this.dialogue?.clear();this.intro?.stop();this.bunker?.reset();this.bunkerAssault=false;this.shieldHoldingSpoken=false;this.heavyMissileSpoken=false;this.missiles?.forEach(m=>this.scene.remove(m.mesh));this.missiles=[];this.missileSmoke?.clear();this.nextMissile=MISSION2.missile.first;this.preparing=null;this.destroyedDreadnoughts=0;this.twoDownSpoken=false;
   const walker=this.options.walker;
@@ -198,6 +199,14 @@ export class Mission2Battle{
   for(const s of this.ships){s.engaged=false;s.arrived=false;s.approachVy=0;s.baseY=undefined;this.placeApproach(s,0);s.ship.root.visible=true;}
   this.intro.start();
   this.onEvent('Four Dreadnoughts are approaching the city from the north.');
+  return true;
+ }
+ // Restart from a checkpoint (mission-checkpoints.js): called right after start(). The first N Dreadnoughts are already
+ // down (they never appear); the bunker is repaired, and the opening cinematic is skipped.
+ resume(id){
+  const down={'two-down':2,'three-down':3}[id];if(!down)return false;
+  this.ships.slice(0,down).forEach(s=>{s.engaged=true;s.arrived=true;s.ship.reset();s.ship.root.visible=false;});
+  this.destroyedDreadnoughts=down;this.twoDownSpoken=true;this.intro.skip();this.dialogue.clear();
   return true;
  }
  placeApproach(s,distance,dt=0){
@@ -512,7 +521,7 @@ export class Mission2Battle{
  }
  bunkerHud(){return{health:this.bunker.health,maxHealth:this.bunker.maxHealth};}
  disable(unit){
-  const s=this.ships.find(o=>o.ship.combatUnit===unit);if(s){s.ship.destroy();this.destroyedDreadnoughts++;if(this.destroyedDreadnoughts===2&&!this.twoDownSpoken){this.twoDownSpoken=true;this.dialogue.play([MissionDialogue.line('m2.two-down.1'),MissionDialogue.line('m2.two-down.2',{delay:4})]);}return true;}
+  const s=this.ships.find(o=>o.ship.combatUnit===unit);if(s){s.ship.destroy();this.destroyedDreadnoughts++;if(this.destroyedDreadnoughts===2)this.checkpoints?.reach('two-down','Two Dreadnoughts destroyed');else if(this.destroyedDreadnoughts===3)this.checkpoints?.reach('three-down','Three Dreadnoughts destroyed');if(this.destroyedDreadnoughts===2&&!this.twoDownSpoken){this.twoDownSpoken=true;this.dialogue.play([MissionDialogue.line('m2.two-down.1'),MissionDialogue.line('m2.two-down.2',{delay:4})]);}return true;}
   const drone=this.carrierDrones.find(d=>d.combatUnit===unit);if(drone){drone.destroy();return true;}
   return false;
  }

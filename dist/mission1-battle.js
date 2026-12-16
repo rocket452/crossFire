@@ -12,6 +12,7 @@ import {EVACUATION_LANDING as center} from './evacuation-config.js?v=compact-eva
 import {MissionMusic} from './mission-music.js?v=r378x';
 import {MissionDialogue} from './mission-dialogue.js?v=mission2-shield-dialogue-1';
 import {scaledCount} from './mission-difficulty.js?v=r378x';
+import {MissionCheckpoints} from './mission-checkpoints.js?v=ckpt-1';
 import {perfTradeoffs,lodStep} from './perf-tradeoffs.js?v=r378x';
 
 // Mission 1 — an EDF-style city battle. The Siege Walker stands in the middle of the district with Bruisers and
@@ -76,7 +77,7 @@ export class Mission1Battle extends MissionEnemyWaves {
   // Zero Hour fields more Bruisers and Drones (mission-difficulty.js `enemies`); "fewer units" then halves the result.
   const nB=Math.min(MISSION1.bruisers.length,scaledCount(MISSION1.basicBruisers)),nD=Math.min(MISSION1.drones.length,scaledCount(MISSION1.basicDrones));
   super(scene,damage,{...options,formationSize:half(nB),droneCount:half(nD),droneBounds:mission1MovementBounds(4)});
-  this.options=options;this.damage=damage;this.scene=scene;this.flow=new Mission1Flow();this.dialogue=options.dialogue||new MissionDialogue({host:options.viewer});this.music=new MissionMusic('./audio/hyperchrome-assault.mp3?v=1',{volume:.5});this.bastionMusic=new MissionMusic('./audio/iron-seraph-clash.mp3?v=1',{volume:.55});this.taken=[];
+  this.options=options;this.damage=damage;this.scene=scene;this.flow=new Mission1Flow();this.checkpoints=new MissionCheckpoints();this.dialogue=options.dialogue||new MissionDialogue({host:options.viewer});this.music=new MissionMusic('./audio/hyperchrome-assault.mp3?v=1',{volume:.5});this.bastionMusic=new MissionMusic('./audio/iron-seraph-clash.mp3?v=1',{volume:.55});this.taken=[];
   const R={...MISSION1.reinforcements,bruisers:half(scaledCount(MISSION1.reinforcements.bruisers)),drones:half(scaledCount(MISSION1.reinforcements.drones))};
   this.reinforcements=new EvacRaiderSquad(scene,damage,{
    ...options.bruiser,idPrefix:'mission-reinforcement',landing:center,count:R.bruisers,lanes:[-4,4],stopZ:center.z,
@@ -104,7 +105,7 @@ export class Mission1Battle extends MissionEnemyWaves {
  get phase(){return this.flow.phase;}
  get started(){return this.flow.phase!=='waiting';}
  reset(){
-  super.reset?.();
+  super.reset?.();this.checkpoints?.reset();
   this.music?.stop();this.bastionMusic?.stop();
   this.flow?.reset();this.dialogue?.clear();this.postRollOverlay?.remove();this.postRollOverlay=null;this.postRollElapsed=0;this.postRollReported=false;this.walkerWasAlive=false;this.walkerDefeatSpoken=false;this.firstClearElapsed=0;this.taken=[];this.hero=null;this.secondSpawned=false;this.bastionReleased=false;this.bastionIn=0;this.announced=false;this.reportIn=0;this.result=null;this.banner?.remove();this.banner=null;
   this.reinforcements?.reset();
@@ -126,6 +127,21 @@ export class Mission1Battle extends MissionEnemyWaves {
   for(const [i,{actor}] of this.drones.entries()){const [x,z,y]=MISSION1.drones[i%MISSION1.drones.length];actor.spawn({x:THREE.MathUtils.clamp(x*(this.options.spread||1),bounds.minX,bounds.maxX),y,z:THREE.MathUtils.clamp(z*(this.options.spread||1),bounds.minZ,bounds.maxZ)});actor.ingress=null;}
   this.onEvent('Robots are attacking! Help the allied force.');
   this.showDialogue(MissionDialogue.line('m1.opening'));
+  return true;
+ }
+ // Restart from a checkpoint (mission-checkpoints.js): called right after start(), it fast-forwards the battle.
+ // The phase-1 force (Walker, Bruisers, Drones) is removed; allied units and destroyed buildings are not restored.
+ resume(id){
+  if(id!=='walker'&&id!=='reinforcements')return false;
+  const walker=this.options.walker;
+  // `broken` skips the collapse animation: the Walker is already a hidden wreck when the mission resumes.
+  if(walker){walker.dead=true;walker.broken=true;walker.deathPose??={y:0,chest:0,head:0,thigh:0,shin:0};walker.root.visible=false;if(walker.combatUnit){walker.combatUnit.alive=false;walker.combatUnit.shapes=[];}}
+  for(const m of this.bruisers.members)try{m.reset?.();}catch{}
+  for(const {actor} of this.drones)try{actor.reset?.();}catch{}
+  this.walkerWasAlive=true;this.walkerDefeatSpoken=true;this.dialogue?.clear();
+  if(id==='walker'){this.flow.phase='reinforcements';this.spawnReinforcements();return true;}
+  // 'reinforcements': the Ronin wave is already beaten; go straight to the quiet before the Bastion's dropship.
+  this.flow.phase='complete';this.secondSpawned=true;this.secondForceDefeated();this.bastionIn=Math.min(this.bastionIn||0,3);
   return true;
  }
  // Each Bruiser walks to a firing position short of its nearest target and shoots whatever it can see.
@@ -210,8 +226,8 @@ export class Mission1Battle extends MissionEnemyWaves {
   if(this.ronin.spawned)this.ronin.update(dt,time);
   for(const skitter of this.skitters)if(skitter.spawned){const step=lodStep(skitter,dt);if(step)skitter.update(step,time);}
   const event=this.flow.step(dt,{firstAlive:this.firstAlive(),secondSpawned:this.secondSpawned,secondAlive:this.secondSpawned&&this.secondAlive()});
-  if(event==='reinforce')this.spawnReinforcements();
-  else if(event==='complete')this.secondForceDefeated();
+  if(event==='reinforce'){this.checkpoints?.reach('walker','Siege Walker destroyed');this.spawnReinforcements();}
+  else if(event==='complete'){if(this.options.hasBastion)this.checkpoints?.reach('reinforcements','Reinforcement wave defeated');this.secondForceDefeated();}
   // A breather after the second force falls, then the Bastion's dropship is called in.
   if(this.bastionIn>0&&(this.bastionIn-=dt)<=0)this.releaseBastion();
   // The Bastion is the last stage: the mission ends when it falls.

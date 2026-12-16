@@ -12,7 +12,7 @@ import {VampireFlyer,VampirePlayer,predatorColor} from './vampire-flyer.js?v=sur
 let vampire=null;
 import {RiftPlayer} from './rift-player.js?v=feedback1';
 import {VioletPlayer} from './violet-player.js?v=r378x';
-import {MissionStats,MissionReport} from './mission-report.js?v=feedback1';
+import {MissionStats,MissionReport} from './mission-report.js?v=ckpt-1';
 import {DefenseTitle} from './defense-title.js?v=r378x';
 import {kageDashCanFinish} from './kage-attacks.js?v=r378x';
 import {NINJA} from './ninja-motion.js?v=r378x';
@@ -88,10 +88,10 @@ import {CityLife,citySky,lightCity} from './mission-life.js?v=1';
 import {MapBackdrop} from './map-backdrop.js?v=b131';
 import {CriticalHitFx} from './critical-hit-fx.js?v=r378x';
 import {addCityBarrier} from './city-barrier.js?v=r378x';
-import {Mission1Battle} from './mission1-battle.js?v=mire-1';
+import {Mission1Battle} from './mission1-battle.js?v=ckpt-1';
 import {tipsHtml} from './mission-tips.js?v=r378x';
-import {MissionHeroHealth} from './mission-hero-health.js?v=feedback1';
-import {Mission2Battle} from './mission2-battle.js?v=mission2-missile-navigation-1';
+import {MissionHeroHealth} from './mission-hero-health.js?v=ckpt-1';
+import {Mission2Battle} from './mission2-battle.js?v=ckpt-1';
 import {Mission3Battle} from './mission3-battle.js?v=m3-intro-1';
 import {Mission4Battle} from './mission4-battle.js?v=rocket-shake-1';
 import {MissionDialogue} from './mission-dialogue.js?v=mission2-shield-dialogue-1';
@@ -412,15 +412,15 @@ function heroDeathSequence(){
  const h=controlledHero();
  if(h===vampire)vampire.onDeath();
  if(h?.knockdown){const yaw=h.root?.rotation?.y||0;try{h.knockdown(new THREE.Vector3(-Math.sin(yaw)*4,3.5,-Math.cos(yaw)*4));if(h.ragdoll?.active)h.ragdoll.stayDown=true;}catch(error){console.warn('Death ragdoll failed',error);}}
- setTimeout(()=>{paused=true;keys.clear();document.exitPointerLock?.();if(deathReport)missionReport.show(deathReport,{tips:tipsHtml(sceneKey()),onRestart:restartMission,onQuit:()=>{try{sessionStorage.setItem('crossfire.quietTitle','1');}catch{}const u=new URL(location.href);u.search='';location.assign(u);}});else{missionHealth?.setTips(tipsHtml(sceneKey()));missionHealth?.showScreen();}},DEATH_SCREEN_DELAY*1000);
+ setTimeout(()=>{paused=true;keys.clear();document.exitPointerLock?.();if(deathReport)missionReport.show(deathReport,{tips:tipsHtml(sceneKey()),onRestart:()=>restartMission(),...offerCheckpoint(),onQuit:()=>{try{sessionStorage.setItem('crossfire.quietTitle','1');}catch{}const u=new URL(location.href);u.search='';location.assign(u);}});else{missionHealth?.setTips(tipsHtml(sceneKey()));missionHealth?.setCheckpoint(latestCheckpoint()?.label||null,restartFromCheckpoint);missionHealth?.showScreen();}},DEATH_SCREEN_DELAY*1000);
 }
 let deathReport=null;
 function bankDeathPoints(){
  deathReport=null;
- try{const report=missionStats?.finish(simTime);if(report){const kept=Math.round(report.total*DEATH_POINT_FRACTION);if(kept>0)new LoadoutStore().awardPoints(kept);report.defeat={penalty:1-DEATH_POINT_FRACTION,kept,lost:report.total-kept};deathReport=report;}}catch(error){console.warn('Mission points could not be banked',error);}
+ try{const report=missionStats?.finish(simTime);if(report){const kept=Math.round(report.total*DEATH_POINT_FRACTION);const award=Math.max(0,kept-(missionStats.banked||0));if(award>0)new LoadoutStore().awardPoints(award);missionStats.banked=Math.max(missionStats.banked||0,kept);report.defeat={penalty:1-DEATH_POINT_FRACTION,kept,lost:report.total-kept};deathReport=report;}}catch(error){console.warn('Mission points could not be banked',error);}
 }
 const missionCompleted=()=>{sfx.stopLoop('volt-arc');missionHealth?.reset();pendingMissionReport=missionStats?.finish(simTime)||null;feedbackMissionEnd('victory',pendingMissionReport);};
-const missionFailed=()=>{pauseMenu?.close();sfx.stopLoop('volt-arc');const report=missionStats?.finish(simTime)||null;feedbackMissionEnd('defeat',report);paused=true;keys.clear();document.exitPointerLock?.();if(missionHealth){missionHealth.setTips(tipsHtml(sceneKey()));missionHealth.showScreen('Mission failed','The civilian evacuation bunker was destroyed.');}};
+const missionFailed=()=>{pauseMenu?.close();sfx.stopLoop('volt-arc');const report=missionStats?.finish(simTime)||null;feedbackMissionEnd('defeat',report);paused=true;keys.clear();document.exitPointerLock?.();if(missionHealth){missionHealth.setTips(tipsHtml(sceneKey()));missionHealth.setCheckpoint(latestCheckpoint()?.label||null,restartFromCheckpoint);missionHealth.showScreen('Mission failed','The civilian evacuation bunker was destroyed.');}};
 // The report's score is banked as mission points, spent on the City Liberation Loadout screen.
 const missionReportDue=()=>{if(!pendingMissionReport)return;const report=pendingMissionReport;pendingMissionReport=null;
  try{const wallet=new LoadoutStore();report.banked=report.total;report.wallet=wallet.awardPoints(report.total);}catch(error){console.warn('Mission points could not be banked',error);}
@@ -503,7 +503,14 @@ const missionLoadoutFx=[]; // mission loadout ring/arc strokes (declared early: 
 const missionLoadoutHeroes=armyMission||mission4Mode?Object.keys(missionCatalog.HEROES):[];
 let lastMissionStart=null;
 // Restart keeps the same hero and loadout: remember them across the reload and redeploy straight into the mission, skipping title and hero select.
-function restartMission(){try{if(lastMissionStart)sessionStorage.setItem('crossfire.restart',JSON.stringify({...lastMissionStart,href:location.href}));}catch{}location.reload();}
+function restartMission(checkpoint=null){try{if(lastMissionStart)sessionStorage.setItem('crossfire.restart',JSON.stringify({...lastMissionStart,href:location.href,checkpoint:checkpoint===true?checkpointPayload():null}));}catch{}location.reload();}
+// Mid-mission checkpoints (mission-checkpoints.js): the latest one reached, with the run's stats at that moment.
+const latestCheckpoint=()=>missionRaiders?.checkpoints?.latest||null;
+function checkpointPayload(){const p=missionRaiders?.checkpoints?.payload();if(!p)return null;p.stats={...(p.stats||{}),banked:missionStats?.banked||0};return p;}
+const restartFromCheckpoint=()=>restartMission(true);
+let pendingResume=null;
+function showCheckpointToast(label){const el=document.createElement('div');el.className='checkpoint-toast';el.setAttribute('role','status');el.innerHTML='<b>Checkpoint reached</b><span></span>';el.querySelector('span').textContent=label;viewport.append(el);setTimeout(()=>el.classList.add('is-leaving'),3200);setTimeout(()=>el.remove(),4000);}
+function offerCheckpoint(){const cp=latestCheckpoint();return cp?{onRestartCheckpoint:restartFromCheckpoint,checkpointLabel:cp.label}:{};}
 function takeRestart(){try{const raw=sessionStorage.getItem('crossfire.restart');sessionStorage.removeItem('crossfire.restart');const r=raw&&JSON.parse(raw);return r&&r.href===location.href&&r.id?r:null;}catch{return null;}}
 const evacuationBriefing=districtMode||practiceMode?new EvacuationBriefing({
  inputMode,defenseMode,liberationMode,armyMission,mission3Mode,practice:practiceMode,combatOnly:mission1Mode,loadout:loadoutScreen,heroLoadout:missionLoadoutScreen,hasLoadout:id=>missionLoadoutHeroes.includes(id),
@@ -518,7 +525,7 @@ const evacuationBriefing=districtMode||practiceMode?new EvacuationBriefing({
   player.enter(defenseMode?RELAY_INTRO:id==='lux'?{yaw:Math.PI}:undefined);
   const startHero=id==='lux'?lux:id==='vampire'?vampire:player;
   if(liberationMode)missionRaiders.start(id,startHero,build);
-  if(armyMission){missionRaiders.start(id,startHero);applyMissionLoadout(id,build);missionStats.start(simTime);trackHeroDamage();missionReport.hide();missionHealth.start();for(const a of [runner,ninja,lux,vampire])if(a)a.onLiberationHit=power=>a.active?(heroDowned(a)?false:missionHealth.hit(power)):true;}
+  if(armyMission){missionRaiders.start(id,startHero);applyMissionLoadout(id,build);missionStats.start(simTime);trackHeroDamage();missionReport.hide();missionHealth.start();if(pendingResume){const cp=pendingResume;pendingResume=null;missionRaiders.resume?.(cp.id);missionStats.restore({...cp.stats,restarts:cp.resumed||0},simTime);missionRaiders.checkpoints?.restore(cp,(cp.resumed||0)+1);}for(const a of [runner,ninja,lux,vampire])if(a)a.onLiberationHit=power=>a.active?(heroDowned(a)?false:missionHealth.hit(power)):true;}
   if(mission4Mode){trackHeroDamage();missionRaiders.music.play({fadeIn:1.4});applyMissionLoadout(id,build);missionHealth.start();for(const a of [runner,ninja,lux,vampire])if(a)a.onLiberationHit=power=>a.active?(heroDowned(a)?false:missionHealth.hit(power)):true;}
   cityLife?.deploy(simTime);
   feedbackMissionStart(id);
@@ -1528,6 +1535,7 @@ const bruiserOptions={spiderModel,isRooftopHero,onDebris:spec=>physics.addWreck(
    finalBossDefeated:()=>!!evacuationReinforcement?.adapter.enabled&&evacuationReinforcement.adapter.boss.dead,
    status:defenseStatus,finish:defenseResult,mission2BuildingBoxes:()=>[...climbableBuildingBoxes(),...(mission2Terrain?.boxes()||[])],onMissileDestroyed:point=>{missileExplosions.burst(point,{scale:3.6,air:true});droneImpactShake=Math.max(droneImpactShake,1.1);sfx.play('lowFrequency_explosion',{at:point,volume:1,rate:.7});},onMissionComplete:missionCompleted,onMissionFailed:missionFailed,onMissionReport:missionReportDue,loadoutMode,loadoutStore
   });
+  if(missionRaiders.checkpoints)missionRaiders.checkpoints.onReach=cp=>{cp.stats=missionStats?.snapshot(simTime)||null;showCheckpointToast(cp.label);};
   // Bank loadout mastery and milestones if the page is closed mid-mission.
   if(loadoutMode)window.addEventListener('pagehide',()=>missionRaiders?.commitLoadout?.());
  }
@@ -1593,7 +1601,7 @@ if(districtMode){
 }
 minimap.setWorld({bounds:testingMode?COMBAT_ARENA.bounds:convoyMode?convoyConfig.map.bounds:districtMode?districtBounds:{minX:-60,maxX:60,minZ:-60,maxZ:60},roadLanes:testingMode?COMBAT_ARENA.roadLanes:undefined,roadExtent:testingMode?COMBAT_ARENA.bounds.maxZ:undefined,roadSegments:districtMode?districtRoads:undefined,buildings:liberationMode?[...layout.buildings,ARCOLOGY.footprint]:layout.buildings,subways:evacuationMode?EVACUATION_ENTRANCES:[],landing:evacuation?.landing,route:convoyMode?convoyConfig.map.route:undefined});for(const h of[runner,ninja,hero,solara,portalHero,mochi,prism,axo,ember])guardHeroInSmoke(h,()=>ninja?.smoke);configureHeroes();loaded=true;renderer.compileAsync?.(scene,camera).catch(()=>{});$('choose-heroes').disabled=false;previewForgeMecha();if(!evacuationBriefing)updateCombat(0);updateStats();setView(convoyMode?'convoy':districtMode?'overview':roster.has('ember')?'ember':roster.has('axo')?'axo':roster.has('prism')?'prism':roster.has('mochi')?'mochi':roster.has('rift')?'portal':roster.has('solara')?'solara':roster.has('violet')?'hero':'overview');$('loading').style.display='none';const params=new URLSearchParams(location.search),pickHero=params.has('select'),earlyHero=params.get('hero'),embedded=embeddedMission()&&pickHero,again=takeRestart();if(openingTitle&&!((armyMission||mission4Mode)&&pickHero)&&!again){openingTitle.open();
   // The title screen stays silent apart from the menu score: the walker's opening barrage is visual only.
-  sfx.setWorldMuted(true);}else if(evacuationBriefing){if(again){evacuationBriefing.pending=false;evacuationBriefing.onStart(again.id,again.build);}else if(embedded)signalMissionReady();else if(pickHero&&earlyHero)evacuationBriefing.preselectHero(earlyHero);else evacuationBriefing.open(pickHero?'choose':undefined);}else if(testingMode&&pickHero)openTestingLoadout({heroPicker:true});else feed('Defenders deployed. Choose Heroes to change your team.');}catch(e){console.error(e);$('loading').innerHTML='<b>The district could not load.</b><span>Reload this page to try again.</span>';}}
+  sfx.setWorldMuted(true);}else if(evacuationBriefing){if(again){evacuationBriefing.pending=false;pendingResume=again.checkpoint||null;evacuationBriefing.onStart(again.id,again.build);}else if(embedded)signalMissionReady();else if(pickHero&&earlyHero)evacuationBriefing.preselectHero(earlyHero);else evacuationBriefing.open(pickHero?'choose':undefined);}else if(testingMode&&pickHero)openTestingLoadout({heroPicker:true});else feed('Defenders deployed. Choose Heroes to change your team.');}catch(e){console.error(e);$('loading').innerHTML='<b>The district could not load.</b><span>Reload this page to try again.</span>';}}
 const actorSilhouettes=new ActorSilhouettes();
 // Vampire Flyer predator vision: every live robot is outlined through cover, coloured by remaining health
 // (green healthy → yellow → red), and enemies near death pulse bright red.

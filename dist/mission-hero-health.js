@@ -18,8 +18,8 @@ export class MissionHeroHealth{
   Object.assign(this,{onDown,onRestart,onQuit});
   this.bar=new HeroHealthBar(viewer);this.pickups=new HealthPickups(scene,{groundHeight,random});
   this.screen=document.createElement('div');this.screen.className='hero-down';this.screen.hidden=true;this.screen.setAttribute('role','alertdialog');
-  this.screen.innerHTML='<div><h2>Hero down</h2><p>Your hero was defeated.</p><p class="hero-down-points" hidden></p><section class="mission-tips" hidden></section><div class="hero-down-actions"><button type="button" data-down="restart">Restart mission</button><button type="button" data-down="quit">Quit to mission select</button></div></div>';
-  this.screen.querySelector('[data-down=restart]').onclick=()=>this.onRestart();this.screen.querySelector('[data-down=quit]').onclick=()=>this.onQuit();viewer.append(this.screen);
+  this.screen.innerHTML='<div><h2>Hero down</h2><p>Your hero was defeated.</p><p class="hero-down-points" hidden></p><section class="mission-tips" hidden></section><div class="hero-down-actions"><button type="button" data-down="checkpoint" hidden></button><button type="button" data-down="restart">Restart mission</button><button type="button" data-down="quit">Quit to mission select</button></div></div>';
+  this.screen.querySelector('[data-down=restart]').onclick=()=>this.onRestart();this.screen.querySelector('[data-down=checkpoint]').onclick=()=>this.onCheckpoint?.();this.screen.querySelector('[data-down=quit]').onclick=()=>this.onQuit();viewer.append(this.screen);
   this.active=false;this.damageScale=1;this.reset();
  }
  start(){this.reset();this.setDifficulty(getDifficulty());this.active=true;}
@@ -36,6 +36,8 @@ export class MissionHeroHealth{
  }
  // The Hero down screen appears once the death sequence (ragdoll, music fade) has played out.
  showScreen(title='Hero down',text='Your hero was defeated.'){const[h2,p]=[this.screen.querySelector('h2'),this.screen.querySelector('h2+p')];h2.textContent=title;p.textContent=text;if(this.screen.hidden)sfx.play('missionDefeat',{priority:true});this.screen.hidden=false;}
+ // Offers 'Restart from checkpoint' on the Hero down screen (label null hides it).
+ setCheckpoint(label,onClick){const b=this.screen.querySelector('[data-down=checkpoint]'),r=this.screen.querySelector('[data-down=restart]');this.onCheckpoint=onClick;b.hidden=!label;if(label)b.textContent='Restart from checkpoint · '+label;r.textContent=label?'Restart entire mission':'Restart mission';}
  // Tips on how to beat the mission (mission-tips.js `tipsHtml`), shown on the defeat screen.
  setTips(html){const el=this.screen.querySelector('.mission-tips');if(!el)return;el.hidden=!html;if(html){const t=document.createElement('template');t.innerHTML=html;el.replaceChildren(...t.content.firstElementChild.childNodes);}}
  // Shown on the Hero down screen: the points kept after the death penalty.
