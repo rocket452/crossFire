@@ -1,4 +1,4 @@
-import {sfx} from './sfx.js?v=r372x';
+import {sfx} from './sfx.js?v=feedback1';
 import {juice} from './juice.js?v=r372x';
 import {pitchHeroBoom,heroViewDirection,LookFilter} from './hero-camera.js?v=r372x';
 import {KunaiMarks,KUNAI_MARKS_REQUIRED} from './kunai-marks.js?v=r372x';
@@ -26,7 +26,7 @@ import {fixKageElbows} from './kage-elbow.js?v=r372x';
 import {swingArms} from './kage-arm-swing.js?v=r372x';
 // Which animation drives Kage's forward run: 'pack' (Explosive LLC Unarmed-Run-Forward, arm swing remapped) or 'ual1-sprint'.
 const KAGE_RUN='pack';
-import {terrainHeight} from './runner-motion.js?v=r372x';
+import {terrainHeight} from './runner-motion.js?v=feedback1';
 import {TouchStick} from './touch-stick.js?v=r372x';
 import {inputMode} from './input-mode.js?v=r372x';
 const UP=new THREE.Vector3(0,1,0),Z=new THREE.Vector3(0,0,1),$=id=>document.getElementById(id);

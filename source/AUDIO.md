@@ -2,9 +2,41 @@
 
 The game shares one Web Audio player in `dist/sfx.js`. Supplied recordings stay in the private build under `dist/audio/sfx/`. The public checkout includes original synthesized sounds in `dist/sfx/arcade/`. Files load on demand and share decoded buffers by URL. Attack cues with private recordings try those recordings first and use the matching synthesized sound if loading or decoding fails.
 
+## Menu, mission and movement feedback
+
+Run both generators from the repository root with Python 3. They synthesize mono 48 kHz, 16-bit PCM offline with fixed seeds. Neither command downloads samples. They create missing files only and leave existing files untouched, including private recordings. Keep all WAVs under the ignored `dist/audio/sfx/` directory. A fresh public checkout can play the arcade alternatives without running the generators.
+
+```sh
+python3 source/generate_feedback_sounds.py
+python3 source/generate_sunlance_sounds.py
+```
+
+| Event | Private WAV | Duration | Trigger |
+| --- | --- | --- | --- |
+| `uiFocus` | `ui_focus.wav` | 72 ms | Mouse entry into a control or keyboard navigation. A 105 ms gap limits rapid scanning. |
+| `uiConfirm`, `uiBack` | `ui_confirm.wav`, `ui_back.wav` | 190, 160 ms | Rising selection and descending dismissal intervals. Loadout hero selection and deployment keep their existing cues. |
+| `missionVictory`, `missionDefeat` | `mission_victory.wav`, `mission_defeat.wav` | 1.12 s each | Priority stingers when a report, defeat screen, or result panel appears, after any death delay or dialogue. |
+| `footstep` | `step_1.wav`, `step_2.wav` | 126, 135 ms | Alternating sole contacts every 3.2 m of controlled ground travel, with a 150 ms minimum interval. |
+| `jumpTakeoff`, `playerLand` | `jump.wav`, `land.wav` | 230, 240 ms | Accepted jump and return to ground after more than 95 ms airborne. A ledge drop only gets the landing. |
+
+Menu and result cues are centered. Movement follows the controlled hero’s position. Dashes, flight, ragdolls and large position discontinuities reset the stride tracker. The feedback generator targets a peak of 0.671 full scale before the event gain. Sunlance uses the existing 0.90 peak target.
+
+### Missing-file behavior
+
+The private recordings take precedence. The generated Sunlance files are fallbacks, so random variant selection cannot displace the supplied sounds. Both hit keys share the same generated file and decoded buffer.
+
+| Event | Preferred file | Generated alternative | Public fallback |
+| --- | --- | --- | --- |
+| `luxLance` | `lux_lance_ping.mp3` | `luxmancer_sunlance_fire.wav` | `sunShot` |
+| `energyHitConfirmation` and `luxLanceImpact` | `energy_hit_confirmation.wav` | `luxmancer_sunlance_impact.wav` | `prism` |
+
+The health pickup falls back to the arcade ping. The helicopter and Dreadnought use the existing space-engine loop when their recordings fail, and the drone uses the thruster. Luxmancer’s recharge, lock and lance charge and Volt’s punch charge use `HoldSound`. On a media error, the held action uses a spatial arcade cue through the shared player. Releasing the action stops loop refresh. An autoplay denial alone does not substitute another sound.
+
+Run `python3 QA/feedback-generation-test.py` for isolated rendering, levels and overwrite protection, `node QA/feedback-sounds-test.mjs` for movement and fallback order, and `node QA/feedback-sounds-browser.cjs` for menu, report and engine checks. Recording-specific QA still needs the corresponding originals. Do not rename synthetic files to satisfy those checks.
+
 ## Arcade attack sounds
 
-The 58 MP3s cover 42 additional game events and fallbacks for 50 existing events. See `dist/arcade-sounds.js` for the event names, files, mix and minimum gaps. Regenerate with `python source/build_arcade_sfx.py` using NumPy, SciPy and FFmpeg. All synthesis happens offline.
+The 58 MP3s cover 43 directly registered events and 60 fallback mappings. See `dist/arcade-sounds.js` for the event names, files, mix and minimum gaps. Regenerate with `python source/build_arcade_sfx.py` using NumPy, SciPy and FFmpeg. All synthesis happens offline.
 
 | Character or group | Audible distinctions |
 | --- | --- |
@@ -38,7 +70,7 @@ The player checks the voice limit again when decoding completes. Priority cues c
 | Volt Rush ball lightning | [Lightning orb](https://drive.google.com/file/d/11i6AYeVlSKXuZQm1onzhJDFa4n-ACId6/view?usp=drive_link) | `dist/audio/sfx/volt_orb_01.wav` | The supplied 8.04 s MP3 opens with 2.9 s of silence; the runtime copy starts 20 ms before the first sound and keeps the 5.14 s tail, downmixed to 32 kHz mono (329 KB). |
 | Volt Rush dash | User-supplied `Electric_speedster_h_#2-1796788671768.wav` | `dist/audio/sfx/volt_dash_01.wav` | The supplied file is 8 s of stereo 48 kHz audio that swells in and then holds a steady electric hum. The runtime copy takes 1.5 s from the full-volume middle, normalizes the very quiet source (peak 0.03) and fades both ends, as 48 kHz mono 16-bit WAV (141 KB). |
 | Digital Shuriken wind-up | User-supplied `i_want_to_make_a_sou_#2-1796788945789.wav` | `dist/audio/sfx/shuriken_wind_01.wav` | The supplied 6 s stereo 48 kHz riser; the runtime copy takes the 0.8 s build-up that ends at its climax, normalizes the quiet source (peak 0.17) and fades both ends, as 48 kHz mono 16-bit WAV (75 KB). |
-| Luxmancer Solar Cannon charge | User-supplied `charging_a_massive_d_#1-1796789208704.wav` | `dist/audio/sfx/luxmancer_solar_cannon_charge.wav` | The supplied 8 s stereo 48 kHz swell; the runtime copy drops the near-silent ends (0.15 s at the start, 0.2 s at the tail), normalizes the quiet source (peak 0.11) and downmixes to 32 kHz mono 16-bit WAV (478 KB). It loops under the 4.5 s charge. |
+| Luxmancer Solar Cannon charge | User-supplied `charging_a_massive_d_#1-1796789208704.wav` | `dist/audio/sfx/solar_cannon_charge.wav` | The supplied 8 s stereo 48 kHz swell; the runtime copy drops the near-silent ends (0.15 s at the start, 0.2 s at the tail), normalizes the quiet source (peak 0.11) and downmixes to 32 kHz mono 16-bit WAV (478 KB). It loops under the 4.5 s charge. |
 | Luxmancer Solar Cannon impact | User-supplied `massive_divine_energ_#2-1796789325988.wav` | `dist/audio/sfx/luxmancer_solar_cannon_impact.wav` | The supplied 8 s stereo 48 kHz divine blast; the runtime copy keeps the 6.8 s impact and decay, drops the 1.2 s dead tail and the barely-audible pre-hit, and downmixes to 32 kHz mono 16-bit WAV (425 KB). |
 | Digital Shuriken throw and return | User-supplied `throwing_a_glitching_#2-1796789072203.wav` | `dist/audio/sfx/shuriken_throw_01.wav` and `shuriken_return_01.wav` | The supplied 3 s stereo 48 kHz clip is one glitch transient followed by a decay. The runtime copies keep the first 1.6 s; the return is the same audio reversed, so its transient lands last. Both are 48 kHz mono 16-bit WAV (150 KB each). |
 
@@ -46,9 +78,9 @@ None of these clips are committed to public GitHub. Copy them into `dist/audio/s
 
 ## Title screen
 
-The opening title is silent apart from the menu score. `game-entry.js` starts `menuMusic` before it fetches `battle.js`, so the score is already attempting to play while the district loads (browsers may hold it until the first gesture; the retry logic is in `menu-music.js`). Scenes that deploy straight into a mission — convoy, the testing arena, Mission 2 and Mission 3 — start no menu score.
+The title keeps world audio muted while allowing the menu score and deliberate UI feedback. `game-entry.js` starts `menuMusic` before it fetches `battle.js`, so the score is already attempting to play while the district loads (browsers may hold it until the first gesture; the retry logic is in `menu-music.js`). Scenes that deploy straight into a mission — convoy, the testing arena, Mission 2 and Mission 3 — start no menu score.
 
-The world simulation keeps running behind the title, so the walker's opening barrage still fires. To keep that out of the mix, `Sfx` has a `setMuted()` switch that is independent of the player's sound preference: muting stops every live one-shot and loop and refuses new ones. `battle.js` mutes it when the title dialog opens and unmutes in `enter` when the mission starts. Wave Defense also stops the menu score at that point; the other title scenes hand over to the briefing, which stops it on deploy.
+The simulation runs behind the title. `battle.js` calls `setWorldMuted(true)` to stop live voices and suppress new world sounds. Only explicit UI events can play while the title and its menus are open. The player’s mute and SFX volume apply to those events too. Deployment restores world audio.
 
 Verification: `node QA/title-screen-sound-test.mjs` covers the mute switch (including stopping live voices), the battle wiring and the load order, and `node QA/menu-music-test.mjs` still covers autoplay blocking, persistence across menus and stopping for missions.
 
@@ -76,13 +108,13 @@ Verification: `node QA/pyroclast-meteor-sound-test.mjs` drives the real `updateM
 
 Holding E locks targets; releasing it (or filling the lock cap / 1.4 s hold window) fires one comet per locked target in a fan. The supplied clip plays once for the whole release — the first projectile carries it and the rest pass `sound:false` — so a four- or eight-target volley does not stack identical copies of the same 3.25 s clip on top of each other. It starts at the casting hand, so it follows the hero through the mix, and uses `priority` so it is not lost when the voice cap is busy.
 
-Sunlance has a short custom `luxLance` release crack and a separate `luxLanceImpact` sound on every collision, spatialized at `hit.point`; Sunburst keeps the `laserRetro` report. The impact is an original 1.24 s crystalline flare over a descending bass thump, written as mono 48 kHz/16-bit WAV. `source/generate_sunlance_sounds.py` recreates both private Sunlance clips; generated WAVs stay in ignored `dist/audio/sfx/` and out of public GitHub.
+Sunlance plays `luxLance` at release. A damaging lance hit plays `energyHitConfirmation` at `hit.point`. The older `luxLanceImpact` key uses the same fallback chain. See the file order above.
 
 Each comet that lands plays `sfx.play('luxVolleyImpact',{at:hit.point,volume:1})` inside `stepShots`, so the supplied spell strike is heard where the comet detonates (not at the casting hand). Only `kind==='comet'` triggers it, so Sunlance and Sunburst keep their own impact reports. The small gap keeps a simultaneous fan from stacking into clipping.
 
 Mix: volume 0.75, 300 m range, 0.25 s gap, 5% pitch spread. The detonation uses volume 0.8, 300 m range, 0.06 s gap, 5% pitch spread.
 
-Verification: `node QA/luxmancer-volley-sound-test.mjs` checks the registry and private Sunlance impact WAV, its placement at the beam collision, the volley clips and mix, one clip for a four-target volley with all four comets still spawned, and that a landed comet plays one detonation at its impact point.
+Verification: `node QA/luxmancer-volley-sound-test.mjs` checks the registry, the Sunlance confirmation placement at the beam collision, the volley clips and mix, one clip for a four-target volley with all four comets still spawned, and that a landed comet plays one detonation at its impact point.
 
 ## Luxmancer Solar Cannon charge
 

@@ -197,7 +197,7 @@ export class RiftPlayer extends ManualHeroControls {
   if(allowInput&&motion.lengthSq()>.04&&!this.walking){this.stuckTime=(this.stuckTime??0)+dt;
    if(this.stuckTime>.55){this.stuckTime=0;this.freeFromGeometry(position);}}else this.stuckTime=0;
 
-  if(allowInput&&this.grounded&&this.taps.has('Space')){this.vertical=RIFT.jumpSpeed*(this.jumpHeightScale??1)**.5;this.platform=null;}
+  if(allowInput&&this.grounded&&this.taps.has('Space')){this.jumpCount=(this.jumpCount??0)+1;this.vertical=RIFT.jumpSpeed*(this.jumpHeightScale??1)**.5;this.platform=null;}
   this.vertical-=24*dt;
   const next=this.clamp(position.clone().addScaledVector(UP,this.vertical*dt));
   if(this.vertical<=0&&this.landOnDeck(position,next)){

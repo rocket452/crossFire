@@ -2,6 +2,7 @@
 // Short, low-gain volleys leave room for voices, telegraphs and heavy hits.
 // Each row gives the clip stem, gain, audible range, minimum gap and pitch spread.
 const cues={
+ heldCharge:['charge',.41,90,.15,.02],
  vampireClaw:['claw',.48,105,.065,.08], vampireFinish:['finisher',.69,145,.12,.04],
  vampireLunge:['lunge',.58,140,.11,.06], vampireDive:['dive',.63,160,.15,.03],
  vampireBlast:['blood',.79,260,.11,.05], vampireDrain:['drain',.34,85,.19,.05],
@@ -30,6 +31,9 @@ export const arcadeSounds=Object.fromEntries(Object.entries(cues).map(([name,[cl
 // Always prefer the supplied recordings. Only fall back after a missing file
 // or a decode failure, including on browsers without Ogg support.
 export const attackFallbacks={
+ uiFocus:'ping',uiConfirm:'joy',uiBack:'tag',missionVictory:'sunCast',missionDefeat:'void',
+ footstep:'skitterLand',jumpTakeoff:'leap',playerLand:'skitterLand',
+ energyHitConfirmation:'prism',healthPickup:'ping',
  tankCannon:'cannon',eyeLaser:'eye',droneGun:'drone',heavyCannon:'cannon',photonTorpedo:'torpedo',
  missileLaunch:'missile',gatlingShot:'gatling',gatlingBurst:'barrage',bastionShot:'gatling',
  beamCannon:'titanBeam',walkerBeam:'walker',walkerBeamCharge:'charge',helicopterGun:'barrage',infantryGun:'gatling',

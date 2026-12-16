@@ -1,4 +1,4 @@
-import {sfx} from './sfx.js?v=r372x';
+import {sfx} from './sfx.js?v=feedback1';
 import * as THREE from './vendor/three.module.js';
 import {EmbercatCharacter} from './embercat-character.js?v=r372x';
 import {SolaraFireTrail} from './solara-fire-trail.js?v=r372x';

@@ -1,4 +1,4 @@
-import {sfx} from './sfx.js?v=r372x';
+import {sfx} from './sfx.js?v=feedback1';
 import {frontBarrierHit} from './hero-defense.js?v=r372x';
 import {projectileIntercept} from './projectile-intercept.js?v=r372x';
 import {markVisibleProjectile} from './projectile-silhouette.js?v=r372x';

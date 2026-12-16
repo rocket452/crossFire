@@ -4,7 +4,7 @@
 import {HeroHealthBar} from './hero-health-bar.js?v=r372x';
 import {HealthPickups} from './health-pickups.js?v=r372x';
 import {debugInvincible} from './loadout-store.js?v=remove-sidearm-1';
-import {sfx} from './sfx.js?v=r372x';
+import {sfx} from './sfx.js?v=feedback1';
 import {getDifficulty} from './mission-difficulty.js?v=r372x';
 export const MISSION_HERO_HEALTH=Object.freeze({max:120,maxHit:45,safeSeconds:.35});
 const BOSSES=new Set(['SiegeWalker','Bastion','Dreadnought']),MINIBOSSES=new Set(['AstraRonin','Pyroclast','TitanBoss','AssaultSentinel']);
@@ -35,7 +35,7 @@ export class MissionHeroHealth{
   return true;
  }
  // The Hero down screen appears once the death sequence (ragdoll, music fade) has played out.
- showScreen(title='Hero down',text='Your hero was defeated.'){const[h2,p]=[this.screen.querySelector('h2'),this.screen.querySelector('h2+p')];h2.textContent=title;p.textContent=text;this.screen.hidden=false;}
+ showScreen(title='Hero down',text='Your hero was defeated.'){const[h2,p]=[this.screen.querySelector('h2'),this.screen.querySelector('h2+p')];h2.textContent=title;p.textContent=text;if(this.screen.hidden)sfx.play('missionDefeat',{priority:true});this.screen.hidden=false;}
  // Tips on how to beat the mission (mission-tips.js `tipsHtml`), shown on the defeat screen.
  setTips(html){const el=this.screen.querySelector('.mission-tips');if(!el)return;el.hidden=!html;if(html){const t=document.createElement('template');t.innerHTML=html;el.replaceChildren(...t.content.firstElementChild.childNodes);}}
  // Shown on the Hero down screen: the points kept after the death penalty.
@@ -45,7 +45,7 @@ export class MissionHeroHealth{
  dropFor(unit){if(!this.active||this.down||unit?.kind!=='robot'||!unit.entity?.root)return;this.pickups.drop(pickupTier(unit),unit.entity.root.position);}
  update(dt,heroPosition){
   if(!this.active)return;this.time+=dt;
-  if(heroPosition&&!this.down)this.pickups.update(dt,heroPosition,amount=>{sfx.play('healthPickup',{volume:1,priority:true});return this.heal(amount);});
+  if(heroPosition&&!this.down)this.pickups.update(dt,heroPosition,amount=>{sfx.play('healthPickup',{at:heroPosition,volume:1,priority:true});return this.heal(amount);});
   this.bar.update(this,{invincible:debugInvincible()});
  }
 }

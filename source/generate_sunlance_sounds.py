@@ -10,6 +10,8 @@ OUT = Path(__file__).resolve().parents[1] / "dist" / "audio" / "sfx"
 
 
 def write_clip(name, duration, sample_at):
+    if (OUT / name).exists():
+        return
     count = round(RATE * duration)
     rng = random.Random(7319 if "fire" in name else 24681)
     samples = []
@@ -24,7 +26,7 @@ def write_clip(name, duration, sample_at):
         peak = max(peak, abs(value))
     gain = .9 / max(peak, 1e-9)
     OUT.mkdir(parents=True, exist_ok=True)
-    with wave.open(str(OUT / name), "wb") as wav:
+    with (OUT / name).open("xb") as stream, wave.open(stream, "wb") as wav:
         wav.setnchannels(1)
         wav.setsampwidth(2)
         wav.setframerate(RATE)
@@ -50,6 +52,7 @@ def impact(t, rng):
     return crack + sub + thump + shimmer + air
 
 
-write_clip("luxmancer_sunlance_fire.wav", .32, release)
-write_clip("luxmancer_sunlance_impact.wav", 1.24, impact)
-print(f"Wrote original Sunlance release and impact sounds to {OUT}")
+if __name__ == "__main__":
+    write_clip("luxmancer_sunlance_fire.wav", .32, release)
+    write_clip("luxmancer_sunlance_impact.wav", 1.24, impact)
+    print(f"Checked original Sunlance release and impact sounds to {OUT}")

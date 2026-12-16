@@ -5,12 +5,12 @@ import {HumanoidCharacter} from './humanoid-character.js?v=r372x';
 import {HeroRagdoll} from './hero-ragdoll.js?v=r372x';
 import {LuxEffects} from './luxmancer-effects.js?v=r372x';
 import {SOLAR_CONFIG,LUX_UPGRADES,LuxSolarEffects} from './lux-solar.js?v=r372x';
-import {RiftPlayer} from './rift-player.js?v=r372x';
+import {RiftPlayer} from './rift-player.js?v=feedback1';
 import {CelestialJudgment,JUDGMENT} from './lux-judgment.js?v=1';
 import {juice,JUICE} from './juice.js?v=r372x';
 import {scorch} from './scorch-marks.js?v=r372x';
-import {sfx} from './sfx.js?v=r372x';
-import {HoldSound} from './hold-sound.js?v=r372x';
+import {sfx} from './sfx.js?v=feedback1';
+import {HoldSound} from './hold-sound.js?v=feedback1';
 
 const spells={
  lance:{speed:205,life:1.8,damage:350,gap:.85,charge:1.5,length:3,width:.12,color:0xffdc53},
@@ -107,11 +107,11 @@ export class Luxmancer {
   this.pendingMark=reticle(.55)||new T.Mesh(ring,glow(0xfff1af));
   scene.add(this.pendingMark);
   // User-supplied holy-spell clip: held Solar Communion audio.
-  this.rechargeSound=new HoldSound('./audio/sfx/luxmancer-recharge.mp3?v=3',{volume:.65,fadeSeconds:.2,loop:true});
+  this.rechargeSound=new HoldSound('./audio/sfx/luxmancer-recharge.mp3?v=3',{at:this.root.position,fallback:'prismRay',volume:.65,fadeSeconds:.2,loop:true});
   // Light Volley lock-on: the supplied magic build-up, extended so it holds at its peak (a crossfaded loop of the peak) for as long as the lock key is held.
-  this.lockSound=new HoldSound('./audio/sfx/luxmancer-lock.mp3?v=1',{volume:.6,fadeSeconds:.25});
+  this.lockSound=new HoldSound('./audio/sfx/luxmancer-lock.mp3?v=1',{at:this.root.position,fallback:'riftOpen',volume:.6,fadeSeconds:.25});
   // Sunlance charge: the supplied magic build-up (its rise into the peak, 1.7 s) while the lance charges; cut short the moment it fires or is released.
-  this.lanceSound=new HoldSound('./audio/sfx/luxmancer-lance-charge.wav?v=1',{volume:.7,fadeSeconds:.07});
+  this.lanceSound=new HoldSound('./audio/sfx/luxmancer-lance-charge.wav?v=1',{at:this.root.position,fallback:'heldCharge',volume:.7,fadeSeconds:.07});
   this.reset();this.setEnabled(false);
  }
  setRadiance(level){

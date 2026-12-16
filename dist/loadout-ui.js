@@ -4,7 +4,7 @@ import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,heroAbilities,h
 import {validateLoadout,loadoutComplete,debugAvailable,debugSettings,setDebug,debugInvincible} from './loadout-store.js?v=remove-sidearm-1';
 import {HEROES as ROSTER} from './hero-roster.js?v=r372x';
 import {guideFor} from './hero-guide.js?v=r372x';
-import {sfx} from './sfx.js?v=r372x';
+import {sfx} from './sfx.js?v=feedback1';
 // City Liberation Loadout screens: the pre-deployment loadout builder and the in-mission HUD (no XP, credits, shop
 // or upgrade drafts; the build, passive states and the mission's mastery instead).
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -115,7 +115,7 @@ export class LoadoutScreen{
   return `<button type="button" class="loadout-hero-card" data-hero="${id}" style="--card:${h.color}"><span class="glyph" aria-hidden="true">${esc(r?.icon||'◆')}</span><b>${esc(h.name)}</b><span class="loadout-role" style="color:${h.color}">${esc(h.role)}</span><small>${esc(h.description||String(h.identity).split(/(?<=\.)\s/)[0])}</small></button>`;}
  bind(){
   const q=s=>[...this.dialog.querySelectorAll(s)];
-  q('[data-hero]').forEach(b=>b.onclick=()=>{sfx.play('laserRetro',{volume:.5,rate:1.6});this.switchHero(b.dataset.hero);});
+  q('[data-hero]').forEach(b=>b.onclick=()=>{sfx.play('laserRetro',{ui:true,volume:.5,rate:1.6});this.switchHero(b.dataset.hero);});
   q('[data-debug]').forEach(b=>b.onchange=()=>{setDebug(b.dataset.debug,b.checked);this.render();});
   q('[data-tab]').forEach(b=>b.onclick=()=>this.gotoTab(b.dataset.tab));
   q('[data-open]').forEach(b=>b.onclick=()=>{const [slot,id]=b.dataset.open.split(':');this.rowOpen[slot]=this.rowOpen[slot]===id?null:id;this.notice='';this.render();});
@@ -128,8 +128,8 @@ export class LoadoutScreen{
   this.dialog.querySelector('[data-back]').onclick=()=>this.back();
   const dep=this.dialog.querySelector('[data-deploy]');if(dep)dep.onclick=()=>{
    // A blocked Deploy stays clickable so it can remind the player what is missing: the requirement text flashes red.
-   if(dep.classList.contains('is-blocked')){const need=this.dialog.querySelector('.loadout-need');sfx.play('impactMetal',{volume:.35,rate:1.4});if(need){need.classList.remove('is-flash');void need.offsetWidth;need.classList.add('is-flash');}return;}
-   sfx.play('impactMetal',{volume:1,rate:.8,priority:true});this.deploy();};
+   if(dep.classList.contains('is-blocked')){const need=this.dialog.querySelector('.loadout-need');sfx.play('impactMetal',{ui:true,volume:.35,rate:1.4});if(need){need.classList.remove('is-flash');void need.offsetWidth;need.classList.add('is-flash');}return;}
+   sfx.play('impactMetal',{ui:true,volume:1,rate:.8,priority:true});this.deploy();};
  }
  // The open row of a step: the one the player opened, else what is already chosen, else the first.
  openId(slot,list,chosen){const o=this.rowOpen[slot];if(o===null)return null;return o&&list.some(x=>x.id===o)?o:(chosen[0]??null);}

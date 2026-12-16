@@ -1,4 +1,4 @@
-import {arcadeSounds,attackFallbacks} from './arcade-sounds.js';
+import {arcadeSounds,attackFallbacks} from './arcade-sounds.js?v=feedback1';
 import {audioOptions} from './audio-options.js?v=r372x';
 // Sound effects (Kenney Sci-Fi Sounds, CC0). One shared WebAudio player: clips are fetched and decoded on first use, played from
 // buffers with random variant/pitch, attenuated by distance from the listener (the camera) and panned left/right, with a cap
@@ -17,6 +17,9 @@ const DEFAULTS={
 };
 // Recorded/synth clips shipped with the private build under ./audio/sfx/ (git-ignored, like the music). Each name lists its variants.
 export const SFX_FILES={
+ uiFocus:['ui_focus.wav'],uiConfirm:['ui_confirm.wav'],uiBack:['ui_back.wav'],
+ missionVictory:['mission_victory.wav'],missionDefeat:['mission_defeat.wav'],
+ footstep:['step_1.wav','step_2.wav'],jumpTakeoff:['jump.wav'],playerLand:['land.wav'],
  tankCannon:['tank_cannon_shot_04_recorded.ogg'],
  eyeLaser:['gunfire_single_02.wav'], // Siege Walker eye bolts
  droneGun:['gatling_gun_burst_02.wav'], // combat drone gunfire: one 1.25 s burst clip per second of fire
@@ -93,7 +96,19 @@ export const SFX_FILES={
  // Volt Rush rapid-fire lightning bolt: two supplied clips played in turn, one per shot (speedster.js picks the variant).
  voltBolt:['volt_bolt_01.wav','volt_bolt_02.wav']
 };
+// Keep chosen recordings first. Generated takes are alternatives on failure,
+// never random variants competing with supplied audio.
+const generated={
+ luxLance:'luxmancer_sunlance_fire.wav',
+ luxLanceImpact:'luxmancer_sunlance_impact.wav',energyHitConfirmation:'luxmancer_sunlance_impact.wav'
+};
+const engineFallback={helicopterRotor:'spaceEngineLarge',dreadnoughtEngine:'spaceEngineLarge',droneEngine:'thrusterFire'};
 Object.assign(DEFAULTS,{
+ uiFocus:{volume:.12,range:0,gap:.105,spread:0},uiConfirm:{volume:.27,range:0,gap:.075,spread:0},
+ uiBack:{volume:.23,range:0,gap:.09,spread:0},
+ missionVictory:{volume:.48,range:0,gap:.8,spread:0},missionDefeat:{volume:.44,range:0,gap:.8,spread:0},
+ footstep:{volume:.24,range:48,gap:.135,spread:.045},jumpTakeoff:{volume:.32,range:65,gap:.14,spread:.035},
+ playerLand:{volume:.38,range:72,gap:.15,spread:.05},
  tankCannon:{volume:.7,range:420,gap:.2,spread:.04},eyeLaser:{volume:.45,range:420,gap:.09,spread:.05},droneGun:{volume:.5,range:260,gap:1.1,spread:0},heavyCannon:{volume:.85,range:520,gap:.2,spread:.05},photonTorpedo:{volume:.5,range:320,gap:.08,spread:.08},
  missileLaunch:{volume:.5,range:320,gap:.07,spread:.08},gatlingShot:{volume:.3,range:260,gap:.05,spread:.1},bastionShot:{volume:.5,range:300,gap:.05,spread:.04},gatlingBurst:{volume:.5,range:300,gap:.4,spread:.04},
  beamCannon:{volume:.6,range:480,gap:.2,spread:.05},helicopterRotor:{volume:.35,range:320,gap:0,spread:0},helicopterGun:{volume:.5,range:300,gap:.5,spread:.03},
@@ -128,7 +143,7 @@ export const SFX_DEFAULTS=DEFAULTS;
 const known=name=>Object.hasOwn(DEFAULTS,name);
 export class Sfx {
  constructor({base='./sfx/',maxVoices=28}={}){
-  this.base=base;this.maxVoices=maxVoices;this.enabled=true;this.muted=false;this.master=.9;this.ctx=null;this.out=null;this.buffers=new Map();this.pending=new Map();
+  this.base=base;this.maxVoices=maxVoices;this.enabled=true;this.muted=false;this.worldMuted=false;this.master=.9;this.ctx=null;this.out=null;this.buffers=new Map();this.pending=new Map();
   this.noiseSeed=0x48c210;this.epoch=0;this.voices=new Set();this.last=new Map();this.loops=new Map();this.listener=null;this.camPos={x:0,y:0,z:0};this.camRight={x:1,y:0,z:0};
  }
  // Call from a user gesture (pointer/key). Safe to call repeatedly.
@@ -152,9 +167,14 @@ export class Sfx {
   if(arcadeSounds[name])return this.base+'arcade/'+arcadeSounds[name].clip+'.mp3';
   const f=SFX_FILES[name];if(f)return './audio/sfx/'+f[variant%f.length];return this.base+name+'_'+String(variant).padStart(3,'0')+'.mp3';}
  clip(name,variant){
-  const url=this.file(name,variant),fallback=attackFallbacks[name];
-  if(!fallback)return this.load(url);
-  return this.load(url).then(buf=>buf||this.load(this.base+'arcade/'+fallback+'.mp3'));
+  const primary=this.load(this.file(name,variant));
+  const fallback=attackFallbacks[name],engine=engineFallback[name];
+  if(!fallback&&!engine)return primary;
+  return primary.then(async buf=>{
+   if(!buf&&generated[name])buf=await this.load('./audio/sfx/'+generated[name]);
+   if(buf)return buf;
+   return this.load(engine?this.file(engine,0):this.base+'arcade/'+fallback+'.mp3');
+  });
  }
  load(url){
   if(this.buffers.has(url))return Promise.resolve(this.buffers.get(url));
@@ -177,7 +197,7 @@ export class Sfx {
  }
  // Plays one clip. opts: at (a Vector3-like), volume (multiplier), rate (playback rate multiplier), variant (fixed index).
  play(name,opts={}){
-  if(!this.enabled||this.muted||!this.ready||!known(name))return null;
+  if(!this.enabled||this.muted||(this.worldMuted&&!opts.ui)||!this.ready||!known(name))return null;
   const D=DEFAULTS[name]||{},now=this.ctx.currentTime;
   if(D.gap&&now-(this.last.get(name)??-1e9)<D.gap)return null;
   const sp=this.spatial(opts.at,opts.range??D.range);if(sp.gain<.01)return null;
@@ -212,7 +232,7 @@ export class Sfx {
  // A looping sound tied to a key (for example an engine). Call every frame while it should sound: loop(key,name,{at,volume}).
  // It fades out by itself shortly after the calls stop (or call stopLoop).
  loop(key,name,opts={}){
-  if(!this.enabled||this.muted||!this.ready||!known(name))return;
+  if(!this.enabled||this.muted||this.worldMuted||!this.ready||!known(name))return;
   let l=this.loops.get(key);
   if(!l){l={name,voice:null,loading:false,last:0,opts};this.loops.set(key,l);}
   l.opts=opts;l.last=this.ctx.currentTime;
@@ -236,7 +256,7 @@ export class Sfx {
  }
  // Synthesized one-shot (no file): a short enveloped oscillator, never spatial. Used for hit-confirm ticks and low thumps.
  tone({freq=1000,to=freq,dur=.05,type='sine',gain=.2,attack=.003,tail=0}={}){
-  if(!this.enabled||this.muted||!this.ready)return null;
+  if(!this.enabled||this.muted||this.worldMuted||!this.ready)return null;
   const c=this.ctx,t=c.currentTime,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,to),t+dur+tail);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(gain,t+attack);g.gain.setValueAtTime(gain,t+dur);g.gain.exponentialRampToValueAtTime(.0001,t+dur+tail+.02);
   o.connect(g);g.connect(this.out);o.start(t);o.stop(t+dur+tail+.05);o.onended=()=>{try{o.disconnect();g.disconnect();}catch{}};return true;
@@ -250,8 +270,12 @@ export class Sfx {
   return this.duckGain+(1-this.duckGain)*k;
  }
  stopLoop(key){const l=this.loops.get(key);if(l)l.last=-9;}
- // The opening title is silent except for the menu score: mute the world's one-shots and loops, and re-enable them when a
+ // Keep title navigation audible while suppressing the world simulation until a
  // mission starts. This is separate from the player's own sound preference (`enabled`).
+ setWorldMuted(value){
+  this.worldMuted=!!value;
+  if(value)this.stopAll();
+ }
  setMuted(value=true){const muted=!!value;if(muted===this.muted)return;this.muted=muted;if(muted)this.stopAll();}
  stopAll(){this.epoch++;for(const [key,l] of this.loops){this.stopLoop(key);l.voice=null;}for(const v of [...this.voices])try{v.src.stop();}catch{}}
 }

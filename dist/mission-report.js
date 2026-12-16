@@ -1,3 +1,4 @@
+import {sfx} from './sfx.js?v=feedback1';
 // Mission report: what the player did and a score for how quickly and cleanly they did it.
 export const MISSION_SCORE=Object.freeze({
  clear:1000,perKill:50,
@@ -58,7 +59,9 @@ export class MissionReport{
    <footer>${lost?'<button type="button" data-restart>Restart mission</button><button type="button" data-quit>Quit to mission select</button>':`<button type="button" data-continue>${continueLabel}</button>`}</footer></div>`;
   d.addEventListener('cancel',e=>e.preventDefault());
   const on=(sel,fn)=>{const b=d.querySelector(sel);if(b)b.onclick=fn;};on('[data-continue]',()=>this.onContinue?.());on('[data-restart]',()=>(onRestart||this.onContinue)?.());on('[data-quit]',()=>onQuit?.());
-  this.host.append(d);this.dialog=d;d.showModal();d.querySelector('h2').focus();
+  this.host.append(d);this.dialog=d;d.showModal();
+  sfx.play(lost?'missionDefeat':'missionVictory',{priority:true});
+  d.querySelector('h2').focus();
   return d;
  }
  hide(){if(this.dialog){if(this.dialog.open)this.dialog.close();this.dialog.remove();this.dialog=null;}}

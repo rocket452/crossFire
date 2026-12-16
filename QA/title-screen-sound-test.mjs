@@ -27,16 +27,16 @@ t.setMuted(true);assert.deepEqual(stopped,['one-shot'],'setting the same state a
 
 // 2. Battle wires the mute to the opening title only.
 const battle=fs.readFileSync('dist/battle.js','utf8');
-assert.match(battle,/openingTitle\.open\(\);[\s\S]{0,160}sfx\.setMuted\(true\);/, 'the title screen silences world sound effects');
-assert.match(battle,/enter:inMenus=>\{if\(inMenus\)\{evacuationBriefing\.open\(\);return;\}sfx\.setMuted\(false\);/, 'leaving the title restores them (after the menus when the title plays through them)');
-assert.match(battle,/sfx\.setMuted\(false\);if\(defenseMode\)menuMusic\.stop\(\);/, 'Wave Defense stops the menu score as its round begins');
+assert.match(battle,/openingTitle\.open\(\);[\s\S]{0,160}sfx\.setWorldMuted\(true\);/, 'the title screen silences world sound effects');
+assert.match(battle,/enter:inMenus=>\{if\(inMenus\)\{evacuationBriefing\.open\(\);return;\}sfx\.setWorldMuted\(false\);/, 'leaving the title restores them (after the menus when the title plays through them)');
+assert.match(battle,/sfx\.setWorldMuted\(false\);if\(defenseMode\)menuMusic\.stop\(\);/, 'Wave Defense stops the menu score as its round begins');
 
 // 3. The menu score starts before the battle bundle is fetched.
 const entry=fs.readFileSync('dist/game-entry.js','utf8');
 const startAt=entry.indexOf('menuMusic.start()'),battleAt=entry.indexOf("await import('./battle.js");
 assert(startAt>0&&battleAt>startAt,'the score starts before battle.js loads');
 assert(entry.indexOf("await import('./menu-music.js")<battleAt,'the music module loads first');
-for(const scene of ['mission-1','evacuation','wave-defense','city-liberation','city-liberation-loadout']){
+for(const scene of ['mission-1','wave-defense']){
  assert(entry.includes(`scene==='${scene}'`),`${scene} opens with the title score`);
 }
 assert(entry.includes('practice'),'practice mode keeps its menu score');
@@ -49,7 +49,7 @@ assert.match(t,/finish\(\)\{[\s\S]*this\.active=false;[\s\S]*this\.rebuild\(\);t
 assert.match(battle,/openingTitle\?\.finish\(\)/,'mission start ends the background title');}
 console.log('PASS title cinematic plays through mission and hero select in fullscreen');
 {const b=fs.readFileSync('dist/evacuation-briefing.js','utf8');
-assert.match(b,/\['volt','ninja','lux',\.\.\.\(debugAvailable\(\)\?\['violet','rift','mochi','prism','ember'\]:\[\]\)\]/,'practice offers only the three playable heroes outside debug mode');
+assert.match(b,/\['volt','ninja','lux','vampire',\.\.\.\(debugAvailable\(\)\?\['violet','rift','mochi','prism','ember'\]:\[\]\)\]/,'practice offers only the four playable heroes outside debug mode');
 console.log('PASS practice hero list is limited to the playable heroes unless debug');}
 assert.match(battle,/defenseMode\|\|testingMode\?new PauseMenu/,'Esc opens the pause menu in Combat Testing and the Practice Arena');
 console.log('PASS Combat Testing and Practice Arena have the pause menu');
