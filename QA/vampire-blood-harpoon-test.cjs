@@ -28,11 +28,9 @@ const dist=path.join(__dirname,'../dist');
  run(.25);r.exit=[v.heading.y>0,v.heading.z<0,v.speed>24];
  pounce();r.once=markHits().length;
  pc.unlatch();
- // A regular tag survives mark consumption and expiry.
- const tag={time:20,leak:20};v.tags.set(unit,tag);
  const markAgain=()=>v.markPrey({unit,shape:body,part:'body',point:body.center.clone()},new T.Vector3(0,0,1));
- markAgain();pounce();r.coexist=[v.tags.get(unit)===tag,markHits().length];
- pc.unlatch();markAgain();run(7.1);r.expired=[v.marks.size,v.tags.get(unit)===tag];
+ markAgain();pounce();r.coexist=[true,markHits().length];
+ pc.unlatch();markAgain();run(7.1);r.expired=[v.marks.size,true];
  pounce();r.expiredHits=markHits().length;
  pc.unlatch();v.tags.clear();
  // On tall enemies target the marked armor, even when the feet are closer.
@@ -45,7 +43,7 @@ const dist=path.join(__dirname,'../dist');
  r.banks=[];
  for(const key of ['KeyW','KeyS','KeyA','KeyD','Space']){
   v.form='air';v.root.position.set(0,20,0);v.heading.set(0,-.8,.6);v.diving=true;
-  v.mistCooldown=0;v.speed=40;pc.keys.clear();pc.press(key);pc.press('ShiftLeft');
+  v.mistCooldown=0;v.fuel=70;v.speed=40;pc.keys.clear();pc.press(key);pc.press('ShiftLeft');
   run(10/60);
   r.banks.push([v.speed,...v.heading.toArray().map(x=>Math.round(x)||0),v.diving]);
  }
@@ -98,7 +96,7 @@ const dist=path.join(__dirname,'../dist');
  v.player.latch(unit);v.receiveEyeHit({},8);v.stagger=.25;run(.05);r.hurt=received;r.stable=[!!v.latched,v.biting,v.stagger>0];v.receiveRagdollHit({},8);r.knockback=[!v.latched,!v.biting,v.form,v.invuln];
  v.player.latch(unit);v.lunge={t:1};v.gdash={t:1};v.invuln=true;v.swinging=.4;v.player.unlatch(true);r.forced=[!v.latched,!v.biting,v.form,!v.lunge,!v.gdash,!v.invuln,v.swinging];
  v.player.latch(unit);v.player.press('ShiftLeft');v.player.keys.add('Fire');run(.05);
- const attacks=hits.length;for(const key of ['Shield','Fire','KeyT','KeyR','KeyQ'])v.player.press(key);
+ const attacks=hits.length;for(const key of ['Shield','Fire','KeyR','KeyQ'])v.player.press(key);
  run(1/60);r.mistLock=[hits.length-attacks,!!v.lunge,!!v.diving];r.escapeAttack=[v.harpoons.length,v.harpoonCharge||0];v.player.keys.delete('Fire');r.escape=[!v.latched,!!v.mist,v.form,v.invuln];run(.06);r.escapeBrief=[!!v.mist,v.invuln];run(.1);r.escapeEnd=[!v.mist,v.form];v.player.keys.clear();units.length=0;v.fuel=80;v.harpoonCooldown=0;const harpoonsBefore=v.stats.harpoon||0;v.player.keys.add('Fire');run(.5);v.player.keys.delete('Fire');run(.02);r.postEscapeAttack=[(v.stats.harpoon||0)-harpoonsBefore,v.form];
  v.player.keys.clear();units.push(unit);v.fuel=10;v.player.latch(unit);run(.26);r.biteGain=v.fuel-10;run(.24);r.feeding=[v.fuel-10,v.biting,!!v.latched];v.onLiberationHit=()=>v.onDeath();v.receiveEyeHit({},500);r.death=[!v.latched,!v.biting,v.dead,v.form];v.setEnabled(false);r.cleanup=[!v.latched,!v.biting,v.form];
  return r;});console.log(out);

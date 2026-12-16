@@ -30,7 +30,7 @@ const out=await p.evaluate(async()=>{
  v.fuel=50;run(1);r.perch=[v.perched,v.predatorVision,v.fuel>50];v.player.keys.add('KeyW');run(.2);r.unperch=v.perched;v.player.keys.delete('KeyW');
  r.colors=[predatorColor(1).getHexString(),predatorColor(.5).getHexString(),predatorColor(.1,0).r>.9];
 
- // ---- attacks: claw combo, drain bite, tag shot at zero fuel, mist step
+ // ---- attacks: claw combo, drain bite, mist step
  robot.shapes[0].center.set(0,1,40);v.form='ground';v.fuel=40;v.root.position.set(0,0,38);v.player.yaw=0;v.player.pitch=0;v.heading.set(0,0,1);v.mist=null;v.invuln=false;v.stagger=0;
  kinds.length=0;hits.length=0;v.comboIdx=0;v.comboTimer=0;v.chainTimer=0;v.chainCount=0;v.pendingHit=-1;v.swingLock=0;run(.3);
  v.fuel=10;const z0=v.root.position.z;v.player.press('Fire');run(.05);r.slashFx=v.shards.filter(x=>x.slash).length;run(.9);v.player.keys.delete('Fire');run(.15);r.stepped=Math.abs(v.root.position.z-z0)+Math.abs(v.root.position.x)>1;r.finFuel=v.fuel-10;r.blood=v.shards.length>10||v.stats.finisher===1;
@@ -38,10 +38,9 @@ const out=await p.evaluate(async()=>{
  run(1);v.fuel=20;kinds.length=0;v.root.position.set(0,0,20);v.player.press('Shield');run(.05);r.groundLunge=[v.form,!!v.gdash,v.invuln];run(1.2);r.bite=[kinds.filter(k=>k==='vampire-bite').length,v.fuel>20,v.biting&&!!v.latched];
  // human-form lunge dash was invincible, latched, and a hit does not interrupt the drain
  v.receiveEyeHit({},5);r.biteInterrupt=!v.biting;v.player.keys.delete('Shield');v.player.press('KeyE');run(.5);v.biting=false;v.latched=null;v.form='ground';v.stagger=0;v.root.position.set(0,0,38);v.lunge=null;run(1);
- // tag shot at zero fuel, in the air
+ // a harpoon-marked robot drops blood pickups when it dies (works at zero blood)
  v.form='air';v.fuel=0;v.root.position.set(0,1.6,0);v.heading.set(0,0,1);v.speed=15;v.player.yaw=0;v.player.pitch=0;v.player.camera.position.set(0,2.2,0);
- v.tagCooldown=0;v.player.press('KeyT');run(.2);r.tag=[v.tags.size,kinds.includes('vampire-tag')];
- run(4);r.leak=v.pickups.length>0;
+ v.tags.set(robot,{time:5,harpoonMark:true});run(.05);robot.alive=false;run(.05);r.leak=v.pickups.length>0;robot.alive=true;run(.05);
  v.root.position.set(0,1,0);v.form='air';v.speed=15;v.fuel=0;
  for(const pk of v.pickups)pk.mesh.position.set(0,1.5,0);
  run(.2);r.pickupFuel=v.fuel;
@@ -80,7 +79,7 @@ const out=await p.evaluate(async()=>{
  v.form='ground';v.fuel=100;v.stagger=0;v.swingLock=0;v.pounce=null;v.pounceCooldown=0;v.comboIdx=0;v.comboTimer=0;v.chainTimer=0;v.player.keys.clear();v.root.position.set(0,0,0);v.player.yaw=0;v.player.pitch=0;v.player.camera.position.set(0,2,0);robot.alive=true;robot.shapes[0].center.set(0,1,15);units.length=1;hits.length=0;kinds.length=0;stuns.length=0;
  v.player.press('Fire');run(.9);r.pounceLanding=[!v.pounce,v.root.position.z,Math.abs(v.root.position.z-15),kinds.includes('vampire-claw'),v.comboIdx,!!v.latched];
  const second={entity:{health:100,maxHealth:100,stun:s=>stuns.push(s)},alive:true,kind:'robot',shapes:[{center:new T.Vector3(0,1,29),half:{x:1.5,y:1.5,z:1.5},part:'body'}]};units.push(second);killOnHit=true;robot.alive=true;v.root.position.set(0,0,11);v.pounceCooldown=VAMPIRE.pounce.cooldown;v.comboTimer=VAMPIRE.pounce.chainWindow;v.chainTimer=VAMPIRE.pounce.chainWindow;v.comboIdx=1;v.player.press('Fire');run(.9);const firstKill=[v.pounceCooldown,v.chainCount,v.comboIdx,v.comboTimer];v.player.press('Fire');run(.8);r.snowball=[firstKill[0],firstKill[1],firstKill[2],firstKill[3],second.alive,kinds.filter(k=>k==='vampire-claw').length];killOnHit=false;
- robot.alive=true;run(.02);v.tags.set(robot,{time:5,leak:5,exposed:true});v.comboTimer=1;v.chainTimer=1;v.pounceCooldown=VAMPIRE.pounce.cooldown;const bloodBefore=v.pickups.length;robot.alive=false;run(.02);r.taggedKillLeaks=v.pickups.length-bloodBefore;
+ robot.alive=true;run(.02);v.tags.set(robot,{time:5,harpoonMark:true});v.comboTimer=1;v.chainTimer=1;v.pounceCooldown=VAMPIRE.pounce.cooldown;const bloodBefore=v.pickups.length;robot.alive=false;run(.02);r.taggedKillLeaks=v.pickups.length-bloodBefore;
  r.damageMultipliers=[(()=>{v.form='ground';v.takeoffVulnerability=0;return v.damageTakenMultiplier();})(),(()=>{v.form='air';return v.damageTakenMultiplier();})()];
  return r;});
 console.log(out);
@@ -91,7 +90,7 @@ assert.ok(out.diveHits>=1,'dive bomb damages robot');assert.equal(out.miss[0],'g
 assert.deepEqual(out.roof,['ground',20]);assert.deepEqual(out.zeroTakeoff,['air',0],'takeoff works at zero blood');assert.ok(out.sprintRatio>1.5,'Alt runs faster: '+out.sprintRatio);assert.deepEqual(out.jump,['falling',true],'space jumps');assert.ok(out.jumpUp);assert.equal(out.jumpTakeoff,'air','C takes off mid-jump');assert.ok(out.debug);assert.ok(out.debugText.includes('pounce')&&out.debugText.includes('chain'),'debug reports pounce and chain');assert.ok(out.pounceLanding[0]&&out.pounceLanding[5]&&out.pounceLanding[3]&&out.pounceLanding[2]<4.5,'pounce lands adjacent and claw one hits: '+out.pounceLanding);assert.ok(out.snowball[0]<1.2&&out.snowball[1]>0&&out.snowball[3]>0&&!out.snowball[4]&&out.snowball[5]>=2,'kill refunds pounce and chains to the second target: '+out.snowball);assert.ok(out.damageMultipliers[0]>1&&out.damageMultipliers[1]<1,'ground/bat damage multipliers apply');assert.ok(out.taggedKillLeaks>=2,'tagged kills leak extra blood pickups: '+out.taggedKillLeaks);assert.ok(out.stuns>3,'draining stuns the victim');assert.ok(out.bursts>=2,'transformation bursts');
 assert.equal(out.claw[0],3,'holding LMB chains exactly the three-hit combo before release');assert.ok(out.clawStuns>=3,'each claw hit stuns its target: '+out.clawStuns);assert.equal(out.slashFx,5,'each swing draws a slash arc');assert.ok(out.finFuel>=22,'finisher grants blood: '+out.finFuel);assert.ok(out.blood,'finisher sprays blood');assert.ok(out.claw[1][2]>out.claw[1][0]*1.5,'finisher is heavier');
 assert.deepEqual(out.groundLunge,['ground',true,true],'human-form bite starts an invincible ground dash');assert.deepEqual(out.bossLatch,[[true,0],false,'ground',false,true],'boss latch persists without stun until takeoff');assert.deepEqual(out.bossAfter.slice(0,2),['air',null]);assert.ok(out.bite[0]>=3&&out.bite[1]&&out.bite[2],'lunge latches and drains/refuels');
-assert.deepEqual(out.tag,[1,true],'tag shot works at zero fuel');assert.ok(out.leak,'tagged robots leak pickups');assert.ok(out.pickupFuel>0,'pickup restores fuel');
+assert.ok(out.leak,'marked robots drop blood pickups when they die');assert.ok(out.pickupFuel>0,'pickup restores fuel');
 assert.deepEqual(out.mistActive,[true,true,'ground'],'Shift starts a brief mist dash without changing form');assert.equal(out.perfect[0],1);assert.ok(out.perfect[1]);assert.deepEqual(out.mistEnd,['ground',false,true,true]);assert.ok(out.mistDistance>11&&out.mistDistance<13,'mist step travels a 12m dash: '+out.mistDistance);
 assert.deepEqual(out.noBomb,[true,true,true,true],'the Blood Bomb is gone from the kit');assert.ok(out.firstStrike,'perch arms first strike');
 assert.equal(out.heldAfterRelease,true,'drain keeps channelling after RMB release');assert.deepEqual(out.lungeStart,[true,true]);assert.deepEqual(out.latch,['ground',true,true,true],'lunge latches and drains');assert.ok(out.unlatch[0]&&['falling','ground'].includes(out.unlatch[1]));assert.deepEqual(out.lungeGround,['ground',true,true],'ground hit only transforms');

@@ -65,10 +65,8 @@ const training={
    ['Crimson Harpoon (air)','Hold and release LMB','Hold Strike'],
    ['Dive bomb','Q','Dive'],
    ['Bite lunge: latch and drain','Right click','Bite'],
-   ['Tag shot (frightens enemies)','T','Tag'],
    ['Predator vision','V','Vision'],
    ['Crimson Reversal while feeding','R','Reverse'],
-   ['Blood bomb in flight','Hold R','Hold Bomb'],
    ['Bat Burst','Shift + WASD or Space','Burst'],
    ['Jump','Space','Jump'],
    ['Take off / release or land','C / E','Fly / Land']
