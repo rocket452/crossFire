@@ -12,7 +12,7 @@ import {cyberpunkTitan} from './titan-cyber.js?v=titan-cobalt-1';
 //  - Rocket Fist (RocketPunch): the real right gauntlet launches along a telegraphed lane, then hunts its target for
 //    9 s, smashing straight through buildings and re-hitting after a cooldown, before it flies home. The Titan keeps
 //    attacking meanwhile (beam, backflip, stomps; the Knuckle Blaster is in the fist). Shooting the fist down
-//    disarms the Titan (no Rocket Fist or Knuckle Blaster) until it is recalled.
+//    disarms the Titan (no Rocket Fist or Knuckle Blaster) for good.
 //  - Chest Beam (ChestBeam): the lens charges (a weak point: enough damage overloads it), then a beam sweeps
 //    across the target at their height. Cover, Violet's barrier, dashing under it or outrunning its ground line counter it.
 //  - Knuckle Blaster (KneelFire): kneels and fires leading rounds that track flyers. Kneeling lowers the head and
@@ -445,7 +445,7 @@ export class TitanBoss {
   }else if(f.state==='down'){
    f.vel.y-=22*dt;f.pos.addScaledVector(f.vel,dt);const g=this.impactGround(f.pos.x,f.pos.z)+1.4;
    if(f.pos.y<=g){if(f.vel.y<-3){this.fx.kit.explosion(f.pos.clone().setY(g-1.4),3);this.impact(f.pos.clone(),2.5,null);}f.pos.y=g;f.vel.set(0,0,0);f.spin.set(0,0,0);f.resting=true;}
-   f.timer-=dt;if(f.timer<=0){f.state='recall';f.resting=false;this.options.onEvent?.('TITAN-06 is recalling its rocket fist.');}
+   // A destroyed fist stays destroyed: it lies where it fell and is never recalled.
    if(f.resting&&Math.random()<dt*6)this.fx.kit.kit.spark(f.pos,6,3,2,{life:.4,size:.1});
   }
   // Orientation: the gauntlet points along its flight (away from the Titan on the way back); docking blends into the clip.

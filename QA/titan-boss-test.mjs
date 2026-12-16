@@ -117,7 +117,7 @@ const report={};
  until(A,()=>T.fist.state!=='out',12);
  assert(T.fist.state==='return'&&T.fist.pos.z<23&&target.hits.length===0,'glances off the landmark and flies home (z '+T.fist.pos.z.toFixed(1)+')');
 }
-// Shoot the flying fist down: disarmed (no Rocket Fist or Knuckle Blaster) until it is recalled and docks.
+// Shoot the flying fist down: disarmed (no Rocket Fist or Knuckle Blaster) for good.
 {
  const target=hero('gunner',0,55,{active:true}),A=await arena({heroes:[target]});const T=A.titan;T.spawn({x:0,z:0},0);
  A.step(.3);T.force('rocketPunch');until(A,()=>T.fist.state==='out');A.step(.15);
@@ -126,9 +126,9 @@ const report={};
  A.step(.05);
  assert.equal(T.fist.state,'down','fist shot down');assert(T.disarmed,'Titan disarmed');assert.equal(T.stats.fistDowns,1);
  for(let i=0;i<200;i++)assert(!['rocketPunch','kneelFire'].includes(T.chooseAttack()),'no fist attacks while disarmed');
- const back=until(A,()=>T.fist.state==='docked',20);
- assert(back>TITAN.rocketPunch.downSeconds,'fist lies on the ground, then is recalled ('+back.toFixed(1)+' s)');
- report.disarm={recalledAfter:+back.toFixed(1)};
+ A.step(TITAN.rocketPunch.downSeconds+25);
+ assert.equal(T.fist.state,'down','destroyed fist is never recalled');assert(T.disarmed,'Titan stays disarmed');
+ report.disarm={permanent:true};
 }
 
 // ---- Chest Beam: lens charge (weak point), sweep across the target at their height, cover and dodges -------

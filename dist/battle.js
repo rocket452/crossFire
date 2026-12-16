@@ -841,6 +841,24 @@ function openDefenseUpgrade(mission){
  if(document.pointerLockElement)document.exitPointerLock();
  panel.showModal();
 }
+function setRocketBars(hud,text,hp,takeoff){
+ let ui=hud._ui;
+ if(!ui){
+  hud.textContent='';hud.classList.add('rocket-hud');
+  const mk=(cls,label)=>{const row=document.createElement('div');row.className='rocket-bar '+cls;const l=document.createElement('span');l.textContent=label;const track=document.createElement('div');track.className='rocket-track';track.setAttribute('role','progressbar');track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','100');const fill=document.createElement('i');track.appendChild(fill);row.append(l,track);return {row,fill,track};};
+  const title=document.createElement('div');title.className='rocket-title';
+  ui=hud._ui={title,hp:mk('rocket-hp','HULL'),takeoff:mk('rocket-takeoff','LAUNCH')};
+  ui.hp.track.setAttribute('aria-label','Evac rocket health');ui.takeoff.track.setAttribute('aria-label','Evac rocket takeoff progress');
+  hud.append(title,ui.hp.row,ui.takeoff.row);
+ }
+ if(ui.title.textContent!==text)ui.title.textContent=text;
+ ui.hp.row.hidden=ui.takeoff.row.hidden=hp===null;
+ if(hp!==null){
+  const h=Math.round(hp*100),t=Math.round(Math.min(1,takeoff)*100);
+  ui.hp.fill.style.width=h+'%';ui.hp.track.setAttribute('aria-valuenow',h);ui.hp.row.classList.toggle('is-low',hp<.3);
+  ui.takeoff.fill.style.width=(Math.min(1,takeoff)*100).toFixed(2)+'%';ui.takeoff.track.setAttribute('aria-valuenow',t);
+ }
+}
 function defenseStatus(mission){
  const hud=$('defense-hud'),timer=$('defense-countdown');
  hud.hidden=false;
@@ -848,8 +866,11 @@ function defenseStatus(mission){
  const state=mission.phase==='waiting'?'Preparing':mission.phase==='launching'?(mission.launchElapsed<EVAC_ROCKET.ignition?'Thrusters igniting':'Liftoff'):'Wave '+mission.wave+' / 3';
  const text=custom?custom.text:mission.phase==='reinforcements'
   ?'ROCKET CLEAR · '+(mission.victoryRemaining!==null?'BASTION DEFEATED':evacuationReinforcement?.adapter.enabled?'DEFEAT THE BASTION':'BASTION INBOUND')
-  :'EVAC ROCKET · '+Math.ceil(100*mission.relay.health/mission.relay.maxHealth)+'% · '+state;
- if(hud.textContent!==text)hud.textContent=text;
+  :'EVAC ROCKET · '+state;
+ const rocketBars=mission.phase!=='reinforcements'&&mission.relay&&mission.relay.maxHealth>0;
+ const walkerHP=mission.wave===3&&mission.walker?.combatUnit?1-Math.max(0,mission.walker.combatUnit.health)/mission.walker.combatUnit.maxHealth:0;
+ const takeoff=custom?.takeoff!==undefined?custom.takeoff:mission.phase==='launching'?1:Math.min(.99,((mission.wave||1)-1)/3+(mission.wave===3?walkerHP/3:0));
+ setRocketBars(hud,text,rocketBars?Math.max(0,mission.relay.health/mission.relay.maxHealth):null,takeoff);
  timer.hidden=mission.ended||(custom?!custom.countdown:mission.remaining<=0);
  const countdown=custom?custom.countdown:mission.nextWaveLabel+' in '+Math.ceil(mission.remaining)+'s';
  if(timer.textContent!==countdown)timer.textContent=countdown;

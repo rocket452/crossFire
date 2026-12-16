@@ -349,3 +349,15 @@ body.show-defense-title .runner-reticle,body.show-defense-title .pilot-reticle,.
 @keyframes lux-energy-denied{0%,100%{translate:0 0}15%{translate:-5px 0}30%{translate:5px 0}45%{translate:-4px 0}60%{translate:3px 0}75%{translate:-2px 0}}
 @keyframes lux-energy-flash{0%,40%{filter:brightness(2.2) saturate(1.4);background:#e4573a}100%{filter:none}}
 @media(prefers-reduced-motion:reduce){.lux-energy-denied,.lux-energy-denied progress{animation:none}}
+
+#defense-hud.rocket-hud{display:grid;gap:4px;width:min(360px,56vw);white-space:normal;padding:.45rem .7rem;box-sizing:border-box;top:12px!important;font:bold 11px system-ui,sans-serif;letter-spacing:.08em}
+#defense-hud .rocket-title{text-align:center;color:#d2e9ff}
+#defense-hud .rocket-bar{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:6px;color:#9dc8ff;font-size:9px}
+#defense-hud .rocket-bar[hidden]{display:none}
+#defense-hud .rocket-track{height:10px;background:#071218;border:1px solid #527292;border-radius:3px;overflow:hidden}
+#defense-hud .rocket-track i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3fae6a,#8be08f);transition:width .25s linear}
+#defense-hud .rocket-hp.is-low .rocket-track i{background:linear-gradient(90deg,#c0392b,#ff7a59)}
+#defense-hud .rocket-takeoff .rocket-track{height:6px}
+#defense-hud .rocket-takeoff .rocket-track i{background:linear-gradient(90deg,#d99a2b,#ffd36a);transition:width 1s linear}
+#relay-intro:not([hidden]) + #defense-hud.rocket-hud{left:12px;transform:none}
+@media(max-width:700px){#defense-hud.rocket-hud{width:min(300px,64vw);top:8px!important}}

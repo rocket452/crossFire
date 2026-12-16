@@ -131,13 +131,14 @@ export class Mission4Battle {
  walkerTargets(){return [];}
  // The HUD (battle.js defenseStatus) reads this instead of the wave labels.
  hud(){
-  if(!this.titans)return {text:'EVAC ROCKET',countdown:''};
+  if(!this.titans)return {text:'EVAC ROCKET',countdown:'',takeoff:0};
   const stage=this.stage;
   const alive=this.titans.filter(t=>t.spawned&&!t.dead).length;
   const state=stage==='prep'?'Preparing':stage==='defend'?'Defend the rocket':stage==='launching'?(this.launchElapsed<EVAC_ROCKET.ignition?'Thrusters igniting':'Liftoff'):stage==='titans'?'Titans inbound':'Titans: '+alive+' / '+this.activeTitanCount;
-  const text='EVAC ROCKET · '+Math.ceil(100*this.relay.health/this.relay.maxHealth)+'% · '+state;
+  const text='EVAC ROCKET · '+state;
+  const K=MISSION4,takeoff=stage==='prep'?0:stage==='defend'?(K.defendSeconds-this.defendLeft)/K.defendSeconds:stage==='launching'?1:1;
   const countdown=stage==='defend'?'Liftoff in '+Math.ceil(this.defendLeft)+'s':stage==='titans'?'Titans beam down in '+Math.ceil(Math.max(0,this.titanTimer))+'s':'';
-  return {text,countdown};
+  return {text,countdown,takeoff};
  }
  playerUnit(){
   const units=this.options.getTargets?.()||[];
