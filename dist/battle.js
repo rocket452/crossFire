@@ -1,6 +1,6 @@
 import {controls as abilityControls} from './controls.js?v=tc-1';
 import {legacySound} from './audio-options.js?v=r378x';
-import {crushWalkerContacts} from './walker-fall.js?v=1';
+import {crushWalkerContacts} from './walker-fall.js?v=stumble-1';
 import {alertEnemiesToAttacker,inFrontOfEnemy} from './enemy-alert.js?v=421';
 // Per-frame scratch objects: reused instead of allocating in the hot combat loop.
 const projEnd=new THREE.Vector3(),projRedirect=new THREE.Vector3(),traceTargetScratch=[],NO_TARGETS=[];
@@ -79,7 +79,7 @@ import {DestructionWorld} from './destruction.js?v=merge-1';
 import {InfantryCrowd} from './infantry.js?v=r378x';
 import {HelicopterPilot,HELICOPTER_PILOT_ENABLED} from './helicopter-pilot.js?v=560';
 import {traceImpact,UnitDamage} from './combat-collision.js?v=merge-1';
-import {SiegeWalker} from './siege-walker.js?v=solid-1';
+import {SiegeWalker} from './siege-walker.js?v=stumble-1';
 import {WalkerBeamImpact} from './walker-beam-impact.js?v=392';
 import {EnergyBeamEffect} from './energy-beam.js?v=runner-6';
 import {BeamCombat} from './beam-combat.js?v=r378x';
@@ -968,6 +968,24 @@ function missionWalkerTargets(weapon='beam'){
 let lastGrandExplosion=-9;
 // The finale for the biggest machines (Siege Walker, Bastion): a stack of large blasts at staggered heights, a flash, a
 // column of sparks and smoke, screen shake and a deep crunch. Guarded so overlapping death calls fire it once.
+// Mission 1: the dying Siege Walker stumbles toward the tallest large building near it (an intact one if any) and falls onto it.
+function fallTargetBuilding(from){
+ let best=null,bestScore=-Infinity;
+ for(const b of layout.buildings){
+  const d=Math.hypot(b.x-from.x,b.z-from.z),floors=b.floors||0;if(floors<5||d<6||d>80)continue;
+  const standing=!physics.buildings.get(b.id)?.collisionDisabled,score=floors*4-d+(standing?60:0);
+  if(score>bestScore){bestScore=score;best={x:b.x,z:b.z,id:b.id,floors,radius:(b.footprint||12)/2};}
+ }
+ return best;
+}
+// The Walker lands on its target: a rolling dust wall, flung sparks, a flash and a hard camera shake.
+function walkerBuildingImpact(t){
+ const at=new THREE.Vector3(t.x,Math.min(14,t.floors*1.6),t.z);
+ for(let i=0;i<7;i++){const a=i/7*Math.PI*2,q=at.clone().add(new THREE.Vector3(Math.cos(a)*t.radius,-at.y+2+(i%3)*3,Math.sin(a)*t.radius));setTimeout(()=>{emitParticle('smoke',q,22,5);emitParticle('spark',q,14,3);},i*90);}
+ emitParticle('smoke',at,40,7);emitParticle('spark',at,50,4);
+ particles.push({kind:'flash',p:at.clone(),v:new THREE.Vector3(),life:.6,max:.6,size:30,scale:1});
+ juice.trauma?.(.9);juice.ring?.(2.2);feed('The Siege Walker crashes into '+t.id+'.');
+}
 function grandExplosion(point){
  if(simTime-lastGrandExplosion<2)return;lastGrandExplosion=simTime;
  for(let i=0;i<5;i++){const a=i/5*Math.PI*2,q=point.clone().add(new THREE.Vector3(Math.cos(a)*(i?7:0),(i%3)*3.5-1,Math.sin(a)*(i?7:0)));setTimeout(()=>{robotDeathEffects.explode(q,{large:true});emitParticle('spark',q,30,3);emitParticle('smoke',q,16,4);},i*140);}
@@ -1458,7 +1476,7 @@ HeroRagdoll.world={ground:terrainHeight,trace:(from,to)=>traceImpact(from,to,{se
   const {loadPackagedCityTextures}=await import('./asset-city-textures.js?v=r378x');
   await loadPackagedCityTextures(assetCity);
  }
- beamEffect=new EnergyBeamEffect(scene);robot=new SiegeWalker(scene,robotModel,robotSpec,{onCrush:w=>crushWalkerContacts(physics,w),weaponHealthMultiplier:!evacuationMode&&!testingMode&&!convoyMode?1/WALKER_WEAPON_HEALTH_SCALE:1,onFire:()=>{shotsFired++;feed('Siege Walker unleashed its energy beam.');},onBeam:updateCannonBeam,onDebris:spec=>physics.addWreck(spec),onRemoveDebris:body=>{robotDeathEffects.removePart(body);physics.removeWreck(body);},onDeath:(point,options)=>{robotDeathEffects.explode(point,options);if(options?.large&&options.secondary)grandExplosion(point);},onWreck:registerRobotWreck,onWeaponDestroyed:module=>{arsenal?.weaponDestroyed(module.id,robot,robotMissiles,walkerSniper);refreshUnitShapes();feed(module.label+' DESTROYED · weapon offline.');updateStats();},onFootfall:p=>emitParticle('smoke',new THREE.Vector3(p.x,.18,p.z),3,.22),onEffect:(p,smoke)=>{emitParticle('smoke',p,smoke?2:14,smoke?.45:1.2);if(!smoke){emitParticle('spark',p,28);particles.push({kind:'flash',p:p.clone(),v:new THREE.Vector3(),life:.4,max:.4,size:5,scale:1});}}});if(!districtMode&&!testingMode&&!convoyMode){makeTanks();makeHelicopters();makeTroops();}else if(armyMission&&!mission3Mode){makeTanks();makeHelicopters();makeTroops();layoutAllies();}addProps();addTerrain();registerUnits();robotMissiles=new RobotMissiles(scene,missileModel,{cyberpunk:cyberpunkCity,redirect:(p,a,b)=>portalHero?.redirect(p,a,b),autoFire:false,canLaunch:()=>robot.isWeaponWorking('missiles')&&!robot.stunRemaining&&!['charging','firing'].includes(robot.weapon.phase),getMuzzles:()=>Array.from({length:6},(_,i)=>({position:robot.nodes.rocket_pod.localToWorld(new THREE.Vector3((i%3-1)*.94,.8+Math.floor(i/3)*.94,2.5)),direction:new THREE.Vector3(0,0,1).transformDirection(robot.nodes.rocket_pod.matrixWorld)})),getTargets:()=>{if(testingArena)return testingArena.heroUnits().filter(walkerAware);if(evacuation)return evacuationTargets(true);if(mission1Mode)return missionWalkerTargets('missiles');const u=unitDamage.units;return [u.find(v=>v.kind==='helicopter'&&v.entity.team===0&&v.alive&&v.id!==pilot?.active?.combatUnit?.id),u.find(v=>v.kind==='tank'&&v.entity.team===1&&v.alive),u.find(v=>v.kind==='infantry'&&v.entity.team===0&&v.alive),u.find(v=>v.kind==='helicopter'&&v.entity.team===1&&v.alive&&v.id!==pilot?.active?.combatUnit?.id),u.find(v=>v.kind==='tank'&&v.entity.team===0&&v.alive),u.find(v=>v.kind==='infantry'&&v.entity.team===1&&v.alive)].filter(Boolean);},isRobotAlive:()=>!!robot.combatUnit?.alive,traceWorld:(a,b,r)=>traceWorld(a,b,{radius:r,owner:'siege-walker',includeMissiles:false}),onImpact:(p,hit,id)=>explosion(p.clone(),18,WALKER_MISSILE_BLAST_RADIUS,'rocket',false,hit,'siege-walker',id),onBurst:p=>missileExplosions.burst(p,{air:true}),onTrail:p=>emitParticle('smoke',p,1,.19),onLaunch:p=>{shotsFired++;robot.podRecoil=.18;emitParticle('spark',p,5,1.2);},onSalvo:()=>feed('Shoulder pod launching '+WALKER_SALVO_SIZE+' missiles. Heroes intercepting.')} );walkerSniper=new WalkerSniper(scene,{
+ beamEffect=new EnergyBeamEffect(scene);robot=new SiegeWalker(scene,robotModel,robotSpec,{onCrush:w=>crushWalkerContacts(physics,w),getFallTarget:armyMission&&!mission2Mode&&!mission3Mode?fallTargetBuilding:null,onTargetImpact:walkerBuildingImpact,weaponHealthMultiplier:!evacuationMode&&!testingMode&&!convoyMode?1/WALKER_WEAPON_HEALTH_SCALE:1,onFire:()=>{shotsFired++;feed('Siege Walker unleashed its energy beam.');},onBeam:updateCannonBeam,onDebris:spec=>physics.addWreck(spec),onRemoveDebris:body=>{robotDeathEffects.removePart(body);physics.removeWreck(body);},onDeath:(point,options)=>{robotDeathEffects.explode(point,options);if(options?.large&&options.secondary)grandExplosion(point);},onWreck:registerRobotWreck,onWeaponDestroyed:module=>{arsenal?.weaponDestroyed(module.id,robot,robotMissiles,walkerSniper);refreshUnitShapes();feed(module.label+' DESTROYED · weapon offline.');updateStats();},onFootfall:p=>emitParticle('smoke',new THREE.Vector3(p.x,.18,p.z),3,.22),onEffect:(p,smoke)=>{emitParticle('smoke',p,smoke?2:14,smoke?.45:1.2);if(!smoke){emitParticle('spark',p,28);particles.push({kind:'flash',p:p.clone(),v:new THREE.Vector3(),life:.4,max:.4,size:5,scale:1});}}});if(!districtMode&&!testingMode&&!convoyMode){makeTanks();makeHelicopters();makeTroops();}else if(armyMission&&!mission3Mode){makeTanks();makeHelicopters();makeTroops();layoutAllies();}addProps();addTerrain();registerUnits();robotMissiles=new RobotMissiles(scene,missileModel,{cyberpunk:cyberpunkCity,redirect:(p,a,b)=>portalHero?.redirect(p,a,b),autoFire:false,canLaunch:()=>robot.isWeaponWorking('missiles')&&!robot.stunRemaining&&!['charging','firing'].includes(robot.weapon.phase),getMuzzles:()=>Array.from({length:6},(_,i)=>({position:robot.nodes.rocket_pod.localToWorld(new THREE.Vector3((i%3-1)*.94,.8+Math.floor(i/3)*.94,2.5)),direction:new THREE.Vector3(0,0,1).transformDirection(robot.nodes.rocket_pod.matrixWorld)})),getTargets:()=>{if(testingArena)return testingArena.heroUnits().filter(walkerAware);if(evacuation)return evacuationTargets(true);if(mission1Mode)return missionWalkerTargets('missiles');const u=unitDamage.units;return [u.find(v=>v.kind==='helicopter'&&v.entity.team===0&&v.alive&&v.id!==pilot?.active?.combatUnit?.id),u.find(v=>v.kind==='tank'&&v.entity.team===1&&v.alive),u.find(v=>v.kind==='infantry'&&v.entity.team===0&&v.alive),u.find(v=>v.kind==='helicopter'&&v.entity.team===1&&v.alive&&v.id!==pilot?.active?.combatUnit?.id),u.find(v=>v.kind==='tank'&&v.entity.team===0&&v.alive),u.find(v=>v.kind==='infantry'&&v.entity.team===1&&v.alive)].filter(Boolean);},isRobotAlive:()=>!!robot.combatUnit?.alive,traceWorld:(a,b,r)=>traceWorld(a,b,{radius:r,owner:'siege-walker',includeMissiles:false}),onImpact:(p,hit,id)=>explosion(p.clone(),18,WALKER_MISSILE_BLAST_RADIUS,'rocket',false,hit,'siege-walker',id),onBurst:p=>missileExplosions.burst(p,{air:true}),onTrail:p=>emitParticle('smoke',p,1,.19),onLaunch:p=>{shotsFired++;robot.podRecoil=.18;emitParticle('spark',p,5,1.2);},onSalvo:()=>feed('Shoulder pod launching '+WALKER_SALVO_SIZE+' missiles. Heroes intercepting.')} );walkerSniper=new WalkerSniper(scene,{
  canFire:()=>!!robot.combatUnit?.alive&&robot.isWeaponWorking('plasma')&&!robot.stunRemaining,
  getMuzzle:(target,dt)=>robot.aimPlasma(target,dt),
  getTargets:()=>{

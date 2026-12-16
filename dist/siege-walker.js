@@ -1,4 +1,4 @@
-import {WalkerFall} from './walker-fall.js?v=1';
+import {WalkerFall} from './walker-fall.js?v=stumble-1';
 import {ENEMY_ALERT} from './enemy-alert.js?v=421';
 import {WalkerWeapons,WALKER_WEAPON_HIT_MULTIPLIER} from './walker-weapons.js?v=r378x';
 import {CannonTracking,CANNON_TRACKING} from './cannon-tracking.js?v=beam-tracking-150';
@@ -102,8 +102,8 @@ export class SiegeWalker {
  get isBoss(){return true;}// bosses: a vampire lunge drains 2 s, then backflips off
  // Elites and bosses ignore tag fear (see enemy-fear.js).
  get resistsFear(){return true;}
- constructor(scene,gltf,spec,{onFire,onDebris,onEffect,onCrush=()=>{},onFootfall=()=>{},onBeam=()=>{},onDeath=null,onWeaponDestroyed=()=>{},onWreck=()=>{},onRemoveDebris=()=>{},weaponHealthMultiplier=1}){
-  Object.assign(this,{scene,spec,onCrush,onFire,onDebris,onEffect,onFootfall,onBeam,onWreck,onRemoveDebris,onWeaponDestroyed});this.onDeath=onDeath||((p)=>this.onEffect(p,false));
+ constructor(scene,gltf,spec,{onFire,onDebris,onEffect,onCrush=()=>{},onFootfall=()=>{},onBeam=()=>{},onDeath=null,onWeaponDestroyed=()=>{},onWreck=()=>{},onRemoveDebris=()=>{},getFallTarget=null,onTargetImpact=()=>{},weaponHealthMultiplier=1}){
+  Object.assign(this,{scene,spec,onCrush,onFire,onDebris,onEffect,onFootfall,onBeam,onWreck,onRemoveDebris,onWeaponDestroyed,getFallTarget,onTargetImpact});this.onDeath=onDeath||((p)=>this.onEffect(p,false));
   this.root=new THREE.Group();this.root.name=spec.appearance?.name || 'Siege Walker';scene.add(this.root);
   this.nodes={};this.meshes={};this.boxes={};this.restPositions={};this.wrecks=[];this.gait=new WalkerGait();this.cannonTracking=new CannonTracking();this.weapon=new BeamCycle();
   this.ik={hip:new THREE.Vector3(),upper:new THREE.Vector3(),lower:new THREE.Vector3(),down:new THREE.Vector3(0,-1,0),axis:new THREE.Vector3(0,1,0),parent:new THREE.Quaternion(),yaw:new THREE.Quaternion(),rotation:new THREE.Quaternion()};
