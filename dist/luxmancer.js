@@ -93,9 +93,11 @@ export class Luxmancer {
   this.vestments=[];
   for(const {material} of this.character.meshes){
    if(!['gold','gold edge','sun'].includes(material.name))continue;
-   this.vestments.push({material,idle:material.emissive.clone().multiplyScalar(material.emissiveIntensity),
-    strength:material.name==='sun'?4.6:material.name==='gold edge'?3.2:2.5});
-   material.emissiveIntensity=1;
+   // The model's gold trim glows at full strength on its own, which leaves nothing to brighten. Rest it at a lower
+   // glow so it reads as polished gold, and let charging push it to a hot white-gold (setRadiance).
+   this.vestments.push({material,idle:material.emissive.clone().multiplyScalar(material.emissiveIntensity*.4),
+    strength:material.name==='sun'?3.4:material.name==='gold edge'?2.8:2.4});
+   material.emissiveIntensity=1;material.emissive.copy(this.vestments.at(-1).idle);
   }
   this.shots=[];this.free={};this.missileLockTargets=new Map();this.effects=new LuxEffects(scene);
   this.solarEffects=new LuxSolarEffects(scene);this.solarEffects.light=this.effects.light;
@@ -119,7 +121,7 @@ export class Luxmancer {
   this.radiance=level;
   for(const {material,idle,strength} of this.vestments){
    const power=level*strength;
-   material.emissive.setRGB(idle.r+power,idle.g+power*.38,idle.b+power*.035);
+   material.emissive.setRGB(idle.r+power,idle.g+power*.82,idle.b+power*.3);
   }
  }
  updateVestments(dt){
@@ -130,7 +132,7 @@ export class Luxmancer {
   const cannon=this.liberation?.cannon;
   if(cannon?.phase==='charging')charge=Math.max(charge,.25+.75*cannon.factor());
   if(this.judgment.state==='marked')charge=Math.max(charge,.3+.7*this.judgment.age/JUDGMENT.delay);
-  if(this.castKind==='spray'&&this.castRemaining>0)charge=Math.max(charge,.68*this.castRemaining/.23);
+  if(this.castRemaining>0)charge=Math.max(charge,.68*Math.min(1,this.castRemaining/(this.castKind==='comet'?.36:.23)));   // any cast flares the trim as it leaves
   if(!charge&&!this.radiance)return;
   const pulse=1+.09*Math.sin(this.solarEffects.clock*9);
   const target=Math.min(1,charge)*pulse;
