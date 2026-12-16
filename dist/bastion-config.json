@@ -138,6 +138,7 @@
     ]
   },
   "pulse": {
+    "enabled": false,
     "gapHalfAngle": 0.24,
     "groundSpeed": 30,
     "maxRadius": 48,

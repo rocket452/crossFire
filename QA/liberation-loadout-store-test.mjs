@@ -1,5 +1,5 @@
 // City Liberation Loadout data, persistence and mastery rules (no rendering). Checks:
-// - the catalog: every hero has basics, ultimates, 3 variants each (default first) and 8 hero-specific passives;
+// - the catalog: abilities have basics, ultimates and variants (default first), plus hero-specific passives;
 //   variant params exist; no passive names or buffs a specific ability;
 // - loadout validation: exactly 2 basics, 1 ultimate, 1 passive, a valid unlocked variant per selected ability;
 //   duplicates, unknown ids, locked variants and locked passives are repaired to valid defaults;
@@ -21,7 +21,7 @@ for(const hero of Object.keys(HEROES)){
  assert(basics.length>=LOADOUT_SLOTS.basics+(hero==='volt'||hero==='ninja'?0:1),hero+': a real choice of basics ('+basics.length+')');
  assert(ults.length>=1,hero+' has an ultimate');assert.equal(passives.length,hero==='lux'||hero==='volt'?9:hero==='ninja'?7:8,hero+' has '+(hero==='lux'||hero==='volt'?9:hero==='ninja'?7:8)+' passives');
  for(const a of [...basics,...ults]){
-  assert.equal(a.variants.length,(['solar-cannon','volt-bomb','thousand-cuts'].includes(a.id)?1:a.id==='charged-orb'?2:a.id==='comet'?5:a.id==='lightning-beam'?6:a.id==='kunai'?4:['ball-lightning','sky-strike','laser-star'].includes(a.id)?3:3),a.id+' variant count');assert.equal(new Set(a.variants.map(v=>v.id)).size,a.variants.length);
+  assert.equal(a.variants.length,(['solar-cannon','volt-bomb','thousand-cuts'].includes(a.id)?1:a.id==='charged-orb'?2:a.id==='comet'?5:a.id==='lightning-beam'?5:a.id==='kunai'?4:['ball-lightning','sky-strike','laser-star'].includes(a.id)?3:3),a.id+' variant count');assert.equal(new Set(a.variants.map(v=>v.id)).size,a.variants.length);
   for(const v of a.variants){assert(v.summary&&v.change&&v.change.length>20,a.id+'/'+v.id+' explains how it changes the ability');}
   assert(a.kinds.length&&a.kinds.every(k=>abilityForKind(hero,k)===a),a.id+' damage kinds map back to it');
  }

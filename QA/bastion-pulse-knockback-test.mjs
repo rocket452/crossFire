@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';import fs from 'node:fs';import * as THREE from '../dist/vendor/three.module.js';import{Bastion}from'../dist/bastion.js';import{UnitDamage}from'../dist/combat-collision.js';import{RunnerMotion}from'../dist/runner-motion.js';
-const c=JSON.parse(fs.readFileSync('dist/bastion-config.json'));let hits=[];const b=new Bastion(new THREE.Scene(),new UnitDamage(),c,{onPlayerHit:(p,power,impact)=>hits.push({power,impact})});
+const c=JSON.parse(fs.readFileSync('dist/bastion-config.json'));c.pulse.enabled=true;let hits=[];const b=new Bastion(new THREE.Scene(),new UnitDamage(),c,{onPlayerHit:(p,power,impact)=>hits.push({power,impact})});
 const player=(x,y,z)=>({position:new THREE.Vector3(x,y,z),motion:{mode:'air',normal:{x:0,y:1,z:0}}});
 function wave(p,age,previousAge=age,from=p.position){b.reset();hits=[];b.player=p;b.waves=[{id:1,age,previousAge,angle:Math.PI,hitPlayers:new Set()}];b.checkWaves(p,from);}
 let p=player(0,12,20);wave(p,Math.hypot(12,20)/c.pulse.surfaceSpeed);assert.equal(hits.length,1,'airborne sphere hit');assert.equal(hits[0].power,c.pulse.damage);assert.equal(hits[0].impact.kind,'pulse');assert.equal(b.state.damageTaken,c.pulse.damage);b.hitCooldown=0;b.checkWaves(p,p.position);assert.equal(hits.length,1,'lingering shell never repeatedly launches player');

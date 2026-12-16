@@ -6,6 +6,7 @@ import {Bastion} from '../dist/bastion.js';
 import {UnitDamage} from '../dist/combat-collision.js';
 import {RunnerMotion} from '../dist/runner-motion.js';
 const config=JSON.parse(fs.readFileSync(new URL('../dist/bastion-config.json',import.meta.url)));
+config.pulse.enabled=true;
 // Exercise overlap on legacy attacks; beam-wall safe-gap behavior has its own suite.
 config.barrage.attackSequence=['gatling','skyfall'];
 const s=new BastionState(config),advance=phase=>{let guard=10000;while(s.phase!==phase&&guard--)s.step(1/120);assert(guard>0);};

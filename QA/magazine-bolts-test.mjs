@@ -1,8 +1,18 @@
 // Magazine variant of Lightning Bolts: free ammo bolts; the ammo reloads only when empty or on R, and a reload costs main charge.
 import assert from 'node:assert/strict';import fs from 'node:fs';
 import {ABILITIES} from '../dist/loadout-catalog.js';
-const v=ABILITIES.find(a=>a.id==='lightning-beam').variants.find(x=>x.id==='magazine');assert(v&&v.params.max===60&&v.params.reloadCost>0);
+import {LoadoutStore,LOADOUT_STORAGE_KEY} from '../dist/loadout-store.js';
+const variants=ABILITIES.find(a=>a.id==='lightning-beam').variants;
+assert.deepEqual(variants.map(x=>x.id),['focused-conduction','chain-conduction','crescendo','storm-surge','magazine']);
+const v=variants.find(x=>x.id==='magazine');assert(v&&v.params.max===60&&v.params.reloadCost>0);
 const src=fs.readFileSync(new URL('../dist/speedster.js',import.meta.url),'utf8');
+assert(/usesAmmoBar\(\)\{const L=this\.liberation\?\.loadout;return !!L&&L\.is\('lightning-beam','magazine'\);\}/.test(src));
+assert(!src.includes("'sidearm'"));
+const values=new Map(),storage={getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,String(value))};
+storage.setItem(LOADOUT_STORAGE_KEY,JSON.stringify({version:2,heroes:{volt:{loadout:{basics:['lightning-beam','welding-beam'],ultimate:'sky-strike',variants:{'lightning-beam':'sidearm'},passives:[]},bought:{variants:['lightning-beam:sidearm'],passives:[]},mastery:{},stats:{}}}}));
+const oldSave=new LoadoutStore(storage);
+assert.equal(oldSave.loadout('volt').variants['lightning-beam'],'focused-conduction','a removed saved variant repairs to default');
+assert(!oldSave.bought('volt').variants.includes('lightning-beam:sidearm'),'a removed unlock is discarded');
 const block=src.slice(src.indexOf(' magazineState(){'),src.indexOf(' stepSurge(dt'));
 const BOLT={interval:.11,damageSeconds:.1,pose:.16},RUNNER_BEAM={drainPerSecond:17.5};
 const Mag=new Function('BOLT','RUNNER_BEAM','return class{'+block+'}')(BOLT,RUNNER_BEAM),fns=Object.fromEntries(Object.getOwnPropertyNames(Mag.prototype).filter(n=>n!=='constructor').map(n=>[n,Mag.prototype[n]]));

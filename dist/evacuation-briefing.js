@@ -5,7 +5,7 @@ import {DIFFICULTIES,getDifficulty,setDifficulty} from './mission-difficulty.js?
 import {menuMusic} from './menu-music.js?v=r371x';
 import {MissionMusic} from './mission-music.js?v=r371x';
 import {telemetry} from './telemetry.js?v=r371x';
-import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=r371x';
+import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=remove-sidearm-1';
 import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=433';
 import {startBackgroundMission,signalHeroReady} from './mission-handoff.js?v=mission-select-return-1';
 

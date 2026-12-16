@@ -1,4 +1,4 @@
-// R reloads Volt's Magazine/Sidearm: the speedster's own key handler must turn R into a reload (not Shock) whenever an ammo-bar
+// R reloads Volt's Magazine: the speedster's own key handler must turn R into a reload (not Shock) when that variant is equipped.
 // variant is equipped, and the controls layer must route R to controls.reload. Run: node QA/magazine-reload-key-test.mjs
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -9,7 +9,7 @@ assert(/abilityControls\.reload=\(\)=>\{if\(this\.active&&this\.usesAmmoBar\(\)&
 assert(/ctx\.hero==='volt'&&e\.code==='KeyR'/.test(controls)&&/controls\.reload\?\.\(\)/.test(controls));
 // The reload branch comes before R is added to the held keys (which would fire Shock).
 assert(speedster.indexOf("k==='r'&&this.usesAmmoBar()")<speedster.indexOf("this.keys.add(k);if(k==='f'"));
-console.log('PASS R reloads the Magazine / Sidearm instead of firing Shock');
+console.log('PASS R reloads the Magazine instead of firing Shock');
 // The bolt slow must cover sprinting too: Shift uses motion.boostSpeed, not runSpeed.
 assert(/this\.motion\.boostSpeed=this\.baseBoostSpeed\*slow/.test(speedster)&&/this\.motion\.runSpeed=this\.baseRunSpeed\*this\.momentum\.speedScale\*slow/.test(speedster));
 console.log('PASS firing bolts slows both run and sprint speed');
