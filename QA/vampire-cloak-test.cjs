@@ -1,7 +1,7 @@
 // Vampire cloak cloth: stable, trails when the wearer moves, keeps its link lengths, stays behind and above ground, and is cheap.
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),assert=require('assert/strict');
 const dist=path.join(__dirname,'../dist');
-(async()=>{const b=await chromium.launch();const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+(async()=>{const b=await chromium.launch({executablePath:process.env.PW_CHROMIUM_PATH||undefined});const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.route('**/*',r=>{const u=new URL(r.request().url());if(u.pathname==='/')return r.fulfill({body:'<!doctype html><body></body>',contentType:'text/html'});r.fulfill({body:fs.readFileSync(path.join(dist,u.pathname)),contentType:'text/javascript'});});
 await p.goto('http://x.test/');
 const out=await p.evaluate(async()=>{

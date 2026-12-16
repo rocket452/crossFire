@@ -3,7 +3,7 @@
 // Pure DOM; it only writes to the page when a value changes. Slots come from the real bindings (ninja-hero.js, speedster.js,
 // luxmancer.js); heroes the player cannot control directly show no bar.
 import {abilityById,passiveById} from './loadout-catalog.js?v=kage-playstyle-1';
-import {controls} from './controls.js?v=r374x';
+import {controls} from './controls.js?v=r375x';
 export const ACTION_BARS=Object.freeze({
  ninja:{label:'KAGE',resource:null,slots:[
   {key:'Shift',symbol:'⇢',name:'Dash',tip:'Dash toward the reticle (kills reset it)'},
@@ -19,16 +19,17 @@ export const ACTION_BARS=Object.freeze({
   {key:'C',symbol:'●',name:'Electric Bomb',tip:'Lobs a bomb that marks its blast circle'},
   {key:'R',symbol:'∿',name:'Welding Beam',tip:'Hold to weld with the energy beam'}]},
  vampire:{label:'DIGITAL VAMPIRE',resource:{name:'BLOOD',color:'#ff2448'},slots:[
-  {key:'Shift',symbol:'»',name:'Run / Boost',tip:'Hold to run on the ground, or afterburner in flight'},
-  {key:'Space',symbol:'↟',name:'Jump'},
-  {id:'vclaw',key:'LMB',symbol:'⚔',name:'Claw Combo / Dive Bomb',tip:'Ground: 3-hit claw combo, the finisher grants blood · Air: dive bomb'},
-  {id:'vbite',key:'RMB',symbol:'🩸',name:'Bite Lunge',tip:'Invincible dash; latches on and drains blood until you act'},
-  {id:'vmist',key:'Q',symbol:'☁',name:'Mist Step',tip:'Dodge through mist; a perfect dodge refunds blood'},
+  {key:'Alt',symbol:'»',name:'Run / Boost',tip:'Hold to sprint or accelerate in flight'},
+  {key:'Space',symbol:'↟',name:'Jump / Climb',tip:'Climb in flight · Ctrl to descend'},
+  {id:'vclaw',key:'LMB',symbol:'⚔',name:'Pounce / Crimson Harpoon',tip:'Ground · Pounce and feed or claw up close. Air · Hold and release along your flight path. Dive for power. Costs 32 blood, refunds 8 on hit. Pounce on the mark for a tearing strike.'},
+  {id:'vbite',key:'RMB',symbol:'🩸',name:'Bite Lunge',tip:'Latch and feed on contact. You still take damage.'},
+  {id:'vdive',key:'Q',symbol:'↯',name:'Dive Bomb',tip:'Plunge into a group from above'},
+  {id:'vmist',key:'Shift',symbol:'☁',name:'Bat Burst',tip:'Use WASD to redirect speed or Space to burst upward. Dodge at the start to refund blood.'},
   {id:'vtag',key:'T',symbol:'◉',name:'Tag Shot',tip:'Tag an enemy; tagged enemies flee in fear'},
-  {key:'R',symbol:'✹',name:'Blood Bomb',tip:'Hold to charge, release to drop'},
+  {key:'R',symbol:'✹',name:'Crimson Reversal / Blood Bomb',tip:'Latched · Spend 25 blood to strike and launch away. Air · Hold to charge a bomb and release to drop.'},
   {key:'V',symbol:'◎',name:'Predator Vision',tip:'Reveal enemies and their health'},
   {key:'C',symbol:'🦇',name:'Take Off',tip:'Transform into a bat and take off (also works mid-jump)'},
-  {key:'E',symbol:'⇩',name:'Land',tip:'Land from the air'}]},
+  {key:'E',symbol:'⇩',name:'Release / Land',tip:'Drop from your prey or land from flight'}]},
  lux:{label:'LUXMANCER',resource:{name:'SOLAR',color:'#ffd35c'},slots:[
   {key:'Shift',symbol:'»',name:'Sprint'},
   {key:'Space',symbol:'↟',name:'Jump'},

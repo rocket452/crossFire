@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
-import {FireCatModel} from './fire-cat-model.js?v=r374x';
-import {HumanoidCharacter} from './humanoid-character.js?v=r374x';
+import {FireCatModel} from './fire-cat-model.js?v=r375x';
+import {HumanoidCharacter} from './humanoid-character.js?v=r375x';
 // Two original silhouettes, with the existing weighted female rig for human casting.
 export class EmbercatCharacter {
  constructor(root,model){

@@ -49,6 +49,7 @@ export class VampireCloak {
     this.pos[i+1]=a[c*3+1]-this.o.length*t;
     this.pos[i+2]=a[c*3+2]+(a[c*3+2]-a[mid*3+2])*(flare-1)-forward.z*this.o.drape*t;}}
   this.prev.set(this.pos);
+  this.lastRoot=this.character.root.getWorldPosition(new T.Vector3());
   this.links=[];
   const link=(i,j,k)=>{const dx=this.pos[i*3]-this.pos[j*3],dy=this.pos[i*3+1]-this.pos[j*3+1],dz=this.pos[i*3+2]-this.pos[j*3+2];this.links.push([i,j,Math.hypot(dx,dy,dz),k]);};
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const i=r*cols+c;
@@ -77,6 +78,20 @@ export class VampireCloak {
   this.anchors(anchors);
   const root=this.character.root.getWorldPosition(tmpA),fx=forward.x,fz=forward.z;
   const cx=root.x,cz=root.z,y0=root.y+o.bodyBottom,y1=root.y+o.bodyTop;
+  // Carry the grid through large dash/pounce displacements, leaving a
+  // bounded amount of motion for the cloth to absorb. Move both Verlet
+  // samples equally so a sudden landing cannot catapult the hem.
+  const delta=tmpB.copy(root).sub(this.lastRoot);
+  this.lastRoot.copy(root);
+  const motion=delta.length();
+  if(motion>h*8){
+   delta.multiplyScalar(1-h*8/motion);
+   for(let k=cols*3;k<pos.length;k+=3){
+    pos[k]+=delta.x;prev[k]+=delta.x;
+    pos[k+1]+=delta.y;prev[k+1]+=delta.y;
+    pos[k+2]+=delta.z;prev[k+2]+=delta.z;
+   }
+  }
   const damp=Math.pow(o.damping,h*60),g=o.gravity*h*h;
   // integrate the free rows
   for(let i=cols;i<this.n;i++){

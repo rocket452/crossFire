@@ -1,12 +1,13 @@
 import {sfx} from './sfx.js?v=feedback1';
 // Digital Vampire Flyer (stages 1-5): free, momentum-based bat flight supports a blood-fueled ground and aerial offense.
-// Feeding and claw hits replenish blood. Every balance value lives in VAMPIRE.
+// Feeding and claw hits replenish blood. Legacy tuning stays in VAMPIRE. Predator-specific tuning lives below it.
+import {segmentBoxFraction} from './combat-collision.js?v=r372x';
 import * as T from './vendor/three.module.js';
-import {ManualHeroControls} from './manual-hero-controls.js?v=r374x';
-import {startFear,canFear,fearDirection} from './enemy-fear.js?v=r374x';
-import {VampireCloak} from './vampire-cloak.js?v=r374x';
-import {HumanoidCharacter,cloneSkinned} from './humanoid-character.js?v=r374x';
-import {createVampireVisuals} from './vampire-visuals.js?v=r374x';
+import {ManualHeroControls} from './manual-hero-controls.js?v=r372x';
+import {startFear,canFear,fearDirection} from './enemy-fear.js?v=r372x';
+import {VampireCloak} from './vampire-cloak.js?v=predator-2';
+import {HumanoidCharacter,cloneSkinned} from './humanoid-character.js?v=r372x';
+import {createVampireVisuals,bindBloodGlow} from './vampire-visuals.js?v=predator-2';
 
 const F_BOOST=30;
 export const VAMPIRE={
@@ -60,6 +61,8 @@ export function predatorColor(f,time=0){
  return c;
 }
 
+// Latch economy is tuned separately from the legacy grounded drain.
+const PREDATOR={execution:60,reversalCost:25,reversalDamage:56,feedRate:26};
 const UP=new T.Vector3(0,1,0);
 function placeholder(){
  const g=new T.Group(),skin=new T.MeshStandardMaterial({color:0x2a1730,roughness:.6}),red=new T.MeshStandardMaterial({color:0xc0102a,emissive:0x600010});
@@ -88,15 +91,19 @@ export class VampireFlyer {
    this.visual.updateMatrixWorld(true);
   }else{const art=placeholder();this.visual=art.group;this.wings=art.wings;this.character={root:art.group,clips:new Map()};}
   this.root.add(this.visual);scene.add(this.root);
-  this.visualFx=createVampireVisuals(this.root);
-  // Bat form: the user-supplied static bat mesh (flat, wings along X, head along +Y) laid flat so +Z is forward.
+  this.bloodGlow=bindBloodGlow(this.character.meshes);
+  // Bat form: the user-supplied animated bat mesh (flat, wings along X, head along +Y) laid flat so +Z is forward.
   this.bat=null;
   if(options.batModel){
-   const inner=cloneSkinned(options.batModel.scene);this.batWingBones=[];inner.traverse(o=>{if(o.isMesh)o.frustumCulled=false;if(o.isBone&&/(?:wing|membrane)/i.test(o.name))this.batWingBones.push({bone:o,base:o.quaternion.clone(),side:/right/i.test(o.name)||/(?:[_.]r|R)$/.test(o.name)?-1:1});});const flyClip=options.batModel.animations?.[0];if(flyClip){this.batMixer=new T.AnimationMixer(inner);this.batAction=this.batMixer.clipAction(flyClip);this.batAction.play();}inner.rotation.x=Math.PI/2;inner.scale.setScalar(VAMPIRE.transform.batScale);
+   const inner=cloneSkinned(options.batModel.scene);this.batWingBones=[];inner.traverse(o=>{if(o.isMesh)o.frustumCulled=false;if(o.isBone&&/(?:wing|membrane|vleugel)/i.test(o.name))this.batWingBones.push({bone:o,base:o.quaternion.clone(),side:/right|rechter/i.test(o.name)||/(?:[_.]r|R)$/.test(o.name)?-1:1});});const flyClip=options.batModel.animations?.[0];if(flyClip){this.batMixer=new T.AnimationMixer(inner);this.batAction=this.batMixer.clipAction(flyClip);this.batAction.play();}inner.rotation.x=Math.PI/2;inner.scale.setScalar(VAMPIRE.transform.batScale);
    const flip=new T.Group();flip.rotation.y=VAMPIRE.transform.batYaw;flip.add(inner);this.bat=new T.Group();this.bat.add(flip);this.bat.position.y=VAMPIRE.transform.batHeight;this.bat.visible=false;this.root.add(this.bat);
   }
   this.velocity=new T.Vector3();this.heading=new T.Vector3(0,0,-1);
+  this.marks=new Map();
   this.makeEffects(scene);
+  this.visualFx=createVampireVisuals(this.root,this.fx.miniBat);
+  this.tornLance=new T.Mesh(this.fx.spike,this.fx.hot);
+  this.tornLance.visible=false;this.visual.add(this.tornLance);
   this.cloak=VAMPIRE.cloak.enabled&&options.model&&this.character.nodes?.B_L_UpperArm?new VampireCloak(scene,this.character,VAMPIRE.cloak):null;
   this.motion={applyKnockback:(away,opts)=>this.applyKnockback(away,opts)};
   this.reset();this.setEnabled(false);
@@ -113,18 +120,32 @@ export class VampireFlyer {
    cube:new T.BoxGeometry(1,1,1),miniBat:miniBatGeometry(),digital:[0xff1a2e,0x07040a,0xff5a3c,0x15060c].map(c=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:1,toneMapped:false,side:T.DoubleSide})),
    tagGeo:new T.OctahedronGeometry(.45),tagMat:glow(0xff3050,.9),fearMat:glow(0xffd21a,.95),fleeLine:add(new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3(0,0,1)]),new T.LineBasicMaterial({color:0xffd21a,toneMapped:false,depthTest:false}))),orbGeo:new T.SphereGeometry(.35,10,8),orbMat:glow(0xff4a64,.95)
   };
+  this.fx.rake=new T.RingGeometry(.947,1,20,1,-.86,1.72);
+  this.fx.wave=new T.RingGeometry(.88,1,40);
+  this.fx.spike=new T.OctahedronGeometry(1);
+  this.fx.hot=glow(0xff4465,.95);this.fx.hot.side=T.DoubleSide;
+  const gather=this.fx.harpoonChargeGroup;
+  gather.userData.shards=Array.from({length:10},(_,i)=>{
+   const chip=new T.Mesh(this.fx.cube,this.fx.digital[i%2]);
+   chip.scale.set(.055,.055,.19);gather.add(chip);return chip;
+  });
   this.fx.reticle.rotation.x=-Math.PI/2;this.fx.reticle.renderOrder=20;
   this.tracerLife=0;this.aliveState=new Map();this.shards=[];this.upAxis=new T.Vector3(0,1,0);this.fwdAxis=new T.Vector3(0,0,1);this.trailT=0;this.batT=0;this.visDir=null;this.visQ=new T.Quaternion();this.bombs=[];this.harpoons=[];this.booms=[];this.pickups=[];this.tags=new Map();this.tagMarkers=new Map();this.siphonTethers=new Map();
  }
  reset(){
   this.form='ground';this.fuel=VAMPIRE.fuel.start;this.speed=0;this.diving=false;this.pullUp=0;this.stagger=0;this.diveCooldown=0;
   this.velocity.set(0,0,0);this.lastEvent='';this.perched=false;this.stillTime=0;this.visionToggle=false;
-  Object.assign(this,{dead:false,biting:false,biteTime:0,biteTarget:null,biteTick:0,swingLock:0,clawDash:0,pendingHit:-1,pendingIdx:0,comboIdx:0,comboTimer:0,pounce:null,pounceCooldown:0,chainTimer:0,chainCount:0,hitStop:0,takeoffVulnerability:0,harpoonCooldown:0,harpoonCharge:0,harpoonHoldTime:0,harpoonRelease:0,latchClawTick:0,latchAge:0,
-   tagCooldown:0,fearCooldown:0,fearUnit:null,backflip:null,mistCooldown:0,lunge:null,latched:null,lungeCooldown:0,mist:null,invuln:false,bombCharge:0,bombLocked:false,firstStrikeReady:false,swinging:0,stats:{bursts:0,claw:0,bite:0,tag:0,mist:0,perfect:0,bomb:0}});
+  Object.assign(this,{dead:false,tearTime:0,biting:false,biteTime:0,biteTarget:null,biteTick:0,swingLock:0,clawDash:0,pendingHit:-1,pendingIdx:0,comboIdx:0,comboTimer:0,pounce:null,pounceCooldown:0,chainTimer:0,chainCount:0,hitStop:0,takeoffVulnerability:0,harpoonCooldown:0,harpoonCharge:0,harpoonHoldTime:0,harpoonRelease:0,latchClawTick:0,
+   tagCooldown:0,fearCooldown:0,fearUnit:null,backflip:null,mistCooldown:0,lunge:null,latched:null,latchAnchor:null,lungeCooldown:0,mist:null,invuln:false,bombCharge:0,bombLocked:false,firstStrikeReady:false,swinging:0,stats:{bursts:0,claw:0,bite:0,tag:0,mist:0,perfect:0,bomb:0}});
   this.clearEffects?.();
  }
  clearEffects(){
-  for(const b of this.shards.splice(0))this.scene.remove(b.mesh);
+  for(const mark of this.marks.values())this.scene.remove(mark.mesh);
+  this.marks.clear();
+  for(const b of this.shards.splice(0)){
+   this.scene.remove(b.mesh);
+   if(b.ring||b.slash)b.mesh.material.dispose();
+  }
   for(const b of this.bombs.splice(0))this.scene.remove(b.mesh);
   for(const b of this.harpoons.splice(0))this.removeHarpoon(b);
   for(const b of this.booms.splice(0))this.scene.remove(b.mesh);
@@ -139,53 +160,51 @@ export class VampireFlyer {
  setEnabled(value){this.enabled=value;this.root.visible=value;if(!value){this.player?.exit();this.reset();}}
  receiveEyeHit(point,power,{ragdoll=false,knockback=false}={}){
   if(this.dead)return;
-  if(this.latched&&(ragdoll||knockback))this.player?.unlatch(true);
+  if(ragdoll)this.knockdown(typeof knockback==='object'?knockback:null);
+  else if(knockback&&typeof knockback==='object')this.applyKnockback(knockback);
   if(this.invuln){// mist step: the hit is dodged; a tight dodge refunds the cooldown and some fuel
    const M=VAMPIRE.mist;if(this.mist&&this.mist.age<=M.perfectWindow&&!this.mist.perfect){
     this.mist.perfect=true;this.mistCooldown*=1-M.refundFraction;this.fuel=Math.min(VAMPIRE.fuel.max,this.fuel+M.refundFuel);this.stats.perfect++;this.lastEvent='perfect mist: refund';}
    return;}
   const incoming=power*this.damageTakenMultiplier();
   if(this.onLiberationHit?.(incoming)===false)return;
-  if(this.active){
-   // Draining cannot be interrupted (bite.interruptOnHit false): he still takes the hit but keeps feeding, unstaggered.
-   if(this.biting&&VAMPIRE.bite.interruptOnHit){this.biting=false;this.lastEvent='bite interrupted';}
-  }
  }
- // Strong knockback/ragdoll attacks opt into this path; ordinary damage and stagger leave feeding intact.
  receiveRagdollHit(point,power,velocity=null){
-  this.receiveEyeHit(point,power,{ragdoll:true});
-  if(!this.dead&&!this.invuln&&velocity){this.form='falling';this.speed=0;this.velocity.set(velocity.x||0,Math.max(velocity.y||0,4),velocity.z||0);}
+  this.receiveEyeHit(point,power,{ragdoll:true,knockback:velocity});
  }
  applyKnockback(away){
-  if(this.dead||this.invuln||!away)return false;
-  const mag=Math.hypot(away.x||0,away.y||0,away.z||0);
-  if(mag<VAMPIRE.defense.latchBreakKnockback)return false;
-  if(this.latched)this.player?.unlatch(true);
-  this.biting=false;this.lunge=null;this.gdash=null;this.diving=false;this.harpoonCharge=0;this.harpoonHoldTime=0;
-  if(this.player)this.player.harpoonWasHeld=false;
-  this.hideHarpoonCharge();
-  this.form='falling';this.speed=0;this.velocity.set(away.x||0,Math.max(away.y||0,4),away.z||0);this.root.position.y+=.05;
-  this.lastEvent='knockback broke the latch';
+  if(!away||Math.hypot(away.x||0,away.y||0,away.z||0)<VAMPIRE.defense.latchBreakKnockback)return false;
+  return this.knockdown(away);
+ }
+ knockdown(velocity){
+  if(this.dead||!this.enabled||this.invuln)return false;
+  this.player?.unlatch(true);
+  this.cancelAttack();
+  this.mist=null;this.form='falling';this.speed=0;this.stagger=Math.max(this.stagger,VAMPIRE.hitStagger);
+  this.velocity.set(velocity?.x||0,Math.max(velocity?.y||0,6),velocity?.z||0);
+  this.root.position.y+=.05;
   return true;
  }
- knockdown(velocity,options={}){
-  if(this.dead||!this.enabled||this.invuln)return false;
-  if(this.latched)this.player?.unlatch(true);
-  this.biting=false;this.biteTime=0;this.biteTick=0;this.latchClawTick=0;this.lunge=null;this.gdash=null;this.diving=false;this.mist=null;this.invuln=false;
-  this.harpoonCharge=0;this.harpoonHoldTime=0;this.harpoonRelease=0;
+ cancelAttack(){
+  this.tearTime=0;this.tornLance.visible=false;this.biting=false;this.biteTarget=null;this.lunge=this.gdash=this.pounce=null;
+  this.invuln=this.diving=this.walking=false;
+  this.strafe=this.lift=this.roll=this.pullUp=0;
+  this.pendingHit=-1;this.swinging=this.swingLock=this.clawDash=0;
+  this.harpoonCharge=this.harpoonHoldTime=this.harpoonRelease=this.bombCharge=0;
   if(this.player)this.player.harpoonWasHeld=false;
-  this.hideHarpoonCharge();
-  this.form='falling';this.speed=0;this.stagger=Math.max(this.stagger,VAMPIRE.hitStagger);
-  if(velocity)this.velocity.set(velocity.x||0,Math.max(velocity.y||0,6),velocity.z||0);else this.velocity.set(0,6,0);
-  this.root.position.y+=.05;this.lastEvent='knockback broke the latch';
-  return true;
+  this.hideHarpoonCharge();this.fx.reticle.visible=false;
+  this.visual.rotation.x=this.visual.rotation.z=0;
  }
  onDeath(){
-  if(this.dead)return;this.player?.clear();if(this.latched)this.player?.unlatch(true);this.dead=true;this.biting=false;this.invuln=false;this.mist=null;this.lunge=null;this.gdash=null;this.diving=false;this.harpoonCharge=0;this.harpoonHoldTime=0;this.harpoonRelease=0;this.form='falling';this.speed=0;this.velocity.set(0,0,0);this.clearEffects();this.lastEvent='Vampire down';
+  if(this.dead)return;
+  this.player?.clear();this.player?.unlatch(true);this.cancelAttack();
+  this.dead=true;this.mist=null;this.form='falling';this.speed=0;this.velocity.set(0,0,0);
+  this.clearEffects();this.lastEvent='Vampire down';
  }
  get predatorVision(){return this.perched||this.visionToggle;}
- damageTakenMultiplier(){const D=VAMPIRE.defense,mode=this.latched?.entity?.isBoss?D.batDamageTaken:this.form==='air'?D.batDamageTaken:this.form==='ground'?D.groundDamageTaken:1;return mode*(this.takeoffVulnerability>0?D.takeoffMultiplier:1);}
- get gliding(){return this.form==='air'&&this.fuel<=0;}
+ damageTakenMultiplier(){const D=VAMPIRE.defense,mode=this.form==='air'?D.batDamageTaken:this.form==='ground'?D.groundDamageTaken:1;return mode*(this.takeoffVulnerability>0?D.takeoffMultiplier:1);}
+ // At empty blood, hold the air brake to glide down. Releasing restores free flight.
+ get gliding(){return this.form==='air'&&this.fuel<=0&&!!this.player?.keys.has('KeyS')&&!this.lunge&&!this.diving;}
  spendFuel(n){this.fuel=T.MathUtils.clamp(this.fuel-n,0,VAMPIRE.fuel.max);}
  // Damage robots near point; returns number of units hit.
  blast(point,radius,power,kind='vampire-dive'){
@@ -205,16 +224,17 @@ export class VampireFlyer {
  robots(){return(this.getUnits?.()||[]).filter(u=>u.alive&&u.kind==='robot'&&!u.hidden&&u.shapes?.length);}
  // Closest point of a unit's collision shapes to `ref`, with its approximate surface distance.
  nearestShape(unit,ref){
-  let best=Infinity,point=null;
-  for(const sh of unit.shapes||[]){const c=sh.center;if(!c)continue;const reach=Math.max(sh.half?.x||0,sh.half?.y||0,sh.half?.z||0),d=Math.hypot(c.x-ref.x,c.y-ref.y,c.z-ref.z)-reach*.6;if(d<best){best=d;point=c;}}
-  return point?{point:new T.Vector3(point.x,point.y,point.z),dist:best}:null;
+  let best=Infinity,point=null,shape=null;
+  for(const sh of unit.shapes||[]){const c=sh.center;if(!c)continue;const reach=Math.max(sh.half?.x||0,sh.half?.y||0,sh.half?.z||0),d=Math.hypot(c.x-ref.x,c.y-ref.y,c.z-ref.z)-reach*.6;if(d<best){best=d;point=c;shape=sh;}}
+  return point?{point:new T.Vector3(point.x,point.y,point.z),dist:best,shape}:null;
  }
- strike(unit,power,kind,point,{firstStrike=true,stun=true}={}){
+ strike(unit,power,kind,point,{firstStrike=true,stun=true,part=unit.shapes[0]?.part}={}){
   let mult=this.damageMult(unit);
   if(firstStrike&&this.firstStrikeReady){mult*=VAMPIRE.firstStrike.mult;this.firstStrikeReady=false;this.lastEvent='patient first strike x'+VAMPIRE.firstStrike.mult;}
   if(stun&&kind==='vampire-bite'&&VAMPIRE.bite.stun>0)unit.entity?.stun?.(VAMPIRE.bite.stun); // draining stuns the victim
   if(stun&&kind==='vampire-claw'&&VAMPIRE.claw.stun>0)unit.entity?.stun?.(VAMPIRE.claw.stun); // every claw strike briefly interrupts the target
-  this.onHit?.({kind:'unit',unit,part:unit.shapes[0]?.part,point},point,power*mult,kind);
+  const damage=this.onHit?.({kind:'unit',unit,part,point},point,power*mult,kind);
+  return damage!==0&&damage!==false;
  }
  spawnPickup(at){
   const mesh=new T.Mesh(this.fx.orbGeo,this.fx.orbMat);mesh.position.copy(at);this.scene.add(mesh);
@@ -241,6 +261,21 @@ export class VampireFlyer {
   this.lastBurst=performance.now();this.stats.bursts++;
  }
  // Crescent claw slash: a glowing arc swept in front of the chest; swings 1-2 cut diagonally either way, the finisher is a big overhead chop.
+ // Narrow streaks close to the hands keep the victim readable at latch distance.
+ rakeFx(at,yaw,left,both){
+  const face=new T.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+  for(const sign of both?[-1,1]:[left?1:-1]){
+   const q=new T.Quaternion().setFromAxisAngle(UP,yaw-Math.PI/2)
+    .premultiply(new T.Quaternion().setFromAxisAngle(face,sign*.84));
+   for(let i=-1;i<=1;i++){
+    const mesh=new T.Mesh(this.fx.rake,this.fx.hot.clone());
+    mesh.position.copy(at).addScaledVector(face,-.22+i*.09);
+    mesh.position.y+=.3+i*.065;
+    mesh.quaternion.copy(q);mesh.scale.setScalar(.72);this.scene.add(mesh);
+    this.shards.push({mesh,slash:true,q0:q,base:.94,dir:sign,width:.84,age:0,life:.18});
+   }
+  }
+ }
  slashFx(idx,yaw,at){
   const fin=idx===2,F=VAMPIRE.claw,len=fin?2.5:1.9,geo=new T.RingGeometry(.78,1,28,1,Math.PI-len/2,len);
   for(const [r,col,w] of [[fin?4.6:3.4,fin?0xff1a2e:0xff4a5c,1],[fin?4.0:3,0xffe6e6,.55]]){
@@ -259,11 +294,12 @@ export class VampireFlyer {
    this.shards.push({mesh,slash:true,claw:true,delay:i*.025,q0,base:r,dir:idx===1?-1:1,width:1.15,age:0,life:fin?.42:.3,v:new T.Vector3(),spin:new T.Vector3()});
   }
  }
- bloodSpray(at,n){
+ bloodSpray(at,n,direction=null){
   if(!at)return;const mats=this.fx.digital;
   for(let i=0;i<n;i++){
    const mesh=new T.Mesh(this.fx.cube,mats[i%2?0:2]),sz=.06+Math.random()*.14;mesh.scale.set(sz,sz*(1+Math.random()*3),sz);mesh.position.copy(at);mesh.position.y+=.2;
    const v=new T.Vector3((Math.random()-.5)*2,Math.random()*1.4+.3,(Math.random()-.5)*2).normalize().multiplyScalar(4+Math.random()*7);
+   if(direction)v.multiplyScalar(.56).addScaledVector(direction,5+Math.random()*9);
    this.scene.add(mesh);this.shards.push({mesh,v,age:0,life:.5+Math.random()*.5,spin:new T.Vector3(Math.random()*8,Math.random()*8,Math.random()*8),grav:14});
   }
  }
@@ -291,13 +327,16 @@ export class VampireFlyer {
    let delta=hold-cur;delta=Math.atan2(Math.sin(delta/dur*Math.PI*2),Math.cos(delta/dur*Math.PI*2))*dur/(Math.PI*2);
    h.batT+=delta*(1-Math.exp(-A.holdSharpness*frameDt));
   }else h.batT+=frameDt*(h.mist?A.mistRate:rate);
+  // Remove last frame's procedural bend even on bones with no clip track.
+  for(const entry of h.batWingBones||[])entry.bone.quaternion.copy(entry.base);
   h.batAction.time=((h.batT%dur)+dur)%dur;h.batMixer.update(0);
   const phase=h.batT/dur*Math.PI*2;
   // Add a restrained secondary bend to named wing bones after the authored clip pose.
   // This preserves the asset's animation while making power strokes feel less rigid.
-  const flex=releasingHarpoon?A.wingFlex*1.35:hold===null?Math.sin(phase*A.wingFlexRate)*A.wingFlex:chargingHarpoon?-A.wingFlex*.8:fastDive?-A.wingFlex*.65:0;
+  const flex=releasingHarpoon?A.wingFlex*2*h.harpoonRelease/.28:hold===null?Math.sin(phase*A.wingFlexRate)*A.wingFlex:chargingHarpoon?-A.wingFlex*(.6+h.harpoonCharge/VAMPIRE.harpoon.maxCharge):fastDive?-A.wingFlex*.65:0;
   for(const entry of h.batWingBones||[]){
-   const q=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),flex*entry.side);
+   entry.base.copy(entry.bone.quaternion);
+   const q=new T.Quaternion().setFromAxisAngle(h.fwdAxis,flex*entry.side);
    entry.bone.quaternion.multiply(q);
   }
   const beat=hold===null?Math.sin(phase-.5):0;
@@ -335,7 +374,61 @@ export class VampireFlyer {
    this.chainCount++;this.lastEvent='chain kill · pounce refunded';
   }
  }
+ // Store the point and shaft direction in the struck part's local space.
+ markPrey(hit,dir){
+  const {unit,shape}=hit;
+  if(!unit.alive)return;
+  const old=this.marks.get(unit);
+  if(old)this.scene.remove(old.mesh);
+  const mesh=new T.Group(),shaft=new T.Mesh(this.fx.spike,this.fx.digital[0]);
+  shaft.scale.set(.115,.115,1.1);shaft.position.z=.8;mesh.add(shaft);
+  for(const sign of [-1,1]){
+   const barb=new T.Mesh(this.fx.spike,this.fx.hot);
+   barb.scale.set(.055,.055,.42);barb.rotation.y=sign*.64;
+   barb.position.set(sign*.23,0,1.18);mesh.add(barb);
+  }
+  const halo=new T.Mesh(this.fx.wave,this.fx.hot);mesh.add(halo);
+  const offset=hit.point.clone().sub(shape.center),out=dir.clone().negate();
+  if(shape.rotation){
+   const inv=new T.Quaternion().copy(shape.rotation).invert();
+   offset.applyQuaternion(inv);out.applyQuaternion(inv);
+  }
+  this.scene.add(mesh);
+  const mark={mesh,halo,offset,out,slot:unit.shapes.indexOf(shape),part:hit.part,time:VAMPIRE.harpoon.markTime};
+  this.marks.set(unit,mark);this.placeMark(mark,shape);
+  // Leave an existing fear/siphon tag and its own expiry completely independent.
+  if(!this.tags.has(unit)||this.tags.get(unit).harpoonMark)this.tags.set(unit,{time:mark.time,leak:0,harpoonMark:true});
+ }
+ placeMark(m,shape){
+  m.shape=shape;
+  const out=m.out.clone();
+  m.mesh.position.copy(m.offset);
+  if(shape.rotation){out.applyQuaternion(shape.rotation);m.mesh.position.applyQuaternion(shape.rotation);}
+  m.mesh.position.add(shape.center);m.mesh.quaternion.setFromUnitVectors(this.fwdAxis,out);
+  m.mesh.rotateZ(m.time*3);m.halo.scale.setScalar(.37+.1*Math.sin(m.time*9));
+ }
+ clearMark(unit){
+  const m=this.marks.get(unit);if(!m)return;
+  this.scene.remove(m.mesh);this.marks.delete(unit);
+  if(this.tags.get(unit)?.harpoonMark){
+   this.tags.delete(unit);
+   const marker=this.tagMarkers.get(unit);
+   if(marker)this.scene.remove(marker);
+   this.tagMarkers.delete(unit);
+  }
+ }
+ shock(at,dir,radius){
+  const mesh=new T.Mesh(this.fx.wave,this.fx.hot.clone());
+  mesh.position.copy(at);mesh.quaternion.setFromUnitVectors(this.fwdAxis,dir);
+  this.scene.add(mesh);this.shards.push({mesh,ring:true,radius,age:0,life:.24});
+ }
  updateEffects(dt){
+  for(const [unit,m] of this.marks){
+   m.time-=dt;
+   if(m.time<=0||!unit.alive||unit.hidden||!unit.shapes?.length){this.clearMark(unit);continue;}
+   const shape=unit.shapes[m.slot];
+   this.placeMark(m,shape&&shape.part===m.part?shape:unit.shapes.find(s=>s.part===m.part)||unit.shapes[0]);
+  }
   const F=VAMPIRE,pos=this.root.position;
   for(const unit of this.getUnits?.()||[]){const alive=!!unit.alive,was=this.aliveState.get(unit);if(was===true&&!alive)this.robotKilled(unit);this.aliveState.set(unit,alive);}
   // Blood Siphon: marked enemies feed the Vampire remotely while he is active.
@@ -397,15 +490,50 @@ export class VampireFlyer {
    }
   }
   for(let i=this.harpoons.length-1;i>=0;i--){
-   const s=this.harpoons[i],from=s.position.clone(),to=from.clone().addScaledVector(s.direction,F.harpoon.speed*dt);s.age+=dt;
-   let hit=null,best=Infinity;
-   for(const unit of this.robots())for(const shape of unit.shapes||[]){const c=shape.center;if(!c)continue;const half=shape.half||{},reach=Math.max(half.x||0,half.y||0,half.z||0),r=reach+F.harpoon.radius;const seg=to.clone().sub(from),len2=seg.lengthSq(),t=len2?T.MathUtils.clamp(new T.Vector3(c.x-from.x,c.y-from.y,c.z-from.z).dot(seg)/len2,0,1):0,q=from.clone().addScaledVector(seg,t),distCenter=q.distanceTo(c),d=distCenter-r;if(d<=0&&t<best){best=t;hit={unit,point:q,align:1-T.MathUtils.clamp(distCenter/Math.max(.4,r),0,1)};}}
+   const s=this.harpoons[i],from=s.position.clone(),to=from.clone().addScaledVector(s.direction,s.speed*Math.min(dt,s.life));s.age+=dt;
+   // Sweep the actual shaft through oriented hurtboxes, stopping at the first
+   // solid surface. Accuracy is distance to the launch ray, not frame length.
+   const radius=F.harpoon.radius*.16,wall=this.player?.blocked?.(from,to,radius);
+   let hit=null,best=wall?.t??Infinity;
+   if(to.y<=radius&&from.y>radius)best=Math.min(best,(from.y-radius)/(from.y-to.y));
+   for(const unit of this.robots())for(const shape of unit.shapes){
+    if(!shape.center||!shape.half)continue;
+    const t=segmentBoxFraction(from,to,shape.center,shape.half,shape.rotation||undefined,radius);
+    if(t===null||t>=best)continue;
+    const offset=new T.Vector3().copy(shape.center).sub(from);
+    const error=offset.cross(s.direction).length();
+    const half=shape.half,width=Math.max(.1,Math.min(half.x,half.y,half.z));
+    hit={unit,shape,part:shape.part,point:from.clone().lerp(to,t),align:1-T.MathUtils.clamp(error/(width+radius),0,1)};
+    best=t;
+   }
+   if(!hit&&best<=1){
+    this.bloodSpray(from.lerp(to,best),5);this.harpoons.splice(i,1);this.removeHarpoon(s);continue;
+   }
    const end=hit?.point||to;s.mesh.position.copy(end);s.mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),s.direction);
    s.history.unshift(end.clone());if(s.history.length>10)s.history.length=10;
    const trail=s.trail.geometry.attributes.position;for(let k=0;k<10;k++){const pt=s.history[Math.min(k,s.history.length-1)];trail.setXYZ(k,pt.x,pt.y,pt.z);}trail.needsUpdate=true;s.trail.geometry.computeBoundingSphere();
    if(!hit&&this.shards.length<180){const drop=new T.Mesh(this.fx.cube,this.fx.digital[Math.random()<.65?0:1]),sz=.06+Math.random()*.1;drop.scale.set(sz,sz,sz*2.5);drop.position.copy(end).add(new T.Vector3((Math.random()-.5)*.22,(Math.random()-.5)*.22,(Math.random()-.5)*.22));drop.quaternion.copy(s.mesh.quaternion);this.scene.add(drop);this.shards.push({mesh:drop,v:s.direction.clone().multiplyScalar(-3).add(new T.Vector3((Math.random()-.5)*2,(Math.random()-.5)*2,(Math.random()-.5)*2)),age:0,life:.26,spin:new T.Vector3(4,4,4)});}
-   if(hit){const H=F.harpoon,speedFactor=T.MathUtils.clamp((s.launchSpeed-14)/(F.flight.boostSpeed+12-14),0,1),diveFactor=T.MathUtils.clamp((-s.direction.y-.15)/.75,0,1),alignFactor=hit.align??.5,damage=H.baseDamage+H.speedBonus*speedFactor+H.diveBonus*speedFactor*diveFactor+(H.alignmentBonus||0)*alignFactor;
-    this.strike(hit.unit,damage,'vampire-harpoon',hit.point);this.tags.set(hit.unit,{time:H.markTime,leak:H.markLeak,exposed:this.tags.get(hit.unit)?.exposed||false,harpoonMark:true});this.fuel=Math.min(F.fuel.max,this.fuel+H.hitRefund);this.lastEvent=`Crimson Harpoon hit (${Math.round(damage)}) · blood mark`;this.boom(hit.point.clone(),2.8);this.bloodSpray(hit.point,18);this.burst(hit.point);sfx.play('vampireBlast',{at:hit.point,rate:1.2});this.shake?.(1.4);this.harpoonHits=(this.harpoonHits||0)+1;this.harpoons.splice(i,1);this.removeHarpoon(s);continue;
+   if(hit){
+    const H=F.harpoon;
+    const momentum=T.MathUtils.clamp((s.launchSpeed-F.flight.minSpeed)/(F.dive.speed-F.flight.minSpeed),0,1);
+    const dive=T.MathUtils.clamp((s.downSpeed/Math.max(1,s.launchSpeed)-.15)/.75,0,1);
+    const damage=(H.baseDamage+H.speedBonus*momentum+H.diveBonus*momentum*dive+H.alignmentBonus*hit.align)
+      *(.8+.2*s.charge/H.maxCharge);
+    if(this.strike(hit.unit,damage,'vampire-harpoon',hit.point,{part:hit.part})){
+     this.markPrey(hit,s.direction);
+     this.fuel=Math.min(F.fuel.max,this.fuel+H.hitRefund);
+     this.lastEvent=`Crimson Harpoon hit (${Math.round(damage)}) · blood mark`;
+     this.harpoonHits=(this.harpoonHits||0)+1;
+     const piercing=momentum>.65&&hit.align>.65;
+     this.shock(hit.point,s.direction,piercing?3.4:2);
+     this.bloodSpray(hit.point,piercing?18:10,s.direction);
+     if(piercing){
+      if(this.form==='air'&&!this.mist)this.hitStop=Math.max(this.hitStop,.04);
+      sfx.play('vampireFinish',{at:hit.point,rate:.84});
+     }
+     sfx.play('vampireBlast',{at:hit.point,rate:1.2});this.shake?.(1.4);
+    }
+    this.harpoons.splice(i,1);this.removeHarpoon(s);continue;
    }
    s.position.copy(to);s.life-=dt;if(s.life<=0){this.lastEvent='Crimson Harpoon missed';this.harpoons.splice(i,1);this.removeHarpoon(s);}
   }
@@ -415,7 +543,7 @@ export class VampireFlyer {
   }
   for(let i=this.shards.length-1;i>=0;i--){
    const s=this.shards[i];s.age+=dt;const k=Math.min(1,s.age/s.life);
-   if(s.ring){s.mesh.scale.setScalar(.5+VAMPIRE.transform.ringRadius*k);s.mesh.material.opacity=1-k;}
+   if(s.ring){s.mesh.scale.setScalar(.5+(s.radius||VAMPIRE.transform.ringRadius)*k);s.mesh.material.opacity=1-k;}
    else if(s.slash&&s.claw&&s.age<s.delay){s.age-=0;}
    else if(s.slash){const e=1-(1-k)*(1-k);s.mesh.visible=true;s.mesh.scale.setScalar(s.base*(.7+.45*e));s.mesh.material.opacity=(s.claw?1:.95)*(1-k*k*k);if(s.claw)s.mesh.scale.z=1;s.mesh.quaternion.copy(s.q0).multiply(new T.Quaternion().setFromAxisAngle(this.fwdAxis,s.dir*(e-.5)*.9*s.width));}
    else if(s.bat){
@@ -428,33 +556,90 @@ export class VampireFlyer {
   }
   if(this.fx.tracer.visible){this.tracerLife-=dt;if(this.tracerLife<=0)this.fx.tracer.visible=false;}
  }
+ posePredator(dt){
+  const c=this.character,F=VAMPIRE,leap=this.pounce||this.gdash;
+  const reach=this.pounce?Math.sin(Math.PI*this.pounce.age/F.pounce.time):this.gdash ? .65 : 0;
+  const pull=this.tearTime>0?1-this.tearTime/.36:0;
+  const rip=Math.sin(Math.PI*pull);
+  this.tornLance.visible=!!this.latched&&this.tearTime>0;
+  if(this.tornLance.visible){
+   this.tornLance.position.set(.12,1.54+.28*rip,.86-.52*pull);
+   this.tornLance.rotation.set(-.1-rip*.42,1.25*pull,.38*rip);
+   this.tornLance.scale.set(.095,.095,.78).multiplyScalar(1-pull**3);
+  }
+  if(this.form==='ground')this.visual.rotation.x=.32*reach-.15*rip;
+  // Keep the public fallback readable without either licensed rig.
+  if(!c.update){
+   if(this.latched){
+    this.visual.rotation.x=.13-.27*rip+.06*Math.cos(2*Math.PI*this.biteTick/F.bite.tick);
+    this.visual.rotation.z=(this.rakeLeft?1:-1)*.16*Math.sin(Math.PI*this.swinging/.24);
+   }else if(this.form==='ground')this.visual.rotation.z=0;
+   return;
+  }
+  const clip=this.dead?'Death':this.latched?'Idle':this.stagger>0?'Stunned':leap?'Jump':
+   this.mist?'Roll':this.biting||this.swinging>0?(this.pendingIdx%2?'AttackLeft':'Attack'):
+   this.form==='air'?(this.diving?'Roll':'Fall'):this.form==='falling'?'Fall':this.walking?'Run':'Idle';
+  c.update(clip,dt,{loop:!this.dead,rate:clip==='Run'?(this.sprinting?F.ground.sprintAnimRate:F.ground.runAnimRate):1});
+  if(!leap&&!this.latched)return;
+  // Brace one hand while the other rakes across the victim. The head dips
+  // on the actual drain beat, independent of the slower alternating claws.
+  const tick=this.latched?.entity?.isBoss?F.lunge.bossTick:F.bite.tick;
+  const bite=this.latched?Math.pow(Math.cos(Math.PI*this.biteTick/tick),6):0;
+  const sweep=this.latched?Math.sin(Math.PI*this.swinging/.24):0;
+  const side=this.rakeLeft?1:-1,split=this.doubleRake?sweep:0;
+  if(this.latched){
+   // Fold the legs up to brace against the moving hull.
+   for(const leg of ['L','R']){
+    c.nodes['B_'+leg+'_Thigh']?.rotateX(-.52-(leg==='R' ? .28 : 0)-bite*.08);
+    c.nodes['B_'+leg+'_Calf']?.rotateX(.86+.26*rip);
+   }
+  }
+  c.nodes.B_Spine2.rotateX(this.latched ? .17+.19*bite-.26*rip-.15*split:.18*reach);
+  c.nodes.B_Spine2.rotateY(side*.32*(sweep-split)*(1-rip));
+  c.nodes.B_Neck?.rotateX(.19*bite);
+  for(const sign of [-1,1]){
+   const rake=sign===side?sweep:0;
+   const target=new T.Vector3(sign*(.42-.56*rake),1.56+.23*reach-.34*rake,.58+.24*reach+.14*rake);
+   if(this.doubleRake&&this.latched)target.set(sign*(.23+.56*split),1.65-.26*split,.63-.22*split);
+   if(this.tearTime>0)target.set(sign*(.13+.39*rip),1.55+.3*rip,.8-.5*rip);
+   c.arm(sign===1?'L':'R',this.visual.localToWorld(target));
+  }
+ }
  update(dt){
-  this.updateEffects(dt);
   if(!this.enabled)return;
+  if(!this.dead)this.updateEffects(dt);
   if(this.active){this.player.step(dt);this.player.hurt.step(dt);}
   // Bat form in the air (and during mist step); burst of red/black digital effects on every transformation.
   const batNow=this.form==='air'||!!this.mist;
-  if(this.active&&this.wasBat!==undefined&&batNow!==this.wasBat){const at=this.root.position.clone();at.y+=1.2;this.burst(at);}
+  if(this.active&&!this.dead&&!this.mist&&this.wasBat!==undefined&&batNow!==this.wasBat){const at=this.root.position.clone();at.y+=1.2;this.burst(at);}
   this.wasBat=batNow;
   if(this.backflip){this.backflip.t+=dt;if(this.backflip.t>=this.backflip.dur)this.backflip=null;}
   if(this.bat){this.bat.visible=batNow;this.visual.visible=!batNow;this.flapBat(dt,batNow);}
   // Wing flap: spread and still in flight, folded on the ground.
-  const t=performance.now()/1000,spread=this.form==='air'?(this.diving?.25:1):.35;
-  if(this.character.update){const clip=this.stagger>0?'Stunned':this.mist?'Roll':this.biting||this.swinging>0?(this.comboIdx%2?'Attack':'AttackLeft'):this.form==='air'?(this.diving?'Roll':'Fall'):this.form==='falling'?'Fall':this.walking?'Run':'Idle';this.character.update(clip,dt,{rate:clip==='Run'?(this.sprinting?VAMPIRE.ground.sprintAnimRate:VAMPIRE.ground.runAnimRate):1});}
-  this.wings.forEach((w,i)=>{w.rotation.y=(i?1:-1)*(1-spread)*1.2;w.rotation.z=(i?1:-1)*(this.form==='air'&&!this.diving&&!this.gliding?Math.sin(t*9)*.25:0);});
+  const t=performance.now()/1000,draw=this.harpoonCharge/VAMPIRE.harpoon.maxCharge;
+  const spread=batNow?(this.diving?.25:1-.65*draw):.35;
+  const burst=this.mist?{dir:this.mist.dir,t:this.mist.age/VAMPIRE.mist.time}:null;
+  const fold=burst?Math.sin(burst.t*Math.PI):0;
+  if(this.bat){
+   this.bat.scale.setScalar(1-.92*fold);
+   if(this.mist?.reversal)this.bat.rotateX(-2*Math.PI*burst.t);
+  }else this.visual.scale.setScalar(1-.87*fold);
+  this.bloodGlow.value=.62*(this.fuel/VAMPIRE.fuel.max)**2+(this.latched ? .24*Math.exp(-this.biteTick*13):0);
+  this.posePredator(dt);
+  this.wings.forEach((w,i)=>{w.rotation.y=(i?1:-1)*(1-spread)*1.2;w.rotation.z=(i?1:-1)*(batNow&&!this.diving&&!this.gliding?Math.sin(t*9)*.25*(1-draw)+.48*this.harpoonRelease/.28:0);});
   if(this.cloak){const batNow2=this.form==='air'||!!this.mist,show=this.enabled&&!(this.bat&&batNow2);this.cloak.setVisible(show);if(show){this.root.updateMatrixWorld(true);const p=this.root.position;this.cloak.update(dt,this.player?.surface?this.player.surface(p.x,p.z,p.y):p.y);}}
-  this.visualFx?.update(dt,{active:this.enabled,air:batNow,boost:this.speed>F_BOOST,diving:this.diving,gliding:this.gliding,mist:!!this.mist});
+  this.visualFx?.update(dt,{active:this.enabled&&!this.dead,burst,charge:draw,heading:this.heading,feeding:!!this.latched,yaw:this.visual.rotation.y,air:batNow,boost:this.speed>F_BOOST,diving:this.diving,gliding:this.gliding,mist:!!this.mist});
  }
 }
 
 export class VampirePlayer extends ManualHeroControls {
  constructor(hero,options){
   super(hero,{...options,cameraDistance:7.5,cameraHeight:3.4},{
-   hint:'AIR (bat): mouse steer · W throttle · S brake · A/D strafe · Space/Ctrl climb/sink · hold/release LMB Crimson Harpoon · Q dive bomb · RMB bite lunge (latches and drains) · T tag shot · hold R blood bomb · E land · C take off  |  GROUND: WASD · LMB pounce / claw combo · RMB bite lunge · Space jump · Alt run · Shift mist dash · C takeoff · perch on roofs  |  V vision · K refuel (debug)',
-   actions:[['Strike / Harpoon','Fire'],['Dive','KeyQ'],['Bite','Shield'],['Bomb','KeyR'],['Mist','ShiftLeft'],['Boost','AltLeft'],['Land','KeyE'],['Jump','Space'],['Fly','KeyC'],['Vision','KeyV'],['Tag','KeyT']],
+   hint:'AIR (bat): mouse steer · W throttle · S brake · A/D strafe · Space/Ctrl climb/sink · hold/release LMB Crimson Harpoon · Q dive bomb · RMB bite lunge (latches and drains) · T tag shot · hold R blood bomb · E land · C take off  |  GROUND: WASD · LMB pounce / claw combo · RMB bite lunge · Space jump · Alt run · Shift Bat Burst · latched R Crimson Reversal · C takeoff · perch on roofs  |  V vision',
+   actions:[['Strike / Harpoon','Fire'],['Dive','KeyQ'],['Bite','Shield'],['Bomb / Reverse','KeyR'],['Burst','ShiftLeft'],['Boost','AltLeft'],['Land','KeyE'],['Jump','Space'],['Fly','KeyC'],['Vision','KeyV'],['Tag','KeyT']],
    codes:['KeyW','KeyS','KeyA','KeyD','KeyQ','Space','KeyE','KeyK','KeyV','KeyR','KeyT','KeyC','ShiftLeft','ShiftRight','AltLeft','AltRight','ControlLeft','ControlRight']
   });
-  this.rightButton='Shield';
+  this.rightButton='Shield';this.allowRefill=!!options.allowRefill;
   this.hud.classList.add('vampire-player');
   const meter=document.createElement('div');meter.className='vampire-fuel';
   meter.style.cssText='position:absolute;left:50%;bottom:70px;transform:translateX(-50%);width:260px;height:12px;border:1px solid #ff6b81;background:#1a0008cc;border-radius:6px;overflow:hidden';
@@ -462,22 +647,55 @@ export class VampirePlayer extends ManualHeroControls {
   this.hud.append(meter);this.fuelBar=meter.firstChild;
   const debug=document.createElement('pre');debug.className='vampire-debug';
   debug.style.cssText='position:absolute;right:10px;top:70px;margin:0;padding:6px 8px;font:11px/1.35 monospace;color:#ffd0d8;background:#0009;border-radius:6px;pointer-events:none';
-  this.hud.append(debug);this.debug=debug;
+  debug.hidden=!this.allowRefill;this.hud.append(debug);this.debug=debug;
+  this.sight=this.hud.querySelector('i');
+  this.prompt=document.createElement('span');
+  this.prompt.style.cssText='position:absolute;left:50%;top:24px;transform:translateX(-50%);font:bold 11px monospace;white-space:nowrap;text-shadow:0 1px 3px black;color:#ffe6ec';
+  this.sight.append(this.prompt);
+ }
+ frame(){
+  super.frame();
+  if(this.hero.harpoonRelease>0){
+   const t=1-this.hero.harpoonRelease/.28;
+   this.camera.translateZ(-.38*Math.sin(Math.PI*t)*(1-t));
+  }
+  const h=this.hero,H=VAMPIRE.harpoon,aim=h.harpoonCharge>0;
+  // Project the actual flight line, never a target. The camera can lead a turn.
+  const style=this.sight.style;
+  if(aim){
+   this.camera.updateMatrixWorld();
+   const p=this.chest().addScaledVector(h.heading,50).project(this.camera);
+   style.left=(50+50*T.MathUtils.clamp(p.x,-.9,.9))+'%';
+   style.top=(50-50*T.MathUtils.clamp(p.y,-.88,.88))+'%';
+   const ready=h.harpoonCharge>=H.minCharge;
+   style.borderColor=ready?'#fff':'#ff2448';
+   style.boxShadow='0 0 9px #ff003c';
+   style.width=style.height=(22-12*h.harpoonCharge/H.maxCharge)+'px';
+   this.prompt.textContent=p.z>1||Math.abs(p.x)>1||Math.abs(p.y)>1?'TURNING':ready?'RELEASE':'DRAW';
+  }else{
+   if(this.sight.hasAttribute('style'))this.sight.removeAttribute('style');
+   this.prompt.textContent=h.latched?'E Drop · C Fly · Shift Burst · R Reversal (25)':
+    h.form==='air'&&this.keys.has('Fire')&&h.fuel<H.cost?'NEED '+H.cost+' BLOOD':'';
+  }
  }
  press(key){
-  this.keys.add(key);
   const h=this.hero;
-  if(key==='KeyQ'||(key==='Fire'&&this.hero.form==='ground'))this.diveTap=true;
+  if(h.dead||h.mist&&['Fire','Shield','KeyT','KeyR','KeyQ','KeyC','KeyE','ShiftLeft','ShiftRight'].includes(key))return;
+  this.keys.add(key);
+  if(h.latched&&key==='KeyR'){this.reversal();return;}
+  if(h.latched&&!['KeyC','KeyE','ShiftLeft','ShiftRight','KeyV'].includes(key))return;
+  if((key==='KeyQ'&&h.form==='air')||(key==='Fire'&&h.form==='ground'))this.diveTap=true;
   if(key==='KeyT')this.tagTap=true;
   if(key==='Shield'&&(h.form==='air'||h.form==='ground'))this.lungeTap=true;
   if(key==='ShiftLeft'||key==='ShiftRight')this.mistTap=true;
-  if(key==='KeyE'&&h.form==='air'&&!h.diving)this.land();
+  if(key==='KeyE'&&h.latched)this.unlatch();
+  else if(key==='KeyE'&&h.form==='air'&&!h.diving&&!h.lunge)this.land();
   if(key==='KeyC'&&(h.form==='ground'||h.form==='falling'))this.takeoff();
-  if(key==='Space'&&h.form==='ground')this.jump();
-  if(key==='KeyK'&&VAMPIRE.fuel.debugRefill)h.fuel=VAMPIRE.fuel.max;
+  if(key==='Space'&&h.form==='ground'&&!this.mistTap)this.jump();
+  if(key==='KeyK'&&this.allowRefill&&VAMPIRE.fuel.debugRefill)h.fuel=VAMPIRE.fuel.max;
   if(key==='KeyV')h.visionToggle=!h.visionToggle;
  }
- clear(){super.clear();this.diveTap=this.tagTap=this.mistTap=this.lungeTap=false;this.harpoonWasHeld=false;this.hero.harpoonCharge=0;this.hero.harpoonHoldTime=0;this.hero.harpoonRelease=0;if(this.hero.biting&&!this.hero.latched)this.hero.biting=false;this.hero.bombCharge=0;this.hero.hideHarpoonCharge?.();}
+ clear(){super.clear();this.diveTap=this.tagTap=this.mistTap=this.lungeTap=false;this.harpoonWasHeld=this.harpoonLocked=false;this.hero.hideHarpoonCharge();this.hero.harpoonCharge=0;this.hero.harpoonHoldTime=0;this.hero.harpoonRelease=0;if(this.hero.biting&&!this.hero.latched)this.hero.biting=false;this.hero.bombCharge=0;this.hero.hideHarpoonCharge?.();}
  enter(intro={yaw:Math.PI},respawn=true){
   this.clear();const h=this.hero;
   if(!h.active)this.savedLens={fov:this.camera.fov,near:this.camera.near};
@@ -513,10 +731,11 @@ export class VampirePlayer extends ManualHeroControls {
  }
  takeoff(){
   const h=this.hero,F=VAMPIRE;
-  if(h.latched){this.unlatch(false);}
+  if(h.mist||h.pounce||h.gdash)return;
+  if(h.latched){this.unlatch();h.stagger=0;}
   const quick=F.ground.quickEscapeLaunch&&(h.stagger>0||h.biting);
   if((h.stagger>0&&!quick)||(h.biting&&!quick)||h.fuel<F.fuel.takeoffCost){h.lastEvent=h.fuel<F.fuel.takeoffCost?'not enough fuel to take off':'cannot take off now';return;}
-  h.biting=false;h.stagger=0;
+  h.cancelAttack();h.stagger=0;
   h.spendFuel(F.fuel.takeoffCost);h.form='air';h.takeoffVulnerability=F.defense.takeoffWindow;h.speed=F.ground.takeoffSpeed;
   h.heading.copy(this.aimDirection());h.heading.y=Math.max(h.heading.y,.5);h.heading.normalize();
   h.root.position.y+=.5;h.lastEvent='take off';
@@ -528,7 +747,7 @@ export class VampirePlayer extends ManualHeroControls {
  }
  startDive(){
   const h=this.hero,D=VAMPIRE.dive;
-  if(h.diveCooldown>0||h.fuel<D.cost||h.form!=='air'||h.gliding)return;
+  if(h.lunge||h.diveCooldown>0||h.fuel<D.cost||h.form!=='air'||h.gliding)return;
   sfx.play('vampireDive',{at:h.root.position});h.spendFuel(D.cost);h.diving=true;
   const dir=this.aimDirection();dir.y=Math.min(dir.y,D.minDownPitch);h.heading.copy(dir.normalize());h.speed=D.speed;h.lastEvent='dive!';
  }
@@ -548,31 +767,31 @@ export class VampirePlayer extends ManualHeroControls {
  step(dt){
   const h=this.hero,F=VAMPIRE,p=h.root.position;
   if(this.paused())return;
-  if(h.dead){this.refreshHud();return;}
+  if(h.dead){if(h.form==='falling')this.fall(dt);this.refreshHud();return;}
+  h.lungeCooldown=Math.max(0,(h.lungeCooldown||0)-dt);
   h.stagger=Math.max(0,h.stagger-dt);h.diveCooldown=Math.max(0,h.diveCooldown-dt);h.harpoonCooldown=Math.max(0,h.harpoonCooldown-dt);h.pullUp=Math.max(0,h.pullUp-dt);
   h.tagCooldown=Math.max(0,h.tagCooldown-dt);h.fearCooldown=Math.max(0,(h.fearCooldown||0)-dt);h.mistCooldown=Math.max(0,h.mistCooldown-dt);h.swingLock=Math.max(0,h.swingLock-dt);h.swinging=Math.max(0,h.swinging-dt);
   h.comboTimer=Math.max(0,h.comboTimer-dt);h.chainTimer=Math.max(0,h.chainTimer-dt);h.pounceCooldown=Math.max(0,h.pounceCooldown-dt);h.takeoffVulnerability=Math.max(0,h.takeoffVulnerability-dt);
+  h.tearTime=Math.max(0,h.tearTime-dt);
   h.harpoonRelease=Math.max(0,(h.harpoonRelease||0)-dt);
-  if(h.hitStop>0){h.hitStop=Math.max(0,h.hitStop-dt);this.refreshHud();return;}
-  if(h.comboTimer<=0&&h.pendingHit<0)h.comboIdx=0;if(h.chainTimer<=0&&!h.pounce)h.chainCount=0;
+  if(h.hitStop>0){
+   h.hitStop=Math.max(0,h.hitStop-dt);
+   // A distant projectile can hit after we have already changed form.
+   if(!h.latched&&!h.mist&&!this.mistTap){this.refreshHud();return;}
+  }
+  if(!h.latched&&h.comboTimer<=0&&h.pendingHit<0)h.comboIdx=0;if(h.chainTimer<=0&&!h.pounce)h.chainCount=0;
   // Mist is a short bat escape. Resolve its transformation before attacks so simultaneous inputs cannot fire through it.
   if(this.mistTap){this.mistTap=false;this.startMist();}
-  if(h.mist){this.mistStep(dt);p.x=T.MathUtils.clamp(p.x,this.bounds.minX,this.bounds.maxX);p.z=T.MathUtils.clamp(p.z,this.bounds.minZ,this.bounds.maxZ);this.refreshHud();return;}
+  if(h.mist){this.diveTap=this.tagTap=this.lungeTap=false;this.mistStep(dt);p.x=T.MathUtils.clamp(p.x,this.bounds.minX,this.bounds.maxX);p.z=T.MathUtils.clamp(p.z,this.bounds.minZ,this.bounds.maxZ);this.refreshHud();return;}
+  if(h.latched){
+   this.diveTap=this.tagTap=this.lungeTap=false;
+   this.biteStep(dt);this.refreshHud();return;
+  }
   if(this.diveTap){this.diveTap=false;if(h.form==='air')this.startDive();else if(h.form==='ground')this.groundAttack();}
-  const H=VAMPIRE.harpoon,canStartHarpoon=h.form==='air'&&!h.diving&&!h.mist&&h.harpoonCooldown<=0&&h.fuel>=H.cost;
-  let firing=this.keys.has('Fire')&&(this.harpoonWasHeld?(h.form==='air'&&!h.diving&&!h.mist&&h.harpoonCharge>0):canStartHarpoon);
-  if(this.keys.has('Fire')&&!this.harpoonWasHeld&&h.form==='air'&&!h.diving&&!h.mist&&!canStartHarpoon&&h.fuel<H.cost)h.lastEvent='not enough blood for Crimson Harpoon';
-  if(firing){
-   if(!this.harpoonWasHeld){h.harpoonCharge=0;h.harpoonHoldTime=0;}
-   h.harpoonCharge=Math.min(H.maxCharge,h.harpoonCharge+dt);h.harpoonHoldTime=(h.harpoonHoldTime||0)+dt;
-   if(h.harpoonHoldTime>=(H.maxHold||2.4)){const charge=h.harpoonCharge;h.harpoonCharge=0;h.harpoonHoldTime=0;h.hideHarpoonCharge();this.launchHarpoon(charge);firing=false;}
-   else{const c=T.MathUtils.clamp(h.harpoonCharge/H.maxCharge,0,1),at=this.chest(),hd=h.heading.clone().normalize();h.fx.charge.visible=true;h.fx.charge.position.copy(at);h.fx.charge.scale.setScalar(.2+c*.42);h.fx.charge.material.opacity=.22+.52*c;const cg=h.fx.harpoonChargeGroup;cg.visible=true;cg.position.copy(at).addScaledVector(hd,.95+.35*c);cg.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),hd);cg.scale.setScalar(.45+.75*c);cg.userData.ring.rotation.z+=dt*(6+10*c);h.lastEvent=`charging Crimson Harpoon ${Math.round(c*100)}%`;}
-  }else if(this.harpoonWasHeld){const charge=h.harpoonCharge||0;h.harpoonCharge=0;h.harpoonHoldTime=0;h.hideHarpoonCharge();if(h.harpoonCooldown<=0&&charge>0)this.launchHarpoon(charge);}
-  else if(!h.bombCharge)h.hideHarpoonCharge();
-  this.harpoonWasHeld=firing;
+  this.harpoonStep(dt);
   // Holding the primary attack continuously chains the three-hit ground combo as soon as each swing recovers.
   if(h.form==='ground'&&this.keys.has('Fire')&&h.swingLock<=0&&!h.pounce)this.groundAttack();
-  h.lungeCooldown=Math.max(0,(h.lungeCooldown||0)-dt);if(!h.mist)h.invuln=!!h.lunge||!!h.gdash;// the lunge dash is invincible
+  if(!h.mist)h.invuln=!!h.lunge||!!h.gdash;// the lunge dash is invincible
   if(this.lungeTap){this.lungeTap=false;this.startLunge();}
   if(this.tagTap){this.tagTap=false;this.tagShot();}
   if(h.pendingHit>=0){h.pendingHit-=dt;if(h.pendingHit<0)this.clawHit();}
@@ -593,9 +812,9 @@ export class VampirePlayer extends ManualHeroControls {
  }
  fly(dt){
   const h=this.hero,F=VAMPIRE,p=h.root.position,k=this.keys;
-  // Falcon-style jet flight: the mouse steers freely toward the crosshair; W throttle, S air brake, A/D strafe and bank, Space/Ctrl climb and sink, Shift afterburner.
+  // Falcon-style jet flight: the mouse steers freely toward the crosshair; W throttle, S air brake, A/D strafe and bank, Space/Ctrl climb and sink, Alt afterburner.
   const FL=F.flight,sy=this.stick.value.y,sx=this.stick.value.x;
-  const boost=(k.has('AltLeft')||k.has('AltRight'))&&h.fuel>0&&!h.diving,throttle=(k.has('KeyW')||sy>.3)&&!h.diving,slow=(k.has('KeyS')||sy<-.3)&&!h.diving;
+  const boost=(k.has('AltLeft')||k.has('AltRight'))&&!h.diving,throttle=(k.has('KeyW')||sy>.3)&&!h.diving,slow=(k.has('KeyS')||sy<-.3)&&!h.diving;
   const sideIn=Number(k.has('KeyD'))-Number(k.has('KeyA'))+sx,liftIn=Number(k.has('Space'))-Number(k.has('ControlLeft')||k.has('ControlRight'));
   h.strafe=T.MathUtils.lerp(h.strafe||0,T.MathUtils.clamp(sideIn,-1,1)*FL.strafeSpeed,1-Math.exp(-FL.strafeAccel*dt));
   h.lift=T.MathUtils.lerp(h.lift||0,liftIn*FL.climbSpeed,1-Math.exp(-FL.strafeAccel*dt));
@@ -630,10 +849,10 @@ export class VampirePlayer extends ManualHeroControls {
     const hit=this.lungeContact(q);
     if(hit){p.copy(q);return this.latch(hit);}
     const fl=this.surface(q.x,q.z,p.y),roof=F.lunge.landOnBuildings?this.buildingAt(q):null;
-    if(roof){q.y=roof.top;p.copy(q);h.lunge=null;h.form='ground';h.speed=0;h.velocity.set(0,0,0);h.lastEvent='lunge landed on a rooftop';return;}
-    if(q.y<=fl+.3){q.y=fl;p.copy(q);h.lunge=null;h.form='ground';h.speed=0;h.velocity.set(0,0,0);h.lastEvent='lunge hit the ground: transformed';return;}
+    if(roof){q.y=roof.top;p.copy(q);h.lunge=null;h.invuln=false;h.form='ground';h.speed=0;h.velocity.set(0,0,0);h.lastEvent='lunge landed on a rooftop';return;}
+    if(q.y<=fl+.3){q.y=fl;p.copy(q);h.lunge=null;h.invuln=false;h.form='ground';h.speed=0;h.velocity.set(0,0,0);h.lastEvent='lunge hit the ground: transformed';return;}
    }
-   if(h.lunge.t<=0){h.lunge=null;h.lastEvent='lunge ended';}
+   if(h.lunge.t<=0){h.lunge=null;h.invuln=false;h.speed=Math.min(h.speed,FL.boostSpeed);h.lastEvent='lunge ended';}
   }else if(h.diving){
    if(this.diveContact(next))return this.endDive(next,true);
    if(next.y<=floor+.3){next.y=floor;p.copy(next);return this.endDive(next,false);}
@@ -644,7 +863,11 @@ export class VampirePlayer extends ManualHeroControls {
   next.y=Math.min(next.y,F.flight.ceiling);
   p.copy(next);
   this.orient(h.heading,dt);
-  if(!h.bat)h.visual.rotation.set((h.diving?1.2:.9)-h.heading.y*.6,Math.atan2(h.heading.x,h.heading.z),0,'YXZ');
+  if(h.harpoonCharge>0)this.poseHarpoon();
+  if(!h.bat){
+   const pitch=(h.diving?1.2:.9)-h.heading.y*.6-.2*h.harpoonCharge/F.harpoon.maxCharge+.25*h.harpoonRelease/.28;
+   h.visual.rotation.set(pitch,Math.atan2(h.heading.x,h.heading.z),h.roll,'YXZ');
+  }
  }
  // The building box a point is inside (below its roof, above the terrain), if any.
  buildingAt(q){
@@ -654,7 +877,7 @@ export class VampirePlayer extends ManualHeroControls {
  startLunge(){
   const h=this.hero,L=VAMPIRE.lunge;
   const fromGround=h.form==='ground';
-  if((h.form!=='air'&&!fromGround)||h.diving||h.lunge||h.mist||h.latched||(h.lungeCooldown||0)>0||(!fromGround&&h.fuel<L.cost))return;
+  if((h.form!=='air'&&!fromGround)||h.pounce||h.diving||h.lunge||h.mist||h.latched||(h.lungeCooldown||0)>0||(!fromGround&&h.fuel<L.cost))return;
   if(fromGround){// human form: an invincible ground dash (like Kage's) along the aim that latches onto the first enemy it touches
    if(h.swingLock>0||h.stagger>0||h.gdash)return;
    const d=this.aimDirection();d.y=0;if(d.lengthSq()<1e-6)d.set(Math.sin(this.yaw),0,Math.cos(this.yaw));d.normalize();
@@ -668,20 +891,90 @@ export class VampirePlayer extends ManualHeroControls {
   return null;
  }
  // The lunge connected: he transforms in place, clings to the robot and drains it.
- latch(unit){
-  const h=this.hero;h.lunge=null;h.gdash=null;h.form='ground';h.speed=0;h.velocity.set(0,0,0);h.latched=unit;h.latchKeys=null;h.biting=true;h.biteTime=0;h.biteTick=0;h.latchClawTick=0;h.latchAge=0;h.lastEvent='latched on: draining';h.shake?.(1);
+ latch(unit,contact=null){
+  const h=this.hero,n=contact||h.nearestShape(unit,this.chest());
+  if(!unit.alive||!n)return false;
+  h.cancelAttack();h.form='ground';h.speed=0;h.velocity.set(0,0,0);
+  h.hitStop=0;h.stagger=0;h.rakeLeft=h.doubleRake=false;h.latched=h.biteTarget=unit;h.biting=true;h.perched=false;
+  h.biteTime=h.biteTick=h.latchClawTick=0;
+  // Keep a local contact on the same moving body part. Some enemies rebuild
+  // their shape objects each frame, so keep the slot and part name.
+  const offset=this.chest().sub(n.point),rotation=n.shape.rotation;
+  if(rotation)offset.applyQuaternion(new T.Quaternion().copy(rotation).invert());
+  if(offset.lengthSq()<.01)offset.set(0,0,-1);
+  const half=n.shape.half;
+  if(half)offset.clamp(new T.Vector3(-half.x,-half.y,-half.z),half);
+  const outward=offset.clone().setY(0);
+  if(outward.lengthSq()<.01)outward.set(0,0,-1);
+  offset.addScaledVector(outward.normalize(),.68);
+  h.latchAnchor={index:unit.shapes.indexOf(n.shape),part:n.shape.part,offset};
+  this.followLatch();
+  h.lastEvent='latched on: draining';h.shake?.(1);
+  return true;
  }
- // Boss drain is over: backflip off the boss and resume flight, climbing away from it.
- backflipOff(near){
-  const h=this.hero,p=h.root.position,away=new T.Vector3(p.x-near.point.x,0,p.z-near.point.z);
-  if(away.lengthSq()<1e-4)away.set(-Math.sin(this.yaw),0,-Math.cos(this.yaw));
-  away.normalize();h.heading.set(away.x*.6,.8,away.z*.6).normalize();
-  h.latched=null;h.latchKeys=null;h.biting=false;h.form='air';h.speed=VAMPIRE.flight.cruiseSpeed;h.velocity.set(0,0,0);h.lunge=null;
-  h.backflip={t:0,dur:VAMPIRE.lunge.bossBackflip};h.lastEvent='boss drained: backflip, back to flight';h.shake?.(.6);
+ followLatch(){
+  const h=this.hero,u=h.latched,a=h.latchAnchor;
+  if(!u?.alive||u.hidden||!u.shapes?.length)return null;
+  let shape=u.shapes[a.index];
+  if(!shape||shape.part!==a.part)shape=u.shapes.find(s=>s.part===a.part)||u.shapes[0];
+  const point=new T.Vector3().copy(shape.center),p=h.root.position;
+  p.copy(a.offset);if(shape.rotation)p.applyQuaternion(shape.rotation);
+  p.add(point);p.y=Math.max(p.y-1.2,this.surface(p.x,p.z,p.y));
+  h.visual.rotation.set(0,Math.atan2(point.x-p.x,point.z-p.z),0);
+  return {point,part:shape.part};
  }
- unlatch(forced=false){const h=this.hero;if(!h.latched)return;h.latched=null;h.latchKeys=null;h.biting=false;h.biteTarget=null;h.biteTime=0;h.biteTick=0;h.latchClawTick=0;h.latchAge=0;h.form='falling';h.velocity.set(0,0,0);h.invuln=false;h.lunge=null;h.gdash=null;h.swinging=0;h.walking=false;if(forced){h.stagger=0;h.lastEvent='knockback broke the latch';}}
- launchHarpoon(charge){
-  const h=this.hero,H=VAMPIRE.harpoon;if(h.form!=='air'||h.diving||h.mist||charge<H.minCharge||h.fuel<H.cost){h.lastEvent=h.fuel<H.cost?'not enough blood for Crimson Harpoon':'Harpoon charge cancelled';return false;}
+ unlatch(forced=false){
+  const h=this.hero;if(!h.latched)return;
+  h.latched=h.latchAnchor=null;
+  h.biteTime=h.biteTick=h.latchClawTick=0;
+  h.cancelAttack();h.form='falling';h.velocity.set(0,0,0);
+  h.lastEvent=forced?'knockback broke the latch':'released';
+ }
+ canHunt(){
+  const h=this.hero;
+  return h.active&&!h.dead&&h.form==='air'&&!h.diving&&!h.lunge&&!h.mist&&!h.bombCharge&&
+   !h.stagger&&!h.harpoonCooldown&&h.fuel>=VAMPIRE.harpoon.cost;
+ }
+ harpoonStep(dt){
+  const h=this.hero,H=VAMPIRE.harpoon,held=this.keys.has('Fire');
+  if(!held)this.harpoonLocked=false;
+  if(!held||!this.canHunt()||this.lungeTap||this.harpoonLocked){
+   if(!held&&this.harpoonWasHeld&&!this.lungeTap)this.launchHarpoon();
+   h.harpoonCharge=h.harpoonHoldTime=0;this.harpoonWasHeld=false;
+   if(!h.bombCharge)h.hideHarpoonCharge();
+   return;
+  }
+  if(!this.harpoonWasHeld)sfx.play('vampireDrain',{at:h.root.position,rate:1.16});
+  if(h.harpoonHoldTime<H.minCharge&&h.harpoonHoldTime+dt>=H.minCharge)sfx.play('vampireTag',{at:h.root.position,rate:1.32});
+  this.harpoonWasHeld=true;
+  h.harpoonHoldTime+=dt;
+  if(h.harpoonHoldTime>=H.maxHold){
+   // Do not fire for the player, or restart a charge on a held button.
+   this.harpoonLocked=true;this.harpoonWasHeld=false;
+   h.harpoonCharge=h.harpoonHoldTime=0;h.hideHarpoonCharge();return;
+  }
+  h.harpoonCharge=Math.min(H.maxCharge,h.harpoonHoldTime);
+ }
+ poseHarpoon(){
+  const h=this.hero,H=VAMPIRE.harpoon,c=h.harpoonCharge/H.maxCharge,at=this.chest();
+  const {charge,harpoonChargeGroup:g}=h.fx;
+  charge.visible=g.visible=true;
+  charge.position.copy(at);charge.scale.setScalar(.34-.17*c);charge.material.opacity=.25+.5*c;
+  g.position.copy(at).addScaledVector(h.heading,1.15+.85*c);
+  g.quaternion.setFromUnitVectors(h.fwdAxis,h.heading);
+  g.scale.set(.85,.85,.35+1.55*c);
+  g.userData.ring.rotation.z=h.harpoonHoldTime*11;
+  g.userData.ring.scale.setScalar(1.8-1.22*c);
+  for(let i=0;i<g.userData.shards.length;i++){
+   const chip=g.userData.shards[i],u=(i/10+h.harpoonHoldTime*1.9)%1,a=i*2.4+u*3;
+   const radius=(1-u)*(.95-.42*c);
+   chip.position.set(radius*Math.cos(a),radius*Math.sin(a),u-.8);
+   chip.rotation.z=a;
+  }
+ }
+ launchHarpoon(){
+  const h=this.hero,H=VAMPIRE.harpoon,charge=h.harpoonCharge;
+  if(!this.canHunt()||!this.harpoonWasHeld||charge<H.minCharge||this.keys.has('Fire'))return false;
   h.spendFuel(H.cost);h.harpoonCooldown=H.cooldown;h.harpoonRelease=.28;const dir=h.heading.clone().normalize(),from=this.chest(),scale=T.MathUtils.clamp(charge/H.maxCharge,0,1);
   const mesh=new T.Group(),core=new T.Mesh(new T.CylinderGeometry(.055,.12,1.65,8),new T.MeshBasicMaterial({color:0x12040a,toneMapped:false})),blade=new T.Mesh(new T.ConeGeometry(.16,.85,8),new T.MeshBasicMaterial({color:0xff1a38,toneMapped:false})),aura=new T.Mesh(new T.CylinderGeometry(.11,.24,1.5,8),new T.MeshBasicMaterial({color:0xff3050,transparent:true,opacity:.55,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
   blade.position.y=1.1;mesh.add(core,blade,aura);
@@ -689,8 +982,9 @@ export class VampirePlayer extends ManualHeroControls {
   const pts=new Float32Array(30);for(let k=0;k<10;k++){pts[k*3]=from.x;pts[k*3+1]=from.y;pts[k*3+2]=from.z;}
   const trailGeo=new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(pts,3)),trail=new T.Line(trailGeo,new T.LineBasicMaterial({color:0xff2848,transparent:true,opacity:.95,toneMapped:false}));
   mesh.scale.setScalar(.85+.4*scale);mesh.position.copy(from);mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir);h.scene.add(mesh,trail);
+  h.shock(from.clone().addScaledVector(dir,-.6),dir,2.25);
   sfx.play('vampireCast',{at:from,rate:1.35});h.bloodSpray(from,8);h.shake?.(.45);
-  h.harpoons.push({mesh,trail,history:[from.clone()],position:from,direction:dir,speed:H.speed,launchSpeed:h.speed,life:H.life,age:0,charge});h.stats.harpoon=(h.stats.harpoon||0)+1;h.lastEvent='Crimson Harpoon away';return true;
+  h.harpoons.push({mesh,trail,history:[from.clone()],position:from,direction:dir,speed:H.speed,launchSpeed:h.speed,downSpeed:-h.speed*dir.y-(h.lift||0),life:H.life,age:0,charge});h.stats.harpoon=(h.stats.harpoon||0)+1;h.lastEvent='Crimson Harpoon away';return true;
  }
  diveContact(point){
   for(const unit of this.hero.getUnits?.()||[]){
@@ -714,14 +1008,14 @@ export class VampirePlayer extends ManualHeroControls {
   for(let i=1;i<=steps;i++){
    q.copy(p).addScaledVector(seg,i/steps);
    const top=this.surface(q.x,q.z,p.y);
-   if(top>p.y+.6||top<p.y-.6){h.gdash=null;h.lastEvent='dash blocked';return;}
+   if(top>p.y+.6||top<p.y-.6){h.gdash=null;h.invuln=false;h.lastEvent='dash blocked';return;}
    q.y=top;
    const hit=this.lungeContact(new T.Vector3(q.x,q.y+1.2,q.z));
    if(hit){p.copy(q);return this.latch(hit);}
   }
   p.addScaledVector(seg,1);p.y=this.surface(p.x,p.z,p.y);
   h.trail?.();
-  g.t-=dt;if(g.t<=0){h.gdash=null;h.lastEvent='dash ended';}
+  g.t-=dt;if(g.t<=0){h.gdash=null;h.invuln=false;h.lastEvent='dash ended';}
  }
  walk(dt){
   const h=this.hero,F=VAMPIRE,p=h.root.position,k=this.keys;
@@ -780,7 +1074,7 @@ export class VampirePlayer extends ManualHeroControls {
   const robots=h.robots();
   for(const unit of robots){const n=h.nearestShape(unit,origin);if(!n||n.dist>P.range)continue;
    const v=n.point.clone().sub(origin),distance=v.length();if(distance<P.zeroVectorThreshold)continue;const dot=dir.dot(v.multiplyScalar(1/distance));if(dot<P.coneCos)continue;
-   const tagged=h.tags.has(unit),entity=unit.entity||{},hp=Number(entity.health??entity.hp??unit.health),max=Number(entity.maxHealth??entity.maxHp??unit.maxHealth),wounded=Number.isFinite(hp)&&Number.isFinite(max)&&max>0&&hp/max<P.woundedThreshold;
+   const tagged=h.tags.has(unit)||h.marks.has(unit),entity=unit.entity||{},hp=Number(entity.health??entity.hp??unit.health),max=Number(entity.maxHealth??entity.maxHp??unit.maxHealth),wounded=Number.isFinite(hp)&&Number.isFinite(max)&&max>0&&hp/max<P.woundedThreshold;
    const nearby=robots.filter(other=>other!==unit&&h.nearestShape(other,n.point)?.dist<P.isolationRadius).length,isolation=nearby===0;
    const score=(1-dot)*P.aimScoreScale+n.dist*P.distanceScoreScale-(tagged?P.tagPriority:0)-(wounded?P.woundPriority:0)-(isolation?P.isolationPriority:0);
    if(!best||score<best.score)best={unit,point:n.point.clone(),dist:n.dist,score};
@@ -792,7 +1086,15 @@ export class VampirePlayer extends ManualHeroControls {
   const target=this.selectPounceTarget();
   if(target&&target.dist>VAMPIRE.claw.range&&h.pounceCooldown<=0&&h.fuel>=P.cost){
    const from=h.root.position.clone(),away=from.clone().sub(target.point).setY(0);if(away.lengthSq()<P.zeroVectorThreshold)away.set(P.fallbackX,0,P.fallbackZ);away.normalize();
-   const landing=target.point.clone().addScaledVector(away,P.adjacentDistance);landing.y=this.surface(landing.x,landing.z,from.y);
+   const landing=target.point.clone().addScaledVector(away,P.adjacentDistance);
+   landing.y=this.surface(landing.x,landing.z,from.y);
+   // Commit to the embedded lance's current location. A moving target
+   // can still evade the leap. Never redirect it in midair.
+   const mark=h.marks.get(target.unit);
+   if(mark&&mark.mesh.position.distanceTo(this.chest())<=P.range){
+    landing.copy(mark.mesh.position).addScaledVector(away,.68);
+    landing.y=Math.max(this.surface(landing.x,landing.z,from.y),landing.y-1.2);
+   }
    sfx.play('vampireLunge',{at:from,rate:1.3});h.pounce={age:0,from,to:landing,target:target.unit};h.pounceCooldown=P.cooldown;h.spendFuel(P.cost);if(h.comboTimer<=0)h.comboIdx=0;h.comboTimer=Math.max(h.comboTimer,P.chainWindow);h.chainTimer=Math.max(h.chainTimer,P.chainWindow);h.invuln=false;h.lastEvent='pounce';return;
   }
   this.claw();
@@ -804,12 +1106,31 @@ export class VampirePlayer extends ManualHeroControls {
   h.visual.rotation.set(0,Math.atan2(a.to.x-a.from.x,a.to.z-a.from.z),0);
   if(t>=1){p.copy(a.to);h.pounce=null;h.invuln=false;const landing=this.chest();
    for(const unit of h.robots()){const n=h.nearestShape(unit,landing);if(n&&n.dist<=P.landRadius)unit.entity?.stun?.(P.landStagger);}
-   h.boom(p.clone(),VAMPIRE.feel.landingImpactRadius);h.shake?.(VAMPIRE.feel.landingImpactRadius*VAMPIRE.feel.landingShakeScale);
-   if(h.comboTimer<=0)h.comboIdx=0;h.comboTimer=Math.max(h.comboTimer,P.chainWindow);h.chainTimer=Math.max(h.chainTimer,P.chainWindow);this.claw();
+   h.shock(p.clone().addScaledVector(UP,.08),UP,VAMPIRE.feel.landingImpactRadius);h.shake?.(VAMPIRE.feel.landingImpactRadius*VAMPIRE.feel.landingShakeScale);
+   if(h.comboTimer<=0)h.comboIdx=0;h.comboTimer=Math.max(h.comboTimer,P.chainWindow);h.chainTimer=Math.max(h.chainTimer,P.chainWindow);
+   const mark=h.marks.get(a.target);
+   const contact=mark&&mark.mesh.position.distanceTo(landing)<=VAMPIRE.lunge.contact;
+   const n=contact?{shape:mark.shape,point:new T.Vector3().copy(mark.shape.center),dist:0}:
+    a.target.alive&&h.nearestShape(a.target,landing);
+   if(n&&n.dist<=VAMPIRE.lunge.contact&&this.latch(a.target,n)){
+    if(mark){
+     const at=this.chest(),out=at.clone().sub(n.point).normalize();
+     if(h.strike(a.target,PREDATOR.execution,'vampire-execution',n.point,{part:n.shape.part,firstStrike:false,stun:false})){
+      h.clearMark(a.target);h.tearTime=.36;
+      h.shock(at,out,2.4);h.bloodSpray(at,14,out);h.shake?.(1.5);
+      sfx.play('vampireFinish',{at});h.lastEvent='Blood Mark torn free';
+     }
+    }
+    if(!a.target.alive)this.unlatch();
+    else if(h.latched===a.target)this.latchClaw(n);
+   }
+   else if(p.y>this.surface(p.x,p.z,p.y)+.1){
+    h.form='falling';h.velocity.set(0,0,0);
+   }else this.claw();
   }
  }
  updatePounceCameraLean(){
-  const P=VAMPIRE.pounce,C=VAMPIRE.feel,target=this.hero.form==='ground'&&this.hero.pounceCooldown<=0?this.selectPounceTarget():null;
+  const P=VAMPIRE.pounce,C=VAMPIRE.feel,target=!this.hero.latched&&this.hero.form==='ground'&&this.hero.pounceCooldown<=0?this.selectPounceTarget():null;
   if(!this.camera)return;let lean=0;
   if(target){const right=new T.Vector3(1,0,0).applyQuaternion(this.camera.quaternion),to=target.point.clone().sub(this.camera.position).normalize();lean=T.MathUtils.clamp(right.dot(to),-1,1)*C.cameraLean;}
   this.camera.rotation.z=T.MathUtils.lerp(this.camera.rotation.z,lean,1-Math.exp(-C.cameraLeanSharpness/C.cameraLeanRate));
@@ -833,7 +1154,7 @@ export class VampirePlayer extends ManualHeroControls {
   for(const unit of h.robots()){
    const n=h.nearestShape(unit,origin);if(!n||n.dist>range)continue;
    const to=n.point.clone().sub(origin).setY(0).normalize();if(face.dot(to)<arc)continue;
-   h.strike(unit,C.damage*(fin?C.finisherMult:1),'vampire-claw',n.point);hits++;last=n.point;
+   if(h.strike(unit,C.damage*(fin?C.finisherMult:1),'vampire-claw',n.point,{part:n.shape.part})){hits++;last=n.point;}
   }
   if(hits){
    h.fuel=Math.min(VAMPIRE.fuel.max,h.fuel+C.fuelOnHit*hits+(fin?C.finisherFuel:0));h.stats.claw+=hits;h.shake?.(fin?2.2:.5);
@@ -842,33 +1163,40 @@ export class VampirePlayer extends ManualHeroControls {
   }
   h.lastEvent=`claw ${h.pendingIdx+1}: ${hits} hit`;h.pendingHit=-1;
  }
- // --- drain bite (hold RMB on the ground): rooted channel on the nearest robot in front.
+ // Claw and feeding beats run independently while attached.
+ latchClaw(n){
+  const h=this.hero,u=h.latched,idx=h.comboIdx%3;
+  h.doubleRake=idx===2;h.rakeLeft=!h.rakeLeft;h.comboIdx=(idx+1)%3;h.swinging=.24;
+  if(!h.tearTime)h.rakeFx(this.chest(),h.visual.rotation.y,h.rakeLeft,h.doubleRake);
+  sfx.play('vampireClaw',{at:n.point,rate:1.05+.05*idx});
+  if(h.strike(u,VAMPIRE.claw.damage*VAMPIRE.bite.latchClawScale,'vampire-claw',n.point,{part:n.part,firstStrike:false,stun:false})){
+   if(!h.tearTime)h.bloodSpray(this.chest(),idx===2?6:3);
+   h.fuel=Math.min(VAMPIRE.fuel.max,h.fuel+VAMPIRE.claw.fuelOnHit*.5);h.stats.claw++;
+  }
+  if(!u.alive)this.unlatch();
+ }
  biteStep(dt){
   const h=this.hero,B=VAMPIRE.bite;
   if(h.latched){
-   const u=h.latched;h.latchAge+=dt;
-   const n=u.alive?h.nearestShape(u,this.chest()):null;
-   // The latched drain channels until the target dies or the player acts (any new key/button press or stick input).
-   if(!h.latchKeys)h.latchKeys=new Set(this.keys);
-   const boss=!!u.entity?.isBoss;// bosses: a fixed-length drain, then a backflip off
-   const acted=!boss&&h.latchAge>.25&&([...this.keys].some(k=>k!=='Shield'&&!h.latchKeys.has(k))||Math.hypot(this.stick.value.x,this.stick.value.y)>.5);
-   for(const k of h.latchKeys)if(!this.keys.has(k))h.latchKeys.delete(k);
-   if(boss&&n&&h.biting&&h.latchAge>=VAMPIRE.lunge.bossDrain)return this.backflipOff(n);
-   if(!n||!h.biting||acted)return this.unlatch();
-   h.biteTime+=dt;h.visual.rotation.set(0,Math.atan2(n.point.x-h.root.position.x,n.point.z-h.root.position.z),0);
-   const tick=boss?(VAMPIRE.lunge.bossTick||B.tick):B.tick,mult=boss?(VAMPIRE.lunge.bossBiteMult||1):1;
-   h.fuel=Math.min(VAMPIRE.fuel.max,h.fuel+B.fuelPerSec*mult*dt);h.biteTick+=dt;
-   if(h.biteTick>=tick){sfx.play('vampireDrain',{at:n.point});h.biteTick-=tick;h.strike(u,B.dps*tick*mult,'vampire-bite',n.point,{stun:!boss});h.onBiteHeal?.(boss?2.5:1.5);h.stats.bite++;}
-   h.latchClawTick=(h.latchClawTick||0)+dt;
-   const clawInterval=B.latchClawInterval||.48;
-   if(h.latchClawTick>=clawInterval){
-    h.latchClawTick-=clawInterval;
-    const idx=h.comboIdx%3;h.comboIdx=(idx+1)%3;h.swinging=.22;
-    const latchYaw=Math.atan2(n.point.x-h.root.position.x,n.point.z-h.root.position.z);
-    h.slashFx(idx,latchYaw,this.chest());h.bloodSpray(n.point,idx===2?9:5);
-    sfx.play('vampireClaw',{at:n.point,rate:1.05+.05*idx});
-    h.strike(u,VAMPIRE.claw.damage*(B.latchClawScale||.55),'vampire-claw',n.point,{firstStrike:false,stun:false});
-    h.fuel=Math.min(VAMPIRE.fuel.max,h.fuel+VAMPIRE.claw.fuelOnHit*.5);h.stats.claw++;
+   const u=h.latched;
+   const n=this.followLatch(),boss=!!u.entity?.isBoss;
+   if(!n)return this.unlatch();
+   h.biteTime+=dt;
+   const tick=boss?VAMPIRE.lunge.bossTick:B.tick;
+   h.biteTick+=dt;h.latchClawTick+=dt;
+   while(h.biteTick+1e-9>=tick){
+    h.biteTick=Math.max(0,h.biteTick-tick);
+    const dealt=h.strike(u,B.dps*tick*(boss?VAMPIRE.lunge.bossBiteMult:1),'vampire-bite',n.point,{part:n.part,stun:!boss});
+    if(h.latched!==u)return;
+    if(dealt){
+     h.fuel=Math.min(VAMPIRE.fuel.max,h.fuel+Math.min(B.fuelPerSec,PREDATOR.feedRate)*tick);
+     h.onBiteHeal?.(boss?2.5:1.5);h.stats.bite++;
+     sfx.play('vampireDrain',{at:n.point});
+    }
+    if(!u.alive)return this.unlatch();
+   }
+   if(h.latchClawTick>=B.latchClawInterval){
+    h.latchClawTick-=B.latchClawInterval;this.latchClaw(n);
    }
    return;
   }
@@ -894,7 +1222,7 @@ export class VampirePlayer extends ManualHeroControls {
  }
  tagShot(){
   const h=this.hero,T_=VAMPIRE.tag;
-  if(h.tagCooldown>0||h.stagger>0||h.biting)return;
+  if(h.mist||h.harpoonCharge||h.tagCooldown>0||h.stagger>0||h.biting)return;
   const origin=this.camera.position.clone(),dir=this.aimDirection();
   if(!this.camera.position.lengthSq())origin.copy(this.chest());
   // Predator vision shows every robot (through cover). While it is on, tagging locks on: the aim tolerance widens and the target
@@ -926,36 +1254,65 @@ export class VampirePlayer extends ManualHeroControls {
    else if(canFear(best.unit.entity)){startFear(best.unit.entity,h.root.position,F.duration,F.speedScale);h.fearUnit=best.unit;h.fearCooldown=F.cooldown;h.stats.fear=(h.stats.fear||0)+1;h.lastEvent+=' · fleeing';}
   }
  }
- // --- mist step (Shift): short invulnerable dash that preserves the current movement form.
+ // Movement input is camera-relative. Reversal defaults away from the victim.
+ burstDirection(away=null){
+  const k=this.keys,f=Number(k.has('KeyW'))-Number(k.has('KeyS'))+this.stick.value.y;
+  const r=Number(k.has('KeyD'))-Number(k.has('KeyA'))+this.stick.value.x;
+  const dir=new T.Vector3(Math.sin(this.yaw)*f-Math.cos(this.yaw)*r,0,Math.cos(this.yaw)*f+Math.sin(this.yaw)*r);
+  if(dir.lengthSq()<.001)dir.copy(away||this.aimDirection());
+  if(dir.lengthSq()<.001)dir.set(0,0,-1);
+  return dir.normalize();
+ }
+ reversal(){
+  const h=this.hero,u=h.latched;
+  if(!u||h.fuel<PREDATOR.reversalCost||h.mist)return;
+  const n=this.followLatch();if(!n)return this.unlatch();
+  const at=this.chest(),dir=this.burstDirection(at.clone().sub(n.point).setY(0));
+  dir.y=1.12;dir.normalize();
+  h.spendFuel(PREDATOR.reversalCost);h.bombLocked=true;this.mistTap=false;
+  this.unlatch();h.form='air';h.stagger=0;
+  h.mist={age:0,dir,reversal:true,fromGround:false,exitSpeed:VAMPIRE.flight.boostSpeed};
+  h.strike(u,PREDATOR.reversalDamage,'vampire-reversal',n.point,{part:n.part,stun:false,firstStrike:false});
+  h.shock(at,dir,3);h.bloodSpray(at,15,dir);h.shake?.(1.2);
+  sfx.play('vampireFinish',{at,rate:.85});h.lastEvent='Crimson Reversal';
+ }
  startMist(){
   const h=this.hero,M=VAMPIRE.mist;
-  if(h.mistCooldown>0||h.mist||h.diving||(h.biting&&!h.latched)||h.fuel<M.cost){return;}
-  if(h.latched){this.unlatch(false);h.form='air';}
-  h.harpoonCharge=0;h.harpoonHoldTime=0;h.harpoonRelease=0;this.harpoonWasHeld=false;h.hideHarpoonCharge();h.bombCharge=0;
-  h.spendFuel(M.cost);
-  const k=this.keys,f=Number(k.has('KeyW'))-Number(k.has('KeyS'))+this.stick.value.y,r=Number(k.has('KeyD'))-Number(k.has('KeyA'))+this.stick.value.x;
-  const dir=(f||r)?new T.Vector3(Math.sin(this.yaw)*f-Math.cos(this.yaw)*r,0,Math.cos(this.yaw)*f+Math.sin(this.yaw)*r).normalize():this.aimDirection();
+  if(h.mistCooldown>0||h.mist||h.lunge||h.gdash||(h.biting&&!h.latched)||h.fuel<M.cost)return;
+  const escaping=!!h.latched,up=this.keys.has('Space'),dir=this.burstDirection();
+  const exitSpeed=Math.max(M.exitSpeed,Math.min(h.speed,VAMPIRE.dive.speed));
+  if(escaping)this.unlatch();
+  if(up||escaping||h.form==='falling')h.form='air';
   const fromGround=h.form==='ground';
-  dir.y=fromGround?0:T.MathUtils.clamp(dir.y,-.3,.3);dir.normalize();
-  sfx.play('vampireMist',{at:h.root.position});h.mist={age:0,dir,perfect:false,fromGround,fromForm:h.form};h.invuln=true;h.mistCooldown=M.cooldown;h.biting=false;h.stats.mist++;h.lastEvent='mist step';
-  h.stagger=0;
+  if(up)dir.set(0,1,0);
+  else{dir.y=escaping ? .65 : fromGround?0:T.MathUtils.clamp(dir.y,-.3,.3);dir.normalize();}
+  h.cancelAttack();h.spendFuel(M.cost);
+  h.mist={age:0,dir,perfect:false,fromGround,exitSpeed};
+  h.invuln=true;h.mistCooldown=M.cooldown;h.stats.mist++;h.lastEvent='Bat Burst';h.stagger=0;
+  sfx.play('vampireMist',{at:h.root.position});
  }
  mistStep(dt){
   const h=this.hero,M=VAMPIRE.mist,p=h.root.position,m=h.mist;
-  m.age+=dt;
-  if(m.age<=M.time){
-   const next=p.clone().addScaledVector(m.dir,M.distance/M.time*dt),floor=this.surface(next.x,next.z,p.y);
-   if(m.fromGround)next.y=floor;else if(next.y<floor+1)next.y=floor+1;p.copy(next);
+  // Accept the upward chord in either key order, including on the first frames of a burst.
+  if(!m.reversal&&m.age<.08&&this.keys.has('Space')){
+   m.dir.set(0,1,0);m.fromGround=false;h.form='air';
+  }
+  const travel=Math.min(dt,M.time-m.age);m.age+=dt;
+  if(travel>0){
+   const next=p.clone().addScaledVector(m.dir,M.distance/M.time*travel),floor=this.surface(next.x,next.z,p.y);
+   if(m.fromGround)next.y=floor;
+   else next.y=T.MathUtils.clamp(next.y,floor+1,VAMPIRE.flight.ceiling);
+   p.copy(next);
   }
   this.orient(m.dir,dt);
   if(!h.bat&&!m.fromGround)h.visual.rotation.set(1.1,Math.atan2(m.dir.x,m.dir.z),0,'YXZ');
   if(m.age>=M.invulnTime)h.invuln=false;
-  if(m.age>=M.time){h.mist=null;h.heading.copy(m.dir);if(!m.fromGround)h.speed=M.exitSpeed;h.lastEvent='mist dash complete';}
+  if(m.age>=M.time){h.mist=null;h.heading.copy(m.dir);if(!m.fromGround){h.form='air';h.speed=m.exitSpeed;}h.lastEvent=m.reversal?'Reversal complete':'Bat Burst complete';}
  }
  // --- blood bomb ultimate (hold R in flight, release to drop): glow while charging, reticle on the ground.
  bombCost(c){const B=VAMPIRE.bomb;return B.scaleCostWithCharge?T.MathUtils.lerp(B.minCost,B.maxCost,c):B.flatCost;}
  bombStep(dt){
-  const h=this.hero,B=VAMPIRE.bomb,held=this.keys.has('KeyR')&&h.form==='air'&&!h.diving&&!h.mist&&h.fuel>=(B.scaleCostWithCharge?B.minCost:B.flatCost)&&!h.bombLocked;
+  const h=this.hero,B=VAMPIRE.bomb,held=!h.harpoonCharge&&!h.lunge&&this.keys.has('KeyR')&&h.form==='air'&&!h.diving&&!h.mist&&h.fuel>=(B.scaleCostWithCharge?B.minCost:B.flatCost)&&!h.bombLocked;
   if(!this.keys.has('KeyR'))h.bombLocked=false;
   const fx=h.fx;
   if(held){
@@ -996,6 +1353,7 @@ export class VampirePlayer extends ManualHeroControls {
   this.fuelBar.style.width=`${100*h.fuel/F.fuel.max}%`;
   this.output.textContent=`${h.form==='air'?(h.diving?'DIVE':h.gliding?'GLIDE':'AIR'):h.form==='falling'?'LANDING':h.perched?'PERCHED':'GROUND'} · Blood ${Math.round(h.fuel)}`;
   this.updatePounceCameraLean();
+  if(this.debug.hidden)return;
   this.debug.textContent=`form   ${h.form}${h.diving?' (dive)':''}${h.gliding?' (glide)':''}\nfuel   ${h.fuel.toFixed(1)}/${F.fuel.max}\nspeed  ${h.speed.toFixed(1)}\nalt    ${(h.root.position.y-this.surface(h.root.position.x,h.root.position.z,h.root.position.y)).toFixed(1)}\nperch  ${h.perched?'yes':'no'}  vision ${h.predatorVision?'on':'off'}\nstagger ${h.stagger.toFixed(2)}\ncd tag ${h.tagCooldown.toFixed(1)} mist ${h.mistCooldown.toFixed(1)}  tags ${h.tags.size}\nfear ${h.fearUnit?.entity?.fear?h.fearUnit.entity.fear.remaining.toFixed(1)+'s':'-'} cd ${h.fearCooldown.toFixed(1)}\npounce ${h.pounceCooldown.toFixed(1)}s  chain ${h.chainCount}  combo ${h.comboIdx}  bite ${h.biting?'on':'off'}\nharpoon ${((h.harpoonCharge||0)/F.harpoon.maxCharge*100).toFixed(0)}% cd ${h.harpoonCooldown.toFixed(1)}  bomb ${(h.bombCharge*100).toFixed(0)}%\nevent  ${h.lastEvent}`;
  }
 }

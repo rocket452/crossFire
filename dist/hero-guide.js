@@ -1,9 +1,16 @@
-import {HEROES} from './hero-roster.js?v=r374x';
+import {HEROES} from './hero-roster.js?v=r375x';
 // F1 hero guide: a pause-and-read card about the character the player is controlling (controls, what the hero is good at),
 // plus a small always-on reminder of the hotkey. Any key (or a click/tap) closes it and the game resumes.
 // The text is written from the real bindings (ninja-hero.js, speedster.js, luxmancer.js); heroes without a manual-control
 // guide show their roster card text and say they act on their own.
 export const GUIDES=Object.freeze({
+ vampire:{name:'Vampire Flyer',role:'Blood predator · aerial hunter',
+  goal:'Latch onto isolated enemies to feed. Escape before the crowd closes in. Turn altitude into speed for a precise Crimson Harpoon shot.',
+  controls:[['W A S D','Move · in flight throttle, brake and strafe'],['Alt','Sprint or boost'],['Space / Ctrl','Jump or climb / descend'],
+   ['Left-click','Pounce from range or claw up close. In flight hold to gather blood and release to fire along your heading.'],
+   ['Right-click','Lunge and latch'],['Shift','Bat Burst · redirect speed with WASD or rise with Space'],['C / E','Take off / release prey or land'],
+   ['Q / R','Dive bomb / hold and release Blood Bomb in flight'],['R','While feeding, spend 25 blood to tear away with Crimson Reversal. Steer with WASD.'],['T / V','Tag shot / Predator Vision']],
+  tips:['Feeding heals you while you claw. You still take damage. Heavy knockback can tear you loose.','Flight is free. Harpoon spends 32 blood and returns 8 on a hit. Pounce on a marked target within 7 seconds for 60 extra damage.']},
  ninja:{name:'Kage',role:'Precision ninja · aerial assassin',
   goal:'Get high, pick a target, land a precise hit, then use movement or a takedown to reposition and chain into the next one.',
   controls:[['W A S D','Move'],['Space','Jump · press again in the air to double jump · jump at a wall to wall-jump'],

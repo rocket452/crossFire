@@ -2,7 +2,31 @@
 // the orbiting motes are rendered in two instanced draws, avoiding per-frame object creation.
 import * as T from './vendor/three.module.js';
 
-export function createVampireVisuals(root){
+// Only illuminate red costume details. Preserve the shared hero rim-light shader.
+export function bindBloodGlow(meshes){
+ const level={value:0},materials=new Map();
+ for(const mesh of meshes||[]){
+  const source=mesh.material;
+  if(!source?.isMeshStandardMaterial)continue;
+  if(!materials.has(source)){
+   const mat=source.clone(),base=source.onBeforeCompile;
+   mat.customProgramCacheKey=()=>'vampire-blood-trim';
+   mat.onBeforeCompile=(shader,renderer)=>{
+    base.call(mat,shader,renderer);
+    shader.uniforms.bloodLevel=level;
+    shader.fragmentShader='uniform float bloodLevel;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+     float crimson=smoothstep(.025,.32,diffuseColor.r-max(diffuseColor.g,diffuseColor.b));
+     outgoingLight+=vec3(1.,.012,.037)*crimson*bloodLevel;
+     #include <opaque_fragment>`);
+   };
+   materials.set(source,mat);
+  }
+  mesh.material=materials.get(source);
+ }
+ return level;
+}
+
+export function createVampireVisuals(root,batGeometry){
  const group=new T.Group();group.name='VampireVisualEffects';group.position.y=1.05;root.add(group);
  const red=new T.MeshBasicMaterial({color:0xff173d,transparent:true,opacity:.72,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,side:T.DoubleSide});
  const dark=new T.MeshBasicMaterial({color:0x21030c,transparent:true,opacity:.9,depthWrite:false,side:T.DoubleSide});
@@ -16,6 +40,13 @@ export function createVampireVisuals(root){
  const dummy=new T.Object3D(),color=new T.Color();
  const particles=[];
  for(let i=0;i<36;i++)particles.push({phase:i*2.399963229728653,radius:.52+(i%6)*.105,height:-.72+(i%9)*.19,speed:.55+(i%5)*.16,scale:.55+(i%4)*.2});
+ // A single draw for the spiral of bats that closes back onto the flight line.
+ const swarm=batGeometry?new T.InstancedMesh(batGeometry,new T.MeshBasicMaterial({side:T.DoubleSide,toneMapped:false}),24):null;
+ const forward=new T.Vector3(0,0,1),axis=new T.Quaternion();
+ if(swarm){
+  swarm.visible=false;swarm.frustumCulled=false;group.add(swarm);
+  for(let i=0;i<swarm.count;i++)swarm.setColorAt(i,color.set(i%3?0x120311:0xff1439));
+ }
  let clock=0;
  function update(dt,state={}){
   clock+=Math.min(Math.max(dt,0),.05);
@@ -25,6 +56,40 @@ export function createVampireVisuals(root){
   rings[0].rotation.y=clock*(state.air?1.8:.65);rings[1].rotation.y=-clock*(state.boost?2.8:1.05);rings[2].rotation.z=clock*(state.diving?2.4:.8);
   rings[0].scale.setScalar(state.air?1.2:1);rings[1].scale.setScalar(state.boost?1.35:1);rings[2].visible=!!state.air||!!state.mist;
   red.opacity=Math.min(.95,.42*intensity*pulse);dark.opacity=.35+.25*pulse;
+  if(swarm){
+   swarm.visible=!!state.burst;
+   if(state.burst){
+    const {dir,t}=state.burst,fan=Math.sin(t*Math.PI);
+    axis.setFromUnitVectors(forward,dir);
+    for(let i=0;i<swarm.count;i++){
+     const a=i*2.4+t*4,r=fan*(.6+i%5*.33);
+     dummy.position.set(Math.cos(a)*r,Math.sin(a)*r,-fan*(i%8)*.58).applyQuaternion(axis);
+     dummy.quaternion.copy(axis);dummy.rotateZ(a+.55*Math.sin(t*15+i));
+     dummy.rotateX(.28);dummy.scale.set(.75+.24*Math.sin(i+t*24),1,1).multiplyScalar((.28+.06*(i%4))*fan);
+     dummy.updateMatrix();swarm.setMatrixAt(i,dummy.matrix);
+    }
+    swarm.instanceMatrix.needsUpdate=true;
+   }
+  }
+  if(state.charge||state.feeding){
+   // Two corkscrews pull fragments from the armor into the mouth. In
+   // flight, draw instead from both wingtips to the growing lance.
+   const draw=state.charge||0;
+   if(draw)axis.setFromUnitVectors(forward,state.heading);
+   else axis.setFromAxisAngle(T.Object3D.DEFAULT_UP,state.yaw);
+   for(let i=0;i<motes.count;i++){
+    const t=(clock*(draw?1.7:2.4)+Math.floor(i/2)/12)%1,side=i%2?1:-1;
+    const a=side*Math.PI/2+t*5.4,r=.32*(1-t);
+    if(draw)dummy.position.set(side*1.9*(1-t),.15+.38*Math.sin(t*Math.PI),-.32+t*(1.62+.85*draw));
+    else dummy.position.set(Math.sin(a)*r,.28+.44*t+r*Math.cos(a),1.1-.82*t);
+    dummy.position.applyQuaternion(axis);dummy.quaternion.copy(axis);
+    if(draw)dummy.rotateY(-side*.72);
+    dummy.scale.set(.58,.58,2.6).multiplyScalar(Math.sin(Math.PI*t));
+    dummy.updateMatrix();motes.setMatrixAt(i,dummy.matrix);
+   }
+   motes.instanceMatrix.needsUpdate=true;
+   red.opacity=.86;
+  }
   const set=(mesh,offset,count,phaseOffset)=>{
    for(let i=0;i<count;i++){
     const p=particles[(i+offset)%particles.length],angle=p.phase+clock*p.speed*(state.boost?2.1:1);
@@ -36,8 +101,8 @@ export function createVampireVisuals(root){
    }
    mesh.instanceMatrix.needsUpdate=true;
   };
-  set(motes,0,24,0);set(sparks,9,12,1.7);
+  if(!state.charge&&!state.feeding)set(motes,0,24,0);set(sparks,9,12,1.7);
  }
- function dispose(){root.remove(group);geometry.dispose();red.dispose();dark.dispose();for(const ring of rings)ring.geometry.dispose();}
+ function dispose(){root.remove(group);swarm?.material.dispose();swarm?.dispose();geometry.dispose();red.dispose();dark.dispose();for(const ring of rings)ring.geometry.dispose();}
  return {group,update,dispose};
 }

@@ -1,16 +1,16 @@
 import * as THREE from './vendor/three.module.js';
 import {sfx} from './sfx.js?v=feedback1';
-import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r374x';
-import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r374x';
-import {scaledCount} from './mission-difficulty.js?v=r374x';
+import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r375x';
+import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r375x';
+import {scaledCount} from './mission-difficulty.js?v=r375x';
 import {Dreadnought} from './dreadnought.js?v=mission2-gradual-climb-1';
-import {MissionMusic} from './mission-music.js?v=r374x';
+import {MissionMusic} from './mission-music.js?v=r375x';
 import {Mission1Battle} from './mission1-battle.js?v=mire-1';
 import {MissionDialogue} from './mission-dialogue.js?v=mission2-shield-dialogue-1';
-import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds,mission2Solids} from './mission2-map.js?v=r374x';
-import {lodStep,perfTradeoffs} from './perf-tradeoffs.js?v=r374x';
-import {buildHeavyMissile,flickerMissile,MissileSmoke,MISSILE_SCALE} from './mission2-missile.js?v=r374x';
-import {segmentBoxFraction} from './combat-collision.js?v=r374x';
+import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds,mission2Solids} from './mission2-map.js?v=r375x';
+import {lodStep,perfTradeoffs} from './perf-tradeoffs.js?v=r375x';
+import {buildHeavyMissile,flickerMissile,MissileSmoke,MISSILE_SCALE} from './mission2-missile.js?v=r375x';
+import {segmentBoxFraction} from './combat-collision.js?v=r375x';
 // Mission 2 — Dreadnought fleet. Four DREADNOUGHT battleships cruise in from the open ground north of the city in
 // formation. Each one joins the fight (its full boss AI) when it crosses its engagement line; the mission is won when
 // all four are down.
@@ -25,8 +25,8 @@ export const MISSION2=Object.freeze({
  cruiseSpeed:6,health:4200,bruisers:2,
  tipDelay:8,
  intro:{dialogueTimes:[.3,3,5.6],turnAt:2.8,seconds:8.5},
- bunkerAssault:{shieldLineAt:17.5},
- missile:{first:15,interval:60,prep:5,speed:13,health:300},
+ bunkerAssault:{shieldLineAt:12.5},
+ missile:{first:10,interval:60,prep:5,dropTime:.72,dropDistance:5.4,speed:13,health:300},
  bunker:{x:0,z:-30,health:9000},
  reportDelay:10,
  // Soft collision between flying ships: closer than `radius` (flat, centre to centre; a hull is ~59 m long) they are
@@ -170,7 +170,7 @@ export class Mission2Battle{
    ship.id='evac-raider-dreadnought-'+(i+1);for(const d of drones)d.ground=(x,z)=>ship.impactGround(x,z);
    return {ship,spot,engaged:false,arrived:false};
   }):[];
-  for(const s of this.ships)s.bay=this.makeBay(s);
+
   this.dreadnoughts=this.ships.map(s=>s.ship);
   this.members=this.carrierDrones.map(d=>d.b);this.flightDrones=[];
   this.dialogue=options.dialogue||new MissionDialogue({host:options.viewer});this.bunker=this.makeBunker();this.assaultTarget={id:'mission2-bunker-assault-target',kind:'building',entity:{active:false,root:this.bunker.root},alive:true,shapes:[{part:'bunker',center:this.bunker.root.position.clone().add(new THREE.Vector3(0,4.5,0)),half:{x:6.2,y:4.5,z:6.2},rotation:new THREE.Quaternion()}]};this.missiles=[];this.missileObstacles=mission2Solids();this.nextMissile=MISSION2.missile.first;this.missileSequence=0;this.missileSmoke=new MissileSmoke(scene);this.random=options.random||Math.random;
@@ -182,6 +182,7 @@ export class Mission2Battle{
  get started(){return this.phase!=='waiting';}
  reset(){
   this.music?.stop();this.phase='waiting';this.hero=null;this.result=null;this.reportIn=0;this.elapsed=0;this.tipIn=null;this.mopUp=false;
+  this.clearMissileBay();
   this.banner?.remove();this.banner=null;this.dialogue?.clear();this.intro?.stop();this.bunker?.reset();this.bunkerAssault=false;this.shieldHoldingSpoken=false;this.heavyMissileSpoken=false;this.missiles?.forEach(m=>this.scene.remove(m.mesh));this.missiles=[];this.missileSmoke?.clear();this.nextMissile=MISSION2.missile.first;this.preparing=null;this.destroyedDreadnoughts=0;this.twoDownSpoken=false;
   const walker=this.options.walker;
   if(walker){walker.dead=true;walker.root.visible=false;if(walker.combatUnit){walker.combatUnit.alive=false;walker.combatUnit.shapes=[];}}
@@ -346,56 +347,107 @@ export class Mission2Battle{
   const bursts=Array.from({length:8},()=>{const root=new THREE.Group(),ring=new THREE.Mesh(new THREE.TorusGeometry(1,.07,8,40),new THREE.MeshBasicMaterial({color:'#b4fbff',transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false})),wave=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color:'#46dfff',transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false})),sparkMat=new THREE.MeshBasicMaterial({color:'#bdfaff',transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}),sparks=Array.from({length:14},()=>{const mesh=new THREE.Mesh(new THREE.OctahedronGeometry(.11,0),sparkMat);root.add(mesh);return{mesh,velocity:new THREE.Vector3()};});root.add(ring,wave);group.add(root);return{root,ring,wave,sparks,age:1,life:.7};});
   return{group,domeMat,latticeMat,bands,groundRing,bursts,pulse:0,hitPulse:0,time:0,reset(){this.pulse=0;this.hitPulse=0;this.time=0;uniforms.uFlash.value=0;uniforms.uHitPulse.value=0;for(const b of this.bursts){b.age=b.life;b.root.visible=false;}this.group.visible=true;},hit(point,energy=1){let b=this.bursts.find(x=>x.age>=x.life);if(!b)b=this.bursts.reduce((old,x)=>x.age>old.age?x:old,this.bursts[0]);b.age=0;b.life=.7;b.root.visible=true;const local=root.worldToLocal(new THREE.Vector3().copy(point)),center=new THREE.Vector3(0,BUNKER_SHIELD_CENTER_Y,0),normal=local.clone().sub(center).normalize();if(normal.lengthSq()<.1)normal.copy(BUNKER_SHIELD_UP);uniforms.uHitPoint.value.copy(normal);this.hitPulse=1;uniforms.uHitPulse.value=1;b.ring.position.copy(local);b.ring.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),normal);b.wave.position.copy(local);b.ring.scale.setScalar(.2);b.wave.scale.setScalar(.2);let tangent=new THREE.Vector3().crossVectors(normal,BUNKER_SHIELD_UP);if(tangent.lengthSq()<.01)tangent.set(1,0,0);tangent.normalize();const bitangent=new THREE.Vector3().crossVectors(normal,tangent).normalize();for(let i=0;i<b.sparks.length;i++){const a=i/b.sparks.length*Math.PI*2,radial=tangent.clone().multiplyScalar(Math.cos(a)).addScaledVector(bitangent,Math.sin(a));const s=b.sparks[i];s.mesh.position.copy(local);s.mesh.scale.setScalar(.8+Math.random()*.8);s.velocity.copy(radial).multiplyScalar((5+Math.random()*8)*energy).addScaledVector(normal,(2+Math.random()*5)*energy);}this.pulse=Math.min(1,this.pulse+.9*energy);uniforms.uFlash.value=this.pulse;},update(dt){this.time+=dt;this.pulse*=Math.exp(-5.5*dt);this.hitPulse=Math.max(0,this.hitPulse-dt*2.4);uniforms.uTime.value=this.time;uniforms.uFlash.value=this.pulse;uniforms.uHitPulse.value=this.hitPulse;this.domeMat.opacity=.08+this.pulse*.52;this.latticeMat.opacity=.12+this.pulse*.75;this.groundRing.material.opacity=.28+this.pulse*.68+.06*Math.sin(this.time*3);for(const b of this.bursts){if(b.age>=b.life)continue;b.age+=dt;const k=Math.min(1,b.age/b.life),fade=1-k;b.ring.scale.setScalar(.25+5.4*k);b.ring.material.opacity=.9*fade;b.wave.scale.setScalar(.25+3.6*k);b.wave.material.opacity=.34*fade;for(const s of b.sparks){s.mesh.position.addScaledVector(s.velocity,dt);s.velocity.multiplyScalar(Math.exp(-2.8*dt));s.mesh.material.opacity=.95*fade;s.mesh.scale.multiplyScalar(Math.exp(-1.8*dt));}if(k>=1)b.root.visible=false;}}};
  }
- makeBay(s){
-  const hull=s.ship.ship.hull,group=new THREE.Group();group.position.set(0,-.25,-6.72);group.rotation.x=-Math.PI/2;hull.add(group);
-  const metal=new THREE.MeshStandardMaterial({color:'#252a4c',metalness:.85,roughness:.3}),steel=new THREE.MeshStandardMaterial({color:'#3d4478',metalness:.8,roughness:.28}),glow=new THREE.MeshBasicMaterial({color:'#ff2a9a',toneMapped:false});
-  // Seat the bay into the Dreadnought's existing stern circle. The circle rim frames a rear-facing missile tube;
-  // four iris petals uncover the opening so the launch hardware reads as part of the ship, not a top-deck add-on.
-  const rim=new THREE.Mesh(new THREE.TorusGeometry(1.65,.16,8,32),steel);rim.position.y=.18;group.add(rim);
-  const inner=new THREE.Mesh(new THREE.TorusGeometry(1.25,.08,6,32),glow);inner.position.y=.24;group.add(inner);
-  const doors=Array.from({length:4},(_,i)=>{const a=i*Math.PI/2,hinge=new THREE.Group();hinge.position.set(Math.cos(a)*1.28,.24,-Math.sin(a)*1.28);hinge.rotation.y=a;group.add(hinge);const door=new THREE.Mesh(new THREE.BoxGeometry(1.3,.12,1.08),metal);door.position.x=-.65;hinge.add(door);const stripe=new THREE.Mesh(new THREE.BoxGeometry(.12,.035,.86),steel);stripe.position.set(-1.12,.08,0);hinge.add(stripe);return{hinge,side:1,angle:a};});
-  const core=new THREE.Mesh(new THREE.CylinderGeometry(1.12,1.28,.22,16),metal);core.position.y=.05;group.add(core);
-  const missile=buildHeavyMissile();missile.position.set(0,.3,0);group.add(missile);
-  for(const f of missile.userData.flames)f.visible=false;missile.userData.halo.visible=false;   // no exhaust while it sits in the bay
-  missile.visible=false;
-  return{group,doors,missile,ship:s.ship};
+ clearMissileBay(){
+  this.preparing?.mesh.removeFromParent();
+  this.preparing?.ship.ship.setMissileBay(0);
+  this.closingBay?.art.setMissileBay(0);
+  this.preparing=this.closingBay=null;
+ }
+ prepareMissile(ship){
+  const art=ship.ship,mesh=buildHeavyMissile();
+  // The hangar is in scaled hull coordinates. Keep the model at world
+  // scale and centre the full length (its local origin is at the tail).
+  art.hangar.group.add(mesh);
+  mesh.scale.setScalar(1/art.scale);
+  mesh.rotation.x=Math.PI/2;
+  mesh.position.set(0,0,-3.75/art.scale);
+  mesh.visible=false;
+  for(const flame of mesh.userData.flames)flame.visible=false;
+  mesh.userData.halo.visible=false;
+  this.preparing={ship,mesh,time:0,lastPosition:ship.root.position.clone(),drift:new THREE.Vector3()};
+  sfx.play('doorOpen',{at:ship.root.position,rate:.75});
+ }
+ releaseMissile({ship,mesh,drift}){
+  const art=ship.ship;
+  this.scene.attach(mesh);
+  const direction=new THREE.Vector3(0,1,0).applyQuaternion(mesh.quaternion);
+  const materials=[];
+  mesh.traverse(o=>{
+   if(o.isMesh&&!mesh.userData.flames.includes(o))materials.push({material:o.material,color:o.material.color.clone()});
+  });
+  this.missiles.push({id:'mission2-bunker-missile-'+(++this.missileSequence),alive:true,health:MISSION2.missile.health,
+   position:mesh.position,previous:mesh.position.clone(),direction,mesh,materials,radius:1.05,scale:1,age:0,hitFlash:0,
+   falling:true,drift});
+  this.closingBay={art,time:0};
+  this.preparing=null;this.bunkerAssault=false;
+  this.onEvent('Dreadnought launched a heavy missile at the evacuation bunker!');
+  sfx.play('missileAlarm',{volume:1,priority:true});
+  if(!this.heavyMissileSpoken){this.heavyMissileSpoken=true;this.showDialogue(MissionDialogue.line('m2.missile.first'));}
+ }
+ // Route the ignited missile around terrain and buildings (main's route planner) from wherever its bay drop ended.
+ planMissileFlight(m){
+  const pos=m.position,target=new THREE.Vector3(MISSION2.bunker.x,3.5,MISSION2.bunker.z);
+  let route2d;try{route2d=planMissileRoute(pos,target,this.missileObstacles);}catch(error){route2d=[{x:pos.x,z:pos.z},{x:target.x,z:target.z}];}
+  const total=route2d.slice(1).reduce((sum,point,i)=>sum+Math.hypot(point.x-route2d[i].x,point.z-route2d[i].z),0);
+  let traveled=0;
+  m.route=route2d.map((point,i)=>{
+   if(i)traveled+=Math.hypot(point.x-route2d[i-1].x,point.z-route2d[i-1].z);
+   return new THREE.Vector3(point.x,pos.y+(target.y-pos.y)*(total?traveled/total:1),point.z);
+  });
+  m.routeIndex=1;
  }
  updateMissiles(dt){
   const M=MISSION2.missile;
-  if(!this.preparing&&this.elapsed>=this.nextMissile){const eligible=this.ships.filter(s=>s.bay&&s.ship.mode==='active'&&s.ship.combatUnit?.alive);this.nextMissile+=M.interval;if(eligible.length){const chosen=eligible[Math.min(eligible.length-1,Math.floor(this.random()*eligible.length))];this.preparing={bay:chosen.bay,time:0,unit:chosen.ship.combatUnit};this.preparing.bay.missile.visible=true;}}
-  if(this.preparing){
-   const p=this.preparing;p.time+=dt;const k=Math.min(1,p.time/M.prep);
-   for(const d of p.bay.doors)d.hinge.rotation.y=d.angle+d.side*k*.9;
-   p.bay.missile.position.y=.3+k*3.2;
-   if(!p.unit.alive||p.bay.ship.mode!=='active'){
-    p.bay.missile.visible=false;p.bay.doors.forEach(d=>d.hinge.rotation.y=d.angle);this.preparing=null;
-   }else if(p.time>=M.prep){
-    p.bay.group.updateWorldMatrix(true,false);
-    const pos=p.bay.group.localToWorld(new THREE.Vector3(0,3.5,0)),target=new THREE.Vector3(MISSION2.bunker.x,3.5,MISSION2.bunker.z);
-    const route2d=planMissileRoute(pos,target,this.missileObstacles),total=route2d.slice(1).reduce((sum,point,i)=>sum+Math.hypot(point.x-route2d[i].x,point.z-route2d[i].z),0);
-    let traveled=0;
-    const route=route2d.map((point,i)=>{
-     if(i)traveled+=Math.hypot(point.x-route2d[i-1].x,point.z-route2d[i-1].z);
-     return new THREE.Vector3(point.x,pos.y+(target.y-pos.y)*(total?traveled/total:1),point.z);
-    });
-    const dir=route.length>1?route[1].clone().sub(pos).normalize():target.sub(pos).normalize();
-    const mesh=buildHeavyMissile(),fxSet=new Set([...(mesh.userData.flames||[]),mesh.userData.halo].filter(Boolean)),materials=[];
-    mesh.traverse(o=>{if(!o.isMesh||fxSet.has(o))return;o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();for(const m of [].concat(o.material))if(m.color)materials.push({material:m,color:m.color.clone()});});
-    mesh.position.copy(pos);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);this.scene.add(mesh);
-    const missile={id:'mission2-bunker-missile-'+(++this.missileSequence),alive:true,health:M.health,position:mesh.position,previous:mesh.position.clone(),direction:dir,route,routeIndex:1,mesh,materials,radius:1.05,scale:1,age:0,hitFlash:0};
-    this.missiles.push(missile);p.bay.missile.visible=false;p.bay.doors.forEach(d=>d.hinge.rotation.y=d.angle);this.preparing=null;this.bunkerAssault=false;
-    this.onEvent('Dreadnought launched a heavy missile at the evacuation bunker!');sfx.play('missileAlarm',{volume:1,priority:true});
-    if(!this.heavyMissileSpoken){this.heavyMissileSpoken=true;this.showDialogue(MissionDialogue.line('m2.missile.first'));}
+  if(this.closingBay){
+   const bay=this.closingBay;bay.time+=dt;
+   bay.art.setMissileBay(1-THREE.MathUtils.smoothstep(bay.time,.55,1.5));
+   if(bay.time>=1.5)this.closingBay=null;
+  }
+  if(!this.preparing&&this.elapsed>=this.nextMissile){
+   const eligible=this.ships.filter(({ship})=>ship.mode==='active'&&ship.combatUnit?.alive&&!ship.ship.hangar.dead);
+   this.nextMissile+=M.interval;
+   if(eligible.length)this.prepareMissile(eligible[Math.min(eligible.length-1,Math.floor(this.random()*eligible.length))].ship);
+  }
+  const p=this.preparing;
+  if(p){
+   const art=p.ship.ship;
+   if(!p.ship.combatUnit.alive||p.ship.mode!=='active'||art.hangar.dead)this.clearMissileBay();
+   else{
+    // Scripted fleet movement also translates the hull outside the ship AI.
+    if(dt>0)p.drift.subVectors(p.ship.root.position,p.lastPosition).setY(0).multiplyScalar(1/dt);
+    p.lastPosition.copy(p.ship.root.position);
+    p.time+=dt;
+    art.setMissileBay(Math.min(1,p.time/1.4));
+    p.mesh.visible=p.time>=1.4;
+    p.mesh.position.y=-2.45*THREE.MathUtils.smoothstep(p.time,1.4,M.prep)/art.scale;
+    if(p.time>=M.prep)this.releaseMissile(p);
    }
   }
   for(const m of this.missiles){
    if(!m.alive)continue;
+   const oldAge=m.age;
    m.previous.copy(m.position);m.age+=dt;m.hitFlash=Math.max(0,m.hitFlash-dt);
    for(const entry of m.materials||[])entry.material.color.copy(entry.color).lerp(MISSION2_MISSILE_HIT_COLOR,Math.min(1,m.hitFlash/.16));
-   m.scale=Math.min(MISSILE_SCALE,1+m.age*.5);m.mesh.scale.setScalar(m.scale*(1+m.hitFlash*.35));flickerMissile(m.mesh,(this.elapsed||0)+m.age);
+   let powered=dt;
+   if(m.falling){
+    const a=Math.min(1,oldAge/M.dropTime),b=Math.min(1,m.age/M.dropTime);
+    m.position.addScaledVector(m.drift,(b-a)*M.dropTime);
+    m.position.y-=M.dropDistance*(b*b-a*a);
+    if(b<1)continue;
+    powered=m.age-M.dropTime;
+    m.falling=false;
+    for(const flame of m.mesh.userData.flames)flame.visible=true;
+    m.mesh.userData.halo.visible=true;
+    sfx.play('missileLaunch',{at:m.position,volume:1.25,rate:.72});
+   }
+   const burn=Math.max(0,m.age-M.dropTime);
+   m.scale=Math.min(MISSILE_SCALE,1+burn*.5);
+   m.mesh.scale.setScalar(m.scale*(1+m.hitFlash*.35));
+   flickerMissile(m.mesh,(this.elapsed||0)+m.age);
+   if(!m.route)this.planMissileFlight(m);
    const want=missileRouteAim(m).sub(m.position).normalize();
-   m.direction.lerp(want,Math.min(1,dt*.45)).normalize();
-   const step=M.speed*dt;m.position.addScaledVector(m.direction,step);
+   m.direction.lerp(want,Math.min(1,powered*.45)).normalize();
+   const step=M.speed*powered;m.position.addScaledVector(m.direction,step);
    if(!m.shieldHit){
     const crossing=this.traceBunkerShield(m.previous,m.position,m.radius*(m.scale||1));
     if(crossing){m.shieldHit=true;this.detonateMissileOnShield(m,crossing.point);continue;}

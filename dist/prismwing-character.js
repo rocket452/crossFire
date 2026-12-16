@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
-import {FEMALE_HERO_BODY} from './female-hero-body.js?v=r374x';
-import {SolaraCharacter} from './solara-character.js?v=r374x';
-import {styleRainbowStar} from './rainbow-star-style.js?v=r374x';
+import {FEMALE_HERO_BODY} from './female-hero-body.js?v=r375x';
+import {SolaraCharacter} from './solara-character.js?v=r375x';
+import {styleRainbowStar} from './rainbow-star-style.js?v=r375x';
 export const SPECTRUM=['#ff4764','#ff983d','#ffe35b','#62ed81','#44d9ff','#5980ff','#c070ff'];
 const Y=new THREE.Vector3(0,1,0);
 export class PrismwingCharacter {
