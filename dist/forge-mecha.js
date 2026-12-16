@@ -1,3 +1,4 @@
+import {cyberpunkTitan} from './titan-cyber.js?v=titan-cobalt-1';
 import * as THREE from './vendor/three.module.js';
 
 // FORGE mecha (CC0, github.com/RamonLinares/atlas-09) prepared as "Star Fox" runtime models by
@@ -28,6 +29,7 @@ export async function loadForgeMecha(loader,id){
 // own clock, independent of the simulation.
 export class ForgeMechaPreview {
  constructor(scene,model,{position=new THREE.Vector3(),yaw=0,scale=1}={}){
+  if(model.spec===FORGE_MECHA['titan-06'])this.cyber=cyberpunkTitan(model.scene);
   this.model=model;this.root=model.scene;this.root.position.copy(position);this.root.rotation.y=yaw;this.root.scale.setScalar(scale);
   scene.add(this.root);this.mixer=new THREE.AnimationMixer(this.root);this.clock=new THREE.Clock();this.current=null;
  }

@@ -15,5 +15,5 @@ const scene=url.searchParams.get('scene')||'mission-1',practice=url.searchParams
 let quietTitle=false;try{quietTitle=sessionStorage.getItem('crossfire.quietTitle')==='1';sessionStorage.removeItem('crossfire.quietTitle');}catch{}
 menuMusic.hold(quietTitle);
 if(!embeddedMission()&&!quietTitle&&(scene==='mission-1'||scene==='wave-defense'||practice))menuMusic.start();
-await import('./battle.js?v=integrated-branches-1');
+await import('./battle.js?v=titan-cobalt-1');
 menuMusic.hold(false);

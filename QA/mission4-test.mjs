@@ -37,6 +37,10 @@ const flat=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
 assert.equal(mission.titans.length,4,'four titan bodies');
 assert.equal(new Set(mission.titans.map(x=>x.root)).size,4);
 assert(mission.titans[0].model.scene!==mission.titans[1].model.scene,'each titan has its own skinned clone');
+const skins=mission.titans.map(t=>t.cyber);
+assert.equal(new Set(skins.map(c=>c.hardware.geometry)).size,1,'one shared set of rigid panels');
+assert.equal(new Set(skins.map(c=>c.hardware.skeleton)).size,4,'independent joints');
+assert.equal(new Set(skins.map(c=>c.uniforms.heat)).size,4,'independent Overdrive');
 step(MISSION4.prepSeconds-.5);assert.equal(mire().length,0,'nothing spawns during prep');
 // Packs of three, from random angles, walking toward the rocket.
 step(MISSION4.mireguards.first-MISSION4.prepSeconds+1);
