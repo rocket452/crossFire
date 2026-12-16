@@ -7,9 +7,9 @@ const {UnitDamage}=await import(root+'combat-collision.js');
 const damage=new UnitDamage(),scene=new T.Scene();
 const spawn=new LavaSpawn(scene,damage,{id:'s',position:{x:0,y:0,z:0},getTargets:()=>[],hurtHeroes:()=>{}});
 // Without the model file (public checkouts, node) the glowing-orb placeholder is used.
-assert.equal(spawn.model,undefined);assert.equal(spawn.placeholder.length,3);assert.equal(spawn.hitY,1);
+assert.equal(spawn.model,undefined);assert.equal(spawn.placeholder.length,3);assert.equal(spawn.hitY,1.5);assert.equal(spawn.root.scale.x,1.5,'magma spawn is 50% bigger');
 assert.equal(spawn.combatUnit.shapes,spawn.shapes,'the registered combat unit uses the lava spawn hit collider');
-assert.equal(damage.hurt(spawn.combatUnit,25,new T.Vector3()),25,'the combat system can damage the lava spawn');assert.equal(spawn.combatUnit.health,250);
+assert.equal(damage.hurt(spawn.combatUnit,25,new T.Vector3()),25,'the combat system can damage the lava spawn');assert.equal(spawn.combatUnit.health,975);
 // Rigging adds normalized weights to the real mesh geometry and binds it to the procedural bone hierarchy.
 const model={...skinLavaMonsterGeometry(new T.BoxGeometry(1,.8,1,10,10,10)),material:new T.MeshBasicMaterial()};
 assert(Math.abs(model.geometry.boundingBox.getSize(new T.Vector3()).y-LAVA_MONSTER.height)<1e-5);
@@ -23,11 +23,11 @@ assert(Math.abs(total-1)<1e-5,'vertex weights normalize');for(let k=0;k<4;k++)as
 spawn.useModel(model);
 assert(spawn.model?.isSkinnedMesh&&spawn.model.geometry===model.geometry&&spawn.model.material===model.material,'actual geometry is skinned and shared');
 assert.equal(spawn.placeholder.length,0);assert.equal(spawn.model.scale.y,1);
-assert.equal(spawn.shapes[0].half.y,LAVA_MONSTER.height/2);
+assert.equal(spawn.shapes[0].half.y,LAVA_MONSTER.height/2*1.5);
 spawn.useModel(model);assert.equal(spawn.root.children.length,2,'a second swap is ignored (rig root and model)');
 // Updating keeps the hit box centred on the model and it still faces the player.
 spawn.update(.1,1,{x:10,y:0,z:0});
-assert(Math.abs(spawn.shapes[0].center.y-(spawn.root.position.y+LAVA_MONSTER.height/2))<1e-9);
+assert(Math.abs(spawn.shapes[0].center.y-(spawn.root.position.y+LAVA_MONSTER.height/2*1.5))<1e-9);
 assert(Math.abs(spawn.root.rotation.y-Math.PI/2)<1e-9);
 assert(Math.abs(spawn.rig.upperLegL.rotation.x)>0,'walking animates the weighted leg bones');
 const headIndex=spawn.model.skeleton.bones.findIndex(b=>b.name==='head'),skinIndex=spawn.model.geometry.attributes.skinIndex,skinWeight=spawn.model.geometry.attributes.skinWeight;
@@ -41,7 +41,7 @@ spawn.throwFireball({x:10,y:0,z:0});
 const fireball=spawn.fireballs[0],newHand=spawn.handAttachments.R.getWorldPosition(new T.Vector3());
 assert(fireball.mesh.position.distanceTo(newHand)<.36,'fireball launches from the animated weighted hand attachment');
 assert(oldHand.distanceTo(newHand)>.1,'throw pose moves the real hand attachment');
-spawn.recordHit();spawn.update(.01,1.1,{x:10,y:0,z:0});assert(spawn.root.scale.x>1&&spawn.root.scale.x<1.2,'hit flash pulses gently on the model');
+spawn.recordHit();spawn.update(.01,1.1,{x:10,y:0,z:0});assert(spawn.root.scale.x>1.5&&spawn.root.scale.x<1.8,'hit flash pulses gently on the model');
 spawn.destroy();assert.equal(spawn.dead,true);
 console.log('PASS lava spawn weighted rig, walk/throw animation, hand attachment, hit box and flash');
 { // Magma balls: twice the old 0.34 radius, rolling along the ground toward the player, tumbling, scorching heroes they pass through.
@@ -54,8 +54,8 @@ console.log('PASS lava spawn weighted rig, walk/throw animation, hand attachment
  for(let i=0;i<400;i++)s2.update(1/60,10+i/60,{x:20,y:0,z:0});assert.equal(s2.fireballs.length,s2.fireballs.filter(f=>f.life>0).length,'burnt-out balls are removed');
  console.log('PASS rolling magma balls');
 }
-{const sc=new T.Scene(),u={alive:true,health:275,maxHealth:275},s3=new LavaSpawn(sc,{add:(id,k,e,hp)=>{u.maxHealth=u.health=hp;return u;}},{id:'h',position:{x:0,y:0,z:0},getTargets:()=>[],hurtHeroes:()=>{}});
- assert.equal(u.maxHealth,275,'a lava spawn has a Mireguard\'s 275 HP');s3.update(1/60,0,{x:10,y:0,z:0});
+{const sc=new T.Scene(),u={alive:true,health:1000,maxHealth:1000},s3=new LavaSpawn(sc,{add:(id,k,e,hp)=>{u.maxHealth=u.health=hp;return u;}},{id:'h',position:{x:0,y:0,z:0},getTargets:()=>[],hurtHeroes:()=>{}});
+ assert.equal(u.maxHealth,1000,'a lava spawn has a Bruiser\'s 1000 HP');s3.update(1/60,0,{x:10,y:0,z:0});
  assert(!s3.barFill&&!s3.barBack,'a lava spawn has no health bar object');assert(!s3.root.children.some(c=>c.isSprite),'and no sprites in its hierarchy');console.log('PASS lava spawn HP and no health bar');}
  {
   const asset=new URL('../dist/city-assets/licensed-robots/magma-ball-material.glb',import.meta.url);

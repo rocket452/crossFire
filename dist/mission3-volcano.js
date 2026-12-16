@@ -1610,7 +1610,9 @@ export class Volcano {
 
 // A small molten creature left where a lava ball lands. It stalks the player and lobs fireballs at them.
 // A lava spawn is as tough as a Mireguard (MIREGUARD.health = 275).
-const LAVA_SPAWN_HEALTH = 275;
+// Magma spawn: as tough as a Bruiser (1000 hp) and half again as big.
+const LAVA_SPAWN_HEALTH = 1000;
+const LAVA_SPAWN_SCALE = 1.5;
 const MAGMA_BALL = Object.freeze({ radius: .68, speed: 11, life: 4, hitRadius: 2.4, damage: 9, hitInterval: .5 });
 const FALLBACK_MAGMA_GEOMETRY=new THREE.IcosahedronGeometry(1,1);
 const FALLBACK_MAGMA_MATERIAL=new THREE.MeshBasicMaterial({color:'#4a1a0a'});
@@ -1635,6 +1637,7 @@ export class LavaSpawn {
     this.fireballs = [];
     this.root = new THREE.Group();
     this.root.position.set(position.x, position.y ?? 0, position.z);
+    this.root.scale.setScalar(LAVA_SPAWN_SCALE);
     const body = new THREE.Mesh(new THREE.IcosahedronGeometry(.78, 1), new THREE.MeshBasicMaterial({ color: '#ff6a1e' }));
     body.position.y = 1;
     const core = new THREE.Mesh(new THREE.IcosahedronGeometry(.44, 1), new THREE.MeshBasicMaterial({ color: '#ffe694', transparent: true, opacity: .9, blending: THREE.AdditiveBlending }));
@@ -1642,11 +1645,11 @@ export class LavaSpawn {
     this.shell = new THREE.Mesh(new THREE.IcosahedronGeometry(1.12, 1), new THREE.MeshBasicMaterial({ color: '#ffb84d', wireframe: true, transparent: true, opacity: .65 }));
     this.shell.position.y = 1;
     this.root.add(body, core, this.shell);
-    this.hitY = 1; this.placeholder = [body, core, this.shell]; // swapped out by useModel()
+    this.hitY = LAVA_SPAWN_SCALE; this.placeholder = [body, core, this.shell]; // swapped out by useModel()
     // Lava spawns deliberately show no health bar.
     scene.add(this.root);
     this.combatUnit = damage.add(id, 'robot', this, LAVA_SPAWN_HEALTH);
-    this.shapes = [{ center: { x: position.x, y: (position.y ?? 0) + 1, z: position.z }, half: { x: .8, y: 1, z: .8 }, rotation: IDENTITY_ROTATION }];
+    this.shapes = [{ center: { x: position.x, y: (position.y ?? 0) + LAVA_SPAWN_SCALE, z: position.z }, half: { x: .8 * LAVA_SPAWN_SCALE, y: LAVA_SPAWN_SCALE, z: .8 * LAVA_SPAWN_SCALE }, rotation: IDENTITY_ROTATION }];
     // Lava spawns opt out of the shared shape refresh; keep their live collider on the combat unit.
     this.combatUnit.shapes = this.shapes;
     this.throwClock = 1.6 + Math.random();
@@ -1668,8 +1671,8 @@ export class LavaSpawn {
     for (const part of this.placeholder) { this.root.remove(part); part.geometry.dispose(); part.material.dispose(); }
     this.placeholder.length = 0;
     this.shell=null;
-    this.hitY = LAVA_MONSTER.height / 2;
-    this.shapes[0].half = { x: model.dimensions.x/2, y: this.hitY, z: model.dimensions.z/2 };
+    this.hitY = LAVA_MONSTER.height / 2 * LAVA_SPAWN_SCALE;
+    this.shapes[0].half = { x: model.dimensions.x/2 * LAVA_SPAWN_SCALE, y: this.hitY, z: model.dimensions.z/2 * LAVA_SPAWN_SCALE };
   }
 
   recordHit() { this.flash = .12; this.hitReaction = 1; }
@@ -1695,7 +1698,7 @@ export class LavaSpawn {
     this.animateRig();this.root.updateWorldMatrix(true,true);
     const hand=this.handAttachments?.[this.throwSide];
     if(hand)from.copy(hand.getWorldPosition(new THREE.Vector3())).addScaledVector(dir,.35);
-    else from.copy(this.root.position).addScaledVector(dir,1.4).setY(this.root.position.y+radius);
+    else from.copy(this.root.position).addScaledVector(dir,1.4*LAVA_SPAWN_SCALE).setY(this.root.position.y+radius*LAVA_SPAWN_SCALE);
     const textured=!!magmaBallReady;
     const mesh=new THREE.Mesh(textured?magmaBallReady.geometry:FALLBACK_MAGMA_GEOMETRY,textured?magmaBallReady.material:FALLBACK_MAGMA_MATERIAL);
     mesh.scale.setScalar(radius);
@@ -1755,7 +1758,7 @@ export class LavaSpawn {
     let walking=false;
     if (player) {
       const dx = player.x - p.x, dz = player.z - p.z, distance = Math.sqrt(dx * dx + dz * dz);
-      if (distance > 6) { p.x += dx / distance * 2.2 * dt; p.z += dz / distance * 2.2 * dt; walking=true; }
+      if (distance > 6) { p.x += dx / distance * 2.2 * LAVA_SPAWN_SCALE * dt; p.z += dz / distance * 2.2 * LAVA_SPAWN_SCALE * dt; walking=true; }
       this.root.rotation.y = Math.atan2(dx, dz);
     }
     this.walkBlend+=((walking?1:0)-this.walkBlend)*(1-Math.exp(-dt*12));
@@ -1779,7 +1782,7 @@ export class LavaSpawn {
     const shape = this.shapes[0];
     shape.center.x = p.x; shape.center.y = p.y + this.hitY; shape.center.z = p.z;
     this.flash = Math.max(0, this.flash - dt);
-    this.root.scale.setScalar(1 + this.flash * (this.model ? .5 : 2));
+    this.root.scale.setScalar(LAVA_SPAWN_SCALE * (1 + this.flash * (this.model ? .5 : 2)));
     if (this.throwClock <= 0 && player) { this.throwClock = 2.8 + Math.random() * 1.2; this.throwFireball(player); }
     for (let i = this.fireballs.length - 1; i >= 0; i--) {
       const fireball = this.fireballs[i];

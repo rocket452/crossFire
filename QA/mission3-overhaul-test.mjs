@@ -88,7 +88,7 @@ const { VampireFlyer, VampirePlayer, VAMPIRE } = await import(root + 'vampire-fl
   const eBefore = hero.energy.amount;
   for (let k = 0; k < MISSION3.volcanoBreakKills; k++) {
     const s = battle.lavaSpawns[0];
-    damage.hurt(s.combatUnit, 500, s.root.position);
+    damage.hurt(s.combatUnit, 1500, s.root.position);
   }
   assert.equal(spawnDeathBursts.length, MISSION3.volcanoBreakKills, 'every LavaSpawn kill triggers the fiery death shower');
   spawnDeathBursts.length = 0;
