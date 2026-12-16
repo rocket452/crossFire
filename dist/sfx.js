@@ -274,6 +274,26 @@ export class Sfx {
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(gain,t+attack);g.gain.setValueAtTime(gain,t+dur);g.gain.exponentialRampToValueAtTime(.0001,t+dur+tail+.02);
   o.connect(g);g.connect(this.out);o.start(t);o.stop(t+dur+tail+.05);o.onended=()=>{try{o.disconnect();g.disconnect();}catch{}};return true;
  }
+ // Synthesized rocket lift-off (no clip needed): a rising ignition crackle, a roar that peaks as the rocket clears the pad, then a fading rumble.
+ // Returns {stop()}; stopAll() (title/mute) stops it too.
+ rocketLaunch({duration=12.6,ignition=4.2,volume=1}={}){
+  if(!this.enabled||this.muted||this.worldMuted||!this.ready)return null;
+  const c=this.ctx,t=c.currentTime,len=c.sampleRate*2,buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0);
+  let last=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;last=(last+.04*w)/1.04;d[i]=w*.5+last*9;}   // white hiss plus a brown-noise body
+  const src=c.createBufferSource();src.buffer=buf;src.loop=true;
+  const lp=c.createBiquadFilter();lp.type='lowpass';lp.Q.value=.7;
+  lp.frequency.setValueAtTime(160,t);lp.frequency.exponentialRampToValueAtTime(700,t+ignition);lp.frequency.exponentialRampToValueAtTime(2600,t+ignition+1.6);lp.frequency.exponentialRampToValueAtTime(450,t+duration);
+  const g=c.createGain(),peak=.9*volume;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22*peak,t+ignition);g.gain.linearRampToValueAtTime(peak,t+ignition+.5);g.gain.setValueAtTime(peak,t+ignition+2.5);g.gain.exponentialRampToValueAtTime(.001,t+duration);
+  const sub=c.createOscillator();sub.type='sawtooth';sub.frequency.setValueAtTime(34,t);sub.frequency.linearRampToValueAtTime(62,t+ignition+1);sub.frequency.linearRampToValueAtTime(40,t+duration);
+  const sl=c.createBiquadFilter();sl.type='lowpass';sl.frequency.value=140;const sg=c.createGain();sg.gain.setValueAtTime(0,t);sg.gain.linearRampToValueAtTime(.35*volume,t+ignition+.5);sg.gain.exponentialRampToValueAtTime(.001,t+duration);
+  src.connect(lp);lp.connect(g);g.connect(this.out);sub.connect(sl);sl.connect(sg);sg.connect(this.out);
+  src.start(t);sub.start(t);src.stop(t+duration+.1);sub.stop(t+duration+.1);
+  const voice={src:{stop:()=>{try{g.gain.cancelScheduledValues(c.currentTime);g.gain.setTargetAtTime(0,c.currentTime,.05);sg.gain.cancelScheduledValues(c.currentTime);sg.gain.setTargetAtTime(0,c.currentTime,.05);src.stop(c.currentTime+.3);sub.stop(c.currentTime+.3);}catch{}}},g,pan:null};
+  this.voices.add(voice);src.onended=()=>this.voices.delete(voice);
+  setTimeout(()=>{this.play('lowFrequency_explosion',{volume:1.1,rate:.6});},ignition*1000);   // the recorded boom, when the pack is installed
+  return{stop:()=>voice.src.stop()};
+ }
  // Lower every continuous loop for a moment so a big hit cuts through (db is negative; hold and release in seconds).
  duck(db=-7,hold=.15,release=.3){if(!this.ctx)return;this.duckUntil=this.ctx.currentTime+hold;this.duckRelease=release;this.duckGain=Math.min(this.duckGain??1,10**(db/20));}
  duckLevel(){

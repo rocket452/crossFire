@@ -1,4 +1,4 @@
-import {sfx} from './sfx.js?v=prio-3';
+import {sfx} from './sfx.js?v=rocket-1';
 import * as THREE from './vendor/three.module.js';
 import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r378x';
 import {TITAN} from './titan-config.js?v=511';

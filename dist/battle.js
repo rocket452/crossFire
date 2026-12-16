@@ -94,7 +94,7 @@ import {tipsHtml} from './mission-tips.js?v=r378x';
 import {MissionHeroHealth} from './mission-hero-health.js?v=merge-1';
 import {Mission2Battle} from './mission2-battle.js?v=spend-1';
 import {Mission3Battle} from './mission3-battle.js?v=sparks-1';
-import {Mission4Battle} from './mission4-battle.js?v=spend-1';
+import {Mission4Battle} from './mission4-battle.js?v=rocket-1';
 import {MissionDialogue} from './mission-dialogue.js?v=mission2-shield-dialogue-1';
 import {showMissionTitleCard} from './mission-title-card.js?v=r378x';
 import {Mission2Terrain,MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2MovementBounds} from './mission2-map.js?v=gm-1';
@@ -112,7 +112,7 @@ import {RobotEyeBeams} from './robot-eye-beams.js?v=charged-shuriken-130';
 import {RobotArsenal} from './robot-arsenal.js?v=relay-targeting-385';
 import {setTerrainMoundsEnabled,terrainHeight,traceTerrain} from './runner-motion.js?v=feedback1';
 import {HeroRagdoll} from './hero-ragdoll.js?v=r378x';
-import {sfx} from './sfx.js?v=prio-3';
+import {sfx} from './sfx.js?v=rocket-1';
 import {installMenuFeedback,MovementFeedback} from './feedback-sounds.js?v=feedback1';
 installMenuFeedback(document,sfx);
 const movementFeedback=new MovementFeedback(sfx);
@@ -1566,7 +1566,7 @@ const bruiserOptions={spiderModel,isRooftopHero,onDebris:spec=>physics.addWreck(
     for(let i=1;i<=3;i++)setTimeout(()=>emitParticle('spark',burst.clone().add(new THREE.Vector3((rand()-.5)*2,i*.8,(rand()-.5)*2)),28,1.8),i*110);
    },
     // Mission 3's volcano rumbles the camera, rolls a deep sub-bass drone and booms through the city as it climbs.
-    onRocketShake:power=>{droneImpactShake=Math.max(droneImpactShake,power);},onVolcanoRumble:(power,volcano)=>{droneImpactShake=Math.max(droneImpactShake,Math.min(1.7,power*2.4));sfx.loop('volcano-rumble','volcanoQuake',{at:volcano?.center,volume:.45+.55*power,rate:.9+.1*power});},
+    onRocketLaunch:()=>sfx.rocketLaunch({duration:EVAC_ROCKET.launchSeconds,ignition:EVAC_ROCKET.ignition}),onRocketShake:power=>{droneImpactShake=Math.max(droneImpactShake,power);},onVolcanoRumble:(power,volcano)=>{droneImpactShake=Math.max(droneImpactShake,Math.min(1.7,power*2.4));sfx.loop('volcano-rumble','volcanoQuake',{at:volcano?.center,volume:.45+.55*power,rate:.9+.1*power});},
     onVolcanoBoom:(point,power=1)=>sfx.play('lowFrequency_explosion',{at:point,volume:.72+.45*power,rate:.74-.24*power}),
    titanModel,vanguardModel,roninTexturedModel,pyroclastTexturedModel,onTitanImpact:titanImpact,groundHeight:(x,z)=>terrainHeight(x,z),skitterBuildingBoxes:climbableBuildingBoxes,
    // The DREADNOUGHT mini-boss keeps its keel above every roof, the arcology's cap included.

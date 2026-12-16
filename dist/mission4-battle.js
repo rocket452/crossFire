@@ -65,7 +65,7 @@ export class Mission4Battle {
  }
  reset(){
   this.dialogue?.clear();this.prepLineShown=false;this.exportLineShown=false;this.cleanupDialogueShown=false;
-  this.relayFlashRemaining=0;this.relayFlash=0;this.rocket.reset();this.launchElapsed=0;this.victoryRemaining=null;this.activeTitanCount=0;this.upgrades.clear();
+  this.relayFlashRemaining=0;this.relayFlash=0;this.rocket.reset();this.launchElapsed=0;this.launchSound?.stop?.();this.launchSound=null;this.victoryRemaining=null;this.activeTitanCount=0;this.upgrades.clear();
   this.relay.shapes=this.rocket.shapes;this.relay.health=this.relay.maxHealth;this.relay.alive=true;
   this.walker.dead=true;this.walker.root.visible=false;if(this.walker.combatUnit){this.walker.combatUnit.alive=false;this.walker.combatUnit.shapes=[];}
   if(!this.mireguards)return;
@@ -246,7 +246,7 @@ export class Mission4Battle {
     const alive=this.skitters.filter(s=>s.spawned&&!s.dead).length;
     this.nextSkitter=this.clock+(alive>=K.skitters.cap||!this.spawnSkitter()?2:Math.max(K.skitters.gapMin,K.skitters.gap-K.skitters.gapShrink*this.skitterSpawns));
    }
-   if(this.defendLeft<=0){this.stage='launching';this.phase='launching';this.launchElapsed=0;this.onEvent('Timer up · evacuation rocket igniting.');}
+   if(this.defendLeft<=0){this.stage='launching';this.phase='launching';this.launchElapsed=0;this.launchSound=this.options.onRocketLaunch?.();this.onEvent('Timer up · evacuation rocket igniting.');}
   }else if(this.stage==='launching'){
    this.launchElapsed+=dt;this.rocket.climb(this.launchElapsed);
    {const {ignition,launchSeconds}=EVAC_ROCKET,t=this.launchElapsed,rise=Math.min(1,t/ignition),fade=1-Math.min(1,Math.max(0,(t-ignition)/(launchSeconds-ignition)))*.6;this.options.onRocketShake?.(.1+.35*rise*fade);}  // minor rumble: builds through ignition, eases off as the rocket climbs away
