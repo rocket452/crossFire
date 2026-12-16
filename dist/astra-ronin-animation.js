@@ -43,6 +43,15 @@ export class RoninAnimation{
   this.areaRim=new THREE.Mesh(new THREE.RingGeometry(.97,1,64),new THREE.MeshBasicMaterial({color:'#ffb34d',transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false}));
   this.areaImpact=new THREE.Mesh(new THREE.RingGeometry(.94,1,64),new THREE.MeshBasicMaterial({color:'#9cfaff',transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
   for(const mesh of[this.areaFill,this.areaRim,this.areaImpact]){mesh.rotation.x=-Math.PI/2;mesh.name='Ronin predicted sword strike area';mesh.frustumCulled=false;model.root.add(mesh);}
+  // Sword slice volume: an open cylinder (swordRange wide, swordHeight tall) over the arc in front of Ronin that the swing can hit,
+  // with a bright slash wedge that sweeps across it. The sweep arc is wide; the overhead arc is a narrow wedge.
+  const shell=(half,opacity,blending)=>new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,40,1,true,-half,half*2),new THREE.MeshBasicMaterial({color:'#ff3949',transparent:true,opacity,side:THREE.DoubleSide,depthWrite:false,blending,toneMapped:false}));
+  this.sliceShells={sweep:shell(Math.PI*.48,.1,THREE.NormalBlending),overhead:shell(Math.PI*.25,.1,THREE.NormalBlending)};
+  this.sliceBlades={sweep:shell(.34,.85,THREE.AdditiveBlending),overhead:shell(Math.PI*.25,.7,THREE.AdditiveBlending)};
+  this.sliceGroup=new THREE.Group();this.sliceGroup.name='Ronin sword slice hitbox';this.sliceGroup.visible=false;
+  for(const m of[...Object.values(this.sliceShells),...Object.values(this.sliceBlades)]){m.frustumCulled=false;m.renderOrder=3;this.sliceGroup.add(m);}
+  for(const m of Object.values(this.sliceBlades))m.material.color.set('#ffe9c2');
+  model.root.add(this.sliceGroup);
   this.streaks=Array.from({length:3},(_,i)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(.045,.045,1),new THREE.MeshBasicMaterial({color:'#83efff',transparent:true,opacity:.45,depthWrite:false}));mesh.position.set((i-1)*.9,2+i*.65,-2.5);model.root.add(mesh);return mesh;});
   const c=model.config;this.sweepKeys=sweepKeys(c.swordWindup,c.swordSwing,c.swordRecovery);this.overheadKeys=overheadKeys(c.swordWindup,c.swordSwing,c.swordRecovery);this.waveKeys=c.waveWindup?waveKeys(c):null;
   // Sword motion: Quaternius UAL2 clips laid over the sprung keyed pose during attacks (default), or 'keyed' alone.
@@ -54,7 +63,7 @@ export class RoninAnimation{
  reset(){this.m.propulsion?.clear();this.feet=[];this.phase=.25;this.lastPosition=null;this.lastYaw=null;this.yawRate=0;this.moveBlend=0;this.history.length=0;this.ribbon.visible=false;this.attackWasActive=false;this.glide=false;
   for(const s of Object.values(this.springs||{}))s.ready=false;for(const group of[this.legSprings,this.legPitch])for(const s of Object.values(group||{}))s.ready=false;
   this.prev={flinch:0,blocked:0,stage:null,flying:false,swordAge:0,struck:false};this.ual?.reset();this.ualWeight=0;this.deathT=0;this.cancelDash();}
- cancelDash(){this.comboPose=null;this.warning.visible=false;this.areaFill.visible=this.areaRim.visible=this.areaImpact.visible=false;for(const s of this.streaks)s.visible=false;this.history.length=0;this.ribbon.visible=false;}
+ cancelDash(){this.sliceGroup.visible=false;this.comboPose=null;this.warning.visible=false;this.areaFill.visible=this.areaRim.visible=this.areaImpact.visible=false;for(const s of this.streaks)s.visible=false;this.history.length=0;this.ribbon.visible=false;}
  // Successive combo dashes coil straight out of the previous slash; the springs carry the momentum.
  beginComboWindup(){this.cancelDash();this.comboPose=true;}
  kick(channel,i,velocity){const s=this.springs[channel];if(s?.ready)s.v[i]+=velocity;}
@@ -152,7 +161,7 @@ export class RoninAnimation{
   if(area){const end=root.worldToLocal((e.dashEnd||area.center).clone()),yawTo=Math.atan2(end.x,end.z);this.warning.quaternion.setFromAxisAngle(V(0,1,0),yawTo).multiply(new THREE.Quaternion().setFromAxisAngle(V(1,0,0),-Math.PI/2));this.warning.position.set(end.x*.5,.08,end.z*.5);this.warning.scale.set(c.dashWarningWidth/root.scale.x,Math.max(1,Math.hypot(end.x,end.z)),1);this.warning.material.color.set(area.locked?'#ff3949':'#ffb34d');}
   else{this.warning.scale.set(c.dashWarningWidth/root.scale.x,Math.max(1,(e.dashLength||1)/root.scale.z),1);this.warning.position.z=(e.dashLength||1)/root.scale.z*.5;}
   this.warning.material.opacity=.14+.1*(.5+.5*Math.sin(time*18));
-  this.updateDashArea(e,time);
+  this.updateDashArea(e,time);this.updateSlice(e);
   for(const [i,streak]of this.streaks.entries()){streak.visible=(dash&&stage==='dash'||flight&&flight.phase==='cruise')&&!stunned;streak.scale.z=3+i;}
   const W=c.swordWindup,S=c.swordSwing,age=e.swordAge||0,wt=e.waveClock||0,ww=c.waveWindup,wi=c.waveVolleyInterval,ws=c.waveSwing;
   const active=attack&&(dash?stage==='slash'||stage==='recovery'&&clock<.06:e.waveAttack?wt>=ww-.02&&wt<ww+ws+.08||wt>=ww+wi-.02&&wt<ww+wi+ws+.08:age>=W-.02&&age<W+S+.1)&&!stunned;
@@ -181,6 +190,18 @@ export class RoninAnimation{
    // The band starts partway up the blade and its inner edge dims: a crescent along the cutting edge.
    for(const [v,f]of[[a.base,fa*.25],[a.tip,fa],[b.tip,fb],[a.base,fa*.25],[b.tip,fb],[b.base,fb*.25]]){this.vertices[index]=v.x;this.vertices[index+1]=v.y;this.vertices[index+2]=v.z;this.colors[index]=cyan[0]*f;this.colors[index+1]=cyan[1]*f;this.colors[index+2]=cyan[2]*f;index+=3;}}
   const g=this.ribbon.geometry;g.setDrawRange(0,index/3);g.attributes.position.needsUpdate=true;g.attributes.color.needsUpdate=true;this.ribbon.visible=index>0&&!e.dead;
+ }
+ // Show the sword slice cylinder: faint during the windup, bright as the blade sweeps through it, fading out afterwards.
+ updateSlice(e){const c=e.config,g=this.sliceGroup,melee=!!e.swordState&&!e.waveAttack&&!e.dashAttack&&!e.dead&&!e.stunRemaining;if(!melee){g.visible=false;return;}
+  const W=c.swordWindup,S=c.swordSwing,age=e.swordAge||0,k=e.overhead?'overhead':'sweep',scale=this.m.root.scale.x||1;
+  if(age>W+S+.3){g.visible=false;return;}g.visible=true;
+  g.scale.set(c.swordRange/scale,c.swordHeight/scale,c.swordRange/scale);g.position.y=(c.swordFloor+c.swordHeight/2)/scale;
+  const swing=THREE.MathUtils.clamp((age-W)/S,0,1),fade=age>W+S?1-(age-W-S)/.3:1,tele=age<W?.35+.65*(age/W):1;
+  for(const key of['sweep','overhead']){const on=key===k,shell=this.sliceShells[key],blade=this.sliceBlades[key];shell.visible=on;blade.visible=on&&age>=W;
+   shell.material.opacity=(age<W?.05+.07*tele:.16)*fade;
+   if(!on)continue;const half=key==='sweep'?Math.PI*.48:Math.PI*.25;
+   // The sweep wedge travels from the right edge of the arc to the left with the swing; the overhead wedge drops in place.
+   blade.rotation.y=key==='sweep'?(1-swing*2)*(half-.34):0;blade.material.opacity=(key==='sweep'?.85:.15+.6*Math.sin(swing*Math.PI))*fade;}
  }
  updateDashArea(e,time){const root=this.m.root,area=e.dashArea,active=!!area&&e.dashAttack&&!e.stunRemaining&&!e.dead,show=active&&['windup','dash','slash'].includes(e.dashStage);this.areaFill.visible=this.areaRim.visible=show;
   const impactTime=e.dashStage==='slash'?e.dashClock-e.config.swordSwing*.25:e.dashStage==='recovery'?e.config.swordSwing*.75+e.dashClock:-1;this.areaImpact.visible=active&&impactTime>=0&&impactTime<.35;if(!show&&!this.areaImpact.visible)return;
