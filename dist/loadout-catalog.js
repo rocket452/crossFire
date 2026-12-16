@@ -193,7 +193,7 @@ export const ABILITIES=Object.freeze([
   description:'Stand still for 4.5 s to build a huge charge, then release to lob it on a cannon arc. It lands with a 16 m solar explosion for 1,800 dmg (35% at the edge).',
   mechanics:['Must stay stationary the whole charge','Moving or jumping cancels it (nothing spent)','Shell flies on an arc, up to 150 m','Screen shakes on charge and on impact'],
   variants:[
-   v('solar-cannon','Solar Cannon','4.5 s charge for up to 1,800 dmg in 16 m.','Hold V to charge standing still, then release to fire. Damage and building power scale with the charge: 15% at the 0.6 s minimum up to 1,800 damage and a 16 m blast at the full 4.5 s. Moving cancels for free.')
+   v('solar-cannon','Solar Cannon','Charge up solar energy and release in a massive explosion.','Hold V to charge standing still, then release to fire. Damage and building power scale with the charge: 15% at the 0.6 s minimum up to 1,800 damage and a 16 m blast at the full 4.5 s. Moving cancels for free.')
   ]}
 
 ]);

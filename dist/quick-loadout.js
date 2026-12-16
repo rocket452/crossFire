@@ -1,4 +1,4 @@
-import {HEROES,abilityById,passiveById,heroPassives,heroAbilities} from './loadout-catalog.js?v=kage-playstyle-1';
+import {HEROES,abilityById,passiveById,heroPassives,heroAbilities} from './loadout-catalog.js?v=cannon-text-1';
 import {debugUnlocked} from './loadout-store.js?v=merge-1';
 import {sfx} from './sfx.js?v=prio-2';
 import {controls} from './controls.js?v=tc-1';
@@ -207,7 +207,7 @@ export function renderReview(screen,esc){
  const equippedIds=[...build.basics,build.ultimate];
  const options=r=>r.kind==='passive'
   ?heroPassives(hero).filter(x=>x.id!==r.id&&store.passiveUnlocked(hero,x.id)).map(x=>({id:x.id,name:x.name,text:benefits[x.id]||x.summary}))
-  :heroAbilities(hero,r.kind).filter(a=>!equippedIds.includes(a.id)).map(a=>({id:a.id,name:a.name,text:a.description}));
+  :heroAbilities(hero,r.kind).filter(a=>!equippedIds.includes(a.id)).map(a=>({id:a.id,name:a.name,text:benefits[a.variants[0].id]||a.variants[0].summary}));
  const row=r=>{
   let name,variant='',text,glyph='shield',key='';
   if(r.kind==='passive'){const perk=passiveById(r.id);if(!perk)return '';name=perk.name;text=benefits[perk.id]||perk.summary;}
