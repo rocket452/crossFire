@@ -45,3 +45,111 @@ export function desertStoneMaterial(color,texture,{metersPerTile=7,strength=1,ro
  material.customProgramCacheKey=()=>'desert-stone-'+metersPerTile;
  return material;
 }
+
+// Bake the playable map once. Broad planes stay on the collision box. Only the
+// corners weather away, with shallow horizontal cuts between harder rock beds.
+export function sandstoneMesh(solids){
+ const positions=[],colors=[],uv=[],sides=[],decks=[];
+ const bases=['#a44c38','#b75837','#bd6942'].map(c=>new THREE.Color(c));
+ const rim=new THREE.Color('#ffd394'),sand=new THREE.Color('#e5a86a');
+ const vertex=(p,c,u,v)=>{
+  colors.push(c.r,c.g,c.b);uv.push(u,v);
+  return positions.push(...p)/3-1;
+ };
+ for(let k=0;k<solids.length;k++){
+  const s=solids[k];
+  if(s.cap)continue; // Each interior wall is immediately followed by its flat roof.
+  const floor=s.y-s.sy/2,top=floor+s.sy+(s.border?0:solids[k+1].sy);
+  const rand=rng(413+k),base=bases[s.tone].clone().multiplyScalar(.92+rand()*.16);
+  // Border colliders overlap by a metre to avoid seams during wall runs.
+  const halfX=s.sx/2-(s.border&&s.sx>s.sz?.5:0);
+  const halfZ=s.sz/2-(s.border&&s.sz>s.sx?.5:0);
+  let dip=null;
+  const ring=(y,inset=0)=>{
+   const x=halfX-inset,z=halfZ-inset;
+   const cut=()=>Math.min(x,z,s.border?1:1.35)*(.32+rand()*.68);
+   return [[-x+cut(),-z],[x-cut(),-z],[x,-z+cut()],[x,z-cut()],
+    [x-cut(),z],[-x+cut(),z],[-x,z-cut()],[-x,-z+cut()]].map(([a,b],i)=>[s.x+a,y+(dip?dip[Math.floor((i+1)/2)%4]:0),s.z+b]);
+  };
+  function lid(points,color,up){
+   const first=positions.length/3;
+   for(const p of points)vertex(p,color,p[0]/19,p[2]/19);
+   for(let j=1;j<7;j++)decks.push(first,first+j+(up?1:0),first+j+(up?0:1));
+  }
+  let prev=ring(floor);
+  if(floor>0)lid(prev,base.clone().multiplyScalar(.54),false);
+  const course=(y,inset,lower,upper)=>{
+   const next=ring(y,inset);
+   for(let i=0;i<8;i++){
+    const j=(i+1)%8,axis=i%4<2?0:2;
+    const put=(p,c)=>vertex(p,c,p[axis]/21,p[1]/15);
+    const a=put(prev[i],lower),b=put(next[i],upper),c=put(next[j],upper),d=put(prev[j],lower);
+    sides.push(a,b,c,a,c,d);
+   }
+   prev=next;
+  };
+  let low=base.clone().multiplyScalar(.56);
+  for(let y=floor+3+rand()*5;y<top-3;y+=5+rand()*6){
+   dip=Array.from({length:4},()=>2.5*rand()-1.25);
+   const high=base.clone().lerp(sand,.12+rand()*.46);
+   course(y,0,low,high);
+   low=base.clone().multiplyScalar(.5+rand()*.28);
+   course(y+.18,.14,high,low);
+   course(y+.45,0,low,base);
+   dip=null;
+  }
+  if(!s.border){
+   course(top-1.1,0,low,base.clone().lerp(sand,.55));
+   course(top-.82,.13,base,low);
+   course(top-.55,0,sand,rim);
+  }
+  course(top-.16,0,s.border?low:sand,rim);
+  course(top,.16,rim,sand);
+  lid(prev,sand,true);
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+ geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+ geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+ geo.setIndex(sides.concat(decks));geo.computeVertexNormals();
+ geo.addGroup(0,sides.length,0);geo.addGroup(sides.length,decks.length,1);
+ const material=map=>new THREE.MeshStandardMaterial({map,vertexColors:true,roughness:1,flatShading:true});
+ const mesh=new THREE.Mesh(geo,[material(mesaTexture(false)),material(mesaTexture(true))]);
+ mesh.name='Mission 2 sandstone';mesh.castShadow=mesh.receiveShadow=true;
+ return mesh;
+}
+
+// Periodic wind-scoured seams and mineral streaks. One texture lookup per fragment.
+function mesaTexture(deck){
+ const n=256,bytes=new Uint8Array(n*n*4),rand=rng(243);
+ for(let x=0;x<n;x++){
+  const u=x*Math.PI*2/n;
+  const warp=.28*Math.sin(u)+.16*Math.sin(3*u)+.05*Math.sin(9*u);
+  for(let y=0;y<n;y++){
+   const v=y*Math.PI*2/n,t=v+warp*.32+.04*Math.sin(4*u+2*v);
+   const grain=(rand()-.5)*23;
+   const seam=Math.pow(Math.abs(Math.cos(6*t+.26*Math.sin(8*t))),26);
+   const streak=Math.sin(13*u+Math.sin(v)+Math.sin(3*u))+Math.sin(29*u+v+Math.sin(7*u));
+   const value=deck?228+8*Math.sin(3*u+4*v+Math.cos(5*v))+grain:
+    216+grain+10*Math.sin(8*t)+7*Math.cos(27*t)+3*streak-27*seam;
+   const i=(y*n+x)*4;
+   bytes[i]=bytes[i+1]=bytes[i+2]=Math.min(255,value);bytes[i+3]=255;
+  }
+ }
+ // Branching fractures, broken in places by lighter grains of sand.
+ for(let i=0;i<(deck?14:29);i++){
+  let x=rand()*n,y=rand()*n;
+  const dx=(rand()-.5)*1.3,dy=deck?rand()-.5:1,len=12+rand()*63;
+  for(let j=0;j<len;j++){
+   x+=dx+(rand()-.5)*1.55;y+=dy;
+   const k=4*((Math.floor(y+n)%n)*n+Math.floor(x+n)%n);
+   const value=bytes[k]*(1-Math.sin(Math.PI*j/len)*(.12+rand()*.32));
+   bytes[k]=bytes[k+1]=bytes[k+2]=value;
+  }
+ }
+ const texture=new THREE.DataTexture(bytes,n,n);
+ texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.colorSpace=THREE.SRGBColorSpace;
+ texture.magFilter=THREE.LinearFilter;texture.minFilter=THREE.LinearMipmapLinearFilter;
+ texture.generateMipmaps=texture.needsUpdate=true;
+ return texture;
+}

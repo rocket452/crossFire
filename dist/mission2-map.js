@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
-import {desertStoneTexture,desertStoneMaterial} from './desert-stone.js?v=1';
-import {BADLANDS as BADLANDS_FULL,BADLANDS_SIMPLE,RAMP_DEGREES,BADLANDS_CRUISE} from './mission2-badlands.js?v=r378x';
+import {desertStoneTexture,desertStoneMaterial,sandstoneMesh} from './desert-stone.js?v=mesa-1';
+import {BADLANDS as BADLANDS_FULL,BADLANDS_SIMPLE,RAMP_DEGREES,BADLANDS_CRUISE} from './mission2-badlands.js?v=mesa-1';
 // Mission 2 — the city's northern edge. The last row of the city stands at the south end (z > -60); everything north of
 // it is open, flat ground broken only by tall rock spires and large flat-topped rocks. The Dreadnought fleet comes in
 // from the north (-z) towards the city.
@@ -69,18 +69,23 @@ export class Mission2Terrain{
   const earth=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial({color:'#6a5640',roughness:1}));
   const reachX=MISSION2_MAP.maxX+720,far=MISSION2_MAP.minZ-720;earth.rotation.x=-Math.PI/2;earth.scale.set(reachX*2,MISSION2_CITY_EDGE-far,1);
   earth.position.set(0,.012,(MISSION2_CITY_EDGE+far)/2);earth.receiveShadow=true;earth.name='Mission 2 desert floor';this.group.add(earth);
-  const solids=mission2Solids(),box=new THREE.BoxGeometry(1,1,1),dummy=new THREE.Object3D(),tint=new THREE.Color();
-  const stone=desertStoneTexture();
-  const materials=TONES.map(c=>desertStoneMaterial(c,stone,{metersPerTile:11}));
-  const rock=mulberry(31);
-  TONES.forEach((_,tone)=>{
-   const list=solids.filter(s=>s.tone===tone&&!s.filler||s.tone===tone&&s.filler);
-   if(!list.length)return;
-   const mesh=new THREE.InstancedMesh(box,materials[tone],list.length);mesh.castShadow=mesh.receiveShadow=true;mesh.name='Mission 2 sandstone '+tone;
-   list.forEach((s,i)=>{dummy.position.set(s.x,s.y,s.z);dummy.scale.set(s.sx,s.sy,s.sz);dummy.rotation.set(s.pitch||0,s.yaw||0,0,'YXZ');dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
-    const v=.9+rock()*.2;mesh.setColorAt(i,tint.setRGB(v,v*(.96+rock()*.08),v*(.92+rock()*.1)));});
-   this.group.add(mesh);
-  });
+  const solids=mission2Solids(),dummy=new THREE.Object3D();
+  if(!globalThis.__MISSION2_FULL_BADLANDS)this.group.add(sandstoneMesh(solids));
+  else {
+   // The alternate map includes tilted ramps and filler wedges.
+   const box=new THREE.BoxGeometry(1,1,1),tint=new THREE.Color();
+   const stone=desertStoneTexture();
+   const materials=TONES.map(c=>desertStoneMaterial(c,stone,{metersPerTile:11}));
+   const rock=mulberry(31);
+   TONES.forEach((_,tone)=>{
+    const list=solids.filter(s=>s.tone===tone&&!s.filler||s.tone===tone&&s.filler);
+    if(!list.length)return;
+    const mesh=new THREE.InstancedMesh(box,materials[tone],list.length);mesh.castShadow=mesh.receiveShadow=true;mesh.name='Mission 2 sandstone '+tone;
+    list.forEach((s,i)=>{dummy.position.set(s.x,s.y,s.z);dummy.scale.set(s.sx,s.sy,s.sz);dummy.rotation.set(s.pitch||0,s.yaw||0,0,'YXZ');dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
+     const v=.9+rock()*.2;mesh.setColorAt(i,tint.setRGB(v,v*(.96+rock()*.08),v*(.92+rock()*.1)));});
+    this.group.add(mesh);
+   });
+  }
   // Scattered pebbles and scrub for scale (visual only), kept clear of the formations' footprints.
   const pebbles=[],rand=mulberry(7);for(let i=0;i<260;i++){const x=MISSION2_MAP.minX+rand()*(MISSION2_MAP.maxX-MISSION2_MAP.minX),z=MISSION2_MAP.minZ+rand()*(MISSION2_CITY_EDGE-6-MISSION2_MAP.minZ);if(Math.abs(x)<12)continue;
    if(solids.some(s=>!s.ramp&&Math.abs(x-s.x)<s.sx/2+2&&Math.abs(z-s.z)<s.sz/2+2&&s.y-s.sy/2<1))continue;pebbles.push([x,z,.5+rand()*1.7]);}
