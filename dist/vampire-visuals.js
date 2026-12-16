@@ -37,6 +37,11 @@ export function createVampireVisuals(root,batGeometry){
  const geometry=new T.OctahedronGeometry(.055,0);
  const motes=new T.InstancedMesh(geometry,red,24);motes.name='VampireCrimsonMotes';motes.frustumCulled=false;group.add(motes);
  const sparks=new T.InstancedMesh(geometry,dark,12);sparks.name='VampireDigitalSparks';sparks.frustumCulled=false;group.add(sparks);
+ // Bat form leaves a trail of crimson particles in world space instead of wearing rings or orbiting motes.
+ const TRAIL=30;
+ const trail=new T.InstancedMesh(geometry,red,TRAIL);trail.name='VampireBatTrail';trail.frustumCulled=false;trail.count=0;trail.visible=false;group.add(trail);
+ const trailPts=[],worldPos=new T.Vector3();let spawnClock=0,spawned=0;
+ const unit=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);};
  const dummy=new T.Object3D(),color=new T.Color();
  const particles=[];
  for(let i=0;i<36;i++)particles.push({phase:i*2.399963229728653,radius:.52+(i%6)*.105,height:-.72+(i%9)*.19,speed:.55+(i%5)*.16,scale:.55+(i%4)*.2});
@@ -48,13 +53,38 @@ export function createVampireVisuals(root,batGeometry){
   for(let i=0;i<swarm.count;i++)swarm.setColorAt(i,color.set(i%3?0x120311:0xff1439));
  }
  let clock=0;
+ function updateTrail(dt,bat,state,intensity){
+  const step=Math.min(Math.max(dt,0),.05);
+  if(bat&&step>0){
+   spawnClock+=step;const gap=state.boost?.02:.035;
+   group.getWorldPosition(worldPos);
+   while(spawnClock>=gap){
+    spawnClock-=gap;const n=++spawned;
+    if(trailPts.length>=TRAIL)trailPts.shift();
+    trailPts.push({pos:worldPos.clone().add(new T.Vector3(unit(n)-.5,unit(n+.3)-.5,unit(n+.6)-.5).multiplyScalar(.7)),
+     drift:new T.Vector3(unit(n+.9)-.5,.1+unit(n+1.2)*.5,unit(n+1.5)-.5).multiplyScalar(.7),age:0,life:.7+unit(n+1.8)*.45,size:.7+unit(n+2.1)*.9});
+   }
+  }else if(!bat)spawnClock=0;
+  group.updateWorldMatrix(true,false);
+  let live=0;
+  for(let i=trailPts.length-1;i>=0;i--){if((trailPts[i].age+=step)>=trailPts[i].life)trailPts.splice(i,1);}
+  for(const q of trailPts){
+   const k=1-q.age/q.life;
+   worldPos.copy(q.pos).addScaledVector(q.drift,q.age);group.worldToLocal(worldPos);
+   dummy.position.copy(worldPos);dummy.quaternion.identity();dummy.rotation.set(q.age*3,q.age*2,0);
+   dummy.scale.setScalar(q.size*k*k*.9*Math.min(1.4,intensity));dummy.updateMatrix();trail.setMatrixAt(live++,dummy.matrix);
+  }
+  trail.count=live;trail.visible=live>0;trail.instanceMatrix.needsUpdate=true;
+ }
  function update(dt,state={}){
   clock+=Math.min(Math.max(dt,0),.05);
-  const active=!!state.active;group.visible=active;if(!active)return;
+  const active=!!state.active;group.visible=active;if(!active){trailPts.length=0;trail.visible=false;return;}
   const intensity=state.boost?1.65:state.diving?1.35:state.mist?1.8:state.air?.95:.62;
   const pulse=.82+.18*Math.sin(clock*(state.air?8:3.8));
-  rings[0].rotation.y=clock*(state.air?1.8:.65);rings[1].rotation.y=-clock*(state.boost?2.8:1.05);rings[2].rotation.z=clock*(state.diving?2.4:.8);
-  rings[0].scale.setScalar(state.air?1.2:1);rings[1].scale.setScalar(state.boost?1.35:1);rings[2].visible=!!state.air||!!state.mist;
+  const bat=!!state.air||!!state.mist;
+  rings[0].visible=rings[1].visible=!bat;rings[2].visible=false;   // the rings are a ground-form accent only
+  if(!bat){rings[0].rotation.y=clock*.65;rings[1].rotation.y=-clock*1.05;rings[2].rotation.z=clock*.8;rings[0].scale.setScalar(1);rings[1].scale.setScalar(1);}
+  updateTrail(dt,bat,state,intensity);
   red.opacity=Math.min(.95,.42*intensity*pulse);dark.opacity=.35+.25*pulse;
   if(swarm){
    swarm.visible=!!state.burst;
@@ -101,7 +131,8 @@ export function createVampireVisuals(root,batGeometry){
    }
    mesh.instanceMatrix.needsUpdate=true;
   };
-  if(!state.charge&&!state.feeding)set(motes,0,24,0);set(sparks,9,12,1.7);
+  motes.visible=sparks.visible=!bat;
+  if(!bat){if(!state.charge&&!state.feeding)set(motes,0,24,0);set(sparks,9,12,1.7);}
  }
  function dispose(){root.remove(group);swarm?.material.dispose();swarm?.dispose();geometry.dispose();red.dispose();dark.dispose();for(const ring of rings)ring.geometry.dispose();}
  return {group,update,dispose};

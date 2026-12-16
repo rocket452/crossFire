@@ -6,7 +6,7 @@ import * as T from './vendor/three.module.js';
 import {ManualHeroControls} from './manual-hero-controls.js?v=r378x';
 import {VampireCloak} from './vampire-cloak.js?v=predator-2';
 import {HumanoidCharacter,cloneSkinned} from './humanoid-character.js?v=r378x';
-import {createVampireVisuals,bindBloodGlow} from './vampire-visuals.js?v=predator-2';
+import {createVampireVisuals,bindBloodGlow} from './vampire-visuals.js?v=bat-trail-1';
 
 const F_BOOST=30;
 export const VAMPIRE={
