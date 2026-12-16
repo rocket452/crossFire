@@ -95,6 +95,8 @@ class SniperServo{
   [this.pitch,this.vp]=this.axis(this.pitch,this.vp,wantPitch,SNIPER_SERVO.pitchRate,dt);
  }
 }
+// Seconds into walker_beam_02.wav where the beam blast hits; the clip is started this long before the beam fires.
+const BEAM_FIRE_SOUND_LEAD=2.95;
 export class SiegeWalker {
  get isBoss(){return true;}// bosses: a vampire lunge drains 2 s, then backflips off
  // Elites and bosses ignore tag fear (see enemy-fear.js).
@@ -309,7 +311,11 @@ export class SiegeWalker {
   this.root.updateMatrixWorld(true);
   const muzzle=this.nodes.forearm_r.localToWorld(new THREE.Vector3(0,-3.9,0));
   if(state.events.includes('charging')&&!this.beamCue){this.beamCue=true;sfx.play('walkerBeamCharge',{at:muzzle,volume:1.3,priority:true});}
-  if(state.events.includes('firing'))sfx.play('walkerBeam',{at:muzzle,volume:1.3,priority:true});
+  // walker_beam_02.wav is silent for ~2 s and its blast lands ~3 s in, so it starts that much before the beam fires (a clip started at
+  // 'firing' put the bang three seconds after the beam appeared). If the beam fires before the cue ran, play it then.
+  if(state.events.includes('charging'))this.beamFireCued=false;
+  if(state.phase==='charging'&&!this.beamFireCued&&this.weapon.elapsed>=this.weapon.chargeSeconds-BEAM_FIRE_SOUND_LEAD){this.beamFireCued=true;sfx.play('walkerBeam',{at:muzzle,volume:1.3,priority:true});}
+  if(state.events.includes('firing')){if(!this.beamFireCued)sfx.play('walkerBeam',{at:muzzle,volume:1.3,priority:true});this.beamFireCued=false;}
   const direction=new THREE.Vector3(0,-1,0).transformDirection(this.nodes.forearm_r.matrixWorld);
   const plan=state.phase==='charging'&&this.beamAim?trackedBeamWarningPlan(muzzle,direction,this.beamAim):null;
   this.onBeam({state,from:muzzle,direction,time,plan,aimTarget:this.targetPoint,targetUnit:this.target,attackId:this.weapon.bursts+(state.phase==='charging'?1:0),protectedUnit:this.protectedUnit});
