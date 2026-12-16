@@ -165,6 +165,17 @@ for(const dt of [1/30,1/60,1/120]){
  console.log('PASS fireball combo: fire gathers at the hands during the windup');
 }
 
+// Fire Tornado: energy also gathers in his hands during the windup, then clears once the tornadoes are summoned.
+{
+ const f=fixture(),{pyro}=f;pyro.spawn();pyro.state={name:'pause',t:0,duration:0};pyro.beginAttack('tornadoes');
+ f.step(1.2);
+ assert(pyro.state.name==='windup'&&pyro.stats.tornadoes===0,'tornado still winding up');
+ const live=pyro.motes.filter(m=>m.on&&m.mesh.visible);
+ assert(live.length>=8,'embers are gathering during the tornado windup: '+live.length);
+ f.step(4);assert(pyro.motes.every(m=>!m.on),'embers gone once the tornadoes are summoned');
+ console.log('PASS fire tornado: energy gathers at the hands during the windup');
+}
+
 // Overheat: after the final meteor attack he sinks to just above the street, stunned and smoking, for 4 s, then flies again.
 {
  const f=fixture(),{pyro}=f;pyro.spawn();pyro.state={name:'pause',t:0,duration:0};pyro.beginAttack('meteors');

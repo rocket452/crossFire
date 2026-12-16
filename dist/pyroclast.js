@@ -751,7 +751,10 @@ export class Pyroclast {
   const mt=c.meteors,gathering=a==='meteors'&&s.name==='attack'&&s.t>=mt.spawnSeconds&&s.t<mt.spawnSeconds+mt.gatherSeconds+.05;
   if(a==='meteors'&&s.name==='attack'&&s.t<mt.spawnSeconds&&this.mode==='flying'){const hk=Math.floor(s.t/mt.pumpPeriod)%2?'R':'L',u=(s.t/mt.pumpPeriod)%1;if(u<.6&&Math.random()<dt*50)this.fx.kit.spark(this.handPosition(hk),1,2,1.6,{life:.3,size:.1,gravity:-2,spread:.15});}
   const charging=a==='fireballs'&&(s.name==='windup'||(s.name==='attack'&&this.fired<fbTotal));
-  this.updateMotes(dt,a==='fireballs'&&s.name==='windup',a==='fireballs'&&s.name==='windup'?Math.min(1,s.t/s.duration):0);
+  // Fire Tornado windup: energy gathers in both hands like the volcano spell cast (embers spiral in, glow and sparks swell as the slam nears).
+  const tornadoGather=a==='tornadoes'&&s.name==='windup'&&this.mode==='flying',tk=tornadoGather?ease(Math.min(1,s.t/s.duration)):0;
+  this.updateMotes(dt,(a==='fireballs'&&s.name==='windup')||tornadoGather,a==='fireballs'&&s.name==='windup'?Math.min(1,s.t/s.duration):tk);
+  if(tornadoGather)for(const hand of ['L','R']){const p=this.handPosition(hand);this.fx.kit.glow?.(p,{size:1.2+1.8*tk,life:.2,grow:1.5,color:FIRE.orange,peak:.35+.5*tk});if(Math.random()<dt*(20+60*tk))this.fx.kit.spark(p,2,2.2,-1.4,{life:.4,size:.12,sizeSpread:.1,gravity:-1,spread:.38});}
   this.charge.group.visible=(charging||gathering)&&this.mode==='flying';
   if(this.volcanoPose&&this.mode==='flying')for(const hand of ['L','R']){const p=this.handPosition(hand);this.fx.kit.glow?.(p,{size:2.4,life:.2,grow:1.5,color:FIRE.orange,peak:.8});this.fx.kit.spark(p,2,2.2,-1.4,{life:.4,size:.12,sizeSpread:.1,gravity:-1,spread:.38});}
   if(gathering&&this.charge.group.visible){const g=ease(Math.min(1,(s.t-mt.spawnSeconds)/mt.gatherSeconds));_vA.copy(this.handPosition('L')).add(this.handPosition('R')).multiplyScalar(.5);_vA.y+=.7*g;this.charge.group.position.copy(_vA);this.charge.group.scale.setScalar(.25+1.3*g);if(this.charge.orb){this.charge.orb.rotation.x+=dt*9;this.charge.orb.rotation.y+=dt*13;}this.charge.halo.material.uniforms.opacity.value=.65+.35*Math.sin(t*24)*g;if(Math.random()<dt*60*g)this.fx.kit.spark(_vA,2,2.6,-1.5,{life:.4,size:.1,gravity:-1,spread:1.8});for(const fl of this.charge.flames)fl.material.uniforms.time.value=t;}
