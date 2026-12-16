@@ -13,7 +13,7 @@ import {VampireFlyer,VampirePlayer,predatorColor} from './vampire-flyer.js?v=sur
 let vampire=null;
 import {RiftPlayer} from './rift-player.js?v=feedback1';
 import {VioletPlayer} from './violet-player.js?v=r378x';
-import {MissionStats,MissionReport} from './mission-report.js?v=report-2';
+import {MissionStats,MissionReport} from './mission-report.js?v=spend-1';
 import {DefenseTitle} from './defense-title.js?v=r378x';
 import {kageDashCanFinish} from './kage-attacks.js?v=r378x';
 import {NINJA} from './ninja-motion.js?v=r378x';
@@ -89,12 +89,12 @@ import {CityLife,citySky,lightCity} from './mission-life.js?v=1';
 import {MapBackdrop} from './map-backdrop.js?v=b131';
 import {CriticalHitFx} from './critical-hit-fx.js?v=r378x';
 import {addCityBarrier} from './city-barrier.js?v=r378x';
-import {Mission1Battle} from './mission1-battle.js?v=merge-1';
+import {Mission1Battle} from './mission1-battle.js?v=spend-1';
 import {tipsHtml} from './mission-tips.js?v=r378x';
 import {MissionHeroHealth} from './mission-hero-health.js?v=merge-1';
-import {Mission2Battle} from './mission2-battle.js?v=merge-1';
-import {Mission3Battle} from './mission3-battle.js?v=merge-1';
-import {Mission4Battle} from './mission4-battle.js?v=merge-1';
+import {Mission2Battle} from './mission2-battle.js?v=spend-1';
+import {Mission3Battle} from './mission3-battle.js?v=spend-1';
+import {Mission4Battle} from './mission4-battle.js?v=spend-1';
 import {MissionDialogue} from './mission-dialogue.js?v=mission2-shield-dialogue-1';
 import {showMissionTitleCard} from './mission-title-card.js?v=r378x';
 import {Mission2Terrain,MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2MovementBounds} from './mission2-map.js?v=r378x';
@@ -151,7 +151,7 @@ const {LoadoutStore,debugUnlocked}=loadoutMode||armyMission||mission4Mode?await 
 const loadoutStore=loadoutMode?new LoadoutStore():null;
 // Missions: after the hero is chosen, the hero's loadout (saved progress, mission points) is picked and applied in the
 // field through the same wrapper Combat Testing uses.
-const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission||mission4Mode?await Promise.all([import('./testing-loadout.js?v=kage-playstyle-1'),import('./loadout-ui.js?v=quick-1'),import('./loadout-catalog.js?v=variant-text-1')]):[];
+const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission||mission4Mode?await Promise.all([import('./testing-loadout.js?v=kage-playstyle-1'),import('./loadout-ui.js?v=spend-1'),import('./loadout-catalog.js?v=variant-text-1')]):[];
 // The two towers on the sightline between the player's start (0, 96) and the Walker (0, 0) that are farthest from the player.
 // B02 and B03 stand directly behind the Walker's street: with them gone a 60 m wide lane runs from the Walker north to the map edge, where the second force arrives.
 const MISSION1_CLEARED_TOWERS=['EVAC-ROUTE-TOWER-1','EVAC-ROUTE-TOWER-2','B02','B03'];
@@ -413,7 +413,7 @@ function heroDeathSequence(){
  const h=controlledHero();
  if(h===vampire)vampire.onDeath();
  if(h?.knockdown){const yaw=h.root?.rotation?.y||0;try{h.knockdown(new THREE.Vector3(-Math.sin(yaw)*4,3.5,-Math.cos(yaw)*4));if(h.ragdoll?.active)h.ragdoll.stayDown=true;}catch(error){console.warn('Death ragdoll failed',error);}}
- setTimeout(()=>{paused=true;keys.clear();document.exitPointerLock?.();if(deathReport)missionReport.show(deathReport,{tips:tipsHtml(sceneKey()),onRestart:()=>restartMission(),...offerCheckpoint(),onQuit:()=>{try{sessionStorage.setItem('crossfire.quietTitle','1');}catch{}const u=new URL(location.href);u.search='';location.assign(u);}});else{missionHealth?.setTips(tipsHtml(sceneKey()));missionHealth?.setCheckpoint(latestCheckpoint()?.label||null,restartFromCheckpoint);missionHealth?.showScreen();}},DEATH_SCREEN_DELAY*1000);
+ setTimeout(()=>{paused=true;keys.clear();document.exitPointerLock?.();if(deathReport)missionReport.show(deathReport,{tips:tipsHtml(sceneKey()),onRestart:()=>restartMission(),...offerCheckpoint(),...spendOption(),onQuit:()=>{try{sessionStorage.setItem('crossfire.quietTitle','1');}catch{}const u=new URL(location.href);u.search='';location.assign(u);}});else{missionHealth?.setTips(tipsHtml(sceneKey()));missionHealth?.setCheckpoint(latestCheckpoint()?.label||null,restartFromCheckpoint);missionHealth?.showScreen();}},DEATH_SCREEN_DELAY*1000);
 }
 let deathReport=null;
 function bankDeathPoints(){
@@ -425,7 +425,7 @@ const missionCompleted=()=>{new LoadoutStore().completeMission(campaignMission);
 const missionFailed=()=>{pauseMenu?.close();sfx.stopLoop('volt-arc');const report=missionStats?.finish(simTime)||null;feedbackMissionEnd('defeat',report);paused=true;keys.clear();document.exitPointerLock?.();if(missionHealth){missionHealth.setTips(tipsHtml(sceneKey()));missionHealth.setCheckpoint(latestCheckpoint()?.label||null,restartFromCheckpoint);missionHealth.showScreen('Mission failed','The civilian evacuation bunker was destroyed.');}};
 const missionReportDue=()=>{if(!pendingMissionReport)return;const report=pendingMissionReport;pendingMissionReport=null;
  try{const wallet=new LoadoutStore();report.banked=report.total;report.wallet=wallet.awardPoints(report.total);}catch(error){console.warn('Mission points could not be banked',error);}
- document.exitPointerLock?.();if(finalMissionMode)finalVictoryReport=report;missionReport.show(report,finalMissionMode?{continueLabel:'Continue'}:undefined);};
+ document.exitPointerLock?.();if(finalMissionMode)finalVictoryReport=report;missionReport.show(report,{...(finalMissionMode?{continueLabel:'Continue'}:{}),...spendOption()});};
 function returnToMissions(){
  if(returnToMissionSelect())return;
  missionReport?.hide();finalVictoryReport=null;pendingMissionReport=null;
@@ -503,6 +503,8 @@ const missionLoadoutScreen=armyMission||mission4Mode?new missionLoadoutUiKit.Loa
 const missionLoadoutFx=[]; // mission loadout ring/arc strokes (declared early: the render loop reads it)
 const missionLoadoutHeroes=armyMission||mission4Mode?Object.keys(missionCatalog.HEROES):[];
 let lastMissionStart=null;
+// Glowing report button that opens the variant-unlock screen for the hero just played.
+const spendOption=()=>missionLoadoutScreen&&lastMissionStart&&missionLoadoutHeroes.includes(lastMissionStart.id)?{onSpend:()=>missionLoadoutScreen.openSpend(lastMissionStart.id)}:{};
 // Restart keeps the same hero and loadout: remember them across the reload and redeploy straight into the mission, skipping title and hero select.
 function restartMission(checkpoint=null){try{if(lastMissionStart)sessionStorage.setItem('crossfire.restart',JSON.stringify({...lastMissionStart,href:location.href,checkpoint:checkpoint===true?checkpointPayload():null}));}catch{}location.reload();}
 // Mid-mission checkpoints (mission-checkpoints.js): the latest one reached, with the run's stats at that moment.
@@ -1759,7 +1761,7 @@ function testingEnemies(){const heroes=new Set([runner,ninja,lux,hero,solara,por
 async function openTestingLoadout({heroPicker=false}={}){
  const id=$('test-hero').value;if(!heroPicker&&!TESTING_LOADOUT_HEROES.includes(id))return;
  if(!testingLoadoutScreen){
-  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=kage-playstyle-1'),import('./loadout-ui.js?v=quick-1'),import('./liberation-ui.js?v=r378x')]);
+  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=kage-playstyle-1'),import('./loadout-ui.js?v=spend-1'),import('./liberation-ui.js?v=r378x')]);
   testingLoadoutUI=new EffectsUI(viewer,scene,{release(){},resume(){},restart(){}});testingLoadoutUI.reset();
   testingLoadout=new TestingLoadout({enemies:testingEnemies,damage:unitDamage,applyHit:(hit,power,kind)=>damageRobotHit(hit,power,kind,true),
    visible:(a,b)=>!traceImpact(a,b,{sections:physics.chunks,ground:false}),ring:(p,r,c)=>testingLoadoutUI.ring(p,r,c),arc:(a,b,c)=>testingLoadoutUI.arc(a,b,c),

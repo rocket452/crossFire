@@ -3,7 +3,7 @@ import {LiberationUI,roundClock} from './liberation-ui.js?v=r378x';
 import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=kage-playstyle-1';
 import {validateLoadout,loadoutComplete,debugAvailable,debugSettings,setDebug,debugInvincible} from './loadout-store.js?v=merge-1';
 import {HEROES as ROSTER} from './hero-roster.js?v=r378x';
-import {quickFeature,renderQuick} from './quick-loadout.js?v=1';
+import {quickFeature,renderQuick,renderReview} from './quick-loadout.js?v=spend-1';
 import {guideFor} from './hero-guide.js?v=hunt-1';
 import {sfx} from './sfx.js?v=prio-1';
 // City Liberation Loadout screens: the pre-deployment loadout builder and the in-mission HUD (no XP, credits, shop
@@ -19,18 +19,23 @@ export class LoadoutScreen{
   this.dialog=document.createElement('dialog');this.dialog.className='loadout-screen'+(testing?' is-testing':'');this.dialog.setAttribute('aria-labelledby','loadout-title');
   this.dialog.addEventListener('cancel',e=>{e.preventDefault();this.back();});
  }
- open(hero=this.store.data.lastHero){
+ // `{spend:true,onDone}` opens the post-mission unlock screen; otherwise a mission screen starts on the read-only equipped-abilities review.
+ open(hero=this.store.data.lastHero,{spend=false,onDone=null}={}){
+  this.spend=spend;this.onDone=onDone;
   this.stage=this.heroPicker&&arguments.length===0?'heroes':'build';this.tab='guide';this.rowOpen={};this.pendingBuy=null;
   this.hero=HEROES[hero]?hero:'volt';this.notice='';
   if(this.mission){
    // Reports can bank points after the screen has been constructed.
    this.store.data=this.store.load();
    delete this.drafts[this.hero];
-   this.setupQuick();
+   this.home();
   }
   if(!this.dialog.isConnected)this.host.append(this.dialog);this.render();if(!this.dialog.open)this.dialog.showModal();
   this.dialog.querySelector('h2')?.focus();
  }
+ openSpend(hero,onDone){this.open(hero,{spend:true,onDone});}
+ home(){if(this.spend)this.setupQuick();else this.setupReview();}
+ setupReview(){this.stage='review';this.pendingBuy=null;this.notice='';}
  setupQuick(){
   this.stage='quick';this.pendingBuy=null;this.notice='';this.quickOffset=0;
   this.feature=quickFeature(this.store,this.hero,this.draft());
@@ -39,6 +44,7 @@ export class LoadoutScreen{
  // Back steps out one level: build -> hero selection (inside this screen when it owns hero choice), otherwise to the screen before it.
  back(){
   if(this.stage==='quick'&&this.pendingBuy){this.pendingBuy=null;this.render();return;}
+  if(this.mission&&this.stage==='quick'&&!this.spend){this.setupReview();this.render();this.dialog.querySelector('h2')?.focus();return;}
   if(this.mission&&this.stage==='build'){
    const {loadout}=this.store.setLoadout(this.hero,this.draft());
    this.drafts[this.hero]=loadout;this.setupQuick();this.render();
@@ -93,7 +99,9 @@ export class LoadoutScreen{
   if(d.passives.length<Math.min(LOADOUT_SLOTS.passives,open))out.push(`Equip ${LOADOUT_SLOTS.passives-d.passives.length} more passive perk${LOADOUT_SLOTS.passives-d.passives.length>1?'s':''}`);
   return out;}
  deploy(){if(!this.complete()){this.notice=this.missing().join(' · ')||'This build is not valid.';this.render();return;}
-  const {loadout}=this.store.setLoadout(this.hero,this.draft());this.close();this.onDeploy(this.hero,loadout);}
+  const {loadout}=this.store.setLoadout(this.hero,this.draft());this.close();
+  if(this.spend){this.spend=false;const done=this.onDone;this.onDone=null;done?.();return;}
+  this.onDeploy(this.hero,loadout);}
  switchHero(id){this.pendingBuy=null;this.revealed=null;if(this.complete())this.store.setLoadout(this.hero,this.draft());this.hero=id;this.stage='build';this.tab='guide';this.rowOpen={};this.notice='';this.render();}
  gotoTab(tab){this.tab=tab;this.notice='';this.render();this.dialog.querySelector('.loadout-panel')?.scrollTo?.(0,0);}
  // ---- rendering
@@ -110,6 +118,7 @@ export class LoadoutScreen{
  backLabel(){return this.testing?(this.heroPicker&&this.stage==='build'?'← Hero selection':'✕ Cancel'):this.stage==='build'?(this.heroPicker?'← Hero selection':'← Back'):'← Back';}
  render(){
   const hero=HEROES[this.hero];this.dialog.style.setProperty('--hero-accent',hero.color);
+  if(this.stage==='review'){renderReview(this,esc);return;}
   if(this.stage==='quick'){renderQuick(this,esc);return;}
   const points=this.canBuy()?`<p class="loadout-points" title="Earned from mission reports. Spend them to unlock variants and passive perks."><b>${this.store.points.toLocaleString()}</b><span>mission points</span></p>`:'<span></span>';
   const picker=this.stage==='heroes';

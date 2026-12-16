@@ -295,3 +295,11 @@ dialog.loadout-screen[open] { display: block; }
  .ql-content { width:76% }
 }
 .ql-out { display:inline-block;transform:rotate(-45deg) }
+/* Pre-mission equipped-abilities review: a compact read-only list, so four or five slots always fit. */
+.ql-cards[data-count] { flex-direction:column;flex-wrap:nowrap;gap:clamp(6px,1.1vh,12px) }
+.ql .ql-card.is-review { width:100%;flex-direction:row;align-items:center;gap:clamp(12px,1.6vw,26px);padding:clamp(8px,1.4vh,16px) clamp(12px,1.4vw,24px);cursor:default }
+.ql-card.is-review svg { flex:none;align-self:center;width:clamp(40px,5vw,72px);height:clamp(40px,5vw,72px);margin:0 }
+.ql-card.is-review strong { flex:none;width:clamp(120px,14vw,220px) }
+.ql .ql-card.is-review span { flex:1;padding:0 }
+.ql .ql-card.is-review span em { display:block;font-style:normal;font-weight:800;color:var(--accent);margin-bottom:.15em }
+.ql .ql-card.is-review b { flex:none;width:auto;margin:0;border:0;padding:0;font-size:clamp(.8rem,1vw,1.15rem);text-align:right;min-width:7.5em }

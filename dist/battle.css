@@ -378,3 +378,8 @@ body.mission3-intro .runner-reticle,body.mission3-intro .pilot-reticle,body.miss
 .combat-row.is-taken .combat-bar i{background:linear-gradient(90deg,#ff5a4a,#ffb08a)}
 .combat-row b{text-align:right}.combat-row small{opacity:.65;text-align:right}
 .mission-report-combat p{margin:8px 0 0;font-size:12px;opacity:.85}
+/* "Spend Mission Points" call-to-action on the mission report. */
+.mission-report-spend{position:relative;color:#1a1200;font-weight:800;letter-spacing:.04em;background:linear-gradient(180deg,#ffe58a,#ffbf2e);border:1px solid #fff0b0;animation:report-spend-glow 1.6s ease-in-out infinite}
+.mission-report-spend:hover,.mission-report-spend:focus-visible{background:linear-gradient(180deg,#fff0b0,#ffcf4f)}
+@keyframes report-spend-glow{0%,100%{box-shadow:0 0 8px 1px rgba(255,200,60,.45)}50%{box-shadow:0 0 24px 6px rgba(255,200,60,.85)}}
+@media (prefers-reduced-motion:reduce){.mission-report-spend{animation:none;box-shadow:0 0 16px 3px rgba(255,200,60,.65)}}

@@ -1,4 +1,4 @@
-import {HEROES,abilityById,heroPassives,heroAbilities} from './loadout-catalog.js?v=kage-playstyle-1';
+import {HEROES,abilityById,passiveById,heroPassives,heroAbilities} from './loadout-catalog.js?v=kage-playstyle-1';
 import {debugUnlocked} from './loadout-store.js?v=merge-1';
 import {sfx} from './sfx.js?v=prio-2';
 
@@ -134,14 +134,14 @@ function equip(screen,item){
  screen.store.setLoadout(screen.hero,build);
 }
 export function renderQuick(screen,esc){
- const {hero,store,feature,dialog,mission}=screen,build=screen.draft();
+ const {hero,store,feature,dialog,mission,spend}=screen,build=screen.draft();
  const {ability,items=[],label}=feature||{},id=ability?.id;
  const offset=screen.quickOffset,visible=items.slice(offset,offset+3);
  const equipped=item=>ability?([...build.basics,build.ultimate].includes(id)&&build.variants[id]===item.id):build.passives.includes(item.id);
  const owned=item=>ability?store.variantUnlocked(hero,id,item.id):store.passiveUnlocked(hero,item.id);
  const price=item=>ability?store.variantPrice(id,item.id):store.passivePrice();
  const pending=items.find(x=>x.id===screen.pendingBuy);
- const title=feature?ability?.name||'Choose a passive':'Ready to deploy';
+ const title=feature?ability?.name||'Choose a passive':spend?'Nothing to unlock yet':'Ready to deploy';
  const card=item=>{
   const selected=equipped(item),confirm=pending===item,locked=!owned(item),cost=price(item);
   const i=ability?ability.variants.indexOf(item):items.indexOf(item);
@@ -155,25 +155,26 @@ export function renderQuick(screen,esc){
  const hint=pending?'Unlock and equip '+pending.name+' for '+price(pending).toLocaleString()+' points?':screen.notice;
  dialog.innerHTML=`<div class="ql" data-character="${hero}">
   <div class="ql-portrait" aria-hidden="true"></div>
-  <div class="ql-head"><button data-back aria-label="Back to hero selection">‹</button><strong>${esc(HEROES[hero].name)}</strong><span>Mission 0${mission}</span><button data-quick-skip>Skip »</button></div>
+  <div class="ql-head"><button data-back aria-label="Back to hero selection">‹</button><strong>${esc(HEROES[hero].name)}</strong><span>${spend?'Spend mission points':'Mission 0'+mission}</span>${spend?'':'<button data-quick-skip>Skip »</button>'}</div>
   <div class="ql-scroll"><div class="ql-content">
    <div class="ql-meta"><span>${label||'Your loadout'}</span><b>⬡ &nbsp;${store.points.toLocaleString()} points</b></div>
    <div class="ql-title"><h2 id="loadout-title" tabindex="-1">${esc(title)}</h2>${page}</div>
    ${replace?`<p class="ql-replace">Equipping replaces ${esc(replace.name)}</p>`:''}
    ${feature?`<div class="ql-cards">${visible.map(card).join('')}</div>
    <p class="ql-note">(Purchased unlocks are unlocked permanently)</p>
-   <div class="ql-status" role="status">${esc(hint)}</div>`:`<p class="ql-ready">${[...build.basics,build.ultimate].map(a=>esc(abilityById(a).name)).join(' &nbsp;·&nbsp; ')}</p>`}
+   <div class="ql-status" role="status">${esc(hint)}</div>`:`<p class="ql-ready">${spend?'Every unlock you can afford is already yours. Earn more points to unlock new variants.<br>':''}${[...build.basics,build.ultimate].map(a=>esc(abilityById(a).name)).join(' &nbsp;·&nbsp; ')}</p>`}
   </div></div>
-  <div class="ql-foot"><button data-full>See full loadout <span class="ql-out" aria-hidden="true">→</span></button><button data-deploy>Start mission <span>→</span></button></div>
+  <div class="ql-foot"><button data-full>See full loadout <span class="ql-out" aria-hidden="true">→</span></button><button data-deploy>${spend?'Done':'Start mission'} <span>→</span></button></div>
  </div>`;
  const find=s=>dialog.querySelector(s);
  find('[data-back]').onclick=()=>{screen.pendingBuy=null;screen.back();};
  find('[data-full]').onclick=()=>{
   screen.pendingBuy=null;screen.notice='';screen.stage='build';screen.render();find('h2').focus();
  };
- find('[data-quick-skip]').onclick=find('[data-deploy]').onclick=()=>{
+ find('[data-deploy]').onclick=()=>{
   sfx.play('impactMetal',{ui:true,volume:.8,rate:.8});screen.deploy();
  };
+ const skip=find('[data-quick-skip]');if(skip)skip.onclick=find('[data-deploy]').onclick;
  for(const b of dialog.querySelectorAll('[data-move]'))b.onclick=()=>{
   const previous=Math.floor((offset-1)/3)*3;
   screen.quickOffset=Number(b.dataset.move)<0?Math.max(0,previous):Math.min(items.length-3,offset+3);
@@ -193,4 +194,36 @@ export function renderQuick(screen,esc){
   sfx.play('laserRetro',{ui:true,volume:.5,rate:1.6});
   screen.render();find('[data-choice="'+item.id+'"]').focus();
  };
+}
+
+// Pre-mission: a read-only look at what is equipped, with a short description of each variant.
+export function renderReview(screen,esc){
+ const {hero,dialog,mission}=screen,build=screen.draft();
+ const slots=[...build.basics,build.ultimate];
+ const cards=slots.map((id,n)=>{
+  const ability=abilityById(id),variant=ability.variants.find(v=>v.id===build.variants[id])||ability.variants[0];
+  const glyph=icons[id]?.[ability.variants.indexOf(variant)]||'burst';
+  return {glyph,name:ability.name,variant:variant.name,text:benefits[variant.id]||variant.summary,label:n===build.basics.length?'Ultimate':'Main ability 0'+(n+1)};
+ });
+ for(const pid of build.passives){
+  const perk=passiveById(pid);
+  if(perk)cards.push({glyph:'shield',name:perk.name,variant:'Passive perk',text:benefits[perk.id]||perk.summary,label:'Passive perk'});
+ }
+ const card=c=>`<div class="ql-card is-review">${icon(c.glyph)}<strong>${esc(c.name)}</strong><span>${c.variant!==c.name&&c.variant!=='Passive perk'?`<em>${esc(c.variant)}</em>`:''}${esc(c.text||'')}</span><b>${c.label}</b></div>`;
+ dialog.innerHTML=`<div class="ql" data-character="${hero}">
+  <div class="ql-portrait" aria-hidden="true"></div>
+  <div class="ql-head"><button data-back aria-label="Back to mission briefing">‹</button><strong>${esc(HEROES[hero].name)}</strong><span>Mission 0${mission}</span></div>
+  <div class="ql-scroll"><div class="ql-content">
+   <div class="ql-meta"><span>Equipped abilities</span></div>
+   <div class="ql-title"><h2 id="loadout-title" tabindex="-1">Your loadout</h2></div>
+   <div class="ql-cards" data-count="${cards.length}">${cards.map(card).join('')}</div>
+   <p class="ql-note">Unlock new variants from the mission report after a mission.</p>
+   <div class="ql-status" role="status">${esc(screen.notice)}</div>
+  </div></div>
+  <div class="ql-foot"><button data-change>Change loadout <span class="ql-out" aria-hidden="true">→</span></button><button data-deploy>Start mission <span>→</span></button></div>
+ </div>`;
+ const find=s=>dialog.querySelector(s);
+ find('[data-back]').onclick=()=>screen.back();
+ find('[data-change]').onclick=()=>{screen.setupQuick();screen.render();find('h2').focus();};
+ find('[data-deploy]').onclick=()=>{sfx.play('impactMetal',{ui:true,volume:.8,rate:.8});screen.deploy();};
 }
