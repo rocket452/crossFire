@@ -341,7 +341,7 @@ class Broadcast{
   if(!playing||age<this.next||this.count>=2||!this.lines||document.querySelector('.mission-dialogue'))return;
   const index=this.id+4*this.count++;
   this.next=age+72;this.until=age+6;
-  this.node.textContent='CITY PA   /   '+this.lines[index-1];this.node.hidden=false;
+  // The on-screen caption was removed; the voice line still plays.
   const token=this.token={};
   if(!sfx.enabled||!sfx.ready||sfx.muted||sfx.worldMuted||!sfx.room())return;
   sfx.tone({freq:660,to:880,dur:.16,gain:.055,tail:.16});
