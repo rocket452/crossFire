@@ -7,7 +7,7 @@ import {buildPyroclast} from '../dist/pyroclast-model.js';
 import {PyroclastRig} from '../dist/pyroclast-rig.js';
 import {PYROCLAST} from '../dist/pyroclast-config.js';
 import {texturedMaterial} from '../dist/textured-body.js';
-import {applyTexturedPyroclast,HAIR_LINE,HAIR_SCALE} from '../dist/pyroclast-textured.js';
+import {applyTexturedPyroclast} from '../dist/pyroclast-textured.js';
 import {PYROCLAST_JOINTS,NOMINAL_HEIGHT} from '../source/build_pyroclast_glb.mjs';
 
 function makeSyntheticTexturedGltf({withEmissiveMap=true}={}){
@@ -15,8 +15,8 @@ function makeSyntheticTexturedGltf({withEmissiveMap=true}={}){
  const bones=names.map(name=>({name,matrixInverse:new THREE.Matrix4().makeTranslation(...PYROCLAST_JOINTS[name][1]).invert()}));
  // Include vertices at mask/eye level (y=1.48), flame crown tip (y=1.78), chest, arms, legs, coat
  const coords=[
-  0,1.48,0.16,  // helmet / eyes (must NOT be shrunk by shrinkHair)
-  0.08,1.78,0.10, // flame tip above HAIR_LINE (must be shrunk)
+  0,1.48,0.16,  // helmet / eyes (original mask)
+  0.08,1.78,0.10, // flame tip above HAIR_LINE (full height)
   0,1.15,0.15,  // chest
   0.55,1.20,0.10, // left wrist
   -0.55,1.20,0.10, // right wrist
@@ -65,17 +65,20 @@ test('applyTexturedPyroclast preserves mask/helmet geometry, toggles looks, modu
  assert.ok(t.hidden.every(m=>!m.visible),'rigid procedural parts hide when textured is active');
  assert.ok(model.hitShapes&&model.hitShapes.length===3,'custom hitShapes applied');
 
- // Verify shrinkHair preserved y=1.48 (mask/eyes) and only compressed above head.y + HAIR_LINE (1.59)
+ // Each spawn must preserve the source crown and use the actual segment
+ // lengths in world space rather than applying the body scale twice.
  const pos=t.body.geometry.attributes.position;
- const expectedScale=PYROCLAST.height/1.86;
- const eyeY=pos.getY(0);
- const tipY=pos.getY(1);
- const tipX=pos.getX(1);
- assert.ok(Math.abs(eyeY-1.48*expectedScale)<1e-4,`mask/eye y preserved (${eyeY.toFixed(4)})`);
- const cutY=PYROCLAST_JOINTS.head[1][1]+HAIR_LINE;
- const expectedTipY=(cutY+(1.78-cutY)*HAIR_SCALE)*expectedScale;
- assert.ok(Math.abs(tipY-expectedTipY)<1e-3,`crown tip scaled smoothly (${tipY.toFixed(4)} vs ${expectedTipY.toFixed(4)})`);
- assert.ok(Math.abs(tipX-0.08*HAIR_SCALE*expectedScale)<1e-3,'crown tip x scaled cleanly');
+ const expectedScale=PYROCLAST.height/NOMINAL_HEIGHT;
+ assert.ok(Math.abs(pos.getY(0)-1.48*expectedScale)<1e-4);
+ assert.ok(Math.abs(pos.getY(1)-1.78*expectedScale)<1e-4);
+ assert.ok(Math.abs(gltf.mesh.geometry.attributes.position.getY(1)-1.78)<1e-5);
+ for(const key of ['elbowL','handL','kneeL','ankleL','elbowR','handR','kneeR','ankleR']){
+  const [parent,end]=PYROCLAST_JOINTS[key];
+  const start=PYROCLAST_JOINTS[parent][1];
+  const expected=new THREE.Vector3(...start).distanceTo(new THREE.Vector3(...end))*expectedScale;
+  const world=k=>model.parts[k].getWorldPosition(new THREE.Vector3());
+  assert.ok(Math.abs(world(key).distanceTo(world(parent))-expected)<1e-5,key+' length');
+ }
 
  // Verify heat modulation dims during burnout & brightens during dash/fury, and hit flash turns red
  t.updateHeat(0.28);
@@ -137,7 +140,7 @@ test('PYROCLAST_JOINTS match source/build_textured_procedural.py Pyroclast confi
 });
 
 const privateGlbPath=path.resolve(process.cwd(),'dist/city-assets/licensed-characters/pyroclast-model.glb');
-test('packaged private pyroclast-model.glb (if present) has calibrated rig, textures, and pinned coat weights', {skip:!fs.existsSync(privateGlbPath)}, () => {
+test('packaged private pyroclast-model.glb (if present) has calibrated rig, textures, and independent coat and plume weights', {skip:!fs.existsSync(privateGlbPath)}, () => {
  const buf=fs.readFileSync(privateGlbPath);
  assert.equal(buf.toString('ascii',0,4),'glTF');
  const jsonLen=buf.readUInt32LE(12);
@@ -157,7 +160,7 @@ test('packaged private pyroclast-model.glb (if present) has calibrated rig, text
  assert.ok(mat.emissiveTexture,'has baked selective emissiveTexture');
  assert.equal(mat.extensions?.KHR_materials_specular,undefined,'no boosted specular extension');
 
- // Verify every vertex has normalized weights summing to 1 and coat vertices are pinned cleanly to pelvis
+ // Verify every vertex has normalized weights summing to 1 and the coat remains independent of the legs
  const readVec=(accIdx)=>{
   const acc=gltf.accessors[accIdx],bv=gltf.bufferViews[acc.bufferView];
   const off=(bv.byteOffset||0)+(acc.byteOffset||0);
@@ -173,6 +176,7 @@ test('packaged private pyroclast-model.glb (if present) has calibrated rig, text
  const jnt=readVec(prim.attributes.JOINTS_0);
  const wgt=readVec(prim.attributes.WEIGHTS_0);
  const pelvisIdx=jointNames.indexOf('pelvis');
+ const coatBones=new Set(['pelvis','hemL','hemR'].map(name=>jointNames.indexOf(name)));
  let backCoatPinned=0,backCoatTotal=0,legTotal=0,legPinnedWrongly=0;
  for(let i=0;i<posAcc.count;i++){
   const wSum=wgt[i*4]+wgt[i*4+1]+wgt[i*4+2]+wgt[i*4+3];
@@ -180,13 +184,74 @@ test('packaged private pyroclast-model.glb (if present) has calibrated rig, text
   const x=pos[i*3],y=pos[i*3+1],z=pos[i*3+2];
   if(y>0.28&&y<0.80&&z<-0.14){
    backCoatTotal++;
-   if(jnt[i*4]===pelvisIdx&&wgt[i*4]>0.99)backCoatPinned++;
+   let cloth=0;
+   for(let k=0;k<4;k++)if(coatBones.has(jnt[i*4+k]))cloth+=wgt[i*4+k];
+   if(cloth>.999)backCoatPinned++;
   }
   if(y>0.22&&y<0.65&&z>-0.04&&z<0.19&&Math.abs(x)<0.19){
    legTotal++;
    if(jnt[i*4]===pelvisIdx&&wgt[i*4]>0.90)legPinnedWrongly++;
   }
  }
- assert.ok(backCoatTotal>200&&backCoatPinned===backCoatTotal,`all back coat vertices pinned to pelvis (${backCoatPinned}/${backCoatTotal})`);
+ for(const name of ['hemL','hemR','plume']){
+  const idx=jointNames.indexOf(name);
+  assert.ok(jnt.some((j,i)=>j===idx&&wgt[i]>.9),name+' drives the mesh');
+ }
+ assert.ok(backCoatTotal>200&&backCoatPinned===backCoatTotal,`coat uses only independent hem and belt weights (${backCoatPinned}/${backCoatTotal})`);
  assert.ok(legTotal>1000&&legPinnedWrongly===0,`zero leg/knee/shin vertices pinned to pelvis (${legPinnedWrongly}/${legTotal})`);
+});
+
+test('the live gloves and boots follow the rig through releases at desktop frame rates', {skip:!fs.existsSync(privateGlbPath)},async()=>{
+ const {Pyroclast}=await import('../dist/pyroclast.js');
+ // Load the actual skin and geometry in Node without browser-only image decoding.
+ const buf=fs.readFileSync(privateGlbPath),jsonLen=buf.readUInt32LE(12);
+ const json=JSON.parse(buf.subarray(20,20+jsonLen));
+ const prim=json.meshes[0].primitives[0];
+ const read=(id,size)=>{
+  const acc=json.accessors[id],view=json.bufferViews[acc.bufferView];
+  const Type=acc.componentType===5126?Float32Array:Uint16Array;
+  return new Type(buf.buffer,buf.byteOffset+28+jsonLen+(view.byteOffset||0)+(acc.byteOffset||0),acc.count*size);
+ };
+ const geo=new THREE.BufferGeometry();
+ for(const [name,id,size] of [['position','POSITION',3],['skinIndex','JOINTS_0',4],['skinWeight','WEIGHTS_0',4]]){
+  geo.setAttribute(name,new THREE.BufferAttribute(read(prim.attributes[id],size),size));
+ }
+ const mesh=new THREE.SkinnedMesh(geo,new THREE.MeshStandardMaterial());
+ const skin=json.skins[0],matrices=read(skin.inverseBindMatrices,16);
+ mesh.skeleton={bones:skin.joints.map(i=>({name:json.nodes[i].name})),
+  boneInverses:skin.joints.map((_,i)=>new THREE.Matrix4().fromArray(matrices,i*16))};
+ const target={id:'hero',team:'hero',alive:true,shapes:[{center:new THREE.Vector3(0,4,42)}]};
+ const damage={units:[],add(id,team,entity,health){return {id,team,entity,health,maxHealth:health,alive:true,shapes:[]};}};
+ const hero=new Pyroclast(new THREE.Scene(),damage,{texturedModel:{scene:mesh},getTargets:()=>[target]});
+ const {body}=hero.model.textured,parts=hero.model.parts;
+ const near=(bone,point)=>{
+  const idx=body.skeleton.bones.indexOf(parts[bone]);
+  let distance=Infinity;
+  const v=new THREE.Vector3();
+  for(let i=0;i<geo.attributes.position.count;i++){
+   if(geo.attributes.skinIndex.getX(i)!==idx)continue;
+   body.localToWorld(body.getVertexPosition(i,v));
+   distance=Math.min(distance,v.distanceTo(point));
+  }
+  assert.ok(distance<.17,bone+' attachment distance '+distance);
+ };
+ for(const hz of [30,60,120]){
+  hero.spawn(new THREE.Vector3(0,1,0));hero.target=target;hero.beginAttack('fireballs');
+  const dt=1/hz,hands=[];
+  for(let f=0;f<2.4*hz;f++){
+   const key=hero.nextHand,previous=hero.fired;
+   hero.time+=dt;hero.updateBrain(dt);
+   if(hero.fired>previous){
+    hands.push(key);
+    const palm=hero.handPosition(key);
+    assert.ok(palm.distanceTo(hero.fireballs.at(-1).position)<1e-5);
+    const shoulder=parts['shoulder'+key].getWorldPosition(new THREE.Vector3());
+    assert.ok(palm.z-shoulder.z>.75,'throwing arm extends by release at '+hz+' Hz');
+    near('hand'+key,palm);
+    for(const side of ['L','R'])near('ankle'+side,parts['ankle'+side].localToWorld(new THREE.Vector3(0,-.15,.04)));
+   }
+   hero.animate(dt);hero.sync();
+  }
+  assert.deepEqual(hands,['R','L','R']);
+ }
 });
