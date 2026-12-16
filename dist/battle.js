@@ -8,7 +8,7 @@ const TANK_SHAPE_HALF={x:1.75,y:1.05,z:2.3},HELI_BODY_HALF={x:1.1,y:1.05,z:2.25}
 import {BattleParticles} from './particle-batch.js';
 const damagedUnitScratch=[];
 import {Luxmancer,LuxPlayer} from './luxmancer.js?v=lux-white-shade-1';
-import {VampireFlyer,VampirePlayer,predatorColor} from './vampire-flyer.js?v=r372x';
+import {VampireFlyer,VampirePlayer,predatorColor} from './vampire-flyer.js?v=predator-2';
 let vampire=null;
 import {RiftPlayer} from './rift-player.js?v=r372x';
 import {VioletPlayer} from './violet-player.js?v=r372x';
@@ -21,7 +21,7 @@ import {ASSET_CITY} from './asset-city-config.js?v=311';
 import {AssetCity} from './asset-city.js?v=port04-1';
 import {modelOptions} from './model-options.js?v=r372x';
 import {ModelStrip} from './model-strip.js?v=r372x';
-import {HeroGuide} from './hero-guide.js?v=r372x';
+import {HeroGuide} from './hero-guide.js?v=predator-2';
 import {PauseMenu} from './pause-menu.js?v=restart-confirmation-1';
 import {RUNNER_BEAM} from './runner-beam.js?v=r372x';
 import {WELDING_BEAM,weldStun} from './runner-welder.js?v=r372x';
@@ -101,10 +101,10 @@ import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSI
 import {MissileExplosions} from './missile-explosions.js?v=r372x';
 import {PortalHero} from './portal-hero.js?v=r372x';
 import {SolaraHero} from './solara-hero.js?v=r372x';
-import {HeroRoster,HEROES as ROSTER_HEROES} from './hero-roster.js?v=r372x';
+import {HeroRoster,HEROES as ROSTER_HEROES} from './hero-roster.js?v=predator-1';
 import {getDifficulty} from './mission-difficulty.js?v=r372x';
 import {telemetry} from './telemetry.js?v=r372x';
-import {EvacuationBriefing,evacuationTeam,MISSIONS as BRIEFING_MISSIONS} from './evacuation-briefing.js?v=mission-select-return-1';
+import {EvacuationBriefing,evacuationTeam,MISSIONS as BRIEFING_MISSIONS} from './evacuation-briefing.js?v=predator-2';
 import {segmentBoxFraction} from './combat-collision.js?v=r372x';
 import {WalkerSniper,WALKER_SNIPER} from './walker-sniper.js?v=r372x';
 import {RobotEyeBeams} from './robot-eye-beams.js?v=charged-shuriken-130';
@@ -119,7 +119,7 @@ import {PracticeArena} from './practice-arena.js?v=2';
 import {menuMusic} from './menu-music.js?v=r372x';
 import {MissionMusic} from './mission-music.js?v=r372x';
 import {embeddedMission,signalMissionReady,stopParentMenuMusic,setHeroReceiver,returnToMissionSelect} from './mission-handoff.js?v=mission-select-return-1';
-import {ActionBar} from './action-bar.js?v=remove-sidearm-1';
+import {ActionBar} from './action-bar.js?v=predator-2';
 const testingMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='testing';legacySound.set(!testingMode); // the training arena plays only the recorded effects, not the old synthesized cues
 const practiceMode=testingMode&&new URLSearchParams(location.search).has('practice');let testingArena=null,assetCity=null,testingLoadout=null,testingLoadoutUI=null,testingLoadoutScreen=null,practiceArena=null;
 function activeRaiders(){return testingArena||evacuation?.raider||missionRaiders;}
@@ -144,7 +144,7 @@ const {LoadoutStore,debugUnlocked}=loadoutMode||armyMission||mission4Mode?await 
 const loadoutStore=loadoutMode?new LoadoutStore():null;
 // Missions: after the hero is chosen, the hero's loadout (saved progress, mission points) is picked and applied in the
 // field through the same wrapper Combat Testing uses.
-const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission||mission4Mode?await Promise.all([import('./testing-loadout.js?v=remove-sidearm-1'),import('./loadout-ui.js?v=remove-sidearm-1'),import('./loadout-catalog.js?v=remove-sidearm-1')]):[];
+const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission||mission4Mode?await Promise.all([import('./testing-loadout.js?v=remove-sidearm-1'),import('./loadout-ui.js?v=predator-2'),import('./loadout-catalog.js?v=remove-sidearm-1')]):[];
 // The two towers on the sightline between the player's start (0, 96) and the Walker (0, 0) that are farthest from the player.
 // B02 and B03 stand directly behind the Walker's street: with them gone a 60 m wide lane runs from the Walker north to the map edge, where the second force arrives.
 const MISSION1_CLEARED_TOWERS=['EVAC-ROUTE-TOWER-1','EVAC-ROUTE-TOWER-2','B02','B03'];
@@ -364,7 +364,7 @@ function actionBarCooldown(id){
   case 'shadow-strike':return ninja.motion?.cooldown;case 'kunai':return ninja.throwTimer;case 'laser-star':return ninja.laserStar?.cd;case 'slash':return ninja.attacks?.slashCooldown;
   case 'sunlance':return lux.cool?.lance;case 'sunburst':return lux.cool?.spray;case 'comet':return lux.cool?.comet;case 'sunfall':return lux.liberation?.cooldownOf?lux.liberation.cooldownOf('sunfall'):lux.judgment?.cooldown;case 'solar-cannon':return lux.liberation?.cooldownOf?.('solar-cannon');case 'blink':return lux.player?.blinkCooldown;
   case 'ball-lightning':return runner.storm?.ultimateCooldown;case 'volt-bomb':return runner.bomb?.cooldown;case 'thunder-punch':return runner.punchCooldown;case 'charged-orb':return runner.orbShot?.cooldown;
-  case 'vclaw':return vampire?.diveCooldown;case 'vbite':return vampire?.lungeCooldown;case 'vmist':return vampire?.mistCooldown;case 'vtag':return vampire?.tagCooldown;default:return 0;}
+  case 'vclaw':return vampire?.form==='air'?vampire.harpoonCooldown:vampire?.swingLock;case 'vdive':return vampire?.diveCooldown;case 'vbite':return vampire?.lungeCooldown;case 'vmist':return vampire?.mistCooldown;case 'vtag':return vampire?.tagCooldown;default:return 0;}
 }
 function updateActionBar(){const id=actionBarHero();actionBar.update(id,id==='volt'?{value:runner.energy.amount,max:100,surging:!!runner.momentum?.surging,second:runner.secondaryMeter()}:id==='lux'?{value:lux.energy,max:lux.energyMax}:id==='vampire'?{value:vampire.fuel,max:100}:null,id?actionBarCooldown:null,id?actionBarLoadout(id):null,id==='ninja'?slot=>slot==='shadow-arrival'&&!ninja.kunaiMarks?.ready():null);}let pendingMissionReport=null,heroDamageTracked=false;
 // The last mission in the mission list ends with a "you won" screen and survey (final-thanks.js); every other mission goes back to the list.
@@ -1250,7 +1250,7 @@ function maintainEvacPad(center,radius){for(const c of physics.chunks){if(!c.has
 function evacuationTargets(select=false,weapon='missiles'){const candidates=evacuation.targets(robot.root.position.clone().add(new THREE.Vector3(0,18,0)),[runner,hero,solara,portalHero,mochi,ninja,prism,axo,ember],{helicopters:robot.isWeaponWorking('missiles')}).filter(walkerAware);if(!select)return candidates;if(weapon==='missiles'&&evacuationHelicopterStrike?.busy)return evacuationHelicopterStrike.missileTarget?[evacuationHelicopterStrike.missileTarget]:[];if(weapon!=='missiles'&&evacuationHelicopterStrike?.busy)return [];const chosen=evacuation.pick(candidates);if(chosen?.kind==='helicopter'&&weapon!=='missiles'){evacuationHelicopterStrike.request(chosen);return [];}return chosen?[chosen]:[];}
 // The controlled hero cannot walk through enemies (HeroEnemyContact); dashes, phasing and ragdolls pass through.
 function resolveHeroEnemyContacts(){const h=controlledHero();if(!h){heroEnemyContact.update(null);return;}const m=h.motion,unit=unitDamage.units.find(u=>u.entity===h||u.entity?.root===h.root);
- const skip=!!(h.dash?.active||m?.active||m?.dash||unit?.dashPhased||h.ragdoll?.active||h.critical?.stunned&&h.ragdoll?.active);
+ const skip=!!(h.latched||h.dash?.active||m?.active||m?.dash||unit?.dashPhased||h.ragdoll?.active||h.critical?.stunned&&h.ragdoll?.active);
  heroEnemyContact.update(h,unitDamage.units,m?.position&&typeof m.position.x==='number'?{p:m.position,v:m.velocity||null}:{p:h.root.position,v:null},{skip});}
 function updateCombat(dt){
  if(evacuationCinematic?.active)return;
@@ -1504,7 +1504,7 @@ if(defenseMode||liberationMode||testingMode||armyMission){
     if(hit.section)return physics.impact(point,power*.06,1,hit.section,{source:'luxmancer'});
   }});
  lux.player=new LuxPlayer(lux,groundOptions);
- if(testingMode||defenseMode||armyMission){const vampireModel=await new GLTFLoader().loadAsync('city-assets/licensed-characters/vampire-model.glb?v=1').catch(()=>null);const vampireBat=await new GLTFLoader().loadAsync('city-assets/licensed-characters/vampire-bat.glb?v=r372x').catch(()=>null);vampire=new VampireFlyer(scene,{model:vampireModel,batModel:vampireBat,getUnits:()=>unitDamage.units,shake:n=>{droneImpactShake=Math.max(droneImpactShake,Math.min(2.5,n));},onBiteHeal:amount=>missionHealth?.heal(amount),onHit:(hit,point,power,kind)=>damageRobotHit(hit,power,kind,true)});vampire.player=new VampirePlayer(vampire,{...(testingMode?manualOptions:groundOptions),getBoxes:climbableBuildingBoxes});const pick=$('test-hero');if(pick&&!pick.querySelector('option[value=vampire]')){const o=document.createElement('option');o.value='vampire';o.textContent='Vampire Flyer';pick.append(o);}vampire.setEnabled(roster.has('vampire'));}
+ if(testingMode||defenseMode||armyMission){const vampireModel=await new GLTFLoader().loadAsync('city-assets/licensed-characters/vampire-model.glb?v=1').catch(()=>null);const vampireBat=await new GLTFLoader().loadAsync('city-assets/licensed-characters/vampire-bat.glb?v=r372x').catch(()=>null);vampire=new VampireFlyer(scene,{model:vampireModel,batModel:vampireBat,getUnits:()=>unitDamage.units,shake:n=>{droneImpactShake=Math.max(droneImpactShake,Math.min(2.5,n));},onBiteHeal:amount=>missionHealth?.heal(amount),onHit:(hit,point,power,kind)=>damageRobotHit(hit,power,kind,true)});vampire.player=new VampirePlayer(vampire,{allowRefill:testingMode,...(testingMode?manualOptions:groundOptions),getBoxes:climbableBuildingBoxes});const pick=$('test-hero');if(pick&&!pick.querySelector('option[value=vampire]')){const o=document.createElement('option');o.value='vampire';o.textContent='Vampire Flyer';pick.append(o);}vampire.setEnabled(roster.has('vampire'));}
  if(defenseMode){const playLux=document.createElement('button');playLux.id='play-lux';playLux.textContent='Play Luxmancer';
  $('play-runner').after(playLux);
  playLux.onclick=()=>{if(!missionRaiders.ended&&!lux.active){setView('overview');lux.player.enter(RELAY_INTRO,false);startDesktopPlay();}};
@@ -1677,7 +1677,7 @@ function testingEnemies(){const heroes=new Set([runner,ninja,lux,hero,solara,por
 async function openTestingLoadout({heroPicker=false}={}){
  const id=$('test-hero').value;if(!heroPicker&&!TESTING_LOADOUT_HEROES.includes(id))return;
  if(!testingLoadoutScreen){
-  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=remove-sidearm-1'),import('./loadout-ui.js?v=remove-sidearm-1'),import('./liberation-ui.js?v=r372x')]);
+  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=remove-sidearm-1'),import('./loadout-ui.js?v=predator-2'),import('./liberation-ui.js?v=r372x')]);
   testingLoadoutUI=new EffectsUI(viewer,scene,{release(){},resume(){},restart(){}});testingLoadoutUI.reset();
   testingLoadout=new TestingLoadout({enemies:testingEnemies,damage:unitDamage,applyHit:(hit,power,kind)=>damageRobotHit(hit,power,kind,true),
    visible:(a,b)=>!traceImpact(a,b,{sections:physics.chunks,ground:false}),ring:(p,r,c)=>testingLoadoutUI.ring(p,r,c),arc:(a,b,c)=>testingLoadoutUI.arc(a,b,c),

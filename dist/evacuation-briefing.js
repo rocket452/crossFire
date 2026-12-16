@@ -1,6 +1,6 @@
 import {VOLT_CRITICAL_MASS_ENABLED,VOLT_OVERLOAD_ENABLED,VOLT_RESCUE_DASH_ENABLED,LUX_SOLAR_DISC_ENABLED} from './hero-ability-config.js?v=434';
 import {SOLAR_CONFIG} from './lux-solar.js?v=r372x';
-import {HEROES} from './hero-roster.js?v=r372x';
+import {HEROES} from './hero-roster.js?v=predator-1';
 import {DIFFICULTIES,getDifficulty,setDifficulty} from './mission-difficulty.js?v=r372x';
 import {menuMusic} from './menu-music.js?v=r372x';
 import {MissionMusic} from './mission-music.js?v=r372x';
@@ -54,23 +54,26 @@ const training={
   bonus:'Attack Portal regains one charge every five seconds. Aim the Redirect exit where you want shots to go, then place the entrance in the path of incoming fire.'
  },
  vampire:{
-  tip:'Fly over the battlefield, then drop on enemies. Right click for an invincible bite lunge that latches on and drains blood.',
+  tip:'Pounce to latch and feed. You can still be hit. Escape in bat form and dive fast to power up Crimson Harpoon.',
   controls:[
    ['Move and aim','WASD · Mouse','Left stick · Drag the scene'],
    ['Steer (jet flight)','Mouse','Drag the scene'],
    ['Throttle / air brake','W / S','Stick up / down'],
    ['Strafe · climb / sink','A / D · Space / Ctrl','Stick left / right'],
-   ['Afterburner (flight) / run','Shift','Boost'],
-   ['Dive bomb / claw combo','Left click','Fire'],
+   ['Afterburner (flight) / run','Alt','Boost'],
+   ['Pounce / claws','Left click','Strike'],
+   ['Crimson Harpoon (air)','Hold and release LMB','Hold Strike'],
+   ['Dive bomb','Q','Dive'],
    ['Bite lunge: latch and drain','Right click','Bite'],
    ['Tag shot (frightens enemies)','T','Tag'],
    ['Predator vision','V','Vision'],
-   ['Blood bomb','Hold R','Hold Bomb'],
-   ['Mist step','Q','Mist'],
-   ['Run / jump','Shift / Space','Run / Jump'],
-   ['Take off / land','C / E','Fly / Land']
+   ['Crimson Reversal while feeding','R','Reverse'],
+   ['Blood bomb in flight','Hold R','Hold Bomb'],
+   ['Bat Burst','Shift + WASD or Space','Burst'],
+   ['Jump','Space','Jump'],
+   ['Take off / release or land','C / E','Fly / Land']
   ],
-  bonus:'Drain bites heal you. A bite on a boss drains for 2 seconds, then backflips you back into flight. Tagged enemies flee for 15 seconds.'
+  bonus:'Claws earn blood. Feeding also heals you. Harpoon flies straight along your heading and costs 32 blood. A hit returns 8. Pounce on the mark within 7 seconds for a tearing strike. Reversal spends 25 to launch you away.'
  },
  ninja:{
   tip:KAGE_BOMB_ABILITIES_ENABLED?'Throw smoke at civilians crossing open streets or waiting at the pad. Allies inside the dome are protected from damage.':'Use kunai marks and wall jumps to attack from rooftops.',
@@ -282,7 +285,7 @@ export class EvacuationBriefing {
    const hero=HEROES.find(entry=>entry.id===id);
    return `<button type="button" class="evac-briefing-hero" data-hero="${id}" style="--hero-accent:${hero.color}">
     <span class="evac-hero-icon" aria-hidden="true">${hero.icon}</span><strong>${hero.name}</strong>
-    <span>${this.practice?(['mochi','prism','ember'].includes(id)?'Debug only: CPU-controlled, watch only (not playable).':'Train against bruisers, drones and floating orb targets.'):id==='lux'?'Snipe from cover and mark enemies for seeking light.':id==='vampire'?'Fly, dive-bomb, and latch on with an invincible bite lunge.':id==='rift'?'Blink, return, and redirect incoming fire.':id==='violet'?'Fly, block incoming fire, and unleash a force beam.':id==='volt'?(!this.combatOnly&&VOLT_RESCUE_DASH_ENABLED?'Carry civilians out of danger with a lightning dash.':'Build charge at high speed and strike with lightning.'):!this.combatOnly&&KAGE_BOMB_ABILITIES_ENABLED?'Shield civilians from damage with protective smoke.':'Throw a laser star and teleport behind enemies marked with kunai.'}</span>
+    <span>${this.practice?(['mochi','prism','ember'].includes(id)?'Debug only: CPU-controlled, watch only (not playable).':'Train against bruisers, drones and floating orb targets.'):id==='lux'?'Snipe from cover and mark enemies for seeking light.':id==='vampire'?'Latch and feed, then dive to strike with Crimson Harpoon.':id==='rift'?'Blink, return, and redirect incoming fire.':id==='violet'?'Fly, block incoming fire, and unleash a force beam.':id==='volt'?(!this.combatOnly&&VOLT_RESCUE_DASH_ENABLED?'Carry civilians out of danger with a lightning dash.':'Build charge at high speed and strike with lightning.'):!this.combatOnly&&KAGE_BOMB_ABILITIES_ENABLED?'Shield civilians from damage with protective smoke.':'Throw a laser star and teleport behind enemies marked with kunai.'}</span>
    </button>`;
   }).join('')}</div>
   ${this.debugHtml()}${this.practice?'':`
