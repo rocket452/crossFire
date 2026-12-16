@@ -7,6 +7,7 @@ import {Mission1Battle} from './mission1-battle.js?v=drones-1';
 import {MissionDialogue} from './mission-dialogue.js?v=mission2-shield-dialogue-1';
 import {MissionMusic} from './mission-music.js?v=r378x';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
+import {VolcanoSolid} from './volcano-solid.js?v=1';
 import {CityFire,RubbleField,Volcano,LavaSpawn,loadLavaMonster} from './mission3-volcano.js?v=big-1';
 
 // Mission 3 — Inferno. Pyroclast descends on a burning city. At half health he zips to the middle of the map, raises a
@@ -26,6 +27,8 @@ export const MISSION3=Object.freeze({
   heroPowerScale:10,
   // Standing building fires: touching a flame column burns the hero (power x heroPowerScale x difficulty), at most once per interval.
   cityFire:{power:.5,interval:.6,reach:.8,knock:6,lift:3},
+  // The risen volcano burns anyone on it or within `margin` metres of its foot; the rising ground throws a hero standing on it upward.
+  volcanoHeat:{power:.6,interval:.5,margin:8,riseLift:16},
   halfHealth:.5,
   zipSeconds:.5,
   zipLerp:14,
@@ -132,6 +135,7 @@ export class Mission3Battle {
       onEruptionEnd:()=>this.endVolcano(),
       onRumble:options.onVolcanoRumble,onBoom:options.onVolcanoBoom
     });
+    this.volcanoSolid=options.physics?new VolcanoSolid(options.physics,this.volcano):null;
     this.intro=new Mission3Intro({getTarget:()=>this.pyro.root,getHero:()=>this.heroPosition()});
     this.reset();
   }
@@ -158,7 +162,7 @@ export class Mission3Battle {
     this.pyro?.reset();
     this.intro?.stop();
     this.heatHud?.hide();
-    this.volcano?.reset();
+    this.volcano?.reset();this.volcanoSolid?.update();
     for(const spawn of this.lavaSpawns)spawn.destroy();
     this.lavaSpawns.length=0;
     this.fire?.reset();this.fire?.setEnabled(false);
@@ -257,6 +261,7 @@ export class Mission3Battle {
       if(this.timer>=MISSION3.resumeSeconds){this.phase='battle';this.pyro.setEnraged(true);if(this.volcanoInterrupted&&!this.shatterApplied){this.shatterApplied=true;this.pyro.duel?.startBurnout();this.pyro.beginBurnout();this.announceBurnout();this.onEvent('Volcanic core shattered — Pyroclast crashes into Burnout!');}}
     }
     this.volcano.update(dt,time);
+    this.volcanoSolid?.update();this.volcanoEffects();
     for(const spawn of this.lavaSpawns)spawn.update(dt,time,hero);
     this.stepDialogue(dt);
     if(this.reportIn>0&&(this.reportIn-=dt)<=0)this.options.onMissionReport?.();
@@ -297,6 +302,22 @@ export class Mission3Battle {
       if(!u.alive||!u.shapes?.length)continue;
       const p=this.pyro.heroPosition(u);
       if(this.fire.flameAt(p,F.reach))this.pyro.hurtHeroes(p,.5,F.power,{knock:F.knock,lift:F.lift,key:'cityfire',interval:F.interval});
+    }
+  }
+  // The volcano's heat hurts whoever is on it or close to it; while the mountain is still heaving up it also throws a hero standing on the spot upward.
+  volcanoEffects(){
+    const V=this.volcano,K=MISSION3.volcanoHeat;
+    if(!V||V.stage==='idle'||V.raise<.04)return;
+    const reach=V.baseRadius+K.margin;
+    for(const u of this.pyro.targets()){
+      if(!u.alive||!u.shapes?.length)continue;
+      const p=this.pyro.heroPosition(u),d=Math.hypot(p.x-V.center.x,p.z-V.center.z);
+      if(d>reach)continue;
+      this.pyro.hurtHeroes(p,.5,K.power,{knock:0,lift:0,key:'volcano-heat',interval:K.interval});
+      if(V.stage==='rising'&&d<V.baseRadius*.8){
+        const surface=V.groundY+V.height*V.raise;
+        if(p.y<surface-1.2)(u.entity?.motion?.body||u.entity?.motion)?.applyKnockback?.({x:0,y:K.riseLift,z:0},{duration:.4,drag:.5});
+      }
     }
   }
   announceBurnout(){if(this.burnoutLineShown)return;this.burnoutLineShown=true;this.line(MissionDialogue.line('m3.burnout'));}

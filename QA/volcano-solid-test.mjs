@@ -1,0 +1,20 @@
+// Mission 3: the risen volcano is a solid, climbable stack with a standable crater rim, and its heat hurts.
+import assert from 'node:assert/strict';
+const {VolcanoSolid}=await import('../dist/volcano-solid.js');
+const chunks=[];const physics={addChunk(info){const c={...info,body:{collisionFilterMask:1,aabbNeedsUpdate:false},collisionDisabled:false};chunks.push(c);return c;}};
+const volcano={center:{x:10,z:-20},groundY:0,height:38,baseRadius:27.4,topRadius:6.08,raise:0};
+const S=new VolcanoSolid(physics,volcano);
+assert.equal(chunks.length,48,'24 tiers, each a wall and a standable cap');
+assert(chunks.every(c=>c.collisionDisabled&&c.body.collisionFilterMask===0),'nothing solid while the volcano is buried');
+assert.equal(S.surfaceAt(10,-20),null);
+volcano.raise=.5;S.update();
+const live=S.tiers.filter(t=>t.on).length;assert(live>=11&&live<=13,'half the tiers stand at half height ('+live+')');
+assert(Math.abs(S.surfaceAt(10,-20)-19)<1.7,'the crater floor is at the current height');
+assert.equal(S.surfaceAt(10+26,-20),null,'off the cone there is no surface');
+volcano.raise=1;S.update();
+assert(S.tiers.every(t=>t.on));assert(Math.abs(S.surfaceAt(10,-20)-38)<1e-6,'a hero can stand on top at 38 m');
+assert(chunks.filter(c=>c.type==='slab').length===24&&chunks.filter(c=>c.type==='wall').length===24);
+const rim=S.tiers.at(-1).r;assert(rim>4,'the top platform is wide enough to stand on ('+rim.toFixed(1)+' m half-width)');
+for(let k=1;k<S.tiers.length;k++)assert(S.tiers[k].r<S.tiers[k-1].r,'each tier is narrower than the one below');
+volcano.raise=0;S.update();assert(chunks.every(c=>c.collisionDisabled),'it stops being solid as it sinks');
+console.log('PASS volcano solid tiers follow the rising mountain');

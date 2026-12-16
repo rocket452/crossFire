@@ -94,7 +94,7 @@ import {Mission1Battle} from './mission1-battle.js?v=drones-1';
 import {tipsHtml} from './mission-tips.js?v=r378x';
 import {MissionHeroHealth} from './mission-hero-health.js?v=merge-1';
 import {Mission2Battle} from './mission2-battle.js?v=spend-1';
-import {Mission3Battle} from './mission3-battle.js?v=sparks-1';
+import {Mission3Battle} from './mission3-battle.js?v=solid-1';
 import {Mission4Battle} from './mission4-battle.js?v=boots-1';
 import {MissionDialogue} from './mission-dialogue.js?v=mission2-shield-dialogue-1';
 import {showMissionTitleCard} from './mission-title-card.js?v=r378x';
@@ -1554,7 +1554,7 @@ const bruiserOptions={spiderModel,isRooftopHero,onDebris:spec=>physics.addWreck(
   }):null;
   missionRaiders=new WaveController(scene,unitDamage,{
    dialogue:missionDialogue,getDifficulty,
-   viewer:viewport,openSpot,spread:MISSION1_SPREAD,buildings:liberationMode?[...layout.buildings,ARCOLOGY.footprint]:layout.buildings,mission3Rubble:mission3ClearedBuildings,bruiser:bruiserOptions,drone:droneCombatOptions(),getTargets:raiderHeroTargets,onEvent:feed,
+   viewer:viewport,openSpot,spread:MISSION1_SPREAD,buildings:liberationMode?[...layout.buildings,ARCOLOGY.footprint]:layout.buildings,mission3Rubble:mission3ClearedBuildings,physics,bruiser:bruiserOptions,drone:droneCombatOptions(),getTargets:raiderHeroTargets,onEvent:feed,
    ui,applyHit:(hit,power,kind)=>damageRobotHit(hit,power,kind,true),
    bossUnits:()=>[robot.combatUnit,evacuationReinforcement?.adapter.boss.combatUnit].filter(Boolean),
    get storage(){return window.localStorage;},bastionActive:()=>!!evacuationReinforcement?.adapter.enabled,
