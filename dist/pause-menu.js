@@ -1,9 +1,11 @@
 import {audioOptionsHtml,bindAudioOptions} from './audio-options.js?v=r378x';
+import {loadoutSummaryHtml} from './quick-loadout.js?v=swap-2';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Escape during a mission opens this pause menu: Resume, restart, or quit. The game is paused while it is open.
 // Native <dialog> so the rest of the page's "a dialog is open" guards already hold the controls still.
 export class PauseMenu {
- constructor({actionBar=()=>null,canOpen=()=>true,onOpen=()=>{},onClose=()=>{},onQuit=()=>{},onRestart=()=>{},mount=document.body}){
-  Object.assign(this,{actionBar,canOpen,onOpen,onClose,onQuit,onRestart,confirming:false});
+ constructor({actionBar=()=>null,loadout=()=>null,canOpen=()=>true,onOpen=()=>{},onClose=()=>{},onQuit=()=>{},onRestart=()=>{},mount=document.body}){
+  Object.assign(this,{actionBar,loadout,canOpen,onOpen,onClose,onQuit,onRestart,confirming:false});
   const d=this.dialog=document.createElement('dialog');d.className='pause-menu';d.setAttribute('aria-labelledby','pause-menu-title');
   d.addEventListener('cancel',e=>{e.preventDefault();this.escape();});
   d.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(!e.repeat)this.escape();}});
@@ -20,11 +22,13 @@ export class PauseMenu {
  // The live action bar rides inside the dialog (the top layer makes everything else inert) so it stays visible and hoverable.
  dockBar(){const el=this.actionBar()?.el;if(!el||el.hidden)return;if(!this.home){this.home={el,parent:el.parentNode,next:el.nextSibling};}this.dialog.append(el);el.classList.add('is-paused');}
  undockBar(){const h=this.home;if(!h)return;h.el.classList.remove('is-paused');h.parent.insertBefore(h.el,h.next&&h.next.parentNode===h.parent?h.next:null);this.home=null;}
+ // Side panel: the equipped kit (hotkeys and short descriptions), taken from the quick-loadout values.
+ sideHtml(){try{const l=this.loadout();return l?.build?loadoutSummaryHtml(l.hero,l.build,esc):'';}catch{return '';}}
  render(confirming){
   this.confirming=confirming;
   this.dialog.innerHTML=confirming
    ?`<div class="pause-card"><p class="pause-eyebrow">QUIT MISSION</p><h2 id="pause-menu-title">Quit this mission?</h2><p>Your progress in this mission will be lost.</p><div class="pause-actions"><button type="button" data-pause="confirm" class="danger">Quit mission</button><button type="button" data-pause="back" autofocus>Keep playing</button></div></div>`
-   :`<div class="pause-card"><p class="pause-eyebrow">PAUSED</p><h2 id="pause-menu-title">Mission paused</h2>${audioOptionsHtml()}<div class="pause-actions"><button type="button" data-pause="resume" autofocus>Resume</button><button type="button" data-pause="restart">Restart mission</button><button type="button" data-pause="quit">Quit mission</button></div><p class="pause-hint"><kbd>Esc</kbd> resumes</p></div>`;
+   :`<div class="pause-card"><p class="pause-eyebrow">PAUSED</p><h2 id="pause-menu-title">Mission paused</h2>${audioOptionsHtml()}<div class="pause-actions"><button type="button" data-pause="resume" autofocus>Resume</button><button type="button" data-pause="restart">Restart mission</button><button type="button" data-pause="quit">Quit mission</button></div><p class="pause-hint"><kbd>Esc</kbd> resumes</p></div>${this.sideHtml()}`;
   bindAudioOptions(this.dialog);if(this.dialog.open)this.dockBar();
   this.dialog.querySelector('[autofocus]')?.focus();
  }

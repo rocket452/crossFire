@@ -23,7 +23,7 @@ import {AssetCity} from './asset-city.js?v=port04-1';
 import {modelOptions} from './model-options.js?v=r378x';
 import {ModelStrip} from './model-strip.js?v=r378x';
 import {HeroGuide} from './hero-guide.js?v=hunt-1';
-import {PauseMenu} from './pause-menu.js?v=restart-confirmation-1';
+import {PauseMenu} from './pause-menu.js?v=loadout-1';
 import {RUNNER_BEAM} from './runner-beam.js?v=r378x';
 import {WELDING_BEAM,weldStun} from './runner-welder.js?v=r378x';
 import {VOLT_STORM} from './runner-storm.js?v=r378x';
@@ -297,6 +297,7 @@ const heroGuide=armyMission?new HeroGuide({
 let menuPause=false,menuLocked=false;
 const pauseMenu=armyMission||liberationMode||defenseMode||testingMode?new PauseMenu({
  actionBar:()=>actionBar,
+ loadout:()=>{const id=ninja?.active?'ninja':runner?.active?'volt':lux?.active?'lux':vampire?.active?'vampire':null;return id&&typeof LoadoutStore!=='undefined'?{hero:id,build:new LoadoutStore().loadout(id)}:null;},
  canOpen:()=>loaded&&!heroGuide?.isOpen&&!runner?.settingsOpen&&!document.querySelector('dialog[open]')&&![...document.querySelectorAll('.skip-hint')].some(el=>el.offsetParent!==null),
  onOpen:()=>{menuLocked=!!document.pointerLockElement;menuPause=paused;paused=true;keys.clear();heightInput=0;document.exitPointerLock?.();$('pause').textContent='▶';$('pause').setAttribute('aria-label','Resume simulation');},
  onClose:({quitting})=>{if(quitting)return;paused=menuPause;$('pause').textContent=paused?'▶':'Ⅱ';$('pause').setAttribute('aria-label',paused?'Resume simulation':'Pause simulation');if(menuLocked)try{renderer.domElement.requestPointerLock?.()?.catch?.(()=>{});}catch{}},

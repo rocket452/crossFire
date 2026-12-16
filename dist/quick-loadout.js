@@ -197,25 +197,40 @@ export function renderQuick(screen,esc){
  };
 }
 
-// Pre-mission: what is equipped, its hotkey and a short description. Clicking a row opens a dropdown of replacements for that slot.
-export function renderReview(screen,esc){
- const {hero,store,dialog,mission}=screen,build=screen.draft();
+// One equipped slot as the loadout screens show it: names, hotkey and the short description.
+function loadoutRows(build){
  const rows=[];
  build.basics.forEach((id,n)=>rows.push({kind:'basic',index:n,id,label:'Main ability 0'+(n+1)}));
  rows.push({kind:'ultimate',index:0,id:build.ultimate,label:'Ultimate'});
  build.passives.forEach((id,n)=>rows.push({kind:'passive',index:n,id,label:'Passive perk'}));
+ return rows;
+}
+function slotInfo(build,r){
+ let name,variant='',text,glyph='shield',key='';
+ if(r.kind==='passive'){const perk=passiveById(r.id);if(!perk)return null;name=perk.name;text=benefits[perk.id]||perk.summary;}
+ else{
+  const ability=abilityById(r.id),v=ability.variants.find(x=>x.id===build.variants[r.id])||ability.variants[0];
+  name=ability.name;variant=v.name!==name?v.name:'';text=benefits[v.id]||v.summary;glyph=icons[r.id]?.[ability.variants.indexOf(v)]||'burst';
+  key=controls.labelOf(build,r.id)||(r.kind==='ultimate'?controls.label('ultimate'):'');
+ }
+ return {name,variant,text,glyph,key};
+}
+// The pause menu's side panel: the equipped kit with hotkeys and short descriptions (the same values as the pre-mission review).
+export function loadoutSummaryHtml(hero,build,esc){
+ const items=loadoutRows(build).map(r=>({r,i:slotInfo(build,r)})).filter(x=>x.i).map(({r,i})=>`<li><span class="pl-key">${i.key?`<kbd>${esc(i.key)}</kbd>`:'<kbd class="is-passive">●</kbd>'}</span><div><b>${esc(i.name)}</b>${i.variant?`<em>${esc(i.variant)}</em>`:''}<small>${esc(r.label)}</small><p>${esc(i.text||'')}</p></div></li>`).join('');
+ return `<aside class="pause-loadout" aria-label="Current loadout"><p class="pause-eyebrow">${esc(HEROES[hero]?.name||'Your hero')} · LOADOUT</p><ul>${items}</ul></aside>`;
+}
+
+// Pre-mission: what is equipped, its hotkey and a short description. Clicking a row opens a dropdown of replacements for that slot.
+export function renderReview(screen,esc){
+ const {hero,store,dialog,mission}=screen,build=screen.draft();
+ const rows=loadoutRows(build);
  const equippedIds=[...build.basics,build.ultimate];
  const options=r=>r.kind==='passive'
   ?heroPassives(hero).filter(x=>x.id!==r.id&&store.passiveUnlocked(hero,x.id)).map(x=>({id:x.id,name:x.name,text:benefits[x.id]||x.summary}))
   :heroAbilities(hero,r.kind).filter(a=>!equippedIds.includes(a.id)).map(a=>({id:a.id,name:a.name,text:benefits[a.variants[0].id]||a.variants[0].summary}));
  const row=r=>{
-  let name,variant='',text,glyph='shield',key='';
-  if(r.kind==='passive'){const perk=passiveById(r.id);if(!perk)return '';name=perk.name;text=benefits[perk.id]||perk.summary;}
-  else{
-   const ability=abilityById(r.id),v=ability.variants.find(x=>x.id===build.variants[r.id])||ability.variants[0];
-   name=ability.name;variant=v.name!==name?v.name:'';text=benefits[v.id]||v.summary;glyph=icons[r.id]?.[ability.variants.indexOf(v)]||'burst';
-   key=controls.labelOf(build,r.id)||(r.kind==='ultimate'?controls.label('ultimate'):'');
-  }
+  const info=slotInfo(build,r);if(!info)return '';const {name,variant,text,glyph,key}=info;
   const slot=r.kind+':'+r.index,open=screen.reviewOpen===slot,list=open?options(r):[];
   const drop=open?`<div class="ql-swap" role="listbox" aria-label="Replace ${esc(name)}">${list.length?list.map(o=>`<button type="button" role="option" data-swap="${slot}" data-id="${o.id}"><strong>${esc(o.name)}</strong><span>${esc(o.text||'')}</span></button>`).join(''):'<p class="ql-note">No other choices unlocked for this slot.</p>'}</div>`:'';
   return `<div class="ql-slot${open?' is-open':''}"><button type="button" class="ql-card is-review" data-slot="${slot}" aria-expanded="${open}">${icon(glyph)}<strong>${esc(name)}</strong><span>${variant?`<em>${esc(variant)}</em>`:''}${esc(text||'')}</span><b>${key?`<kbd>${esc(key)}</kbd>`:''}${r.label} <i aria-hidden="true">${open?'▴':'▾'}</i></b></button>${drop}</div>`;
