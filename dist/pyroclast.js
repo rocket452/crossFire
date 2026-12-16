@@ -1,16 +1,16 @@
 import * as THREE from './vendor/three.module.js';
-import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r371x';
-import {PYROCLAST} from './pyroclast-config.js?v=r371x';
-import {buildPyroclast} from './pyroclast-model.js?v=r371x';
-import {PyroclastFX,FlameTornado,flame,meteorTail,fireballTail,FIRE} from './pyroclast-fx.js?v=r371x';
-import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=r371x';
-import {glowBillboard} from './lightning-kit.js?v=r371x';
+import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r372x';
+import {PYROCLAST} from './pyroclast-config.js?v=r372x';
+import {buildPyroclast} from './pyroclast-model.js?v=r372x';
+import {PyroclastFX,FlameTornado,flame,meteorTail,fireballTail,FIRE} from './pyroclast-fx.js?v=r372x';
+import {MeteorShowerFX} from './pyroclast-meteor-fx.js?v=r372x';
+import {glowBillboard} from './lightning-kit.js?v=r372x';
 import {PyroclastRig} from './pyroclast-rig.js?v=pyro-4';
 import {applyTexturedPyroclast} from './pyroclast-textured.js?v=pyro-4';
-import {PyroclastJets} from './pyroclast-jets.js?v=r371x';
-import {modelOptions} from './model-options.js?v=r371x';
-import {sfx} from './sfx.js?v=r371x';
-import {PyroclastDuel} from './pyroclast-duel.js?v=r371x';
+import {PyroclastJets} from './pyroclast-jets.js?v=r372x';
+import {modelOptions} from './model-options.js?v=r372x';
+import {sfx} from './sfx.js?v=r372x';
+import {PyroclastDuel} from './pyroclast-duel.js?v=r372x';
 
 const moteGeometry=new THREE.SphereGeometry(1,6,4);
 const UP=new THREE.Vector3(0,1,0),_vA=new THREE.Vector3(),_vB=new THREE.Vector3(),_vC=new THREE.Vector3();

@@ -1,5 +1,5 @@
-import {installVolt} from './loadout-volt.js?v=r371x';
-import {installKage} from './loadout-kage.js?v=r371x';
+import {installVolt} from './loadout-volt.js?v=r372x';
+import {installKage} from './loadout-kage.js?v=r372x';
 import {installLux} from './loadout-lux.js?v=ultimate-cooldown-match-1';
 // Installs a hero's City Liberation Loadout effects (variants and passives) on the run's LoadoutCombat.
 export const LOADOUT_INSTALLERS=Object.freeze({volt:installVolt,ninja:installKage,lux:installLux});

@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
-import {PyroclastFX} from './pyroclast-fx.js?v=r371x';
-import {glowBillboard} from './lightning-kit.js?v=r371x';
+import {PyroclastFX} from './pyroclast-fx.js?v=r372x';
+import {glowBillboard} from './lightning-kit.js?v=r372x';
 
 // TITAN-06 visuals: chest beam, lens charge, rocket-fist thruster, knuckle-blaster rounds, the rocket-punch aim line
 // and the backflip shockwave ring. Explosions, telegraph/scorch decals, sparks and glows come from the shared
