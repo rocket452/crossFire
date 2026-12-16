@@ -342,7 +342,7 @@ export class Luxmancer {
  update(dt){
   this.judgment.update(dt,this.player?.time??0,(center,radius)=>this.judgmentStrike(center,radius));
   if(!this.enabled||!this.active||!this.player.available()){this.setRadiance(0);return;}
-  if(this.ragdoll.active){this.player.hurt.step(dt);this.ragdollStep(dt);this.player.frame();this.stepShots(dt);return;}this.ragdoll.update(dt);
+  if(this.ragdoll.active){this.player.taps?.clear();this.player.keys?.clear?.(); /* nothing pressed while down is buffered */this.player.hurt.step(dt);this.ragdollStep(dt);this.player.frame();this.stepShots(dt);return;}this.ragdoll.update(dt);
   this.player.update(dt);this.updateVestments(dt);this.player.hurt.applyPose();this.stepShots(dt);
  }
 }
