@@ -3,7 +3,31 @@ import {CHANNELS,READY,POSES,EASE,blend,track,sweepKeys,overheadKeys,waveKeys,DE
 import {RoninUalSword} from './astra-ronin-ual.js?v=r376x';
 import {UAL1_WALK,UAL1_WALK_JOINTS,UAL1_WALK_GAIT as GAIT} from './astra-ronin-ual1-walk.js?v=r376x';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=THREE.MathUtils.clamp,smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
-const RIBBON=22,TRAIL_LIFE=.17;
+const RIBBON=32,TRAIL_LIFE=.17;
+// Bake a fine hot cutting edge, two separated filaments and a translucent
+// tapered wake. Share the small gradient across all Ronins of the same theme.
+const sliceMaps=new Map();
+function sliceMap(rgb){
+ const key=rgb.join(',');
+ if(sliceMaps.has(key))return sliceMaps.get(key);
+ const size=128,data=new Uint8Array(size*size*4);
+ for(let x=0;x<size;x++){
+  const age=x/(size-1),fade=1-smooth(age);
+  for(let y=0;y<size;y++){
+   const d=1-y/(size-1),i=(x+y*size)*4;
+   const line=(center,width)=>1-smooth(Math.abs(d-center)/width);
+   const edge=line(.045,.026),bloom=line(.055,.16);
+   const echoes=line(.19-.12*age,.017)*.76+line(.48-.39*age,.012)*.53;
+   const wake=(1-smooth(d/(1-.86*age)))*.35;
+   for(let c=0;c<3;c++)data[i+c]=255*(rgb[c]+(1-rgb[c])*edge);
+   data[i+3]=255*fade*smooth(d/.034)*Math.min(1,edge+.48*bloom+echoes+wake);
+  }
+ }
+ const map=new THREE.DataTexture(data,size,size);
+ map.minFilter=THREE.LinearMipmapLinearFilter;map.magFilter=THREE.LinearFilter;
+ map.generateMipmaps=map.needsUpdate=true;sliceMaps.set(key,map);
+ return map;
+}
 // Mecha weight comes from damped springs on every channel: [angular frequency, damping ratio].
 // Heavy pelvis, quick weapon chain, lagging head and wing binders for follow-through.
 const TUNE={frameP:[10,.78],frameR:[10,.7],hips:[13,.7],torso:[12,.6],neck:[10,.55],head:[8.5,.5],
@@ -34,10 +58,14 @@ export function sampleWalk(phase,out={p:[0,0,0],q:Object.fromEntries(UAL1_WALK_J
 }
 export class RoninAnimation{
  constructor(model){this.m=model;this.feet=[];this.history=[];
-  const geometry=new THREE.BufferGeometry();this.vertices=new Float32Array(RIBBON*6*3);this.colors=new Float32Array(RIBBON*6*3);
-  geometry.setAttribute('position',new THREE.BufferAttribute(this.vertices,3).setUsage(THREE.DynamicDrawUsage));geometry.setAttribute('color',new THREE.BufferAttribute(this.colors,3).setUsage(THREE.DynamicDrawUsage));
-  // Additive, vertex-coloured smear: bright at the blade, fading to nothing along the trail.
-  this.ribbon=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,toneMapped:false}));this.ribbon.name='Ronin sword motion ribbon';this.ribbon.frustumCulled=false;model.root.add(this.ribbon);
+  const geometry=new THREE.BufferGeometry(),count=2*(2*RIBBON+1),indices=[];
+  for(let i=0;i<count-2;i+=2)indices.push(i,i+1,i+3,i,i+3,i+2);
+  geometry.setIndex(indices);
+  for(const [key,n] of [['position',3],['uv',2]])geometry.setAttribute(key,new THREE.BufferAttribute(new Float32Array(count*n),n).setUsage(THREE.DynamicDrawUsage));
+  const material=new THREE.MeshBasicMaterial({map:sliceMap([1,.32,.88]),transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,toneMapped:false});
+  material.forceSinglePass=true;
+  this.ribbon=new THREE.Mesh(geometry,material);this.ribbon.name='Ronin sword motion ribbon';this.ribbon.frustumCulled=this.ribbon.visible=false;model.root.add(this.ribbon);
+  this.trailInverse=new THREE.Matrix4();this.trailPoint=V();
   this.warning=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:'#ffb34d',transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false}));this.warning.name='Ronin dash path warning';this.warning.rotation.x=-Math.PI/2;this.warning.position.y=.08;model.root.add(this.warning);
   this.areaFill=new THREE.Mesh(new THREE.CircleGeometry(1,64),new THREE.MeshBasicMaterial({color:'#ffb34d',transparent:true,opacity:.14,side:THREE.DoubleSide,depthWrite:false}));
   this.areaRim=new THREE.Mesh(new THREE.RingGeometry(.97,1,64),new THREE.MeshBasicMaterial({color:'#ffb34d',transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false}));
@@ -50,7 +78,7 @@ export class RoninAnimation{
   this.springs=Object.fromEntries(CHANNELS.map(id=>[id,new Spring()]));this.legSprings={left:new Spring(),right:new Spring()};this.legPitch={left:new Spring(),right:new Spring()};
   this.target={};this.walkPose=sampleWalk(0);this.reset();}
  // Effect colours from the model's theme: the sword ribbon, the dash impact ring and the speed streaks.
- setTheme(theme){this.ribbonColor=theme.ribbon;this.ribbon.material.opacity=theme.ribbonOpacity??.9;this.areaImpact.material.color.set(theme.impact);for(const s of this.streaks)s.material.color.set(theme.streak);}
+ setTheme(theme){this.ribbon.material.map=sliceMap(theme.ribbon);this.ribbon.material.opacity=theme.ribbonOpacity??.9;this.areaImpact.material.color.set(theme.impact);for(const s of this.streaks)s.material.color.set(theme.streak);}
  reset(){this.m.propulsion?.clear();this.feet=[];this.phase=.25;this.lastPosition=null;this.lastYaw=null;this.yawRate=0;this.moveBlend=0;this.history.length=0;this.ribbon.visible=false;this.attackWasActive=false;this.glide=false;
   for(const s of Object.values(this.springs||{}))s.ready=false;for(const group of[this.legSprings,this.legPitch])for(const s of Object.values(group||{}))s.ready=false;
   this.prev={flinch:0,blocked:0,stage:null,flying:false,swordAge:0,struck:false};this.ual?.reset();this.ualWeight=0;this.deathT=0;this.cancelDash();}
@@ -173,14 +201,36 @@ export class RoninAnimation{
   const d=Math.atan2(to.x,to.z)-Math.atan2(from.x,from.z),wrapYaw=clamp(Math.atan2(Math.sin(d),Math.cos(d)),-1.1,1.1),pitch=clamp(Math.asin(clamp(to.y,-1,1))-Math.asin(clamp(from.y,-1,1)),-.5,.5);
   const side=V(1,0,0).applyQuaternion(q).setY(0),turn=new THREE.Quaternion().setFromAxisAngle(V(0,1,0),wrapYaw*weight);if(side.lengthSq()>1e-6)turn.multiply(new THREE.Quaternion().setFromAxisAngle(side.normalize(),-pitch*weight*.6));
   const parent=head.parent.getWorldQuaternion(new THREE.Quaternion());head.quaternion.copy(parent.invert().multiply(turn.multiply(q)));}
- updateRibbon(dt,active,e){const m=this.m,root=m.root;
-  if(active){const tip=root.worldToLocal(m.tip.getWorldPosition(V()));this.history.unshift({base:root.worldToLocal(m.bladeBase.getWorldPosition(V())).lerp(tip,.38),tip,age:0});}
-  for(const h of this.history)h.age+=dt;this.history=this.history.filter(h=>h.age<TRAIL_LIFE).slice(0,RIBBON+1);
-  let index=0;const cyan=this.ribbonColor||[1,.32,.88];
-  for(let i=1;i<this.history.length;i++){const a=this.history[i-1],b=this.history[i],fa=Math.max(0,1-a.age/TRAIL_LIFE)*(1-(i-1)/RIBBON),fb=Math.max(0,1-b.age/TRAIL_LIFE)*(1-i/RIBBON);
-   // The band starts partway up the blade and its inner edge dims: a crescent along the cutting edge.
-   for(const [v,f]of[[a.base,fa*.25],[a.tip,fa],[b.tip,fb],[a.base,fa*.25],[b.tip,fb],[b.base,fb*.25]]){this.vertices[index]=v.x;this.vertices[index+1]=v.y;this.vertices[index+2]=v.z;this.colors[index]=cyan[0]*f;this.colors[index+1]=cyan[1]*f;this.colors[index+2]=cyan[2]*f;index+=3;}}
-  const g=this.ribbon.geometry;g.setDrawRange(0,index/3);g.attributes.position.needsUpdate=true;g.attributes.color.needsUpdate=true;this.ribbon.visible=index>0&&!e.dead;
+ updateRibbon(dt,active,e){
+  const {root,tip,bladeBase}=this.m,h=this.history,g=this.ribbon.geometry;
+  for(const sample of h)sample.age+=dt;
+  while(h.length&&h[h.length-1].age>=TRAIL_LIFE)h.pop();
+  // World-space history keeps the previous cut in place when the torso or root turns.
+  if(active&&!e.dead){
+   const end=tip.getWorldPosition(V());
+   h.unshift({base:bladeBase.getWorldPosition(V()).lerp(end,.24),tip:end,age:0});
+   if(h.length>RIBBON+1)h.pop();
+  }
+  this.ribbon.visible=h.length>1&&!e.dead;
+  if(!this.ribbon.visible)return;
+  const inverse=this.trailInverse.copy(root.matrixWorld).invert(),p=this.trailPoint;
+  const {position,uv}=g.attributes;
+  let index=0;
+  // Catmull-Rom half steps round off the arc between slower desktop frames.
+  for(let i=0;i<h.length;i++){
+   const a=h[i],b=h[i+1],prev=h[i-1]||a,next=h[i+2]||b;
+   for(let mid=0;mid<=(b?1:0);mid++){
+    for(let edge=0;edge<2;edge++){
+     const key=edge?'tip':'base';
+     p.copy(a[key]);
+     if(mid)p.add(b[key]).multiplyScalar(9/16).addScaledVector(prev[key],-1/16).addScaledVector(next[key],-1/16);
+     p.applyMatrix4(inverse);
+     position.setXYZ(index,p.x,p.y,p.z);
+     uv.setXY(index++, (mid?(a.age+b.age)/2:a.age)/TRAIL_LIFE,edge);
+    }
+   }
+  }
+  g.setDrawRange(0,(index-2)*3);position.needsUpdate=uv.needsUpdate=true;
  }
  updateDashArea(e,time){const root=this.m.root,area=e.dashArea,active=!!area&&e.dashAttack&&!e.stunRemaining&&!e.dead,show=active&&['windup','dash','slash'].includes(e.dashStage);this.areaFill.visible=this.areaRim.visible=show;
   const impactTime=e.dashStage==='slash'?e.dashClock-e.config.swordSwing*.25:e.dashStage==='recovery'?e.config.swordSwing*.75+e.dashClock:-1;this.areaImpact.visible=active&&impactTime>=0&&impactTime<.35;if(!show&&!this.areaImpact.visible)return;

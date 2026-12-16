@@ -156,12 +156,12 @@ export const BADLANDS_RAMPS=Object.freeze(RAMPS);
 const simple=[];
 function slab(cx,cz,sx,sz,y0,h,tone){const cap=.5;simple.push({kind:'stone',tone,type:'wall',x:cx,y:y0+(h-cap)/2,z:cz,sx,sy:h-cap,sz},{kind:'stone',tone,type:'slab',cap:true,x:cx,y:y0+h-cap/2,z:cz,sx,sy:cap,sz});}
 // West Stair Mesa: eight 5 m terraces stepping up toward the north, so it can be bounded up tier by tier to a 40 m crown.
-for(let i=0;i<8;i++)slab(-95,-170-i*2.6,64-i*5,46-i*3.5,i*5,5,i<3?0:i<6?1:2);
+for(let i=0;i<8;i++)slab(-95+Math.sin(i)*2,-170-i*2,64-i*5,46-i*4,i*5,5,i<3?0:i<6?1:2);
 // East Great Butte: a sheer 60 m tower to wall-run, with a 20 m pedestal beside it and three stepping pillars leading up to the pedestal.
 slab(122,-185,52,44,0,60,0);slab(88,-185,22,20,0,20,1);
 slab(60,-168,8,8,0,8,1);slab(66,-156,8,8,0,13,1);slab(76,-166,8,8,0,18,1);
 // Twin towers joined by a high bridge with open ground beneath it.
-slab(-162,-250,26,26,0,52,1);slab(-122,-250,26,26,0,60,2);slab(-142,-250,18,16,44,5,1);
+slab(-162,-250,26,26,0,52,1);slab(-122,-250,26,26,0,60,2);slab(-142,-250,14,16,44,5,1);
 // Flanking pillars at the road, tall (twice as wide as first built: 32 / 26 / 26 m square; the road between them stays clear).
 slab(-30,-236,32,32,0,62,0);slab(32,-244,26,26,0,52,1);slab(-30,-120,26,26,0,68,2);
 // East arch: two 30 m piers with a broad lintel over a 22 m opening.
@@ -170,4 +170,19 @@ slab(128,-150,10,14,0,30,1);slab(172,-150,10,14,0,30,1);slab(150,-150,54,14,30,8
 slab(165,-290,20,70,0,30,0);slab(132,-318,46,20,0,30,0);slab(165,-318,16,16,30,14,2);
 // Low cover along the approach: a long bench and a wedge of low blocks.
 slab(54,-108,50,10,0,12,0);slab(-50,-100,14,22,0,9,1);slab(-34,-92,12,12,0,15,1);
+// A broken shoulder on the Great Butte. Leave most of the north face clear for a direct ascent.
+slab(89,-205,14,20,0,30,0);
+slab(106,-218,20,22,0,43,1);
+// West saddle: a lower firing ledge facing the valley and a high spine to break line of sight.
+// The outer faces run uninterrupted from ground to summit.
+slab(-53,-287,20,26,0,43,1);
+slab(-36,-296,14,36,0,51,0);
+slab(-36,-269,14,18,0,24,2);
+// Fork between the central and east ships. A short crossing above a clear ground-level escape route.
+slab(55,-277,20,22,0,46,0);
+slab(59,-319,18,26,0,39,1);
+slab(57,-297,12,18,34,5,2);
+// Northern interception point between the eastern approaches, with a sheltered lower landing.
+slab(122,-363,26,24,0,48,0);
+slab(101,-367,16,16,0,32,1);
 export const BADLANDS_SIMPLE=Object.freeze(simple.map(Object.freeze));

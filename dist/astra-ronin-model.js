@@ -4,7 +4,7 @@ import {RoninTextured} from './ronin-textured.js?v=r376x';
 import {RoninPropulsion} from './astra-ronin-propulsion.js?v=468';
 import * as THREE from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
-import {RoninAnimation} from './astra-ronin-animation.js?v=r376x';
+import {RoninAnimation} from './astra-ronin-animation.js?v=slice-1';
 import {neonRim,cloneCyber,hazardMaterial,underglowMaterial,holoShieldMaterial,plasmaSheathMaterial,scarfMaterial,scarfGeometry,outlineRing,CYBER_TIME} from './astra-ronin-cyber.js?v=r376x';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 // Colour theme for the blade, trim, ward and effects. RONIN_NEON is the original cyber-ronin's (cyan and magenta);
