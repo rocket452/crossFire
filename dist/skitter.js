@@ -1,4 +1,4 @@
-import {sfx} from './sfx.js?v=prio-2';
+import {sfx} from './sfx.js?v=prio-3';
 import * as THREE from './vendor/three.module.js';
 import {EvacRaider} from './evac-raider.js?v=r378x';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=mireguard-pairs-260';

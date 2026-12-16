@@ -55,3 +55,7 @@ assert.match(battle,/defenseMode\|\|testingMode\?new PauseMenu/,'Esc opens the p
 console.log('PASS Combat Testing and Practice Arena have the pause menu');
 assert.match(battle,/roster\.has\('violet'\)&&hero\?\.player\)\{setView\('overview'\);hero\.player\.enter\(\{yaw:Math\.PI\},false\)/,'Practice Arena enters Violet Sentinel in player control');
 console.log('PASS practice arena makes Violet and Rift playable');
+// 5. Every importer must use the same sfx.js URL: a second tag loads a second Sfx whose worldMuted flag the title never sets.
+{const tags=new Set();for(const f of fs.readdirSync('dist'))if(/\.(js|html)$/.test(f))for(const m of fs.readFileSync('dist/'+f,'utf8').matchAll(/(?<![-a-z0-9])sfx\.js\?v=([A-Za-z0-9.-]+)/g))tags.add(m[1]);
+assert.equal(tags.size,1,'one sfx.js cache tag, found '+[...tags]);
+console.log('PASS a single Sfx instance, so the title mute covers every sound');}

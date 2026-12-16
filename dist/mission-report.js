@@ -1,4 +1,4 @@
-import {sfx} from './sfx.js?v=prio-2';
+import {sfx} from './sfx.js?v=prio-3';
 // Mission report: what the player did and a score for how quickly and cleanly they did it.
 export const MISSION_SCORE=Object.freeze({
  clear:1000,perKill:50,

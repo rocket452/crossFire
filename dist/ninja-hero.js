@@ -1,4 +1,4 @@
-import {sfx} from './sfx.js?v=prio-1';
+import {sfx} from './sfx.js?v=prio-3';
 import {juice} from './juice.js?v=r378x';
 import {pitchHeroBoom,heroViewDirection,LookFilter} from './hero-camera.js?v=r378x';
 import {KunaiMarks,KUNAI_MARKS_REQUIRED} from './kunai-marks.js?v=r378x';
