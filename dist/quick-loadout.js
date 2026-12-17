@@ -1,5 +1,5 @@
-import {HEROES,abilityById,passiveById,heroPassives,heroAbilities} from './loadout-catalog.js?v=reck-1';
-import {debugUnlocked} from './loadout-store.js?v=reck-1';
+import {HEROES,abilityById,passiveById,heroPassives,heroAbilities} from './loadout-catalog.js?v=reck-2';
+import {debugUnlocked} from './loadout-store.js?v=reck-2';
 import {sfx} from './sfx.js?v=trim-1';
 import {controls} from './controls.js?v=tc-1';
 
@@ -45,8 +45,6 @@ const benefits={
  'focused-strike':'Hit harder in a smaller area.',
  'wide-strike':'Cover more ground with a weaker strike.',
  'thunder-punch':'Spend charge for more power and reach.',
- thunderclap:'Blast nearby enemies with each punch.',
- 'capacitor-fist':'Punch at full power for less charge at speed.',
  'classic-kunai':'Throw three blades in quick succession.',
  'deep-quiver':'Store five blades instead of three.',
  'fan-volley':'Throw all blades at once in a fan.',
