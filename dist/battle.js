@@ -15,7 +15,7 @@ import {RiftPlayer} from './rift-player.js?v=feedback1';
 import {VioletPlayer} from './violet-player.js?v=r378x';
 import {MissionStats,MissionReport} from './mission-report.js?v=nosum-1';
 import {DefenseTitle} from './defense-title.js?v=r378x';
-import {kageDashCanFinish} from './kage-attacks.js?v=static-1';
+import {kageDashCanFinish} from './kage-attacks.js?v=flurry-1';
 import {NINJA} from './ninja-motion.js?v=r378x';
 import {AssetCityLighting} from './asset-city-lighting.js?v=r378x';
 import {ASSET_CITY} from './asset-city-config.js?v=311';
@@ -152,7 +152,7 @@ const {LoadoutStore,debugUnlocked}=loadoutMode||armyMission||mission4Mode?await 
 const loadoutStore=loadoutMode?new LoadoutStore():null;
 // Missions: after the hero is chosen, the hero's loadout (saved progress, mission points) is picked and applied in the
 // field through the same wrapper Combat Testing uses.
-const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission||mission4Mode?await Promise.all([import('./testing-loadout.js?v=kage-playstyle-1'),import('./loadout-ui.js?v=scroll-1'),import('./loadout-catalog.js?v=cannon-text-1')]):[];
+const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission||mission4Mode?await Promise.all([import('./testing-loadout.js?v=kage-playstyle-1'),import('./loadout-ui.js?v=scroll-1'),import('./loadout-catalog.js?v=flurry-1')]):[];
 // The two towers on the sightline between the player's start (0, 96) and the Walker (0, 0) that are farthest from the player.
 // B02 and B03 stand directly behind the Walker's street: with them gone a 60 m wide lane runs from the Walker north to the map edge, where the second force arrives.
 const MISSION1_CLEARED_TOWERS=['EVAC-ROUTE-TOWER-1','EVAC-ROUTE-TOWER-2','B02','B03'];

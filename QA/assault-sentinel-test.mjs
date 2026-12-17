@@ -9,7 +9,7 @@ import {ASSAULT_SENTINEL as C} from '../dist/assault-sentinel-config.js';
 registerHooks({resolve(name,ctx,next){return name==='three'?{url:new URL('../dist/vendor/three.module.js',import.meta.url).href,shortCircuit:true}:next(name,ctx);}});
 const {AssaultSentinel}=await import('../dist/assault-sentinel.js?v=r238x');
 const {buildSentinelModel}=await import('../dist/assault-sentinel-model.js?v=466');
-const {kageDashCanFinish,kageHitPower}=await import('../dist/kage-attacks.js?v=r234x');
+const {kageDashCanFinish,kageHitPower}=await import('../dist/kage-attacks.js?v=flurry-1');
 let seed=0x51e7;Math.random=()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/2**32;};
 
 function heroUnit(id,x,z,extra={}){

@@ -1,4 +1,4 @@
-import {HEROES,abilityById,passiveById,heroPassives,heroAbilities} from './loadout-catalog.js?v=cannon-text-1';
+import {HEROES,abilityById,passiveById,heroPassives,heroAbilities} from './loadout-catalog.js?v=flurry-1';
 import {debugUnlocked} from './loadout-store.js?v=merge-1';
 import {sfx} from './sfx.js?v=rocket-2';
 import {controls} from './controls.js?v=tc-1';
@@ -54,7 +54,7 @@ const benefits={
  'phantom-step':'Leave a decoy that draws enemy fire.',
  slash:'Sweep through a wide arc.',
  thrust:'Double your damage in a narrow thrust.',
- flurry:'Hold to strike four times a second.',
+ flurry:'Four fast cuts, then a 2 s pause.',
  'classic-shuriken':'Throw, grind and recall the blade.',
  'wide-shuriken':'Hit a wider area with the blade.',
  'ricochet-star':'Trade grinding for three extra bounces.',

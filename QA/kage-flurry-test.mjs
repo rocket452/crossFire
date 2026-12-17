@@ -1,0 +1,19 @@
+// Flurry: a set of four fast cuts, then a 2 s pause before the next set.
+import assert from 'node:assert/strict';
+import {KageAttacks} from '../dist/kage-attacks.js';
+import {abilityById} from '../dist/loadout-catalog.js';
+const v=abilityById('slash').variants.find(x=>x.id==='flurry');
+assert.equal(v.params.burst,4);assert.equal(v.params.burstCooldown,2);assert.equal(v.params.cooldown,.15);
+const params=v.params,a=Object.create(KageAttacks.prototype);
+a.hero={liberation:{loadout:{allows:()=>true,param:(id,k,d)=>params[k]??d}}};a.slashCooldown=0;a.clock=0;
+const cuts=[];let cfg={cooldown:params.cooldown};
+for(let t=0;t<12;t+=.01){a.clock=t;a.slashCooldown=Math.max(0,a.slashCooldown-.01);
+ if(a.slashCooldown<=0){a.slashCooldown=cfg.cooldown;a.stepSlashBurst(cfg);cuts.push(+t.toFixed(2));}}
+const gaps=cuts.slice(1).map((c,i)=>+(c-cuts[i]).toFixed(2));
+assert.deepEqual(cuts.slice(0,4).map((c,i)=>+(c-cuts[0]).toFixed(2)).slice(1).every((c,i)=>Math.abs(c-.15*(i+1))<.03),true,'four cuts 0.15 s apart');
+assert(gaps[3]>=1.95&&gaps[3]<2.1,'2 s pause after the fourth cut: '+gaps[3]);
+assert(gaps[0]<.2&&gaps[1]<.2&&gaps[2]<.2,'fast cuts inside a set');
+assert(gaps[7]>=1.95,'and again after the next set');
+// Plain slash (no burst param) is untouched.
+a.hero.liberation.loadout.param=(id,k,d)=>d;a.slashCooldown=1;a.stepSlashBurst({cooldown:1});assert.equal(a.slashCooldown,1);
+console.log('PASS Flurry: 4 fast cuts then a 2 s pause',JSON.stringify(gaps.slice(0,8)));
