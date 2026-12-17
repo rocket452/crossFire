@@ -1,6 +1,6 @@
 import {ParticleBatch} from './particle-batch.js';
 import * as THREE from './vendor/three.module.js';
-import {TitanFX} from './titan-fx.js?v=r378x';
+import {TitanFX} from './titan-fx.js?v=pinwheel-1';
 import {glowBillboard} from './lightning-kit.js?v=r378x';
 import {buildCyberMissileModel} from './cyber-missile-model.js?v=338';
 import {sfx} from './sfx.js?v=trim-1';
