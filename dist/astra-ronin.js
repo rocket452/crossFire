@@ -37,7 +37,7 @@ const V=()=>new THREE.Vector3();
 export class AstraRonin extends Mireguard{
  // options.arena ({movementBounds, dashBounds}) and options.navigationNodes let a mode other than Combat Testing host him;
  // options.hunter (City Liberation mini-boss) makes him always track the hero and fly in over buildings to reach them.
- constructor(scene,damage,options){super(scene,damage,{...options,config:{...RONIN,...options.config}});this.arena=options.arena||null;this.hunter=!!options.hunter;this.faceMovement=true;
+ constructor(scene,damage,options){super(scene,damage,{...options,config:{...RONIN,...options.config}});this.arena=options.arena||null;this.deathFx=options.onDeathFx||null;this.hunter=!!options.hunter;this.faceMovement=true;
   // heroPriority: whenever a hero is alive he picks them as his target ahead of allied units, so he walks to and attacks the player instead of
   // standing off against soldiers; rallyPoint is where he heads when there is no hero to hunt (the middle of the battlefield).
   this.heroPriority=!!options.heroPriority;this.rallyPoint=options.rallyPoint||null;this.pickingTarget=false;
@@ -174,7 +174,10 @@ export class AstraRonin extends Mireguard{
   this.ragdoll={v:velocity.clone()};return true;
  }
  syncWrecks(){super.syncWrecks();this.fall?.sync();}
- destroy(){if(this.dead)return;this.waves.dissipate();this.flightController.reset();this.dead=true;this.dying=true;this.deathAge=0;this.cancelBurst();this.target=null;if(this.combatUnit){this.combatUnit.alive=false;this.combatUnit.shapes=[];}this.mode='staggering';this.model.animation.beginDefeat();this.model.updateShieldVisual({});this.fall=new RoninFall(this);}
+ destroy(){if(this.dead)return;this.waves.dissipate();this.flightController.reset();this.dead=true;this.dying=true;this.deathAge=0;this.cancelBurst();this.target=null;if(this.combatUnit){this.combatUnit.alive=false;this.combatUnit.shapes=[];}this.mode='staggering';this.model.animation.beginDefeat();this.model.updateShieldVisual({});this.fall=new RoninFall(this);this.deathFxClock=0;this.deathBurst(70,30,2.6);}
+ // Sparks and smoke for the whole collapse: a big burst at the kill, then bursts from random points on the body that thin out over a few seconds.
+ deathBurst(sparks,smoke,scale){if(!this.deathFx)return;const p=this.root.position.clone();p.y+=this.config.height*(.25+Math.random()*.7)*this.root.scale.y;p.x+=(Math.random()-.5)*2.2;p.z+=(Math.random()-.5)*2.2;this.deathFx(p,sparks,smoke,scale);}
+ stepDeathFx(dt){const life=Math.max(7,(this.config.collapseDuration||2)*2.5),k=1-Math.min(1,this.deathAge/life);if(k<=0||!this.deathFx)return;this.deathFxClock-=dt;if(this.deathFxClock>0)return;this.deathFxClock=.07+.25*(1-k);this.deathBurst(Math.ceil(12*k),Math.ceil(5*k)+1,1.2+1.2*k);}
  // Upward slash angle toward an airborne or elevated target (0 on the ground); the animation leans into it.
  shoulder(){const arm=this.parts['right-upper-arm'];return arm?arm.getWorldPosition(V()):this.root.position.clone().setY(this.root.position.y+this.config.height*.72*this.root.scale.y);}
  airPitch(point){const c=this.config.airSlash;if(!c||!point||point.y-this.root.position.y<c.above)return 0;const pivot=this.shoulder(),h=Math.hypot(point.x-pivot.x,point.z-pivot.z);
@@ -183,7 +186,7 @@ export class AstraRonin extends Mireguard{
  // One footfall per planted foot: the gait phase advances with distance walked, and a foot lands every half cycle.
  footsteps(){const n=Math.floor((this.walkPhase-Math.PI/2)/Math.PI);if(this.stepIndex===undefined||n<this.stepIndex){this.stepIndex=n;return;}if(n===this.stepIndex)return;this.stepIndex=n;if(this.dead||this.dying||!this.root.visible)return;sfx.play('roninStep',{at:this.root.position});}
  update(dt,time){this.roninFlinchCooldown=Math.max(0,(this.roninFlinchCooldown||0)-dt);this.footsteps();this.slashPitch=this.swordState&&!this.waveAttack&&!this.dashAttack?this.airPitch(this.slashPoint()):0;this.waves.update(dt,time,this.waveContext());if(this.dead){
-   this.deathAge+=dt;this.fall?.update();return;
+   this.deathAge+=dt;this.fall?.update();this.stepDeathFx(dt);return;
   }
   if(this.config.flightEnabled&&this.flightController.update(dt))return;super.update(dt,time);}
  diagnostics(){return{...super.diagnostics(),name:'Astra Ronin',knockdowns:this.knockdowns||0,slashPitch:+(this.slashPitch||0).toFixed(3),wave:{attack:this.waveAttack,clock:this.waveClock,locked:this.waveLocked,fired:this.wavesFired,hits:this.waveHits,...this.waves.diagnostics()},appearance:this.model.look?.diagnostics()||this.model.shogun?.diagnostics()||{selected:'original',available:!!this.model.vanguard},propulsion:this.model.propulsion.diagnostics(),guard:{phase:this.guard?.phase||'off',weight:this.guardWeight,blocking:this.guardBlocking,cooldown:this.guardCooldown,blockedHits:this.blockedHits,count:this.guardCount},flight:this.flightController.diagnostics(),swings:this.swings,swordState:this.swordState,swordAge:this.swordAge,dashAttack:this.dashAttack,dashStage:this.dashStage,dashClock:this.dashClock,dashes:this.dashes,dashComboIndex:this.dashComboIndex,dashComboTotal:this.config.dashComboCount,dashLength:this.dashLength,dashEnd:this.dashEnd?.toArray()||null,dashArea:this.dashArea?{center:this.dashArea.center.toArray(),radius:this.dashArea.radius,height:this.dashArea.height,locked:this.dashArea.locked,leadTime:this.dashArea.leadTime}:null};}
