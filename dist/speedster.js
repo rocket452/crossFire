@@ -5,7 +5,7 @@ import {VoltOvercharge} from './volt-overcharge.js?v=520';
 const SKY_STRIKE_SELF_STUN=1.5;
 import {VoltBomb,VOLT_BOMB} from './volt-bomb.js?v=r378x';
 import {ChargedOrb,CHARGED_ORB} from './charged-orb.js?v=r378x';
-import {debugShootWhileMoving} from './loadout-store.js?v=mag-2';
+import {debugShootWhileMoving} from './loadout-store.js?v=bomb-1';
 import {controls,controls as abilityControls} from './controls.js?v=tc-1';
 import {LightningBoltFX} from './lightning-bolt-fx.js?v=remove-sidearm-1';
 import {boltRangeFactor} from './volt-bolt-range.js?v=r378x';
@@ -487,8 +487,8 @@ export class Speedster {
   if(this.thunderBlastTargets)for(const hit of this.thunderBlastTargets(origin,Math.max(radius,c.domeHeight),null)){
    const dx=hit.point.x-origin.x,dz=hit.point.z-origin.z,dy=Math.max(0,hit.point.y-center.y),across=Math.hypot(dx,dz)/radius,up=dy/c.domeHeight;
    if(across*across+up*up>1)continue;
-   this.onThunderHit(hit,c.damage*(1-.4*Math.min(1,Math.sqrt(across*across+up*up))),c.stagger,null,null,'volt-bomb');}
-  if(!this.active)return;   // Volt is stunned for selfStun seconds only if he is caught inside his own blast (same sphere that hurts robots)
+   this.onThunderHit(hit,c.damage*(this.liberation?.loadout?.param('volt-bomb','damage',1)??1)*(1-.4*Math.min(1,Math.sqrt(across*across+up*up))),c.stagger,null,null,'volt-bomb');}
+  if(!this.active||(this.liberation?.loadout?.param('volt-bomb','selfStun',1)??1)<=0)return;   // Volt is stunned for selfStun seconds only if he is caught inside his own blast (same sphere that hurts robots)
   {const p=this.motion.position;if(Math.hypot(p.x-center.x,p.y+.9-origin.y,p.z-center.z)>radius)return;}
   this.overloadMass();this.critical.stun=Math.max(this.critical.stun,c.selfStun);this.feedback.message('BOMB BACKLASH · STUNNED');
  }

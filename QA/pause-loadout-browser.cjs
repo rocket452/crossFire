@@ -8,7 +8,7 @@ const server=http.createServer((q,r)=>{if(q.url.startsWith('/__t')){r.setHeader(
  await new Promise(r=>server.listen(0,r));const browser=await chromium.launch(),page=await browser.newPage({viewport:{width:1280,height:720}});const errs=[];page.on('pageerror',e=>errs.push(e.message));
  await page.goto('http://127.0.0.1:'+server.address().port+'/__t');
  const out=await page.evaluate(async()=>{
-  const {PauseMenu}=await import('/pause-menu.js?v=loadout-1'),st=await import('/loadout-store.js?v=nocd-1');
+  const {PauseMenu}=await import('/pause-menu.js?v=bomb-1'),st=await import('/loadout-store.js?v=bomb-1');
   const store=new st.LoadoutStore();
   const menu=new PauseMenu({loadout:()=>({hero:'volt',build:store.loadout('volt')})});
   menu.open();
