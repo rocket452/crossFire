@@ -102,7 +102,8 @@ export const ABILITIES=Object.freeze([
   mechanics:['Hold to charge, release to punch','Needs at least 25 charge','1,500 damage at a full 100','Close range'],
   variants:[
    v('thunder-punch','Thunder Punch','25–100 charge: 300–1,500 dmg; reach 7.6 to 12 m.','Hold to charge from 25 up to your whole tank: 300 damage at the 25 minimum, 1,500 at a full 100. The longer you hold, the longer the reach (7.6 to 12 m), the wider the hit and blast, and the longer the stagger (0.42 to 1.3 s). Release to punch.'),
-   v('reckless-punch','Reckless Punch','30% more damage, but you take 30% of it and are knocked down.','The punch hits 30% harder (390–1,950 damage). The recoil costs Volt health equal to 30% of the damage dealt, scaled to his hero health (a full-power punch costs a big chunk), and throws him to the ground in a ragdoll every time.',{damage:1.3,selfShare:.3})
+   v('reckless-punch','Reckless Punch','30% more damage, but you take 30% of it and are knocked down.','The punch hits 30% harder (390–1,950 damage). The recoil costs Volt health equal to 30% of the damage dealt, scaled to his hero health (a full-power punch costs a big chunk), and throws him to the ground in a ragdoll every time.',{damage:1.3,selfShare:.3}),
+   v('anchored-punch','Anchored Punch','Charges twice as fast, but you cannot move while charging.','The punch charges at twice the speed (it drains your tank twice as fast too), but Volt is rooted in place for as long as he holds the charge. Moving again only happens once the punch is thrown or cancelled.',{rate:2,rooted:true})
   ]},
  // ------------------------------------------------------------------ Kage
  {id:'kunai',hero:'ninja',slot:'basic',name:'Kunai',keys:'Tap attack button (LMB / RMB) · hold to store',touch:'Tap Kunai · hold to store',

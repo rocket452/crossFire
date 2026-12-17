@@ -1,11 +1,11 @@
-import {ThunderPunch,THUNDER_PUNCH} from './thunder-punch.js?v=blast1';
+import {ThunderPunch,THUNDER_PUNCH} from './thunder-punch.js?v=anch-1';
 import {HoldSound} from './hold-sound.js?v=feedback1';
 import {ThunderPunchFX} from './thunder-punch-fx.js?v=r378x';
 import {VoltOvercharge} from './volt-overcharge.js?v=520';
 const SKY_STRIKE_SELF_STUN=1.5;
 import {VoltBomb,VOLT_BOMB} from './volt-bomb.js?v=bomb-2';
 import {ChargedOrb,CHARGED_ORB} from './charged-orb.js?v=r378x';
-import {debugShootWhileMoving} from './loadout-store.js?v=reck-2';
+import {debugShootWhileMoving} from './loadout-store.js?v=anch-1';
 import {controls,controls as abilityControls} from './controls.js?v=tc-1';
 import {LightningBoltFX} from './lightning-bolt-fx.js?v=remove-sidearm-1';
 import {boltRangeFactor} from './volt-bolt-range.js?v=r378x';
@@ -214,7 +214,7 @@ export class Speedster {
   const fireFromDash=plant&&!started&&this.dash.active&&!dialog&&this.stunFlash<=0&&this.energy.beamReady;
   if(fireFromDash)this.dash.finish(this.motion,{coast:true});
   const weldMoveScale=this.active&&weldHeld?Math.max(0,this.liberation?.loadout?.param('welding-beam','moveScale',0)||0):0,weldCanMove=weldMoveScale>0;
-  this.attackMovementLocked=this.thunder.striking||!this.dash.active&&!dialog&&this.stunFlash<=0&&(this.active?this.energy.beamReady&&(plant||weldHeld&&this.motion.mode!=='air')&&!weldCanMove:primaryHeld&&(this.energy.ready||this.charging||this.firing));
+  this.attackMovementLocked=this.thunder.striking||(this.thunder.holding&&!!this.liberation?.loadout?.param('thunder-punch','rooted',false))||!this.dash.active&&!dialog&&this.stunFlash<=0&&(this.active?this.energy.beamReady&&(plant||weldHeld&&this.motion.mode!=='air')&&!weldCanMove:primaryHeld&&(this.energy.ready||this.charging||this.firing));
   // Shock stops Volt on surfaces unless the variant enables movement; the lightning bolts never stop him at all.
   const beamCoast=this.thunder.striking||plant;
   if(this.dash.active&&!this.active)this.yaw=Math.atan2(this.dash.active.direction.x,this.dash.active.direction.z);const oldMode=this.motion.mode,oldPosition={...this.motion.position},wasReady=this.active?this.energy.beamReady:this.energy.ready;this.motion.yaw=this.active?this.heading.movementYaw(this.yaw,input,this.motion.mode):this.yaw;const momentumOn=this.active&&this.hasRushMomentum()&&!dialog&&!this.dash.active&&!this.attackMovementLocked&&this.stunFlash<=0&&this.eyeHitSeconds<=0&&!this.critical.stunned&&!this.thunder.active;this.momentum.update(dt,{forward:input.forward||0,strafe:input.strafe||0,grounded:this.motion.mode==='ground',allowed:momentumOn,yaw:this.motion.yaw,speed:Math.hypot(this.motion.velocity.x,this.motion.velocity.z),base:this.baseRunSpeed});{const falling=this.motion.mode==='air'&&this.motion.velocity.y<0,weldSlow=this.active&&weldHeld&&weldCanMove&&!dialog&&!this.dash.active&&!this.thunder.striking&&this.stunFlash<=0&&this.energy.beamReady?weldMoveScale:1,boltSlow=this.active&&primaryHeld&&!weldHeld&&!plant&&!dialog?(falling?1-(1-BOLT.moveScale)*BOLT.fallRelief:BOLT.moveScale):1,slow=Math.min(weldSlow,boltSlow);this.baseBoostSpeed??=this.motion.boostSpeed;this.motion.runSpeed=this.baseRunSpeed*this.momentum.speedScale*slow;this.motion.boostSpeed=this.baseBoostSpeed*slow;this.motion.wallScale=weldSlow;}this.updateSpeedFX();const dashing=this.dash.update(dt,this.motion);if(dashing){if(!this.active){this.yaw=Math.atan2(this.dash.active?.direction.x??Math.sin(this.yaw),this.dash.active?.direction.z??Math.cos(this.yaw));this.ai.mode='rescue-dash';}}else stepAttackMovement(this.motion,{...input,player:this.active},dt,this.getSections(),this.attackMovementLocked,beamCoast);this.jumpPending=false;const traveled=Math.hypot(this.motion.position.x-oldPosition.x,this.motion.position.y-oldPosition.y,this.motion.position.z-oldPosition.z);this.energy.earn(traveled,dt,{surface:oldMode!=='air'&&this.motion.mode!=='air',moving:!this.attackMovementLocked&&Math.hypot(input.forward||0,input.strafe||0)>.08,dashing,boost:!!input.boost,momentum:this.active&&!input.boost?this.momentum.earnScale:1,dashMultiplier:this.active?this.dashChargeMultiplier():0});if(!wasReady&&(this.active?this.energy.beamReady:this.energy.ready)&&!(this.active&&(this.heldFire||this.mouseFire||this.pulse>0))){this.energyReadySeconds=.65;if(this.active)this.feedback.ready(this.preferences.sound);}

@@ -17,3 +17,11 @@ console.log('PASS capacitor bomb: radius x0.7, stun still applies, +50 charge');
 const tp=ABILITIES.find(a=>a.id==='thunder-punch').variants.find(x=>x.id==='reckless-punch');assert(tp&&tp.params.damage===1.3&&tp.params.selfShare===.3);
 assert(src.includes("param('thunder-punch','selfShare',0)")&&src.includes("this.pendingKnock")&&src.includes("this.knockdown(v)")&&src.includes("param('thunder-punch','damage',1)"));
 console.log('PASS reckless punch: +30% damage, 30% self damage, ragdoll');
+// Anchored Punch: twice the charge rate, rooted while holding.
+const ap=ABILITIES.find(a=>a.id==='thunder-punch').variants.find(x=>x.id==='anchored-punch');assert(ap&&ap.params.rate===2&&ap.params.rooted===true);
+const tpSrc=fs.readFileSync(new URL('../dist/thunder-punch.js',import.meta.url),'utf8');
+assert(tpSrc.includes('options?.rate??1')&&src.includes("param('thunder-punch','rooted',false)"));
+const {ThunderPunch}=await import('../dist/thunder-punch.js'),{Scene}=await import('../dist/vendor/three.module.js');
+const mk=()=>{const e={amount:100,spent:0,spend(c){this.amount-=c;return true;}};const t=new ThunderPunch(new Scene());t.beginHold(e);return t;};
+const a1=mk(),b1=mk();a1.stepHold(.2);b1.stepHold(.2,{rate:2});assert(b1.hold.spent-25>1.9*(a1.hold.spent-25),'rate 2 charges twice as fast');
+console.log('PASS anchored punch: 2x charge rate, rooted');

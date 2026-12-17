@@ -73,7 +73,7 @@ export function installVolt(combat,hero){
  combat.events.on('damageReceived',()=>{if(L.has('momentum-engine'))state.momentum*=.6;});
 
  // ---------------- Thunder Punch variants
- combat.punchOptions=()=>undefined;
+ combat.punchOptions=()=>L.is('thunder-punch','anchored-punch')?{rate:P('thunder-punch','rate',2)}:undefined;   // Anchored Punch: charges faster (movement is locked in speedster.js)
  // ---------------- Ball Lightning: Catch (touch the orb to take it back)
  const storm=hero.storm;
  // ---------------- per-frame: passives

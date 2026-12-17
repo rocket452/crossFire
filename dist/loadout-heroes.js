@@ -1,4 +1,4 @@
-import {installVolt} from './loadout-volt.js?v=reck-2';
+import {installVolt} from './loadout-volt.js?v=anch-1';
 import {installKage} from './loadout-kage.js?v=r378x';
 import {installLux} from './loadout-lux.js?v=nosweep-1';
 // Installs a hero's City Liberation Loadout effects (variants and passives) on the run's LoadoutCombat.
