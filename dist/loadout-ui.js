@@ -1,11 +1,11 @@
-import {controls} from './controls.js?v=tc-1';
-import {LiberationUI,roundClock} from './liberation-ui.js?v=star-1';
-import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=star-1';
-import {validateLoadout,loadoutComplete,debugAvailable,debugSettings,setDebug,debugInvincible} from './loadout-store.js?v=star-1';
+import {controls} from './controls.js?v=legion-1';
+import {LiberationUI,roundClock} from './liberation-ui.js?v=legion-1';
+import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=legion-1';
+import {validateLoadout,loadoutComplete,debugAvailable,debugSettings,setDebug,debugInvincible} from './loadout-store.js?v=legion-1';
 import {HEROES as ROSTER} from './hero-roster.js?v=r378x';
-import {quickFeature,renderQuick,renderReview} from './quick-loadout.js?v=star-1';
+import {quickFeature,renderQuick,renderReview} from './quick-loadout.js?v=legion-1';
 import {guideFor} from './hero-guide.js?v=hunt-1';
-import {sfx} from './sfx.js?v=trim-1';
+import {sfx} from './sfx.js?v=legion-1';
 // City Liberation Loadout screens: the pre-deployment loadout builder and the in-mission HUD (no XP, credits, shop
 // or upgrade drafts; the build, passive states and the mission's mastery instead).
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);

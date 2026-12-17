@@ -5,7 +5,7 @@ globalThis.document={createElement:()=>({width:0,height:0,getContext:()=>ctx}),g
 globalThis.innerWidth=800;globalThis.innerHeight=600;
 const THREE=await import('../dist/vendor/three.module.js');
 const {ShadowMarks,ThousandCuts,THOUSAND_CUTS}=await import('../dist/kage-thousand-cuts.js');
-import fs from 'node:fs';const juiceTag=fs.readFileSync(new URL('../dist/kage-thousand-cuts.js',import.meta.url),'utf8').match(/juice\.js\?v=([a-z0-9]+)/)[1];const {juice}=await import('../dist/juice.js?v='+juiceTag);juice.ensureOverlay=()=>null;
+import fs from 'node:fs';const juiceTag=fs.readFileSync(new URL('../dist/kage-thousand-cuts.js',import.meta.url),'utf8').match(/juice\.js\?v=([a-z0-9-]+)/)[1];const {juice}=await import('../dist/juice.js?v='+juiceTag);juice.ensureOverlay=()=>null;
 const scene=new THREE.Scene();
 const unit=(id,{x=0,z=0,hp=500,kind='robot',boss=false,civilian=false}={})=>({id,kind,alive:true,maxHealth:hp,health:hp,boss,civilian,shapes:[{center:new THREE.Vector3(x,1,z),half:new THREE.Vector3(.5,1,.5)}],entity:{root:Object.assign(new THREE.Group(),{})}});
 const place=u=>{u.entity.root.position.copy(u.shapes[0].center).setY(0);return u;};

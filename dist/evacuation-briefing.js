@@ -2,10 +2,10 @@ import {VOLT_CRITICAL_MASS_ENABLED,VOLT_OVERLOAD_ENABLED,VOLT_RESCUE_DASH_ENABLE
 import {SOLAR_CONFIG} from './lux-solar.js?v=r378x';
 import {HEROES} from './hero-roster.js?v=r378x';
 import {DIFFICULTIES,getDifficulty,setDifficulty} from './mission-difficulty.js?v=missile-45';
-import {menuMusic} from './menu-music.js?v=r378x';
-import {MissionMusic} from './mission-music.js?v=r378x';
+import {menuMusic} from './menu-music.js?v=legion-1';
+import {MissionMusic} from './mission-music.js?v=legion-1';
 import {telemetry} from './telemetry.js?v=r378x';
-import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=star-1';
+import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=legion-1';
 import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=433';
 import {startBackgroundMission,signalHeroReady} from './mission-handoff.js?v=music-stop-1';
 

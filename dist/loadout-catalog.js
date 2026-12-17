@@ -132,6 +132,13 @@ export const ABILITIES=Object.freeze([
   variants:[
    v('classic-cuts','Thousand Cuts','8 s marks, 8 stacks, 150 per slash.','Marks last 8 s and stack up to 8 per enemy; each stack is one slash worth 150 stored damage. 30 s cooldown.')
   ]},
+ {id:'shadow-legion',hero:'ninja',slot:'ultimate',name:'Shadow Legion',keys:'Hold X',touch:'Hold ULT',
+  cost:'None',cooldown:'40 s',kinds:['shadow-clone'],
+  description:'Hold the ultimate key while a 1 s cast bar fills to summon two shadow Kages for 12 s. They leap between enemies and cut them for 50% of Kage\'s damage, are invincible, and draw enemy attention. When Kage dashes, they dash too, crossing his path; a clone\'s dash kill resets his dash.',
+  mechanics:['Hold to cast; let go early to cancel at no cost','Two invincible clones that enemies target','Clones copy your dashes on crossing lines','A clone dash kill resets your dash (not with Stocked Strike)'],
+  variants:[
+   v('shadow-legion','Shadow Legion','Hold 1 s: two invincible clones for 12 s at 50% damage.','Hold the ultimate key for 1 s to summon two shadow clones for 12 s (40 s cooldown). They cut for 80 (half of Slash) and dash for 160 (half of Shadow Strike), cannot be hurt, and enemies attack them. A clone\'s dash kill resets Kage\'s dash unless Stocked Strike is equipped.')
+  ]},
  {id:'shadow-strike',hero:'ninja',slot:'basic',name:'Shadow Strike',keys:'Shift',touch:'Dash',
   cost:'None',cooldown:'6 s (resets on a kill)',kinds:['ninja-dash'],
   description:'A 48 m dash toward the reticle that cuts everything on the path for 320 dmg.',

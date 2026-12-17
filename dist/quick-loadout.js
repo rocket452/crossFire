@@ -1,7 +1,7 @@
-import {HEROES,abilityById,passiveById,heroPassives,heroAbilities} from './loadout-catalog.js?v=star-1';
-import {debugUnlocked} from './loadout-store.js?v=star-1';
-import {sfx} from './sfx.js?v=trim-1';
-import {controls} from './controls.js?v=tc-1';
+import {HEROES,abilityById,passiveById,heroPassives,heroAbilities} from './loadout-catalog.js?v=legion-1';
+import {debugUnlocked} from './loadout-store.js?v=legion-1';
+import {sfx} from './sfx.js?v=legion-1';
+import {controls} from './controls.js?v=legion-1';
 
 // Follow saved slot order. Most heroes' third main slot is their ultimate.
 export function quickFeature(store,hero,build){
@@ -119,7 +119,7 @@ const art={
 const icons={
  'lightning-beam':['burst','chain','pulse','orb'],'welding-beam':['burst','pulse','dash'],
  'ball-lightning':['orb','ring','burst'],'thunder-punch':['fist','burst','bolt'],'sky-strike':['bolt','ray','burst'],
- kunai:['blade','ring','ray','dash'],'shadow-strike':['dash','blade','ring'],slash:['arc','blade','dash'],'laser-star':['star','burst','chain'],
+ kunai:['blade','ring','ray','dash'],'shadow-strike':['dash','blade','ring'],slash:['arc','blade','dash'],'laser-star':['star','burst','chain'],'shadow-legion':['dash','blade','ring'],
  sunlance:['ray','dash','arc'],sunburst:['sun','orb','burst'],comet:['meteor','burst','ray','chain','ring'],sunfall:['sun','burst','ring']
 };
 function icon(name){

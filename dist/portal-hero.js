@@ -1,4 +1,4 @@
-import {sfx} from './sfx.js?v=trim-1';
+import {sfx} from './sfx.js?v=legion-1';
 import * as THREE from './vendor/three.module.js';
 import {RiftSpell,RIFT_CAST_SECONDS} from './rift-spell.js?v=r378x';
 import {PortalEnergy} from './portal-energy.js?v=r378x';

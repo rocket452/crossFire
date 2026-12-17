@@ -1,6 +1,6 @@
-import {TitanWreck} from './titan-wreck.js?v=1';
+import {TitanWreck} from './titan-wreck.js?v=legion-1';
 import {HaywireFlight} from './titan-haywire.js?v=pinwheel-1';
-import {sfx} from './sfx.js?v=trim-1';
+import {sfx} from './sfx.js?v=legion-1';
 import * as THREE from './vendor/three.module.js';
 import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r378x';
 import {TITAN} from './titan-config.js?v=boots-1';
