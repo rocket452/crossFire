@@ -76,7 +76,7 @@ export const ABILITIES=Object.freeze([
   variants:[
    v('classic-orb','Ball Lightning','1 s cast; 65-dmg zaps to 3 targets every 0.45 s.','After a 1 s cast the orb lives up to 20 s and zaps up to 3 enemies within 32 m every 0.45 s for 65 damage each (6 orb energy per zap). Basic attacks refill it. No extra rules.'),
    v('catch-orb','Catch','After 2 s, touch it to catch it: full refund, no cooldown.','After 2 s in flight the orb can be caught by touching it: the full 66.7 charge is refunded and the cooldown resets. It still zaps normally until then.',{after:2}),
-   v('wrecking-orb','Wrecking Orb','No zaps: 500 dmg per touch, 8× to buildings.','The orb is 30% larger and no longer strikes targets. Anything it touches takes 500 damage (once every 0.4 s per enemy, 3 orb energy each) and buildings take 8× contact damage.',{scale:1.3,damage:500,interval:.4,cost:3,building:8})
+   v('wrecking-orb','Wrecking Orb','No zaps: 500 damage on direct contact.','The orb is 30% larger and no longer zaps targets. It deals 500 damage on direct contact (once every 0.4 s per enemy, 3 orb energy each), and buildings take 8× contact damage.',{scale:1.3,damage:500,interval:.4,cost:3,building:8})
   ]},
  {id:'volt-bomb',hero:'volt',slot:'ultimate',name:'Electric Bomb',keys:'C',touch:'Electric Bomb',
   cost:'40 charge',cooldown:'30 s',kinds:['volt-bomb'],
