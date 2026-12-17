@@ -224,6 +224,8 @@ export class Sfx {
    // too, letting a priority warning replace one ordinary one-shot.
    if(!this.room(opts.priority))return;
    const voice=this.start(buf,gain,rate,sp.pan,false);voice.priority=!!opts.priority;
+   // opts.trimEnd: cut the clip this many seconds before it would end (a short fade avoids a click).
+   if(opts.trimEnd>0){const t=this.ctx.currentTime,stopAt=t+Math.max(.05,buf.duration/rate-opts.trimEnd);try{voice.g.gain.setValueAtTime(gain,Math.max(t,stopAt-.08));voice.g.gain.linearRampToValueAtTime(0,stopAt);voice.src.stop(stopAt);}catch{}}
    // Long clips (a 7 s beam cannon, a rumble) keep following the distance to their source while they play, not just the distance at the start.
    if(opts.at&&buf.duration>1)voice.track={at:opts.at,range:opts.range??D.range,base:(opts.volume??1)*(D.volume??.3)};});
   return true;

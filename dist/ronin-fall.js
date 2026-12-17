@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=rocket-2';
+import {sfx} from './sfx.js?v=trim-1';
 import {connectRobot} from './robot-joints.js?v=1';
 
 const v=(...xyz)=>new T.Vector3(...xyz);

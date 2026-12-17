@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {sfx} from '../dist/sfx.js?v=rocket-2';
+import {sfx} from '../dist/sfx.js?v=trim-1';
 import {AstraRonin} from '../dist/astra-ronin.js';
 // One footfall per planted foot: two per gait cycle (2*PI of walkPhase), none while standing, and a reset restarts cleanly.
 const played=[];sfx.play=(name,opts)=>{played.push([name,opts?.at]);return true;};
