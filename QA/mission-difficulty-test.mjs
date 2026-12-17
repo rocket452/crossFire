@@ -6,7 +6,7 @@ const el=()=>{const e={hidden:false,style:{},dataset:{},children:[],className:''
 globalThis.document={createElement:()=>el()};
 const THREE=await import('../dist/vendor/three.module.js');
 const tag=(await import('node:fs')).readFileSync(new URL('../dist/mission-hero-health.js',import.meta.url),'utf8').match(/mission-difficulty\.js\?v=([\w-]+)/)[1];
-const D=await import('../dist/mission-difficulty.js?v=r239x'+tag);
+const D=await import('../dist/mission-difficulty.js?v=missile-30'+tag);
 const {MissionHeroHealth}=await import('../dist/mission-hero-health.js?v=ckpt-1'+tag);
 assert.deepEqual(D.DIFFICULTIES.map(d=>d.id),['easy','normal','hard','zero-hour']);
 assert.equal(D.getDifficulty().id,'normal','default');

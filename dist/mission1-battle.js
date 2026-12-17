@@ -11,7 +11,7 @@ import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
 import {EVACUATION_LANDING as center} from './evacuation-config.js?v=compact-evac-237';
 import {MissionMusic} from './mission-music.js?v=r378x';
 import {MissionDialogue} from './mission-dialogue.js?v=mission2-shield-dialogue-1';
-import {scaledCount} from './mission-difficulty.js?v=r378x';
+import {scaledCount} from './mission-difficulty.js?v=missile-30';
 import {MissionCheckpoints} from './mission-checkpoints.js?v=ckpt-1';
 import {perfTradeoffs,lodStep} from './perf-tradeoffs.js?v=r378x';
 
