@@ -1,5 +1,5 @@
-import {HEROES,abilityById,passiveById,heroPassives,heroAbilities} from './loadout-catalog.js?v=stock-1';
-import {debugUnlocked} from './loadout-store.js?v=stock-1';
+import {HEROES,abilityById,passiveById,heroPassives,heroAbilities} from './loadout-catalog.js?v=star-1';
+import {debugUnlocked} from './loadout-store.js?v=star-1';
 import {sfx} from './sfx.js?v=trim-1';
 import {controls} from './controls.js?v=tc-1';
 

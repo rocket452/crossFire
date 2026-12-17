@@ -116,7 +116,7 @@ export const ABILITIES=Object.freeze([
    v('fan-volley','Fan Volley','All at once in an 8° fan; store twice as fast.','Stored kunai are released in the same instant, spread in a fan 8° apart, instead of one after another. Kunai are stored twice as fast (0.125 s each). Each hit adds a kunai mark.',{angle:8,chargeRate:2}),
    v('shadow-arrival','Shadow Arrival','Three marks, then Q: 450 backstab + 180 splash.','Every Kage hit (not only kunai) marks the robot; only one enemy stays marked at a time, and the marks fade 15 s after the last hit. At three marks press Q to teleport behind it without aiming: the marked robot takes 450 dmg (180 ×2.5 backstab) and every other robot within 3.2 m takes 180.')
   ]},
- {id:'laser-star',hero:'ninja',slot:'ultimate',name:'Digital Shuriken',keys:'Hold right click or G, release, then press twice',touch:'Hold Shuriken, release, tap twice',
+ {id:'laser-star',hero:'ninja',slot:'basic',name:'Digital Shuriken',keys:'Hold right click or G, release, then press twice',touch:'Hold Shuriken, release, tap twice',
   cost:'None',cooldown:'10 s',kinds:['laser-shuriken','laser-grind'],
   description:'Kage\'s shuriken: charge (0.8 s), throw for 71.5 dmg, stop it to grind (65–143 dmg per second for 2 s), recall it for 130 dmg.',
   mechanics:['Charge sets its size','Stop it in a lane to grind','Recall cuts on the way back'],
@@ -236,7 +236,7 @@ export const PASSIVES=Object.freeze([
 export const STARTER_PASSIVES=Object.freeze({volt:Object.freeze([]),ninja:Object.freeze([]),lux:Object.freeze([])});
 export const DEFAULT_LOADOUTS=Object.freeze({
  volt:{basics:['lightning-beam','welding-beam'],ultimate:'sky-strike',passives:[]},
- ninja:{basics:['kunai','shadow-strike','slash'],ultimate:'laser-star',passives:[]},
+ ninja:{basics:['kunai','shadow-strike','slash'],ultimate:'thousand-cuts',passives:[]},
  lux:{basics:['sunlance','sunburst'],ultimate:'sunfall',passives:[]}
 });
 
