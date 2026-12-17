@@ -376,7 +376,7 @@ const missionHealth=armyMission||mission4Mode?new MissionHeroHealth({viewer:view
 function actionBarLoadout(id){return testingLoadout?.active&&testingLoadout.heroId===id?testingLoadout.loadout:null;}
 function actionBarCooldown(id){
  switch(id){
-  case 'shadow-strike':return ninja.motion?.cooldown;case 'kunai':return ninja.throwTimer;case 'laser-star':return ninja.laserStar?.cd;case 'slash':return ninja.attacks?.slashCooldown;
+  case 'shadow-strike':return ninja.motion?.cooldown;case 'kunai':return ninja.throwTimer;case 'laser-star':return ninja.laserStar?.cd;case 'slash':return ninja.attacks?.slashCooldown;case 'thousand-cuts':return ninja.ultimate?.run?0:ninja.ultimate?.cooldown;
   case 'sunlance':return lux.cool?.lance;case 'sunburst':return lux.cool?.spray;case 'comet':return lux.cool?.comet;case 'sunfall':return lux.liberation?.cooldownOf?lux.liberation.cooldownOf('sunfall'):lux.judgment?.cooldown;case 'solar-cannon':return lux.liberation?.cooldownOf?.('solar-cannon');case 'blink':return lux.player?.blinkCooldown;
   case 'ball-lightning':return runner.storm?.ultimateCooldown;case 'volt-bomb':return runner.bomb?.cooldown;case 'thunder-punch':return runner.punchCooldown;case 'charged-orb':return runner.orbShot?.cooldown;
   case 'vclaw':return vampire?.form==='air'?vampire.harpoonCooldown:vampire?.swingLock;case 'vdive':return vampire?.diveCooldown;case 'vbite':return vampire?.lungeCooldown;case 'vmist':return vampire?.mistCooldown;default:return 0;}
