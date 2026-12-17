@@ -28,3 +28,9 @@ const B=make(null);B.run(config.wreckDelay+.1);
 assert.ok(Math.abs(B.r.root.position.x-10)<1e-6&&B.r.root.position.z>-20+200,'fixed approach from +z');assert.equal(B.r.root.rotation.y,0);
 B.run(config.approachSeconds+config.hoverSeconds+config.dropSeconds+.2);assert.equal(B.boss.root.rotation.y,0,'cargo not rotated');
 console.log('PASS Bastion dropship: approaches facing the player, tracks them while hovering, lands the Bastion facing them; fixed approach elsewhere');
+// Mission 1: the drop faces the furthest map wall, whatever the player does.
+{const {furthestWall}=await import('../dist/evacuation-bastion-reinforcement.js?v=wall-1');const b={minX:-100,maxX:100,minZ:-120,maxZ:80};
+ assert.deepEqual(furthestWall({x:50,z:0},b),{x:-100,z:0},'landing east of centre: faces the west wall');
+ assert.deepEqual(furthestWall({x:0,z:60},b),{x:0,z:-120},'landing near the south wall: faces the north wall');
+ assert.deepEqual(furthestWall({x:-90,z:-110},b),{x:100,z:-110},'corner landing: the longer axis wins');
+ console.log('PASS dropship faces the furthest wall');}

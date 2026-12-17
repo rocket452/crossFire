@@ -1,9 +1,12 @@
 import * as THREE from './vendor/three.module.js';
 
+// The point on the map wall furthest from `from` (straight along an axis), used as the fixed heading for the Bastion drop.
+export function furthestWall(from,b){const walls=[{d:from.x-b.minX,x:b.minX,z:from.z},{d:b.maxX-from.x,x:b.maxX,z:from.z},{d:from.z-b.minZ,x:from.x,z:b.minZ},{d:b.maxZ-from.z,x:from.x,z:b.maxZ}],w=walls.reduce((m,c)=>c.d>m.d?c:m);return {x:w.x,z:w.z};}
+
 // One transport per Walker defeat. Cargo is visual only until safely on the ground.
 export class EvacuationBastionReinforcement {
- // getFacingTarget (optional): a world position to face. The dropship then flies in nose-first towards it and keeps
- // turning to it while it hovers and drops, so the Bastion lands facing it. Without it the approach is the fixed one.
+ // getFacingTarget(landingSpot) (optional): a world position to face. The dropship then flies in nose-first towards it and keeps
+ // turning to it while it hovers and drops, so the Bastion lands facing it (pass a fixed point and it never re-aims). Without it the approach is the fixed one.
  constructor(scene,adapter,config,{getWalker,getGroundHeight,canDeploy=()=>true,onEvent=()=>{},onLanding=()=>{},getFacingTarget=null}){
   Object.assign(this,{adapter,config,getWalker,getGroundHeight,canDeploy,onEvent,onLanding,getFacingTarget});
   this.root=new THREE.Group();this.root.name='Bastion heavy dropship';scene.add(this.root);
@@ -64,7 +67,7 @@ export class EvacuationBastionReinforcement {
  }
  reset(){this.combatPaused=false;this.phase='waiting';this.elapsed=0;this.clock=0;this.adapter.reset(false);this.root.visible=false;this.marker.visible=false;this.destination=new THREE.Vector3();this.heading=new THREE.Vector3(0,0,-1);this.yaw=0;this.cargoYaw=0;this.adapter.boss.root.rotation.y=0;}
  // Unit flat direction from the landing spot to the facing target, or null.
- facingDirection(){const p=this.getFacingTarget?.();if(!p)return null;const h=new THREE.Vector3(p.x-this.destination.x,0,p.z-this.destination.z);return h.lengthSq()>1?h.normalize():null;}
+ facingDirection(){const p=this.getFacingTarget?.(this.destination);if(!p)return null;const h=new THREE.Vector3(p.x-this.destination.x,0,p.z-this.destination.z);return h.lengthSq()>1?h.normalize():null;}
  // Ship nose is local -z, the Bastion's front is local +z.
  face(h,dt=0){const ship=Math.atan2(-h.x,-h.z),k=dt?1-Math.exp(-2.5*dt):1;this.yaw+=Math.atan2(Math.sin(ship-this.yaw),Math.cos(ship-this.yaw))*k;this.cargoYaw=this.yaw+Math.PI;}
  transition(phase){this.phase=phase;this.elapsed=0;}

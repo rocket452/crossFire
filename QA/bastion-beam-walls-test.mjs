@@ -15,3 +15,11 @@ for(const [facing,expected] of [[.28,0],[1.2,Math.PI/2],[-1.34,-Math.PI/2],[2.75
  assert.equal(boss.beamWalls.yaw,expected);
 }
 console.log('PASS off-axis Bastion facing takes precedence over the player position');
+// A mission can name the wall to sweep toward (Mission 1: the Astra Ronin's spawn edge): walls start opposite it and travel to it, whatever the Bastion faces.
+for(const [towards,dir] of [[{x:0,z:-110},[0,-1]],[{x:0,z:110},[0,1]],[{x:110,z:0},[1,0]],[{x:-110,z:0},[-1,0]]])for(const facing of [0,Math.PI/2,Math.PI,-Math.PI/2]){
+ const b=new Bastion(new THREE.Scene(),new UnitDamage(),config);b.root.rotation.y=facing;b.model.sync();b.player={position:new THREE.Vector3(30,.08,20),motion:{mode:'ground'}};
+ b.beamWallTowards=()=>towards;b.beamWalls.begin();
+ const d=b.beamWalls.diagnostics().direction;assert(Math.abs(d[0]-dir[0])<1e-6&&Math.abs(d[2]-dir[1])<1e-6,'walls travel toward '+JSON.stringify(towards)+' got '+d);
+ b.beamWalls.update(2.5);const w=b.beamWalls.waves[0];assert(w.active);
+}
+console.log('PASS beam walls sweep toward the named (Ronin spawn) wall from the opposite one');

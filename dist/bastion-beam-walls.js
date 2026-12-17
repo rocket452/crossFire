@@ -19,6 +19,8 @@ export class BastionBeamWalls {
   // All three waves lock to that heading when the sky beam starts.
   const quarterTurn=Math.PI/2;
   this.yaw=Math.round(this.boss.root.rotation.y/quarterTurn)*quarterTurn;
+  // When the mission names a wall to sweep toward (Mission 1: where the Astra Ronin spawns), the walls always start at the opposite wall and travel that way.
+  const toward=this.boss.beamWallTowards?.();if(toward){const dx=toward.x-cx,dz=toward.z-cz;this.yaw=Math.abs(dx)>Math.abs(dz)?Math.sign(dx)*quarterTurn:(dz>=0?0:Math.PI);}
   this.field.position.set(cx,0,cz);this.field.rotation.y=this.yaw;this.field.updateMatrixWorld(true);this.inverse.copy(this.field.matrixWorld).invert();
   const corners=[];for(const x of[b.minX,b.maxX])for(const z of[b.minZ,b.maxZ])corners.push(new THREE.Vector3(x,0,z).applyMatrix4(this.inverse));
   const minX=Math.min(...corners.map(p=>p.x)),maxX=Math.max(...corners.map(p=>p.x));

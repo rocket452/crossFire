@@ -43,7 +43,7 @@ import {skipHiddenRootMatrices} from './scene-matrix-update.js?v=475';
 import {ARCOLOGY} from './liberation-arcology.js?v=488';
 import {districtHeroUnits} from './district-hero-units.js?v=r378x';
 import {EvacuationBastionCinematic} from './evacuation-bastion-cinematic.js?v=r378x';
-import {EvacuationBastionReinforcement} from './evacuation-bastion-reinforcement.js?v=face1';
+import {EvacuationBastionReinforcement,furthestWall} from './evacuation-bastion-reinforcement.js?v=wall-1';
 import {BastionTesting} from './bastion-testing.js?v=bastion-close-quarters-1';
 import {evacuationCityBuildings,mission1CityBuildings,mission1LaneBuildings,EVAC_CITY_ROADS,MISSION1_CITY_ROADS,MISSION1_HERO_START,addEvacuationDistrictRoads,MISSION1_MAP,mission1MovementBounds,insideMission1Map,clipRoads} from './evac-city-map.js?v=tall-lane';
 import {guardHeroInSmoke} from './kage-smoke.js?v=390';
@@ -90,7 +90,7 @@ import {CityLife,citySky,lightCity} from './mission-life.js?v=nopa-1';
 import {MapBackdrop} from './map-backdrop.js?v=b131';
 import {CriticalHitFx} from './critical-hit-fx.js?v=r378x';
 import {addCityBarrier} from './city-barrier.js?v=r378x';
-import {Mission1Battle} from './mission1-battle.js?v=drones-1';
+import {Mission1Battle} from './mission1-battle.js?v=wall-1';
 import {tipsHtml} from './mission-tips.js?v=r378x';
 import {MissionHeroHealth} from './mission-hero-health.js?v=merge-1';
 import {Mission2Battle} from './mission2-battle.js?v=spend-1';
@@ -691,6 +691,8 @@ function heroPlatforms(){
  for(const fleetShip of activeRaiders()?.dreadnoughts||[])decks.push(...fleetShip.walkableDecks());
  return decks;
 }
+// The Bastion's dropship does not track the player: it lands the Bastion facing the map wall furthest from the landing spot.
+function furthestWallPoint(from){return furthestWall(from,mission1MovementBounds(0));}
 function heroRobot(){return argus||(evacuationReinforcement?.adapter.enabled&&!evacuationReinforcement.adapter.boss.dead?evacuationReinforcement.adapter.boss:null)||activeRaiders()?.getTarget()||robot;}
 // Mission 1: the allied tanks, soldiers and helicopters shoot the nearest enemy robot (the Walker, Bruisers, Drones, Ronin,
 // Skitters) and the enemy shoots them back. Positions sit on the 24 m street grid around the Walker at the origin.
@@ -1640,7 +1642,8 @@ if(districtMode){
  const [bossConfig,transportConfig]=await Promise.all([fetch('bastion-config.json?v=bastion-close-quarters-1').then(r=>r.json()),fetch('evacuation-reinforcement-config.json?v=r378x').then(r=>r.json())]);
  bossConfig.appearance='cyberpunk';bossConfig.dilation.enabled=false;bossConfig.debug.enabled=false;bossConfig.rain.bounds=[districtBounds.minX+8,districtBounds.maxX-8];
  const adapter=new BastionTesting(scene,unitDamage,bossConfig,{mission:true,onDeathBlast:bastionDeathBlast,onWreck:registerRobotWreck,onRemoveDebris:body=>robotDeathEffects.removePart(body),arenaBounds:defenseMode||armyMission?districtMovementBounds():escortMovementBounds(),getHeroes:()=>[runner,hero,solara,portalHero,mochi,ninja,prism,axo,ember,lux,vampire].filter(Boolean).filter(Boolean),getPlayer:()=>controlledHero(),onEvent:feed,traceProjectile:(a,b,r)=>traceRaiderProjectile(a,b,'bastion',r),onProjectileImpact:hit=>{if(hit.section)physics.impact(new THREE.Vector3().copy(hit.point),18,3.8,hit.section,{source:'bastion'});},rainLanding:(x,z)=>{const hit=traceImpact({x,y:130,z},{x,y:-1,z},{sections:physics.chunks.filter(c=>!c.collisionDisabled&&!c.hidden&&c.state==='intact'),ground:false});return hit?new THREE.Vector3().copy(hit.point):new THREE.Vector3(x,terrainHeight(x,z),z);},onRainImpact:(point,radius,power,hit)=>physics.impact(point,32,radius,hit?.section||null,{source:'bastion'})});
- evacuationReinforcement=new EvacuationBastionReinforcement(scene,adapter,transportConfig,{getWalker:()=>robot,getGroundHeight:terrainHeight,getFacingTarget:armyMission?()=>{if(evacuationCinematic?.active&&evacuationCinematic.mission1)return evacuationCinematic.stage;const h=controlledHero();return h?.root?.position||h?.motion?.position||null;}:null,canDeploy:()=>armyMission?!!missionRaiders?.bastionReleased:liberationMode?missionRaiders.stage===1&&missionRaiders.phase==='boss':!defenseMode||missionRaiders.phase==='reinforcements',onEvent:feed,onLanding:point=>{emitParticle('smoke',point,24,5);robotDeathEffects.explode(point,{large:true,secondary:true});evacuationCinematic?.start(point);}});
+ evacuationReinforcement=new EvacuationBastionReinforcement(scene,adapter,transportConfig,{getWalker:()=>robot,getGroundHeight:terrainHeight,getFacingTarget:armyMission?landing=>furthestWallPoint(landing):null,canDeploy:()=>armyMission?!!missionRaiders?.bastionReleased:liberationMode?missionRaiders.stage===1&&missionRaiders.phase==='boss':!defenseMode||missionRaiders.phase==='reinforcements',onEvent:feed,onLanding:point=>{emitParticle('smoke',point,24,5);robotDeathEffects.explode(point,{large:true,secondary:true});evacuationCinematic?.start(point);}});
+ adapter.boss.beamWallTowards=()=>missionRaiders?.roninEdge?.()||null;   // Laser walls sweep toward the wall the Astra Ronin spawns at
 
  if(!liberationMode)evacuationCinematic=new EvacuationBastionCinematic({mission1:armyMission&&!mission2Mode&&!mission3Mode,scene,camera,controls,viewport,transport:evacuationReinforcement,violet:hero,rift:portalHero,getPlayer:()=>controlledHero()||[runner,ninja,solara,mochi,prism,axo,ember].find(h=>h.enabled!==false)||runner,clearInput:()=>{keys.clear();heightInput=0;runner.clearInput();ninja.clearInput();hero.player?.clear();portalHero.player?.clear();lux?.player.clear();vampire?.player.clear();pilot?.clearInput();},isSelected:h=>roster.has(h===hero?'violet':'rift'),onComplete:()=>{$('hero-readout').hidden=false;$('portal-readout').hidden=false;feed('Violet Sentinel and Rift Warden join the fight.');if(runner.active)runner.requestMouseLock();if(ninja.active)ninja.requestLock();if(hero.active)hero.player.lock();if(portalHero.active)portalHero.player.lock();if(lux?.active)lux.player.lock();if(vampire?.active)vampire.player.lock();updateStats();}});
 }

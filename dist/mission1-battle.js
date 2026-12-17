@@ -189,6 +189,8 @@ export class Mission1Battle extends MissionEnemyWaves {
    out.push({x:THREE.MathUtils.clamp(x,bounds.minX,bounds.maxX),z:THREE.MathUtils.clamp(bounds.minZ+C.edgeInset+row*rowSpacing,bounds.minZ,bounds.maxZ)});}
   return out;
  }
+ // Where the Astra Ronin beams in (the north edge): the Bastion's laser walls sweep toward it.
+ roninEdge(){const C=MISSION1.corridor;return {x:C.x,z:bounds.minZ+C.edgeInset};}
  spawnReinforcements(){
   const R=MISSION1.reinforcements,C=MISSION1.corridor;
   const ronin=this.ronin,edge={x:C.x,z:bounds.minZ+C.edgeInset};ronin.spawnPosition={x:edge.x,y:.1,z:edge.z};ronin.reset();ronin.spawn();this.beamIn.spawn({x:edge.x,y:0,z:edge.z},{radius:3.6});
