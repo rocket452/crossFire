@@ -25,3 +25,8 @@ const {ThunderPunch}=await import('../dist/thunder-punch.js'),{Scene}=await impo
 const mk=()=>{const e={amount:100,spent:0,spend(c){this.amount-=c;return true;}};const t=new ThunderPunch(new Scene());t.beginHold(e);return t;};
 const a1=mk(),b1=mk();a1.stepHold(.2);b1.stepHold(.2,{rate:2});assert(b1.hold.spent-25>1.9*(a1.hold.spent-25),'rate 2 charges twice as fast');
 console.log('PASS anchored punch: 2x charge rate, rooted');
+// Electromagnetic Disruption extends the stun of Volt's stunning abilities by 50%.
+assert(/emStunScale\(\)\{return this\.liberation\?\.loadout\?\.has\('em-disruption'\)\?1\.5:1;\}/.test(src)&&src.split('this.emStunScale()').length-1===4);
+const {weldStun}=await import('../dist/runner-welder.js');let got=0;const unit={kind:'robot',alive:true,entity:{stun:s=>{got=s;}}};
+weldStun({unit},10,[],0,1);const base=got;weldStun({unit},10,[],0,1.5);assert(Math.abs(got-base*1.5)<1e-9,'Shock stun scales');
+console.log('PASS em-disruption extends ability stuns by 50%');

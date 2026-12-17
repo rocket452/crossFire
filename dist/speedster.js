@@ -5,7 +5,7 @@ import {VoltOvercharge} from './volt-overcharge.js?v=520';
 const SKY_STRIKE_SELF_STUN=1.5;
 import {VoltBomb,VOLT_BOMB} from './volt-bomb.js?v=bomb-2';
 import {ChargedOrb,CHARGED_ORB} from './charged-orb.js?v=r378x';
-import {debugShootWhileMoving} from './loadout-store.js?v=anch-1';
+import {debugShootWhileMoving} from './loadout-store.js?v=em-1';
 import {controls,controls as abilityControls} from './controls.js?v=tc-1';
 import {LightningBoltFX} from './lightning-bolt-fx.js?v=remove-sidearm-1';
 import {boltRangeFactor} from './volt-bolt-range.js?v=r378x';
@@ -22,7 +22,7 @@ import {CriticalMass,CRITICAL_MASS} from './critical-mass.js?v=mass-charge-369';
 import {CriticalMassFX} from './critical-mass-fx.js?v=mass-charge-369';
 import {HeroHurt} from './hero-hurt.js?v=hero-hurt-118';
 import {HeroRagdoll} from './hero-ragdoll.js?v=r378x';
-import {RunnerWelder,WELDING_BEAM,weldAimPoint} from './runner-welder.js?v=r378x';
+import {RunnerWelder,WELDING_BEAM,weldAimPoint} from './runner-welder.js?v=em-1';
 import {inputMode} from './input-mode.js?v=device-controls-59';
 import * as THREE from './vendor/three.module.js';
 import {VOLT_STUN} from './hero-powers.js?v=428';
@@ -283,9 +283,9 @@ export class Speedster {
   this.thunderAim=direction;
   const shoulder=this.character?.world('B_R_UpperArm')??from,fist=shoulder.clone().addScaledVector(direction,.66).addScaledVector(this.bodyUp,.02);
   const LP=this.liberation?.loadout,dmg=c.damage*(LP?.param('thunder-punch','damage',1)??1);
-  if(hit?.unit?.kind==='robot')this.onThunderHit(hit,dmg,c.stagger,c,direction);
+  if(hit?.unit?.kind==='robot')this.onThunderHit(hit,dmg,c.stagger*this.emStunScale(),c,direction);
   // The blast: every other robot inside a sphere centred on the fist takes the punch too.
-  if(this.thunderBlastTargets)for(const other of this.thunderBlastTargets(fist,c.blast,hit?.unit||null))this.onThunderHit(other,dmg,c.stagger,c,direction);
+  if(this.thunderBlastTargets)for(const other of this.thunderBlastTargets(fist,c.blast,hit?.unit||null))this.onThunderHit(other,dmg,c.stagger*this.emStunScale(),c,direction);
   // Reckless Punch: Volt takes a share of the punch's damage (scaled to his hero health: a full-tank punch is worth a full 1,500 against 120 HP) and is thrown to the ground.
   const share=LP?.param('thunder-punch','selfShare',0)??0;
   if(share>0){this.receiveEyeHit(this.massOrigin(),dmg*share*(120/1500));this.pendingKnock=new THREE.Vector3(-direction.x,0,-direction.z).normalize().multiplyScalar(5).setY(3.5);this.feedback.message('RECKLESS PUNCH · KNOCKED DOWN');}
@@ -294,6 +294,8 @@ export class Speedster {
   sfx.play(hit?'impactMetal':'laserRetro',{at:hit?.point||end,volume:hit?1.2+c.p*.6:.7,rate:hit?.75-c.p*.2:.8,priority:!!hit});if(hit&&c.p>.4)sfx.play('explosionCrunch',{at:hit.point,volume:.5+c.p*.6,rate:.8});
   this.feedback.thunder(this.preferences.sound,!!hit);
  }
+ // Electromagnetic Disruption passive: every stun Volt's abilities already cause (Thunder Punch, Electric Bomb, Charged Orb, Shock) lasts 50% longer.
+ emStunScale(){return this.liberation?.loadout?.has('em-disruption')?1.5:1;}
  fistPosition(){return this.character?.hand('R')??this.massOrigin();}
  poseThunderPunch(){
   const character=this.character,holding=this.thunder.holding;
@@ -483,7 +485,7 @@ export class Speedster {
  }
  orbBlast(center,power){
   sfx.play('voltBombBlast',{at:center,volume:.55+.3*power.p,rate:1.5,priority:true});juice.trauma(.15+.25*power.p,{at:center,range:50,camera:this.camera});scorch.bolt(center);
-  if(this.thunderBlastTargets)for(const hit of this.thunderBlastTargets(center,power.radius,null))this.onThunderHit(hit,power.damage*(1-.4*Math.min(1,hit.point.distanceTo(center)/power.radius)),power.stagger,null,null,'charged-orb');
+  if(this.thunderBlastTargets)for(const hit of this.thunderBlastTargets(center,power.radius,null))this.onThunderHit(hit,power.damage*(1-.4*Math.min(1,hit.point.distanceTo(center)/power.radius)),power.stagger*this.emStunScale(),null,null,'charged-orb');
  }
  bombBlast(center,radius){
   const c=VOLT_BOMB,origin=center.clone();origin.y+=1.2;
@@ -492,7 +494,7 @@ export class Speedster {
   if(this.thunderBlastTargets)for(const hit of this.thunderBlastTargets(origin,Math.max(radius,c.domeHeight),null)){
    const dx=hit.point.x-origin.x,dz=hit.point.z-origin.z,dy=Math.max(0,hit.point.y-center.y),across=Math.hypot(dx,dz)/radius,up=dy/c.domeHeight;
    if(across*across+up*up>1)continue;
-   this.onThunderHit(hit,c.damage*(this.liberation?.loadout?.param('volt-bomb','damage',1)??1)*(1-.4*Math.min(1,Math.sqrt(across*across+up*up))),c.stagger,null,null,'volt-bomb');}
+   this.onThunderHit(hit,c.damage*(this.liberation?.loadout?.param('volt-bomb','damage',1)??1)*(1-.4*Math.min(1,Math.sqrt(across*across+up*up))),c.stagger*this.emStunScale(),null,null,'volt-bomb');}
   if(!this.active||(this.liberation?.loadout?.param('volt-bomb','selfStun',1)??1)<=0)return;   // Volt is stunned for selfStun seconds only if he is caught inside his own blast (same sphere that hurts robots)
   {const p=this.motion.position;if(Math.hypot(p.x-center.x,p.y+.9-origin.y,p.z-center.z)>radius)return;}
   {const back=this.liberation?.loadout?.param('volt-bomb','stunCharge',0)??0;if(back>0){this.energy.amount=Math.min(100,this.energy.amount+back);this.feedback.message('BOMB BACKLASH · STUNNED · +'+back+' CHARGE');}else this.feedback.message('BOMB BACKLASH · STUNNED');}this.overloadMass();this.critical.stun=Math.max(this.critical.stun,c.selfStun);
