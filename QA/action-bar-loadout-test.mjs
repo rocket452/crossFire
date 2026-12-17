@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const tag=readFileSync(new URL('../dist/battle.js',import.meta.url),'utf8').match(/action-bar\.js\?v=([^']+)/)[1];
-const {barFor}=await import('../dist/action-bar.js?v=em-1'+tag);
-const {DEFAULT_LOADOUTS}=await import('../dist/loadout-catalog.js?v=em-1');
+const {barFor}=await import('../dist/action-bar.js?v=stock-1'+tag);
+const {DEFAULT_LOADOUTS}=await import('../dist/loadout-catalog.js?v=stock-1');
 const kageDefault=barFor('ninja',DEFAULT_LOADOUTS.ninja);
 assert.equal(DEFAULT_LOADOUTS.ninja.basics[0],'kunai','Kunai is Kage\'s first default equipped ability');
 assert.equal(kageDefault.slots.find(s=>s.id==='kunai')?.key,'LMB','default Kunai uses Primary / LMB');

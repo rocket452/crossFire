@@ -138,8 +138,8 @@ export const ABILITIES=Object.freeze([
   mechanics:['Resets when it destroys an enemy or missile','Phases through attacks while dashing','Kage\'s main escape'],
   variants:[
    v('shadow-strike','Shadow Strike','48 m dash for 320 dmg; a kill resets it.','Dash 48 m toward the reticle, cutting everything on the path for 320 dmg; destroying an enemy or missile resets the cooldown.'),
-   v('execution','Execution','2× under 40% HP or staggered; 75% otherwise.','Deals double damage (640) to enemies below 40% health or staggered, 30% more (416) to elites and bosses, and 75% (240) to everything else. The cooldown only resets on those executions.',{threshold:.4,bonus:1,elite:.3,normal:.75}),
-   v('phantom-step','Phantom Step','Leaves a 2.5 s shadow that draws fire within 30 m.','Leaves a shadow at the starting point for 2.5 s. Street robots within 30 m that were targeting Kage turn on the shadow. Cooldown +1 s.',{seconds:2.5,radius:30,cooldown:1})
+   v('phantom-step','Phantom Step','Leaves a 2.5 s shadow that draws fire within 30 m.','Leaves a shadow at the starting point for 2.5 s. Street robots within 30 m that were targeting Kage turn on the shadow. Cooldown +1 s.',{seconds:2.5,radius:30,cooldown:1}),
+   v('dash-charges','Stocked Strike','Builds up to 3 dash charges; kills no longer reset it.','Instead of one dash on a cooldown, Kage stores up to 3 dash charges, regaining one every 6 s (a 0.4 s gap between dashes). Destroying an enemy no longer resets the dash, and enemies are never highlighted as within dash finishing range.',{charges:3,recharge:6,gap:.4})
   ]},
  {id:'slash',hero:'ninja',slot:'basic',name:'Slash',keys:'Attack button (LMB / RMB)',touch:'Slash',
   cost:'None',cooldown:'1 s',kinds:['ninja-slash'],

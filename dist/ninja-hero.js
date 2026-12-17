@@ -20,7 +20,7 @@ import {HeroHurt} from './hero-hurt.js?v=r378x';
 import {HeroRagdoll} from './hero-ragdoll.js?v=r378x';
 import * as THREE from './vendor/three.module.js';
 import {HumanoidCharacter} from './humanoid-character.js?v=r378x';
-import {NinjaMotion,NINJA} from './ninja-motion.js?v=slow-1';
+import {NinjaMotion,NINJA} from './ninja-motion.js?v=stock-1';
 import {useKageSprint} from './kage-sprint.js?v=r378x';
 import {fixKageElbows} from './kage-elbow.js?v=r378x';
 import {swingArms} from './kage-arm-swing.js?v=r378x';

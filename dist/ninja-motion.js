@@ -10,10 +10,16 @@ export class NinjaMotion {
  get position(){return this.body.position;}get velocity(){return this.body.velocity;}get mode(){return this.body.mode;}get active(){return this.dash!==null;}
  get maxAirJumps(){return this.hasExtraAirJump()?2:1;}
  get airJumpsRemaining(){return Math.max(0,this.maxAirJumps-Math.max(0,this.jumps-1));}
- reset(){this.body.reset({x:0,y:.08,z:27});this.jumps=0;this.jumpCount=0;this.doubleJumps=0;this.dash=null;this.fallingCut=null;this.backstabDashReady=false;this.cooldown=0;this.slowFall=0;this.dashes=0;this.resets=0;this.jumpRequested=false;this.jumpBuffer=0;this.coyote=0;this.airAge=0;this.lastResult=null;this.wallJumps=0;this.wallKick=0;this.wallJumpLock=0;this.wallNormal=null;}
+ reset(){this.body.reset({x:0,y:.08,z:27});this.jumps=0;this.jumpCount=0;this.doubleJumps=0;this.dash=null;this.fallingCut=null;this.backstabDashReady=false;this.cooldown=0;this.dashCharges=undefined;this.dashTimer=0;this.dashGap=0;this.slowFall=0;this.dashes=0;this.resets=0;this.jumpRequested=false;this.jumpBuffer=0;this.coyote=0;this.airAge=0;this.lastResult=null;this.wallJumps=0;this.wallKick=0;this.wallJumpLock=0;this.wallNormal=null;}
+ // Stocked Strike (Shadow Strike variant): up to `charges` stored dashes, one regained every `recharge` seconds.
+ stockedDash(){const L=this.liberation?.loadout;if(!L||!L.is('shadow-strike','dash-charges'))return null;const P=(k,d)=>L.param('shadow-strike',k,d);const s={max:P('charges',3),recharge:P('recharge',6),gap:P('gap',.4)};if(this.dashCharges===undefined)this.dashCharges=s.max;return s;}
+ stepDashStock(dt){const s=this.stockedDash();if(!s){this.dashCharges=undefined;return;}this.dashGap=Math.max(0,(this.dashGap||0)-dt);
+  if(this.dashCharges<s.max){this.dashTimer=(this.dashTimer||0)+dt;if(this.dashTimer>=s.recharge){this.dashCharges=Math.min(s.max,this.dashCharges+1);this.dashTimer=0;}}else this.dashTimer=0;
+  this.cooldown=this.dashCharges>=1?this.dashGap:Math.max(this.dashGap,s.recharge-this.dashTimer);}
  jump(){this.jumpRequested=true;}
  startDash(target){
   if(this.dash||this.cooldown>1e-8)return false;
+  const stock=this.stockedDash();if(stock&&this.dashCharges<1-1e-8)return false;
   const p=this.position;
   let direction=normalize({x:target.x-p.x,y:target.y-(p.y+1.2),z:target.z-p.z});
   const grounded=this.mode==='ground'&&(direction?.y??0)<=.025;
@@ -24,6 +30,7 @@ export class NinjaMotion {
   if(!direction)return false;
   sfx.play('kageDash',{at:p,volume:1,priority:true});
   this.liberation?.dashStart(p);this.fallingCut=null;this.dash={direction,grounded,remaining:NINJA.dashRange,origin:{...p},hitUnits:new Set()};this.cooldown=this.backstabDashReady?0:NINJA.dashCooldown+(this.liberation?.loadout?.param('shadow-strike','cooldown',0)||0);
+  if(stock){this.dashCharges=Math.max(0,this.dashCharges-1);this.dashGap=stock.gap;this.cooldown=stock.gap;}
   this.backstabDashReady=false;
   this.slowFall=0;this.jumpBuffer=this.coyote=0;this.dashes++;if(!grounded){this.body.support=null;this.body.departedSupportY=null;this.body.mode='air';}return true;
  }
@@ -75,7 +82,7 @@ export class NinjaMotion {
   }
  }
  step(input,dt,sections=[]){
-  if(!(dt>0))return;dt=Math.min(dt,.15);this.cooldown=Math.max(0,this.cooldown-dt);this.wallJumpLock=Math.max(0,this.wallJumpLock-dt);
+  if(!(dt>0))return;dt=Math.min(dt,.15);this.cooldown=Math.max(0,this.cooldown-dt);this.stepDashStock(dt);this.wallJumpLock=Math.max(0,this.wallJumpLock-dt);
   if(this.fallingCut){this.jumpRequested=false;this.stepFallingCut(dt,sections);return;}
   if(this.active){
    if(this.dash.grounded){this.stepGroundDash(dt,sections);this.jumpRequested=false;return;}

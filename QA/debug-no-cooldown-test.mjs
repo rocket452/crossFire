@@ -1,7 +1,7 @@
 // Debug option "No ability cooldowns": stored with the other debug settings, off by default, shown as a checkbox next to them.
 import assert from 'node:assert/strict';import fs from 'node:fs';
 const store=new Map();globalThis.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)};globalThis.location={search:''};
-const S=await import('../dist/loadout-store.js?v=em-1');
+const S=await import('../dist/loadout-store.js?v=stock-1');
 assert.equal(S.debugSettings().noCooldown,false,'off by default');assert.equal(S.debugNoCooldown(),false);
 S.setDebug('noCooldown',true);assert.equal(S.debugSettings().noCooldown,true);assert.equal(S.debugNoCooldown(),true,'on when ticked');
 S.setDebug('noCooldown',false);assert.equal(S.debugNoCooldown(),false);

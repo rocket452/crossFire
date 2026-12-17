@@ -2,7 +2,7 @@
 // ability name on hover, and the hero's health bar and resource bar (if the hero has one) stacked above the slots.
 // Pure DOM; it only writes to the page when a value changes. Slots come from the real bindings (ninja-hero.js, speedster.js,
 // luxmancer.js); heroes the player cannot control directly show no bar.
-import {abilityById,passiveById} from './loadout-catalog.js?v=em-1';
+import {abilityById,passiveById} from './loadout-catalog.js?v=stock-1';
 import {controls} from './controls.js?v=tc-1';
 export const ACTION_BARS=Object.freeze({
  ninja:{label:'KAGE',resource:null,slots:[
@@ -61,7 +61,9 @@ export function barFor(heroId,loadout){
  const passive=(loadout.passives||[]).map(passiveById).filter(Boolean);
  // Shadow Arrival is a Kunai variant: its Q slot exists only while that variant is equipped (greyed until a target carries three marks).
  if(heroId==='ninja'&&loadout.variants?.kunai==='shadow-arrival')picked.push({id:'shadow-arrival',key:'Q',symbol:'◈',name:'Shadow Arrival',tip:'With three marks on one enemy, teleport behind it and backstab'});
- return{...base,slots:[...util,...picked],passives:passive.map(x=>x.name),loadout:true};
+ // Stocked Strike shows its dash charges as the resource bar.
+ const stocked=heroId==='ninja'&&(loadout.basics||[]).includes('shadow-strike')&&loadout.variants?.['shadow-strike']==='dash-charges';
+ return{...base,...(stocked?{resource:{name:'DASH CHARGES',color:'#b48cff'}}:{}),slots:[...util,...picked],passives:passive.map(x=>x.name),loadout:true};
 }
 const STATS={
  ninja:{Shift:{cd:6},LMB:{cd:1},RMB:{cd:1.5},R:{cd:1}},

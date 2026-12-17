@@ -1,5 +1,5 @@
-import {HEROES,abilityById,passiveById,heroPassives,heroAbilities} from './loadout-catalog.js?v=em-1';
-import {debugUnlocked} from './loadout-store.js?v=em-1';
+import {HEROES,abilityById,passiveById,heroPassives,heroAbilities} from './loadout-catalog.js?v=stock-1';
+import {debugUnlocked} from './loadout-store.js?v=stock-1';
 import {sfx} from './sfx.js?v=trim-1';
 import {controls} from './controls.js?v=tc-1';
 
@@ -51,7 +51,7 @@ const benefits={
  'fan-volley':'Throw all blades at once in a fan.',
  'shadow-arrival':'Land three marks to set up a backstab.',
  'shadow-strike':'Dash through a target. Kills reset the dash.',
- execution:'Hit weakened or staggered enemies twice as hard.',
+ 'dash-charges':'Store 3 dashes; kills no longer reset it.',
  'phantom-step':'Leave a decoy that draws enemy fire.',
  slash:'Sweep through a wide arc.',
  thrust:'Double your damage in a narrow thrust.',
