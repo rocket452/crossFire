@@ -42,7 +42,7 @@ export class VoltBomb{
   this.arcs=[];for(let i=0;i<14;i++){const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({length:7},()=>new THREE.Vector3())),new THREE.LineBasicMaterial({color:'#bfeaff',transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));line.frustumCulled=false;this.arcs.push(line);this.blast.add(line);}
   this.blast.add(this.dome,this.wave,this.wave2,this.wave3,this.flash,this.sparks);
   this.light=new THREE.PointLight('#73d6ff',0,60,2);this.root.add(this.light);
-  this.cooldown=0;this.flight=null;this.boom=null;this.onExplode=null;
+  this.cooldown=0;this.radiusScale=1;this.flight=null;this.boom=null;this.onExplode=null;
  }
  get ready(){return this.cooldown<=0&&!this.flight;}
  get busy(){return !!this.flight||!!this.boom;}
@@ -52,11 +52,11 @@ export class VoltBomb{
   const arc=bombArc(origin,direction,{ground:this.ground,collide:this.collide,config:this.config});
   this.flight={arc,t:0,spin:0};this.cooldown=this.config.cooldown;this.trailPoints=[];
   this.bomb.position.copy(origin);this.bomb.scale.setScalar(2.8);this.light.intensity=26;
-  const c=arc.landing;this.mark.position.set(c.x,c.y+.06,c.z);this.mark.scale.setScalar(this.config.radius);this.mark.visible=true;this.root.visible=true;this.bomb.visible=true;this.trail.visible=true;
+  const c=arc.landing;this.mark.position.set(c.x,c.y+.06,c.z);this.mark.scale.setScalar(this.config.radius*this.radiusScale);this.mark.visible=true;this.root.visible=true;this.bomb.visible=true;this.trail.visible=true;
   return c.clone();
  }
  detonate(center){
-  const r=this.config.radius;this.boom={t:0,center:center.clone(),life:1.25};this.blast.position.copy(center);this.blast.visible=true;this.mark.visible=false;this.bomb.visible=false;this.trail.visible=false;
+  const r=this.config.radius*this.radiusScale;this.boom={t:0,center:center.clone(),life:1.25};this.blast.position.copy(center);this.blast.visible=true;this.mark.visible=false;this.bomb.visible=false;this.trail.visible=false;
   this.light.position.copy(center).y+=3;this.root.visible=true;
   this.dome.material.opacity=.5;this.wave.material.opacity=.9;this.wave2.material.opacity=.7;this.wave3.material.opacity=.65;this.flash.material.opacity=.9;
   this.arcs.forEach(line=>line.material.opacity=.9);
@@ -90,7 +90,7 @@ export class VoltBomb{
   }
   const b=this.boom;
   if(b){
-   b.t+=dt;const u=Math.min(1,b.t/b.life),e=1-Math.pow(1-u,3),r=this.config.radius,fade=1-u;
+   b.t+=dt;const u=Math.min(1,b.t/b.life),e=1-Math.pow(1-u,3),r=this.config.radius*this.radiusScale,fade=1-u;
    {const k=Math.max(.01,r*(.15+.85*e));this.dome.scale.set(k,k*this.config.domeHeight/r,k);}
    this.dome.material.opacity=.5*fade*fade;
    this.wave.scale.setScalar(Math.max(.01,r*(.1+1.0*e)));this.wave.material.opacity=.9*fade;this.wave.position.y=.12;

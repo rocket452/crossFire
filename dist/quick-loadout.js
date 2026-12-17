@@ -1,5 +1,5 @@
-import {HEROES,abilityById,passiveById,heroPassives,heroAbilities} from './loadout-catalog.js?v=bomb-1';
-import {debugUnlocked} from './loadout-store.js?v=bomb-1';
+import {HEROES,abilityById,passiveById,heroPassives,heroAbilities} from './loadout-catalog.js?v=bomb-2';
+import {debugUnlocked} from './loadout-store.js?v=bomb-2';
 import {sfx} from './sfx.js?v=trim-1';
 import {controls} from './controls.js?v=tc-1';
 
@@ -37,6 +37,7 @@ const benefits={
  'mobile-weld':'Move at 50% speed while firing, without stunning enemies.',
  'classic-orb':'Release an orb that zaps three targets.',
  'catch-orb':'Catch the orb to refund its cost and cooldown.',
+ 'capacitor-bomb':'Smaller blast; the self-stun recharges you.',
  'insulated-bomb':'Half damage, but no self-stun.',
  'wrecking-orb':'No zaps: 500 damage on direct contact.',
  'classic-strike':'Call down a delayed lightning strike.',

@@ -3,9 +3,9 @@ import {HoldSound} from './hold-sound.js?v=feedback1';
 import {ThunderPunchFX} from './thunder-punch-fx.js?v=r378x';
 import {VoltOvercharge} from './volt-overcharge.js?v=520';
 const SKY_STRIKE_SELF_STUN=1.5;
-import {VoltBomb,VOLT_BOMB} from './volt-bomb.js?v=r378x';
+import {VoltBomb,VOLT_BOMB} from './volt-bomb.js?v=bomb-2';
 import {ChargedOrb,CHARGED_ORB} from './charged-orb.js?v=r378x';
-import {debugShootWhileMoving} from './loadout-store.js?v=bomb-1';
+import {debugShootWhileMoving} from './loadout-store.js?v=bomb-2';
 import {controls,controls as abilityControls} from './controls.js?v=tc-1';
 import {LightningBoltFX} from './lightning-bolt-fx.js?v=remove-sidearm-1';
 import {boltRangeFactor} from './volt-bolt-range.js?v=r378x';
@@ -363,7 +363,7 @@ export class Speedster {
   if(!this.allows('volt-bomb')||this.bomb.busy)return;
   if(this.bomb.cooldown>0){this.feedback.message('BOMB RECHARGING');return;}
   if(this.energy.amount<VOLT_BOMB.cost-1e-8||!this.energy.spend(VOLT_BOMB.cost)){this.feedback.message('BOMB NEEDS '+VOLT_BOMB.cost+' CHARGE');return;}
-  const from=this.character?this.character.hand('R'):this.massOrigin();this.bomb.throw(from,this.aimDirection());sfx.play('voltBombThrow',{at:from,volume:1});this.feedback.message('ELECTRIC BOMB');
+  const from=this.character?this.character.hand('R'):this.massOrigin();this.bomb.radiusScale=this.liberation?.loadout?.param('volt-bomb','radius',1)??1;this.bomb.throw(from,this.aimDirection());sfx.play('voltBombThrow',{at:from,volume:1});this.feedback.message('ELECTRIC BOMB');
  }
  // One lightning bolt: the visual, the crack, and an impact flash on a hit.
  fireBolt(from,result){
@@ -490,7 +490,7 @@ export class Speedster {
    this.onThunderHit(hit,c.damage*(this.liberation?.loadout?.param('volt-bomb','damage',1)??1)*(1-.4*Math.min(1,Math.sqrt(across*across+up*up))),c.stagger,null,null,'volt-bomb');}
   if(!this.active||(this.liberation?.loadout?.param('volt-bomb','selfStun',1)??1)<=0)return;   // Volt is stunned for selfStun seconds only if he is caught inside his own blast (same sphere that hurts robots)
   {const p=this.motion.position;if(Math.hypot(p.x-center.x,p.y+.9-origin.y,p.z-center.z)>radius)return;}
-  this.overloadMass();this.critical.stun=Math.max(this.critical.stun,c.selfStun);this.feedback.message('BOMB BACKLASH · STUNNED');
+  {const back=this.liberation?.loadout?.param('volt-bomb','stunCharge',0)??0;if(back>0){this.energy.amount=Math.min(100,this.energy.amount+back);this.feedback.message('BOMB BACKLASH · STUNNED · +'+back+' CHARGE');}else this.feedback.message('BOMB BACKLASH · STUNNED');}this.overloadMass();this.critical.stun=Math.max(this.critical.stun,c.selfStun);
  }
  // Sky Strike is called down on Volt's own position: anyone still standing in the column when it lands, Volt included, is hit.
  strikeSelf(base,radius,top){if(!this.active||this.dash.active)return;const p=this.motion.position;if(Math.hypot(p.x-base.x,p.z-base.z)>radius||p.y>top.y||p.y+1.8<base.y)return;this.overloadMass();this.critical.stun=Math.max(this.critical.stun,SKY_STRIKE_SELF_STUN);this.feedback.message('STRUCK BY YOUR OWN SKY STRIKE');}
