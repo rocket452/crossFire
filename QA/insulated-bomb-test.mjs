@@ -13,3 +13,7 @@ const vb=fs.readFileSync(new URL('../dist/volt-bomb.js',import.meta.url),'utf8')
 assert.equal(vb.split('this.config.radius*this.radiusScale').length-1,3,'marker, blast visuals and blast radius all scale');
 assert(src.includes("param('volt-bomb','stunCharge',0)")&&src.includes("param('volt-bomb','radius',1)"));
 console.log('PASS capacitor bomb: radius x0.7, stun still applies, +50 charge');
+// Reckless Punch: +30% damage, 30% of it back at Volt, and a ragdoll.
+const tp=ABILITIES.find(a=>a.id==='thunder-punch').variants.find(x=>x.id==='reckless-punch');assert(tp&&tp.params.damage===1.3&&tp.params.selfShare===.3);
+assert(src.includes("param('thunder-punch','selfShare',0)")&&src.includes("this.pendingKnock")&&src.includes("this.knockdown(v)")&&src.includes("param('thunder-punch','damage',1)"));
+console.log('PASS reckless punch: +30% damage, 30% self damage, ragdoll');

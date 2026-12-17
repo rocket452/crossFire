@@ -5,7 +5,7 @@ import {VoltOvercharge} from './volt-overcharge.js?v=520';
 const SKY_STRIKE_SELF_STUN=1.5;
 import {VoltBomb,VOLT_BOMB} from './volt-bomb.js?v=bomb-2';
 import {ChargedOrb,CHARGED_ORB} from './charged-orb.js?v=r378x';
-import {debugShootWhileMoving} from './loadout-store.js?v=bomb-2';
+import {debugShootWhileMoving} from './loadout-store.js?v=reck-1';
 import {controls,controls as abilityControls} from './controls.js?v=tc-1';
 import {LightningBoltFX} from './lightning-bolt-fx.js?v=remove-sidearm-1';
 import {boltRangeFactor} from './volt-bolt-range.js?v=r378x';
@@ -261,6 +261,7 @@ export class Speedster {
   this.stormFX.update(dt,time,this.storm);this.updateStormHud();this.massPose(dt,time);this.massEffects(dt,time);this.updateMassHud();
   if(this.active){
    this.thunder.step(dt,()=>this.fireThunderPunch());
+   if(this.pendingKnock){const v=this.pendingKnock;this.pendingKnock=null;this.knockdown(v);}   // Reckless Punch: thrown to the ground once the punch has been released
    if((this.thunder.active||this.thunder.holding)&&!this.firing&&!this.welder.active)this.poseThunderPunch();
   }
   if(this.thunder.holding)this.thunderFX.gather(dt,this.fistPosition(),this.thunder.power.p);this.thunderFX.update(dt,{fist:this.thunder.active?this.fistPosition():null,recovering:this.thunder.active&&!this.thunder.striking,charge:this.thunder.power?.p||0});
@@ -281,9 +282,13 @@ export class Speedster {
   sfx.play('thunderPunch',{at:from,rate:1.15-.32*c.p,volume:.65+.35*c.p});this.thunder.release(from,hit?.point||end,direction);this.liberation?.onPunch?.(c,from,direction);
   this.thunderAim=direction;
   const shoulder=this.character?.world('B_R_UpperArm')??from,fist=shoulder.clone().addScaledVector(direction,.66).addScaledVector(this.bodyUp,.02);
-  if(hit?.unit?.kind==='robot')this.onThunderHit(hit,c.damage,c.stagger,c,direction);
+  const LP=this.liberation?.loadout,dmg=c.damage*(LP?.param('thunder-punch','damage',1)??1);
+  if(hit?.unit?.kind==='robot')this.onThunderHit(hit,dmg,c.stagger,c,direction);
   // The blast: every other robot inside a sphere centred on the fist takes the punch too.
-  if(this.thunderBlastTargets)for(const other of this.thunderBlastTargets(fist,c.blast,hit?.unit||null))this.onThunderHit(other,c.damage,c.stagger,c,direction);
+  if(this.thunderBlastTargets)for(const other of this.thunderBlastTargets(fist,c.blast,hit?.unit||null))this.onThunderHit(other,dmg,c.stagger,c,direction);
+  // Reckless Punch: Volt takes a share of the punch's damage (scaled to his hero health: a full-tank punch is worth a full 1,500 against 120 HP) and is thrown to the ground.
+  const share=LP?.param('thunder-punch','selfShare',0)??0;
+  if(share>0){this.receiveEyeHit(this.massOrigin(),dmg*share*(120/1500));this.pendingKnock=new THREE.Vector3(-direction.x,0,-direction.z).normalize().multiplyScalar(5).setY(3.5);this.feedback.message('RECKLESS PUNCH · KNOCKED DOWN');}
   this.thunderFX.impact(fist,direction,{connected:!!hit,detonated:false,unit:hit?.unit,groundY:this.motion.mode==='air'?null:this.root.position.y,charge:c.p,blast:c.blast});
   this.onThunderImpact?.(hit?.point||end,!!hit,c.p);
   sfx.play(hit?'impactMetal':'laserRetro',{at:hit?.point||end,volume:hit?1.2+c.p*.6:.7,rate:hit?.75-c.p*.2:.8,priority:!!hit});if(hit&&c.p>.4)sfx.play('explosionCrunch',{at:hit.point,volume:.5+c.p*.6,rate:.8});

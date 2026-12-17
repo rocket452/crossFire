@@ -1,9 +1,9 @@
 import {controls} from './controls.js?v=tc-1';
-import {LiberationUI,roundClock} from './liberation-ui.js?v=bomb-2';
-import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=bomb-2';
-import {validateLoadout,loadoutComplete,debugAvailable,debugSettings,setDebug,debugInvincible} from './loadout-store.js?v=bomb-2';
+import {LiberationUI,roundClock} from './liberation-ui.js?v=reck-1';
+import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=reck-1';
+import {validateLoadout,loadoutComplete,debugAvailable,debugSettings,setDebug,debugInvincible} from './loadout-store.js?v=reck-1';
 import {HEROES as ROSTER} from './hero-roster.js?v=r378x';
-import {quickFeature,renderQuick,renderReview} from './quick-loadout.js?v=bomb-2';
+import {quickFeature,renderQuick,renderReview} from './quick-loadout.js?v=reck-1';
 import {guideFor} from './hero-guide.js?v=hunt-1';
 import {sfx} from './sfx.js?v=trim-1';
 // City Liberation Loadout screens: the pre-deployment loadout builder and the in-mission HUD (no XP, credits, shop

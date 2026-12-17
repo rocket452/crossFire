@@ -103,7 +103,8 @@ export const ABILITIES=Object.freeze([
   variants:[
    v('thunder-punch','Thunder Punch','25–100 charge: 300–1,500 dmg; reach 7.6 to 12 m.','Hold to charge from 25 up to your whole tank: 300 damage at the 25 minimum, 1,500 at a full 100. The longer you hold, the longer the reach (7.6 to 12 m), the wider the hit and blast, and the longer the stagger (0.42 to 1.3 s). Release to punch.'),
    v('thunderclap','Thunderclap','The punch also blasts everyone within 4–9 m.','The punch also releases a shockwave around Volt (4–9 m with charge) hitting every enemy inside for 40% of the punch and staggering ordinary enemies for 0.5 s.',{min:4,max:9,share:.4,stagger:.5}),
-   v('capacitor-fist','Capacitor Fist','Spends at most 50; at speed it counts as a full 100.','Spends at most 50 charge. Thrown while moving at 70%+ of top speed it hits as a full 100-charge punch; otherwise as a 50-charge one.',{spend:50,speed:.7})
+   v('capacitor-fist','Capacitor Fist','Spends at most 50; at speed it counts as a full 100.','Spends at most 50 charge. Thrown while moving at 70%+ of top speed it hits as a full 100-charge punch; otherwise as a 50-charge one.',{spend:50,speed:.7}),
+   v('reckless-punch','Reckless Punch','30% more damage, but you take 30% of it and are knocked down.','The punch hits 30% harder (390–1,950 damage). The recoil costs Volt health equal to 30% of the damage dealt, scaled to his hero health (a full-power punch costs a big chunk), and throws him to the ground in a ragdoll every time.',{damage:1.3,selfShare:.3})
   ]},
  // ------------------------------------------------------------------ Kage
  {id:'kunai',hero:'ninja',slot:'basic',name:'Kunai',keys:'Tap attack button (LMB / RMB) · hold to store',touch:'Tap Kunai · hold to store',
