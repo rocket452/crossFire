@@ -217,8 +217,8 @@ function slotInfo(build,r){
 }
 // The pause menu's side panel: the equipped kit with hotkeys and short descriptions (the same values as the pre-mission review).
 export function loadoutSummaryHtml(hero,build,esc){
- const items=loadoutRows(build).map(r=>({r,i:slotInfo(build,r)})).filter(x=>x.i).map(({r,i})=>`<li><span class="pl-key">${i.key?`<kbd>${esc(i.key)}</kbd>`:'<kbd class="is-passive">●</kbd>'}</span><div><b>${esc(i.name)}</b>${i.variant?`<em>${esc(i.variant)}</em>`:''}<small>${esc(r.label)}</small><p>${esc(i.text||'')}</p></div></li>`).join('');
- return `<aside class="pause-loadout" aria-label="Current loadout"><p class="pause-eyebrow">${esc(HEROES[hero]?.name||'Your hero')} · LOADOUT</p><ul>${items}</ul></aside>`;
+ const items=loadoutRows(build).map(r=>({r,i:slotInfo(build,r)})).filter(x=>x.i).map(({r,i})=>`<li class="pl-${esc(r.kind)}"><span class="pl-key">${i.key?`<kbd>${esc(i.key)}</kbd>`:'<kbd class="is-passive">●</kbd>'}</span><div><b>${esc(i.name)}</b>${i.variant?`<em>${esc(i.variant)}</em>`:''}<small>${esc(r.label)}</small><p>${esc(i.text||'')}</p></div></li>`).join('');
+ return `<aside class="pause-loadout" aria-label="Current loadout"><p class="pause-eyebrow">LOADOUT</p><h3>${esc(HEROES[hero]?.name||'Your hero')}</h3><ul>${items}</ul></aside>`;
 }
 
 // Pre-mission: what is equipped, its hotkey and a short description. Clicking a row opens a dropdown of replacements for that slot.

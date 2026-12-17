@@ -12,11 +12,11 @@ const server=http.createServer((q,r)=>{if(q.url.startsWith('/__t')){r.setHeader(
   const store=new st.LoadoutStore();
   const menu=new PauseMenu({loadout:()=>({hero:'volt',build:store.loadout('volt')})});
   menu.open();
-  const aside=document.querySelector('.pause-loadout'),box=aside?.getBoundingClientRect(),card=document.querySelector('.pause-card').getBoundingClientRect();
+  document.querySelector('dialog.pause-menu')?.style;const aside=document.querySelector('.pause-loadout'),box=aside?.getBoundingClientRect(),card=document.querySelector('.pause-card').getBoundingClientRect();
   const rows=[...document.querySelectorAll('.pause-loadout li')].map(li=>({key:li.querySelector('kbd')?.textContent,name:li.querySelector('b')?.textContent,text:li.querySelector('p')?.textContent}));
   const none=new PauseMenu({});none.open();
   return {rows,left:box&&box.right<=card.left+1,onScreen:box&&box.left>=0&&box.right<=innerWidth,plain:document.querySelectorAll('.pause-loadout').length};});
- console.log(JSON.stringify(out));
+ console.log(JSON.stringify(out));await page.screenshot({path:process.env.SHOT||'/tmp/pl.png'});
  assert(out.rows.length>=3,'basics, ultimate shown');assert(out.rows.every(r=>r.name&&r.text),'names and descriptions');assert(out.rows.some(r=>r.key&&r.key!=='●'),'hotkeys shown');
  assert(out.left&&out.onScreen,'panel sits to the left of the menu card');assert.equal(out.plain,1,'a menu without a loadout adds no panel');assert.deepEqual(errs,[]);
  await browser.close();server.close();console.log('PASS pause menu loadout side panel');

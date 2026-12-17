@@ -388,14 +388,19 @@ body.cinematic-active .runner-reticle,body.cinematic-active .pilot-reticle,body.
 .titan-bar.is-dead{opacity:.45}
 @media(max-width:700px){.titan-bars{top:62px;gap:5px;width:calc(100vw - 16px)}.titan-bar{padding:4px 6px}.titan-bar-top{font-size:8px}.titan-bar-meter{height:6px;margin-top:3px}}
 /* Pause menu: the equipped loadout beside the card */
-.pause-loadout{position:fixed;top:50%;left:max(14px,calc(50vw - 230px - 350px));transform:translateY(-50%);width:330px;max-height:82vh;overflow-y:auto;padding:18px 18px 10px;border:1px solid #88b2b544;border-radius:10px;background:#0d2530f2;box-shadow:0 18px 60px #000a;text-align:left;scrollbar-width:thin}
-.pause-loadout .pause-eyebrow{margin:0 0 10px}
-.pause-loadout ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.pause-loadout li{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:start}
-.pause-loadout .pl-key kbd{display:block;min-width:36px;padding:5px 4px;text-align:center;font:600 11px ui-monospace,Menlo,monospace;color:#fff;background:#173646;border:1px solid #6fd6ff88;border-radius:5px;white-space:nowrap}
-.pause-loadout .pl-key kbd.is-passive{color:#8cecff88;border-color:#88b2b533}
-.pause-loadout b{display:block;font-size:13px;color:#e8f6f2}
+.pause-loadout{box-sizing:border-box;padding:22px 20px 14px;border:1px solid #88b2b544;border-radius:10px;background:#0d2530f2;box-shadow:0 18px 60px #000a;text-align:left}
+.pause-loadout .pause-eyebrow{margin:0 0 4px;text-align:left}
+.pause-loadout h3{margin:0 0 14px;font:500 24px 'Playfair Display',Georgia,serif;color:#e8f6f2}
+.pause-loadout ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pause-loadout li{display:grid;grid-template-columns:76px 1fr;gap:12px;align-items:center;padding:9px 10px;border:1px solid #88b2b522;border-radius:8px;background:#ffffff08}
+.pause-loadout li.pl-ultimate{border-color:#ffd36a66;background:#ffd36a10}
+.pause-loadout li.pl-passive{opacity:.82}
+.pause-loadout .pl-key kbd{display:block;box-sizing:border-box;width:100%;padding:7px 4px;text-align:center;font:600 12px ui-monospace,Menlo,monospace;color:#fff;background:#173646;border:1px solid #6fd6ff88;border-bottom-width:3px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pause-loadout li.pl-ultimate .pl-key kbd{border-color:#ffd36a;color:#ffe9b0}
+.pause-loadout .pl-key kbd.is-passive{color:#8cecff88;border-color:#88b2b533;border-bottom-width:1px}
+.pause-loadout b{display:block;font-size:14px;color:#e8f6f2}
 .pause-loadout em{display:block;font-style:normal;font-size:11px;color:#8cecff}
 .pause-loadout small{display:block;font-size:9px;letter-spacing:1.2px;text-transform:uppercase;color:#88b2b5}
 .pause-loadout p{margin:3px 0 0;font-size:12px;line-height:1.35;color:#bcd6d4}
-@media(max-width:1020px){.pause-loadout{position:static;transform:none;width:auto;max-height:none;margin:12px 0 0}}
+@media(min-width:1021px){dialog.pause-menu[open]:has(.pause-loadout){width:min(96vw,860px);display:grid;grid-template-columns:minmax(0,370px) minmax(0,1fr);gap:14px;align-items:start}dialog.pause-menu[open]:has(.pause-loadout) .pause-loadout{order:-1;position:sticky;top:0}}
+@media(max-width:1020px){.pause-loadout{margin:12px 0 0}}
