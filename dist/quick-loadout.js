@@ -1,4 +1,4 @@
-import {HEROES,abilityById,passiveById,heroPassives,heroAbilities} from './loadout-catalog.js?v=dev-1';
+import {HEROES,abilityById,passiveById,heroPassives,heroAbilities} from './loadout-catalog.js?v=nosweep-1';
 import {debugUnlocked} from './loadout-store.js?v=nocd-1';
 import {sfx} from './sfx.js?v=trim-1';
 import {controls} from './controls.js?v=tc-1';
@@ -59,7 +59,6 @@ const benefits={
  'ricochet-star':'Trade grinding for three extra bounces.',
  sunlance:'Charge a powerful beam of light.',
  'piercing-light':'Charge longer to pierce three enemies.',
- 'solar-sweep':'Fire instantly for less damage per hit.',
  sunburst:'Spray a stream of light pellets.',
  'solar-mine':'Plant mines as pellets hit the ground.',
  'nova-impact':'Twelve hits in a row trigger a nova; consumes energy twice as fast.',

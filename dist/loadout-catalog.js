@@ -155,8 +155,7 @@ export const ABILITIES=Object.freeze([
   mechanics:['1.5 s charge, repeats while held','Long range artillery','Stand still to cast'],
   variants:[
    v('sunlance','Sunlance','1.5 s charge, 350 dmg; repeats every 0.85 s.','Hold 1.5 s to charge a 350-damage lance; keep holding to fire again every 0.85 s. Long range, slight drop, 5 energy per lance.'),
-   v('piercing-light','Piercing Light','Pierces 3 enemies, −30% each; 1.8 s charge.','Lances pass through up to 3 enemies, losing 30% damage per enemy. Charge 1.8 s.',{pierce:3,falloff:.7,charge:1.8}),
-   v('solar-sweep','Solar Sweep','No charge: 122 dmg every 0.3 s for 2 energy.','No charge-up: while held, a lance fires every 0.3 s for 35% damage (122) and 2 energy each, wherever you sweep your aim.',{gap:.3,damage:.35,cost:2})
+   v('piercing-light','Piercing Light','Pierces 3 enemies, −30% each; 1.8 s charge.','Lances pass through up to 3 enemies, losing 30% damage per enemy. Charge 1.8 s.',{pierce:3,falloff:.7,charge:1.8})
   ]},
  {id:'sunburst',hero:'lux',slot:'basic',name:'Sunburst',keys:'Hold attack button (LMB / RMB)',touch:'Hold Sunburst',
   cost:'0.5 energy per shot',cooldown:'None',kinds:['spray'],

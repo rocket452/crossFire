@@ -23,7 +23,6 @@ export function installLux(combat,hero){
 
  // ---------------- costs, reserve and tuning
  combat.loadoutCost=(cost,kind)=>{
-  if(kind==='lance'&&L.is('sunlance','solar-sweep'))cost=P('sunlance','cost',cost);
   if(kind==='spray'&&L.is('sunburst','nova-impact'))cost*=P('sunburst','drain',1)/P('sunburst','rate',1);
   if(kind==='blink'&&L.has('unbound-blink'))cost*=2;
   const paid=cost*costScale();if(kind)state.lastCost[kind]=paid;return paid;
@@ -32,8 +31,7 @@ export function installLux(combat,hero){
  combat.drawReserve=need=>{if(!L.has('solar-reserve'))return 0;const drawn=Math.min(state.reserve,need);state.reserve-=drawn;state.stats.reserveDrawn+=drawn;return drawn;};
  combat.tune=(key,base)=>{
   let v=base;
-  if(key==='lanceCharge'){if(L.is('sunlance','piercing-light'))v=P('sunlance','charge',v);if(L.is('sunlance','solar-sweep'))v=.05;if(state.hot>0)v*=.5;}
-  if(key==='lanceGap'&&L.is('sunlance','solar-sweep'))v=P('sunlance','gap',v);
+  if(key==='lanceCharge'){if(L.is('sunlance','piercing-light'))v=P('sunlance','charge',v);if(state.hot>0)v*=.5;}
   if(key==='lockTime'&&state.hot>0)v*=.5;
   if(key==='sprayGap'&&L.is('sunburst','nova-impact'))v/=P('sunburst','rate',1);
   if(key==='spraySpread'&&L.is('sunburst','nova-impact'))v*=P('sunburst','spread',1);
@@ -48,7 +46,6 @@ export function installLux(combat,hero){
  combat.mods.push((hit,e)=>{
   const kind=e.kind;let f=1;if(!LUX_KINDS.includes(kind)&&!e.generated)return 1;
   if(direct(e)){
-   if(kind==='lance'&&L.is('sunlance','solar-sweep'))f*=P('sunlance','damage',1);
    if(kind==='spray'&&L.is('sunburst','solar-mine'))f*=P('sunburst','pellet',1);
    if(kind==='spray'&&L.is('sunburst','nova-impact'))f*=P('sunburst','damage',1);
    if(kind==='comet'&&L.allows('comet'))f*=P('comet','damage',1);

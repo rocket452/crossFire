@@ -86,7 +86,7 @@ Kage's ultimate is the existing Q teleport behind a 3-mark target. In this mode 
 - Death Mark deals ×1.6 (×0.8 to bosses) and opens a 1 s follow-up window.
 
 ### Luxmancer
-- **Sunlance** (basic, hold LMB/F): Sunlance / Piercing Light [350] / Solar Sweep [1000]
+- **Sunlance** (basic, hold LMB/F): Sunlance / Piercing Light [350]
 - **Sunburst** (basic, hold RMB/G): Sunburst / Solar Mine [350] / Nova Impact [1000]
 - **Light Volley** (basic, hold E): Homing Comet / Cluster Comet [350] / Focused Comet [1000]
 - **Sunfall** (ultimate, Q): Sunfall / Solar Cataclysm [250] / Solar Singularity [700]

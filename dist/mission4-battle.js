@@ -65,7 +65,7 @@ export class Mission4Battle {
  }
  reset(){
   this.dialogue?.clear();this.prepLineShown=false;this.exportLineShown=false;this.cleanupDialogueShown=false;
-  this.relayFlashRemaining=0;this.relayFlash=0;this.rocket.reset();this.launchElapsed=0;this.launchSound?.stop?.();this.launchSound=null;this.victoryRemaining=null;this.activeTitanCount=0;this.upgrades.clear();
+  this.relayFlashRemaining=0;this.relayFlash=0;this.banner?.remove();this.banner=null;this.rocket.reset();this.launchElapsed=0;this.launchSound?.stop?.();this.launchSound=null;this.victoryRemaining=null;this.activeTitanCount=0;this.upgrades.clear();
   this.relay.shapes=this.rocket.shapes;this.relay.health=this.relay.maxHealth;this.relay.alive=true;
   this.walker.dead=true;this.walker.root.visible=false;if(this.walker.combatUnit){this.walker.combatUnit.alive=false;this.walker.combatUnit.shapes=[];}
   if(!this.mireguards)return;
@@ -86,13 +86,15 @@ export class Mission4Battle {
   this.relayFlash=Math.min(1,this.relayFlashRemaining/(relayFlashSeconds*.6));this.relayFlashRemaining=Math.max(0,this.relayFlashRemaining-dt);this.rocket.pose(this.relayFlash);return true;
  }
  get ended(){return this.phase==='lost'||this.phase==='won';}
+ // The same banner the other missions flash when they fail.
+ showBanner(title,subtitle){const parent=this.options.viewer||(typeof document!=='undefined'?document.getElementById('viewport'):null);if(!parent)return;this.banner?.remove();const box=document.createElement('div');box.className='mission-banner';box.innerHTML='<b></b><span></span>';box.querySelector('b').textContent=title;box.querySelector('span').textContent=subtitle;parent.append(box);this.banner=box;}
  finish(won){
   if(this.ended)return;
   this.phase=won?'won':'lost';
   this.music?.stop(3);
   if(!won){this.relay.entity.root.visible=false;this.relay.alive=false;this.relay.health=0;}
   this.options.status(this);
-  if(!won&&this.options.onMissionFailed)this.options.onMissionFailed();
+  if(!won&&this.options.onMissionFailed){this.showBanner('MISSION FAILED','The evacuation rocket was destroyed.');this.options.onMissionFailed('The evacuation rocket was destroyed.');}
   else this.options.finish(won);
  }
  // Heroes in sight, else the rocket.
