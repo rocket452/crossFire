@@ -46,7 +46,7 @@ const K=(key,code)=>({key,code});
 export const LEGACY=Object.freeze({
  volt:{'lightning-beam':{mouse:0},'charged-orb':{mouse:0},'welding-beam':K('r','KeyR'),'ball-lightning':K('v','KeyV'),'sky-strike':K('z','KeyZ'),'thunder-punch':{mouse:2},'volt-bomb':K('c','KeyC')},
  ninja:{kunai:{mouse:0},'laser-star':K('g','KeyG'),'thousand-cuts':K('x','KeyX'),'shadow-legion':K('x','KeyX'),'shadow-strike':K('Shift','ShiftLeft'),slash:K('r','KeyR')},
- lux:{sunlance:{mouse:0},sunburst:K('q','KeyQ'),comet:K('e','KeyE'),sunfall:K('v','KeyV'),'solar-cannon':K('v','KeyV')}
+ lux:{sunlance:{mouse:0},sunburst:K('q','KeyQ'),comet:K('e','KeyE'),sunfall:K('v','KeyV'),'solar-cannon':K('v','KeyV'),'solar-flare':K('z','KeyZ')}
 });
 // Volt's Charged Orb and Lightning Bolts both read the left mouse button. When both are equipped they would collide, so the orb moves to its
 // own synthetic key (read by Volt as the orb trigger) and each bound input fires exactly one of them.

@@ -175,6 +175,13 @@ export const ABILITIES=Object.freeze([
    v('solar-mine','Solar Mine','Every 10th ground pellet seeds a 140 dmg mine.','Every 10th pellet that strikes the ground or a wall leaves a solar mine (4 at most, 12 s) that bursts for 140 dmg within 4 m when an enemy comes within 3 m. Pellet damage 85%.',{every:10,max:4,life:12,damage:140,radius:4,trigger:3,pellet:.85}),
    v('nova-impact','Nova Impact','Tighter, slower, 30% harder, 2× drain; 12-hit nova.','Spread cut to 35% of normal, pellet damage 130%, fire rate 75%, consumes energy twice as fast (~1.33 per shot). Twelve pellets in a row on the same enemy trigger a 5 m nova for 160 dmg.',{spread:.35,damage:1.3,rate:.75,drain:2,streak:12,nova:160,radius:5})
   ]},
+ {id:'solar-flare',hero:'lux',slot:'basic',name:'Solar Flare',keys:'Z',touch:'Solar Flare',
+  cost:'20 energy',cooldown:'12 s',kinds:['flare'],
+  description:'An emergency burst of light around Luxmancer: every enemy within 9 m is staggered for 1.5 s and takes a little damage. It buys space to get back to range; it is not a weapon.',
+  mechanics:['Instant, centred on you','Staggers ordinary enemies for 1.5 s (bosses are unaffected)','Only 40 damage: use the space, then fire from range'],
+  variants:[
+   v('solar-flare','Solar Flare','9 m burst: 1.5 s stagger, 40 dmg; 20 energy, 12 s.','Releases a flash around Luxmancer. Ordinary enemies within 9 m are staggered for 1.5 s and take 40 damage. 20 energy, 12 s cooldown.',{radius:9,stagger:1.5,damage:40,cooldown:12})
+  ]},
  {id:'comet',hero:'lux',slot:'basic',name:'Light Volley',keys:'Hold attack button (LMB / RMB) to lock, release',touch:'Hold Lock volley',
   cost:'3 energy per comet',cooldown:'4 s',kinds:['comet'],
   description:'Lock up to 4 enemies (0.35 s each), release to launch homing comets (140 dmg each).',

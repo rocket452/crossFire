@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {Vec3} from './vendor/cannon-es.js';
-import {sfx} from './sfx.js?v=legion-1';
+import {sfx} from './sfx.js?v=flare-1';
 
 const V=THREE.Vector3;
 const anchor={pelvis:'chest',handL:'forearmL',handR:'forearmR',footL:'shinL',footR:'shinR'};

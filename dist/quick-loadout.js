@@ -1,7 +1,7 @@
-import {HEROES,abilityById,passiveById,heroPassives,heroAbilities} from './loadout-catalog.js?v=legion-1';
-import {debugUnlocked} from './loadout-store.js?v=legion-1';
-import {sfx} from './sfx.js?v=legion-1';
-import {controls} from './controls.js?v=legion-1';
+import {HEROES,abilityById,passiveById,heroPassives,heroAbilities} from './loadout-catalog.js?v=flare-1';
+import {debugUnlocked} from './loadout-store.js?v=flare-1';
+import {sfx} from './sfx.js?v=flare-1';
+import {controls} from './controls.js?v=flare-1';
 
 // Follow saved slot order. Most heroes' third main slot is their ultimate.
 export function quickFeature(store,hero,build){
@@ -40,6 +40,7 @@ const benefits={
  'anchored-punch':'Charge twice as fast, rooted while charging.',
  'reckless-punch':'Hits harder, but hurts and ragdolls you.',
  'capacitor-bomb':'Smaller blast; the self-stun recharges you.',
+ 'solar-flare':'Burst that staggers enemies near you.',
  'insulated-bomb':'Half damage, but no self-stun.',
  'wrecking-orb':'No zaps: 500 damage on direct contact.',
  'classic-strike':'Call down a delayed lightning strike.',
@@ -120,7 +121,7 @@ const icons={
  'lightning-beam':['burst','chain','pulse','orb'],'welding-beam':['burst','pulse','dash'],
  'ball-lightning':['orb','ring','burst'],'thunder-punch':['fist','burst','bolt'],'sky-strike':['bolt','ray','burst'],
  kunai:['blade','ring','ray','dash'],'shadow-strike':['dash','blade','ring'],slash:['arc','blade','dash'],'laser-star':['star','burst','chain'],'shadow-legion':['dash','blade','ring'],
- sunlance:['ray','dash','arc'],sunburst:['sun','orb','burst'],comet:['meteor','burst','ray','chain','ring'],sunfall:['sun','burst','ring']
+ sunlance:['ray','dash','arc'],sunburst:['sun','orb','burst'],comet:['meteor','burst','ray','chain','ring'],sunfall:['sun','burst','ring'],'solar-flare':['sun','ring','burst']
 };
 function icon(name){
  return `<svg aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><path d="${art[name]}"/></svg>`;

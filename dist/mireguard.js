@@ -1,6 +1,6 @@
-import {sfx} from './sfx.js?v=legion-1';
+import {sfx} from './sfx.js?v=flare-1';
 import * as THREE from './vendor/three.module.js';
-import {EvacRaider} from './evac-raider.js?v=legion-1';
+import {EvacRaider} from './evac-raider.js?v=flare-1';
 import {MIREGUARD} from './mireguard-config.js?v=mireguard-direct-275';
 import {collapse,deathImpact} from './mireguard-ragdoll.js?v=1';
 import {MireguardModel} from './mireguard-model.js?v=mire-1';

@@ -2,8 +2,8 @@
 // ability name on hover, and the hero's health bar and resource bar (if the hero has one) stacked above the slots.
 // Pure DOM; it only writes to the page when a value changes. Slots come from the real bindings (ninja-hero.js, speedster.js,
 // luxmancer.js); heroes the player cannot control directly show no bar.
-import {abilityById,passiveById} from './loadout-catalog.js?v=legion-1';
-import {controls} from './controls.js?v=legion-1';
+import {abilityById,passiveById} from './loadout-catalog.js?v=flare-1';
+import {controls} from './controls.js?v=flare-1';
 export const ACTION_BARS=Object.freeze({
  ninja:{label:'KAGE',resource:null,slots:[
   {key:'Shift',symbol:'⇢',name:'Dash',tip:'Dash toward the reticle (kills reset it)'},
@@ -46,7 +46,7 @@ const UTILITY={ninja:['Space'],volt:['Shift','Space'],lux:['Shift','Space','RMB'
 const ABILITY_SLOT={
  'lightning-beam':{key:'LMB',symbol:'ϟ'},'welding-beam':{key:'R',symbol:'∿'},'ball-lightning':{key:'V',symbol:'◉'},'sky-strike':{key:'Z',symbol:'⇟'},'thunder-punch':{key:'C',symbol:'✊'},'charged-orb':{key:'LMB',symbol:'⦿'},'volt-bomb':{key:'C',symbol:'●'},
  'kunai':{key:'LMB',symbol:'➶'},'laser-star':{key:'RMB',symbol:'✦'},'shadow-strike':{key:'Shift',symbol:'⇢'},'shadow-legion':{key:'X',symbol:'⚇'},'slash':{key:'R',symbol:'☾'},
- 'sunlance':{key:'LMB',symbol:'☀'},'sunburst':{key:'Q',symbol:'✺'},'comet':{key:'E',symbol:'✧'},'sunfall':{key:'V',symbol:'☄'},'solar-cannon':{key:'V',symbol:'⌖'}
+ 'sunlance':{key:'LMB',symbol:'☀'},'sunburst':{key:'Q',symbol:'✺'},'comet':{key:'E',symbol:'✧'},'solar-flare':{key:'Z',symbol:'✹'},'sunfall':{key:'V',symbol:'☄'},'solar-cannon':{key:'V',symbol:'⌖'}
 };
 export function barFor(heroId,loadout){
  const base=ACTION_BARS[heroId];if(!base||!loadout)return base;

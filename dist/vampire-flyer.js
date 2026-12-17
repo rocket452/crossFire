@@ -1,4 +1,4 @@
-import {sfx} from './sfx.js?v=legion-1';
+import {sfx} from './sfx.js?v=flare-1';
 // Digital Vampire Flyer (stages 1-5): free, momentum-based bat flight supports a blood-fueled ground and aerial offense.
 // Feeding and claw hits replenish blood. Legacy tuning stays in VAMPIRE. Predator-specific tuning lives below it.
 import {segmentBoxFraction} from './combat-collision.js?v=npc-1';

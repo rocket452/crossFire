@@ -1,13 +1,13 @@
 import {Vector3,Mesh,SphereGeometry,MeshBasicMaterial,AdditiveBlending} from './vendor/three.module.js';
-import {SOLAR_CONFIG} from './lux-solar.js?v=r378x';
+import {SOLAR_CONFIG} from './lux-solar.js?v=flare-1';
 import {SunfallFx} from './sunfall-fx.js?v=r378x';
 import {SolarCannonFx} from './solar-cannon-fx.js?v=7';
-import {sfx} from './sfx.js?v=legion-1';
+import {sfx} from './sfx.js?v=flare-1';
 // Luxmancer in City Liberation Loadout: the Sunfall ultimate, the selected ability variants and passive perks on the
 // run's LoadoutCombat. Energy costs, charge/lock/recharge times and lock rules are retuned through the hero's hooks.
 const vec=p=>new Vector3().copy(p);
 const solar='#ffcf55',UP=new Vector3(0,1,0);
-const LUX_KINDS=['lance','spray','comet','sunfall','solar-cannon'];
+const LUX_KINDS=['lance','spray','comet','flare','sunfall','solar-cannon'];
 // Solar Cannon: hold V standing still to build a huge charge, release to lob it on a tank-cannon arc.
 export const SOLAR_CANNON=Object.freeze({cost:75,charge:4.5,cooldown:30,radius:16,damage:1800,edge:.35,gravity:22,minFlight:1.2,maxFlight:3.4,minHold:.6,speed:45,range:150,muzzleHeight:3.3,buildingPower:90,buildingReach:.9});
 export const SUNFALL=Object.freeze({cost:35,cooldown:30,delay:1,radius:9,damage:850,edge:.5});
@@ -26,6 +26,15 @@ export function installLux(combat,hero){
   if(kind==='spray'&&L.is('sunburst','nova-impact'))cost*=P('sunburst','drain',1)/P('sunburst','rate',1);
   if(kind==='blink'&&L.has('unbound-blink'))cost*=2;
   const paid=cost*costScale();if(kind)state.lastCost[kind]=paid;return paid;
+ };
+ // Solar Flare: a defensive burst around Luxmancer (stagger + a little damage), not a damage ability.
+ combat.flare=origin=>{
+  const radius=P('solar-flare','radius',9),damage=P('solar-flare','damage',40),at=vec(origin),ctx=combat.cast('flare',damage,at);
+  const targets=combat.targets(at,radius);
+  run.options.ring?.(at,radius,'#fff3c0');run.options.ring?.(at,radius*.55,'#ffd479');
+  combat.area(at,radius,damage,ctx,'solar flare','#fff3c0',null,false);
+  for(const t of targets)combat.stagger(t.unit,P('solar-flare','stagger',1.5));
+  return targets.length;
  };
  combat.noBlinkCooldown=()=>L.has('unbound-blink');
  combat.drawReserve=need=>{if(!L.has('solar-reserve'))return 0;const drawn=Math.min(state.reserve,need);state.reserve-=drawn;state.stats.reserveDrawn+=drawn;return drawn;};

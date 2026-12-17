@@ -1,4 +1,4 @@
-import {audioOptions} from './audio-options.js?v=legion-1';
+import {audioOptions} from './audio-options.js?v=flare-1';
 // Looping background music for a mission. The file is optional: if it is missing or the browser blocks playback, the mission
 // simply runs without it. Playback starts from the mission's start (a user gesture), fades out on completion and pauses while the
 // page is hidden.
