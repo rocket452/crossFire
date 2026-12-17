@@ -43,7 +43,7 @@ assert(PYROCLAST.duel===undefined,'the base config has no duel: Combat Testing a
  assert.equal(d.hurt(400,9800),false,'already burned out: no second burnout');assert.equal(d.stats.burnouts,1);
  assert(d.pressure>0,'hits still build pressure');
  // burnout ends on a timer, with some Heat back, and no regen while it lasts
- for(let i=0;i<60*DUEL.heat.burnoutSeconds-5;i++){const r=d.step(1/60);assert(!r.burnoutEnded);}assert.equal(d.heat,0,'no regen while burned out');assert.equal(d.built,100,'Heat stays full while overheated');
+ for(let i=0;i<60*DUEL.heat.burnoutSeconds-5;i++){const r=d.step(1/60);assert(!r.burnoutEnded);}assert.equal(d.heat,0,'no regen while burned out');{const h=DUEL.heat;near(d.built,h.restartHeat+(h.max-h.restartHeat)*(5/60)/h.burnoutSeconds,1.5,'the bar drains across the stun, nearly down to the restart level');assert(d.built<h.max);}
  let ended=false;for(let i=0;i<30&&!ended;i++)ended=d.step(1/60).burnoutEnded;assert(ended&&!d.burnedOut&&d.heat===DUEL.heat.restart&&d.built===DUEL.heat.restartHeat,'back up with '+DUEL.heat.restart+' fuel and '+DUEL.heat.restartHeat+' Heat');
  // dash wants: pressure, or the hero sitting on top of him
  d.reset();assert(!d.wantsDash(),'calm: no dash');

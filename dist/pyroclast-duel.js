@@ -71,7 +71,7 @@ export class PyroclastDuel{
   this.dashCooldown=Math.max(0,this.dashCooldown-dt);this.regenPause=Math.max(0,this.regenPause-dt);this.pressure*=Math.exp(-dt/this.t.dash.pressureWindow);
   this.closeTime=distance<this.t.dash.closeRange?this.closeTime+dt:0;
   this.sinceHit+=dt;
-  if(this.burnedOut){this.burnout-=dt;if(this.burnout<=0){this.endBurnout();out.burnoutEnded=true;}}
+  if(this.burnedOut){this.burnout-=dt;{const h=this.t.heat;this.built=h.restartHeat+(h.max-h.restartHeat)*Math.max(0,this.burnout)/h.burnoutSeconds;}if(this.burnout<=0){this.endBurnout();out.burnoutEnded=true;}}
   else{
    // Attack fuel always comes back (a hero hitting him constantly must not starve his tornadoes and meteors); only the built-up Heat waits after a hit before cooling.
    if(this.sinceHit>this.t.heat.coolDelay)this.built=Math.max(0,this.built-this.t.heat.coolRate*dt);
