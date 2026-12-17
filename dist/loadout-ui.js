@@ -1,6 +1,6 @@
 import {controls} from './controls.js?v=tc-1';
 import {LiberationUI,roundClock} from './liberation-ui.js?v=r378x';
-import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=slow-1';
+import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=cd-1';
 import {validateLoadout,loadoutComplete,debugAvailable,debugSettings,setDebug,debugInvincible} from './loadout-store.js?v=merge-1';
 import {HEROES as ROSTER} from './hero-roster.js?v=r378x';
 import {quickFeature,renderQuick,renderReview} from './quick-loadout.js?v=slow-1';

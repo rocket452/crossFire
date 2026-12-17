@@ -21,8 +21,8 @@ export const THOUSAND_CUTS=Object.freeze({
  eliteHealth:1500,           // an enemy with at least this much max health counts as an elite (bosses always do)
  ignoreKinds:['thousand-cuts'], // damage kinds that never mark (the detonation itself)
  // ultimate
- cooldown:45,                // seconds from use to ready
- killChargeSeconds:2.5,      // each kill Kage makes takes this off the cooldown (charge by kills as well as time)
+ cooldown:30,                // seconds from use to ready (a plain cooldown; kills do not shorten it)
+ killChargeSeconds:0,        // kills do not shorten the cooldown
  startCharged:false,
  slashesPerStack:1,
  damagePerSlash:150,         // stored per slash, per target; detonates after the last cut
@@ -194,9 +194,9 @@ export class ThousandCuts {
   el.hidden=!this.marks.equipped();if(el.hidden)return;
   const marked=this.marks.list().length;
   el.textContent=this.run?'THOUSAND CUTS · '+Math.min(this.run.index,this.run.sequence.length)+' / '+this.run.sequence.length:
-   this.ready?'THOUSAND CUTS READY · X · '+marked+' MARKED':'THOUSAND CUTS · '+Math.floor(this.charge*100)+'%';
+   this.ready?'THOUSAND CUTS READY · X · '+marked+' MARKED':'THOUSAND CUTS · '+Math.ceil(this.cooldown)+' s';
   el.dataset.ready=String(this.ready);
-  const button=document.getElementById('ninja-ultimate');if(button){button.disabled=!this.ready;button.dataset.charge=String(Math.floor(this.charge*100));button.textContent='ULT · '+(this.ready?'X':Math.floor(this.charge*100)+'%');}
+  const button=document.getElementById('ninja-ultimate');if(button){button.disabled=!this.ready;button.dataset.charge=String(Math.floor(this.charge*100));button.textContent='ULT · '+(this.ready?'X':Math.ceil(this.cooldown)+'s');}
  }
 
  // Nearest-neighbour order starting from `from`.
@@ -224,7 +224,7 @@ export class ThousandCuts {
   const h=this.hero;if(this.run||!h.active)return false;
   if(!this.marks.equipped()){h.showNotice('THOUSAND CUTS IS NOT IN YOUR LOADOUT');return false;}
   this.marks.step(0);
-  if(this.cooldown>0){h.showNotice('THOUSAND CUTS · '+Math.floor(this.charge*100)+'% CHARGED');return false;}
+  if(this.cooldown>0){h.showNotice('THOUSAND CUTS · COOLDOWN '+Math.ceil(this.cooldown)+' s');return false;}
   const origin=h.root.position,range2=this.config.reachRange**2,p=new THREE.Vector3();
   const entries=this.marks.list().filter(({unit})=>{unit.entity.root.getWorldPosition(p);return p.distanceToSquared(origin)<=range2;});
   if(!entries.length){this.stats.noMarks++;h.showNotice('THOUSAND CUTS · NO MARKS');sfx.tone?.({freq:150,to:110,dur:.12,type:'sine',gain:.2});return false;}

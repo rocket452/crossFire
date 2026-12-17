@@ -70,7 +70,7 @@ const run=(hero,seconds)=>{for(let i=0;i<seconds*60&&(hero.ultimate.active||i<2)
 {// reset: no payout
  const a=place(unit('a',{z:6}));const hero=makeHero([a]);const u=hero.ultimate;u.marks.add(a,3);u.cooldown=0;u.activate();for(let i=0;i<30;i++)u.step(1/60);u.reset();assert.ok(!u.active&&hero.hits.length===0&&u.marks.size===0);}
 {// charge: cooldown ticks, kills refund
- const hero=makeHero([]);const u=hero.ultimate;assert.equal(u.charge,0);u.step(22.5);assert.ok(Math.abs(u.charge-.5)<.01);u.onKill();assert.ok(u.cooldown<22.5-2.4);u.onKill();for(let i=0;i<10;i++)u.onKill();assert.equal(u.cooldown,0);assert.ok(u.ready);}
+ const hero=makeHero([]);const u=hero.ultimate;assert.equal(u.charge,0);assert.equal(u.cooldown,30,'30 s cooldown');u.step(15);assert.ok(Math.abs(u.charge-.5)<.01);u.onKill();assert.equal(u.cooldown,15,'kills do not shorten the cooldown');u.step(15);assert.equal(u.cooldown,0);assert.ok(u.ready);}
 {// hooks: +slashes per mark, basic attack bonus, marks spread on death
  const a=place(unit('a',{z:6})),b=place(unit('b',{z:9}));const hero=makeHero([a,b]);const u=hero.ultimate;
  u.use({slashesPerStack:()=>2,basicAttackBonus:(unit,p)=>p*1.5,onMarkedDeath:(dead,mark,{marks})=>marks.add(b,mark.stacks)});

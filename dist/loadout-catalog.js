@@ -125,11 +125,11 @@ export const ABILITIES=Object.freeze([
    v('ricochet-star','Ricochet Shuriken','Bounces to 3 more enemies within 15 m; cannot grind.','On contact the thrown shuriken bounces to the next enemy within 15 m, up to 3 times, losing 25% each bounce. It can\'t be stopped to grind.',{bounces:3,radius:15,falloff:.75})
   ]},
  {id:'thousand-cuts',hero:'ninja',slot:'ultimate',name:'Thousand Cuts',keys:'X',touch:'ULT',
-  cost:'None',cooldown:'45 s (each kill takes 2.5 s off)',kinds:['thousand-cuts'],
+  cost:'None',cooldown:'30 s',kinds:['thousand-cuts'],
   description:'Everything Kage damages is shadow-marked (stacking, 8 s, up to 12 enemies). Press X to blink between every marked enemy, slashing once per mark, then detonate all the stored damage at once. With no marks it does nothing.',
   mechanics:['Every hit stacks a shadow mark','Invulnerable while it runs','150 stored per slash, detonating on every target together'],
   variants:[
-   v('classic-cuts','Thousand Cuts','8 s marks, 8 stacks, 150 per slash.','Marks last 8 s and stack up to 8 per enemy; each stack is one slash worth 150 stored damage. Kills reduce the cooldown.')
+   v('classic-cuts','Thousand Cuts','8 s marks, 8 stacks, 150 per slash.','Marks last 8 s and stack up to 8 per enemy; each stack is one slash worth 150 stored damage. 30 s cooldown.')
   ]},
  {id:'shadow-strike',hero:'ninja',slot:'basic',name:'Shadow Strike',keys:'Shift',touch:'Dash',
   cost:'None',cooldown:'6 s (resets on a kill)',kinds:['ninja-dash'],

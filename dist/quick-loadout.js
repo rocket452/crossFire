@@ -1,4 +1,4 @@
-import {HEROES,abilityById,passiveById,heroPassives,heroAbilities} from './loadout-catalog.js?v=slow-1';
+import {HEROES,abilityById,passiveById,heroPassives,heroAbilities} from './loadout-catalog.js?v=cd-1';
 import {debugUnlocked} from './loadout-store.js?v=merge-1';
 import {sfx} from './sfx.js?v=rocket-2';
 import {controls} from './controls.js?v=tc-1';
