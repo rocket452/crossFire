@@ -6,7 +6,9 @@ const variants=ABILITIES.find(a=>a.id==='lightning-beam').variants;
 assert.deepEqual(variants.map(x=>x.id),['magazine','chain-conduction','crescendo','storm-surge']);
 const v=variants.find(x=>x.id==='magazine');assert(v&&v.params.max===60&&v.params.reloadCost>0);
 const src=fs.readFileSync(new URL('../dist/speedster.js',import.meta.url),'utf8');
-assert(/usesAmmoBar\(\)\{const L=this\.liberation\?\.loadout;return !!L&&L\.is\('lightning-beam','magazine'\);\}/.test(src));
+assert(/usesAmmoBar\(\)\{[^}]*'magazine'[^}]*'chain-conduction'[^}]*'crescendo'/.test(src),'magazine, chain and crescendo all fire from the magazine');
+for(const id of ['chain-conduction','crescendo']){const x=variants.find(y=>y.id===id);assert(x.params.max===60&&x.params.reloadCost>0&&x.params.ammoPerCharge===v.params.ammoPerCharge,id+' carries the magazine params');}
+assert.equal(variants.find(x=>x.id==='chain-conduction').params.damage,.7,'chain conduction deals 30% less damage');
 assert(!src.includes("'sidearm'"));
 const values=new Map(),storage={getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,String(value))};
 storage.setItem(LOADOUT_STORAGE_KEY,JSON.stringify({version:2,heroes:{volt:{loadout:{basics:['lightning-beam','welding-beam'],ultimate:'sky-strike',variants:{'lightning-beam':'sidearm'},passives:[]},bought:{variants:['lightning-beam:sidearm'],passives:[]},mastery:{},stats:{}}}}));

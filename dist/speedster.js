@@ -5,7 +5,7 @@ import {VoltOvercharge} from './volt-overcharge.js?v=520';
 const SKY_STRIKE_SELF_STUN=1.5;
 import {VoltBomb,VOLT_BOMB} from './volt-bomb.js?v=r378x';
 import {ChargedOrb,CHARGED_ORB} from './charged-orb.js?v=r378x';
-import {debugShootWhileMoving} from './loadout-store.js?v=nocd-1';
+import {debugShootWhileMoving} from './loadout-store.js?v=mag-1';
 import {controls,controls as abilityControls} from './controls.js?v=tc-1';
 import {LightningBoltFX} from './lightning-bolt-fx.js?v=remove-sidearm-1';
 import {boltRangeFactor} from './volt-bolt-range.js?v=r378x';
@@ -375,7 +375,7 @@ export class Speedster {
  // Storm Surge (Lightning Bolts variant): hold to move charge from the tank into a store, release to unload it as a stream of bolts
  // that lasts as long as the store allows. Long shots burn the store faster (the distance surcharge). Movement is never restricted.
  // Magazine bolts spend from their own ammo bar.
- usesAmmoBar(){const L=this.liberation?.loadout;return !!L&&L.is('lightning-beam','magazine');}
+ usesAmmoBar(){const L=this.liberation?.loadout;return !!L&&(L.is('lightning-beam','magazine')||L.is('lightning-beam','chain-conduction')||L.is('lightning-beam','crescendo'));}
  // Magazine: bolts spend a separate ammo bar instead of charge. The ammo never refills by itself: it reloads only when it is
  // completely empty or when the player presses R, and every reload is paid for from the main charge (reloadCost per ammo point).
  // While reloading the magazine cannot fire; with no charge left the reload stalls.

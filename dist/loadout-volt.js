@@ -30,6 +30,7 @@ export function installVolt(combat,hero){
   const kind=kindOf(e.kind),unit=hit.unit;let f=1;
   if(direct(e)){
    if(kind==='electric'&&L.is('lightning-beam','crescendo'))f*=1+P('lightning-beam','maxBonus',2)*Math.min(1,state.ramp/P('lightning-beam','rampSeconds',3));
+   if(kind==='electric'&&L.is('lightning-beam','chain-conduction'))f*=P('lightning-beam','damage',1);
    if(kind==='welding'&&L.is('welding-beam','siphon'))f*=P('welding-beam','damage',1);
    if(kind==='sky-strike'&&(L.is('sky-strike','wide-strike')||L.is('sky-strike','focused-strike')))f*=P('sky-strike','damage',1);
   }
@@ -49,7 +50,7 @@ export function installVolt(combat,hero){
   // Lightning Beam · Chain Conduction: each tick forks to two more enemies near the target.
   if(kind==='electric'&&L.is('lightning-beam','chain-conduction')){
    const falloff=P('lightning-beam','falloff',[.4,.2]),near=combat.targets(p,P('lightning-beam','radius',10),unit.entity).slice(0,P('lightning-beam','jumps',2));
-   near.forEach((t,i)=>{const ctx=combat.branch(e.c,'chain conduction');if(!ctx)return;run.options.arc?.(p,vec(t.point),electric);combat.damage(t,e.power*falloff[i],{...ctx,kind:'electric'});state.stats.chains++;});
+   near.forEach((t,i)=>{const ctx=combat.branch(e.c,'chain conduction');if(!ctx)return;run.options.arc?.(p,vec(t.point),electric);combat.damage(t,e.power*falloff[i]*P('lightning-beam','damage',1),{...ctx,kind:'electric'});state.stats.chains++;});
   }
   // Lightning Beam · Crescendo: damage builds while the beam stays on; a gap longer than the grace resets it.
   if(kind==='electric'&&L.is('lightning-beam','crescendo')){
