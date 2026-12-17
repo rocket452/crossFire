@@ -36,6 +36,8 @@ export function kageHitPower(hit,power,kind){
 }
 const forward=new THREE.Vector3(0,0,1);
 const SLASH_VISUAL_SCALE=1.2;
+// Per-cut look for the Flurry combo: roll turns the sweep about the aim axis, twist/pitch/lunge shape Kage's body.
+const FLURRY_CUTS={'-1':{roll:0,twist:1,pitch:0,lunge:1},0:{roll:0,twist:1,pitch:0,lunge:1},1:{roll:Math.PI+.25,twist:-.85,pitch:0,lunge:.8},2:{roll:.95,twist:.55,pitch:.12,lunge:1.1},3:{roll:-Math.PI/2,twist:.15,pitch:.5,lunge:1.8}};
 // Player primary / melee; movement and the teleport shuriken remain independent.
 // Centre of a character's right fist, in the hand bone's own frame: the average of the mesh vertices that belong to the hand
 // and fingers (weighted to them by at least half), taken in the bind pose. Used to seat the held kunai's handle in the fist.
@@ -112,18 +114,18 @@ export class KageAttacks {
   const h=this.hero;
   if(h.character?.root)h.character.root.position.z=0;
   if(this.slashTime<=0)return;
-  const t=1-this.slashTime/this.config.slash.effectSeconds;
+  const t=1-this.slashTime/(this.slashSeconds||this.config.slash.effectSeconds);
   // Coil, then a fast committed cut with overshoot, a small lunge and a held follow-through.
   const windUp=THREE.MathUtils.smoothstep(t,0,.16);
   const raw=THREE.MathUtils.clamp((t-.16)/.26,0,1),swing=1-Math.pow(1-raw,3);
   const overshoot=Math.sin(Math.min(1,Math.max(0,(t-.3)/.3))*Math.PI)*.18;
   const recovery=1-THREE.MathUtils.smoothstep(t,.62,1);
-  const twist=(windUp*.95-swing*1.55-overshoot)*recovery;
+  const V=this.cutVariant(),twist=(windUp*.95-swing*1.55-overshoot)*recovery*V.twist;
   const spine=h.character.nodes.B_Spine1;
   spine?.rotateY(twist);
-  spine?.rotateX((-Math.asin(this.slashDirection.y)*.5+.18*windUp*(1-swing)+.22*swing)*recovery);
+  spine?.rotateX((-Math.asin(this.slashDirection.y)*.5+.18*windUp*(1-swing)+.22*swing+V.pitch*(swing-.5*windUp))*recovery);
   spine?.rotateZ(-twist*.3);
-  if(!this.fallingSwing&&h.character?.root)h.character.root.position.z=(.48*swing-.08*windUp*(1-swing))*recovery;
+  if(!this.fallingSwing&&h.character?.root)h.character.root.position.z=(.48*V.lunge*swing-.08*windUp*(1-swing))*recovery;
   const edge=h.blade?.userData.edge;if(edge){const flare=Math.sin(Math.min(1,raw*1.15)*Math.PI);edge.material.opacity=.3+.7*flare*recovery;edge.scale.set(1+1.4*flare,1+.25*flare,1);}
   h.character.root.updateWorldMatrix(true,true);
   const origin=h.root.position.clone();
@@ -157,7 +159,9 @@ export class KageAttacks {
   this.held=held;
  }
  // The cone and feedback share a frozen frame centered on the existing cursor aim point.
- captureSlashAim(center){const direction=this.hero.aim().clone().sub(center);if(direction.lengthSq()<1e-8)direction.set(Math.sin(this.hero.yaw),0,Math.cos(this.hero.yaw));direction.normalize();const right=new THREE.Vector3(direction.z,0,-direction.x);if(right.lengthSq()<1e-8)right.set(Math.cos(this.hero.yaw),0,-Math.sin(this.hero.yaw));right.normalize();const up=new THREE.Vector3().crossVectors(direction,right).normalize();this.slashDirection.copy(direction);this.slashRotation.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right,up,direction));}
+ captureSlashAim(center){const direction=this.hero.aim().clone().sub(center);if(direction.lengthSq()<1e-8)direction.set(Math.sin(this.hero.yaw),0,Math.cos(this.hero.yaw));direction.normalize();const right=new THREE.Vector3(direction.z,0,-direction.x);if(right.lengthSq()<1e-8)right.set(Math.cos(this.hero.yaw),0,-Math.sin(this.hero.yaw));right.normalize();const up=new THREE.Vector3().crossVectors(direction,right).normalize();this.slashDirection.copy(direction);this.slashRotation.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right,up,direction));const v=this.cutVariant();if(v.roll)this.slashRotation.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),v.roll));}
+ // Flurry's four cuts differ: a side cut, a backhand, a rising diagonal, then an overhead finisher. Other slashes use the plain cut.
+ cutVariant(){return FLURRY_CUTS[this.cutStyle]||FLURRY_CUTS[-1];}
  // City Liberation Loadout slash variants change the cone, reach and damage.
  slashConfig(){const L=this.hero.liberation?.loadout;if(!L?.allows('slash'))return this.config.slash;const p=k=>L.param('slash',k,undefined),cone=p('cone'),range=p('range'),cooldown=p('cooldown');return cone||range||cooldown?{...this.config.slash,...(cone?{coneDegrees:cone}:{}),...(range?{range}:{}),...(cooldown?{cooldown}:{})}:this.config.slash;}
  inCone(point,center){const c=this.slashConfig(),d=point.clone().sub(center),along=d.dot(this.slashDirection),radius=Math.max(0,along)*Math.tan(c.coneDegrees*Math.PI/360);return along>=-1e-6&&along<=c.range+1e-6&&Math.max(0,d.lengthSq()-along*along)<=radius*radius+1e-6;}
@@ -168,10 +172,10 @@ export class KageAttacks {
  }
  clearLine(center,point){const hit=this.hero.shurikenWorld.flightSolid(center,point,0,true);return !hit||hit.t>=.97;}
  // Flurry: a set of `burst` fast cuts, then `burstCooldown` seconds before the next set (a pause in the swinging also starts a fresh set).
- stepSlashBurst(c){const L=this.hero.liberation?.loadout,n=L?.allows('slash')?L.param('slash','burst',0):0;if(!n){this.burstCuts=0;return;}
-  if((this.clock||0)-(this.lastCutAt??-9)>c.cooldown+.5)this.burstCuts=0;this.lastCutAt=this.clock||0;this.burstCuts=(this.burstCuts||0)+1;
+ stepSlashBurst(c){const L=this.hero.liberation?.loadout,n=L?.allows('slash')?L.param('slash','burst',0):0;if(!n){this.burstCuts=0;this.cutStyle=-1;return;}
+  if((this.clock||0)-(this.lastCutAt??-9)>c.cooldown+.5)this.burstCuts=0;this.lastCutAt=this.clock||0;this.burstCuts=(this.burstCuts||0)+1;this.cutStyle=this.burstCuts-1;
   if(this.burstCuts>=n){this.burstCuts=0;this.slashCooldown=L.param('slash','burstCooldown',2);}}
- slash(){if(this.slashCooldown>0)return false;const h=this.hero,c=this.slashConfig(),center=h.root.position.clone().add(new THREE.Vector3(0,c.height,0));this.slashCooldown=c.cooldown;this.stepSlashBurst(c);sfx.play('kageSlash',{at:center,volume:1,priority:true});this.slashTime=c.effectSeconds;this.slashes++;h.liberation?.cast('ninja-slash',c.damage,center);this.lastSlashHits=0;this.captureSlashAim(center);this.slashOrigin.copy(center);this.fallingSwing=false;
+ slash(){if(this.slashCooldown>0)return false;const h=this.hero,c=this.slashConfig(),center=h.root.position.clone().add(new THREE.Vector3(0,c.height,0));this.slashCooldown=c.cooldown;this.stepSlashBurst(c);sfx.play('kageSlash',{at:center,volume:1,priority:true});this.slashSeconds=this.cutStyle>=0&&this.cutStyle<3?Math.min(c.effectSeconds,.27):c.effectSeconds;this.slashTime=this.slashSeconds;this.slashes++;h.liberation?.cast('ninja-slash',c.damage,center);this.lastSlashHits=0;this.captureSlashAim(center);this.slashOrigin.copy(center);this.fallingSwing=false;
   const cut=c.fallingCut;
   if(h.motion?.mode==='air'&&!h.motion.active&&this.slashDirection.y<=-Math.sin(cut.minDownAngle*Math.PI/180)){
    this.fallingSwing=true;h.motion.startFallingCut(this.slashDirection,cut,(from,to)=>this.fallingStrike(from,to));
@@ -240,7 +244,7 @@ export class KageAttacks {
   for(const [b,t] of [...this.kunaiTears])if(!alive.has(b)){t.tear.release();field.pop(b.position.clone(),this.hero.camera,.5);this.kunaiTears.delete(b);}
  }
  renderSlash(dt=0){
-  const c=this.config.slash,progress=1-this.slashTime/c.effectSeconds;
+  const c=this.config.slash,progress=1-this.slashTime/(this.slashSeconds||c.effectSeconds);
   this.cutKit?.step(dt);
   for(const cut of this.cuts||[])if(!cut.done&&progress>=cut.at){cut.done=true;this.cutFlash(cut.point);}
   if(this.slashTime<=0&&this.cuts)this.cuts.length=0;

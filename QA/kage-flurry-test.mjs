@@ -17,3 +17,9 @@ assert(gaps[7]>=1.95,'and again after the next set');
 // Plain slash (no burst param) is untouched.
 a.hero.liberation.loadout.param=(id,k,d)=>d;a.slashCooldown=1;a.stepSlashBurst({cooldown:1});assert.equal(a.slashCooldown,1);
 console.log('PASS Flurry: 4 fast cuts then a 2 s pause',JSON.stringify(gaps.slice(0,8)));
+// Each of the four cuts in a set looks different; a plain slash is unchanged.
+{const {KageAttacks}=await import('../dist/kage-attacks.js');const b=Object.create(KageAttacks.prototype);
+ const seen=[];for(let i=0;i<4;i++){b.cutStyle=i;const v=b.cutVariant();seen.push(JSON.stringify(v));}
+ assert.equal(new Set(seen).size,4,'four distinct cut styles');
+ b.cutStyle=-1;assert.equal(b.cutVariant().roll,0);b.cutStyle=undefined;assert.equal(b.cutVariant().twist,1);
+ console.log('PASS Flurry cuts use four different swings');}
