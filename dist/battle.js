@@ -106,7 +106,7 @@ import {SolaraHero} from './solara-hero.js?v=r378x';
 import {HeroRoster,HEROES as ROSTER_HEROES} from './hero-roster.js?v=r378x';
 import {getDifficulty} from './mission-difficulty.js?v=missile-45';
 import {telemetry} from './telemetry.js?v=r378x';
-import {EvacuationBriefing,evacuationTeam,MISSIONS as BRIEFING_MISSIONS} from './evacuation-briefing.js?v=hunt-1';
+import {EvacuationBriefing,evacuationTeam,MISSIONS as BRIEFING_MISSIONS} from './evacuation-briefing.js?v=nocd-1';
 import {segmentBoxFraction} from './combat-collision.js?v=npc-1';
 import {WalkerSniper,WALKER_SNIPER} from './walker-sniper.js?v=r378x';
 import {RobotEyeBeams} from './robot-eye-beams.js?v=charged-shuriken-130';
@@ -148,11 +148,11 @@ const mission1Mode=liberationMode||defenseMode||mission2Mode||mission3Mode||(new
 document.querySelector('.viewer')?.classList.toggle('is-mission',mission1Mode||mission4Mode);
 // Mission 1 (the EDF-style city battle): the scene=mission-1 option only, not City Liberation or Wave Defense.
 const armyMission=mission2Mode||mission3Mode||(new URLSearchParams(location.search).get('scene')||'mission-1')==='mission-1';
-const {LoadoutStore,debugUnlocked}=loadoutMode||armyMission||mission4Mode?await import('./loadout-store.js?v=merge-1'):{};
+const {LoadoutStore,debugUnlocked,debugNoCooldown}=loadoutMode||armyMission||mission4Mode?await import('./loadout-store.js?v=nocd-1'):{};
 const loadoutStore=loadoutMode?new LoadoutStore():null;
 // Missions: after the hero is chosen, the hero's loadout (saved progress, mission points) is picked and applied in the
 // field through the same wrapper Combat Testing uses.
-const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission||mission4Mode?await Promise.all([import('./testing-loadout.js?v=kage-playstyle-1'),import('./loadout-ui.js?v=scroll-1'),import('./loadout-catalog.js?v=cd-1')]):[];
+const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission||mission4Mode?await Promise.all([import('./testing-loadout.js?v=kage-playstyle-1'),import('./loadout-ui.js?v=nocd-1'),import('./loadout-catalog.js?v=cd-1')]):[];
 // The two towers on the sightline between the player's start (0, 96) and the Walker (0, 0) that are farthest from the player.
 // B02 and B03 stand directly behind the Walker's street: with them gone a 60 m wide lane runs from the Walker north to the map edge, where the second force arrives.
 const MISSION1_CLEARED_TOWERS=['EVAC-ROUTE-TOWER-1','EVAC-ROUTE-TOWER-2','B02','B03'];
@@ -380,6 +380,15 @@ function actionBarCooldown(id){
   case 'sunlance':return lux.cool?.lance;case 'sunburst':return lux.cool?.spray;case 'comet':return lux.cool?.comet;case 'sunfall':return lux.liberation?.cooldownOf?lux.liberation.cooldownOf('sunfall'):lux.judgment?.cooldown;case 'solar-cannon':return lux.liberation?.cooldownOf?.('solar-cannon');case 'blink':return lux.player?.blinkCooldown;
   case 'ball-lightning':return runner.storm?.ultimateCooldown;case 'volt-bomb':return runner.bomb?.cooldown;case 'thunder-punch':return runner.punchCooldown;case 'charged-orb':return runner.orbShot?.cooldown;
   case 'vclaw':return vampire?.form==='air'?vampire.harpoonCooldown:vampire?.swingLock;case 'vdive':return vampire?.diveCooldown;case 'vbite':return vampire?.lungeCooldown;case 'vmist':return vampire?.mistCooldown;default:return 0;}
+}
+// Debug option "No ability cooldowns": every hero's cooldown timers are wiped each frame, right after the abilities have run.
+function clearDebugCooldowns(){
+ if(!debugNoCooldown?.())return;
+ const z=(o,k)=>{if(o&&o[k]>0)o[k]=0;};
+ if(ninja){z(ninja.motion,'cooldown');z(ninja,'throwTimer');z(ninja.laserStar,'cd');z(ninja.attacks,'slashCooldown');if(!ninja.ultimate?.run)z(ninja.ultimate,'cooldown');z(ninja.bombs,'cooldown');z(ninja.smoke,'cooldown');}
+ if(lux){for(const k of ['lance','spray','comet'])z(lux.cool,k);z(lux.judgment,'cooldown');z(lux.player,'blinkCooldown');lux.liberation?.clearCooldowns?.();}
+ if(runner){z(runner.storm,'ultimateCooldown');z(runner.bomb,'cooldown');z(runner,'punchCooldown');z(runner.orbShot,'cooldown');}
+ if(vampire){for(const k of ['harpoonCooldown','diveCooldown','lungeCooldown','mistCooldown'])z(vampire,k);}
 }
 function updateActionBar(){const id=actionBarHero();actionBar.update(id,id==='volt'?{value:runner.energy.amount,max:100,surging:!!runner.momentum?.surging,second:runner.secondaryMeters()}:id==='lux'?{value:lux.energy,max:lux.energyMax}:id==='vampire'?{value:vampire.fuel,max:100}:null,id?actionBarCooldown:null,id?actionBarLoadout(id):null,id==='ninja'?slot=>slot==='shadow-arrival'&&!ninja.kunaiMarks?.ready():null);}let pendingMissionReport=null,heroDamageTracked=false;
 // The last mission in the mission list ends with a "you won" screen and survey (final-thanks.js); every other mission goes back to the list.
@@ -1378,7 +1387,7 @@ function updateCombat(dt){
   evacuationCinematic.start(evacuationReinforcement.destination);
  }
  if(evacuationCinematic?.active)return;
- convoy?.update(dt);argus?.update(dt,simTime);if(argus){robotStunEffect.update(argus,simTime);}testingArena?.update(dt,simTime);practiceArena?.update(dt,simTime);testingLoadout?.update(dt);missionHealth?.update(dt,controlledHero()?.root.position);updateActionBar();testingLoadoutUI?.step(dt);if(missionLoadoutFx.length)stepMissionLoadoutFx(dt);
+ convoy?.update(dt);argus?.update(dt,simTime);if(argus){robotStunEffect.update(argus,simTime);}testingArena?.update(dt,simTime);practiceArena?.update(dt,simTime);testingLoadout?.update(dt);missionHealth?.update(dt,controlledHero()?.root.position);clearDebugCooldowns();updateActionBar();testingLoadoutUI?.step(dt);if(missionLoadoutFx.length)stepMissionLoadoutFx(dt);
  for(const u of unitDamage.units)if(u.dashSweep!==undefined)u.dashSweep=undefined;
  pilot?.updateFlight(dt);if(!defenseMode||!missionRaiders?.upgradePending){runner?.update(dt,simTime);ninja?.update(dt,simTime);}hero?.update(dt,simTime);solara?.update(dt,simTime);mochi?.update(dt,simTime);prism?.update(dt,simTime);axo?.update(dt,simTime);ember?.update(dt,simTime);
  testingArena?.bastion.afterHeroes(dt);evacuationReinforcement?.afterHeroes(dt);resolveHeroEnemyContacts();
@@ -1805,7 +1814,7 @@ function testingEnemies(){const heroes=new Set([runner,ninja,lux,hero,solara,por
 async function openTestingLoadout({heroPicker=false}={}){
  const id=$('test-hero').value;if(!heroPicker&&!TESTING_LOADOUT_HEROES.includes(id))return;
  if(!testingLoadoutScreen){
-  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=kage-playstyle-1'),import('./loadout-ui.js?v=scroll-1'),import('./liberation-ui.js?v=r378x')]);
+  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=kage-playstyle-1'),import('./loadout-ui.js?v=nocd-1'),import('./liberation-ui.js?v=r378x')]);
   testingLoadoutUI=new EffectsUI(viewer,scene,{release(){},resume(){},restart(){}});testingLoadoutUI.reset();
   testingLoadout=new TestingLoadout({enemies:testingEnemies,damage:unitDamage,applyHit:(hit,power,kind)=>damageRobotHit(hit,power,kind,true),
    visible:(a,b)=>!traceImpact(a,b,{sections:physics.chunks,ground:false}),ring:(p,r,c)=>testingLoadoutUI.ring(p,r,c),arc:(a,b,c)=>testingLoadoutUI.arc(a,b,c),

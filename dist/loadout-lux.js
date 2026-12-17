@@ -221,6 +221,7 @@ export function installLux(combat,hero){
   dispose(){run.build.reduction=null;cannon.dispose();cfx.dispose();sunfx.dispose();combat.sunfallRadiance=null;combat.cannon=null;combat.cooldownOf=null;}
  };
  // Read by the action bar for the ultimate's cooldown sweep (Sunfall and Solar Cannon keep their own timers).
+ combat.clearCooldowns=()=>{state.cooldown=0;state.cannonCooldown=0;};   // debug: no cooldowns
  combat.holdUltimate=(id,sec)=>{if(id==='sunfall')state.cooldown=Math.max(state.cooldown,sec);else if(id==='solar-cannon')state.cannonCooldown=Math.max(state.cannonCooldown,sec);};
  combat.cooldownOf=id=>id==='sunfall'?state.cooldown:id==='solar-cannon'?state.cannonCooldown:0;
  combat.handlers.push(handler);return handler;

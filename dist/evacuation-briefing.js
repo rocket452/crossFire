@@ -5,7 +5,7 @@ import {DIFFICULTIES,getDifficulty,setDifficulty} from './mission-difficulty.js?
 import {menuMusic} from './menu-music.js?v=r378x';
 import {MissionMusic} from './mission-music.js?v=r378x';
 import {telemetry} from './telemetry.js?v=r378x';
-import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=merge-1';
+import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=nocd-1';
 import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=433';
 import {startBackgroundMission,signalHeroReady} from './mission-handoff.js?v=music-stop-1';
 
@@ -293,7 +293,7 @@ export class EvacuationBriefing {
   if(!(this.liberationMode||this.armyMission)||!debugAvailable())return '';const d=debugSettings();
   // "Unlock everything" matters wherever a loadout builder follows the hero choice (City Liberation Loadout, Mission 1 / 2).
   const unlock=this.loadout||this.armyMission?`<label><input type="checkbox" data-debug="unlockAll" ${d.unlockAll?'checked':''}> Unlock everything</label>`:'';
-  return `<fieldset class="loadout-debug"><legend>Debug options</legend>${unlock}<label><input type="checkbox" data-debug="invincible" ${d.invincible?'checked':''}> Invincible (no damage taken)</label><label><input type="checkbox" data-debug="shootWhileMoving" ${d.shootWhileMoving?'checked':''}> Volt Rush: shoot while moving</label></fieldset>`;
+  return `<fieldset class="loadout-debug"><legend>Debug options</legend>${unlock}<label><input type="checkbox" data-debug="invincible" ${d.invincible?'checked':''}> Invincible (no damage taken)</label><label><input type="checkbox" data-debug="shootWhileMoving" ${d.shootWhileMoving?'checked':''}> Volt Rush: shoot while moving</label><label><input type="checkbox" data-debug="noCooldown" ${d.noCooldown?'checked':''}> No ability cooldowns</label></fieldset>`;
  }
  tutorial(){
   const lesson=training[this.hero];
