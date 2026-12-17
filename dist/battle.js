@@ -15,8 +15,8 @@ import {RiftPlayer} from './rift-player.js?v=feedback1';
 import {VioletPlayer} from './violet-player.js?v=r378x';
 import {MissionStats,MissionReport} from './mission-report.js?v=nosum-1';
 import {DefenseTitle} from './defense-title.js?v=r378x';
-import {kageDashCanFinish} from './kage-attacks.js?v=combo-1';
-import {NINJA} from './ninja-motion.js?v=r378x';
+import {kageDashCanFinish} from './kage-attacks.js?v=slow-1';
+import {NINJA} from './ninja-motion.js?v=slow-1';
 import {AssetCityLighting} from './asset-city-lighting.js?v=r378x';
 import {ASSET_CITY} from './asset-city-config.js?v=311';
 import {AssetCity} from './asset-city.js?v=port04-1';
@@ -57,7 +57,7 @@ import {CombatTesting} from './combat-testing.js?v=merge-1';
 import {ActorSilhouettes} from './actor-silhouettes.js?v=r378x';
 import {RAIDER_COMBAT} from './evac-raider.js?v=r378x';
 import {targetedCivilianGroups} from './civilian-targeting.js?v=415';
-import {NinjaHero} from './ninja-hero.js?v=nobuf-1';
+import {NinjaHero} from './ninja-hero.js?v=slow-1';
 import {RobotDeathEffects} from './robot-death-effects.js?v=r378x';
 import {shieldBeamIntersection,frontBarrierHit,absorbDirectionalBarrier} from './hero-defense.js?v=390';
 import {EnemyDamageFlash} from './enemy-damage-flash.js?v=npc-1';
@@ -152,7 +152,7 @@ const {LoadoutStore,debugUnlocked}=loadoutMode||armyMission||mission4Mode?await 
 const loadoutStore=loadoutMode?new LoadoutStore():null;
 // Missions: after the hero is chosen, the hero's loadout (saved progress, mission points) is picked and applied in the
 // field through the same wrapper Combat Testing uses.
-const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission||mission4Mode?await Promise.all([import('./testing-loadout.js?v=kage-playstyle-1'),import('./loadout-ui.js?v=scroll-1'),import('./loadout-catalog.js?v=flurry-1')]):[];
+const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission||mission4Mode?await Promise.all([import('./testing-loadout.js?v=kage-playstyle-1'),import('./loadout-ui.js?v=scroll-1'),import('./loadout-catalog.js?v=slow-1')]):[];
 // The two towers on the sightline between the player's start (0, 96) and the Walker (0, 0) that are farthest from the player.
 // B02 and B03 stand directly behind the Walker's street: with them gone a 60 m wide lane runs from the Walker north to the map edge, where the second force arrives.
 const MISSION1_CLEARED_TOWERS=['EVAC-ROUTE-TOWER-1','EVAC-ROUTE-TOWER-2','B02','B03'];

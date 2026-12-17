@@ -23,3 +23,11 @@ console.log('PASS Flurry: 4 fast cuts then a 2 s pause',JSON.stringify(gaps.slic
  assert.equal(new Set(seen).size,4,'four distinct cut styles');
  b.cutStyle=-1;assert.equal(b.cutVariant().roll,0);b.cutStyle=undefined;assert.equal(b.cutVariant().twist,1);
  console.log('PASS Flurry cuts use four different swings');}
+// Flurry slows Kage to half speed only while a cut is playing.
+{const {KageAttacks}=await import('../dist/kage-attacks.js');const b=Object.create(KageAttacks.prototype);
+ b.hero={liberation:{loadout:{allows:()=>true,param:(id,k,d)=>({slowWhileCutting:.5})[k]??d}}};
+ b.slashTime=.2;b.cutStyle=1;assert.equal(b.flurrySlow(),.5);
+ b.slashTime=0;assert.equal(b.flurrySlow(),1,'full speed between sets');
+ b.slashTime=.2;b.cutStyle=-1;assert.equal(b.flurrySlow(),1,'plain slash is not slowed');
+ const {NINJA}=await import('../dist/ninja-motion.js');assert(NINJA.runSpeed>0);
+ console.log('PASS Flurry slows Kage 50% while cutting');}

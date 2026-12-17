@@ -147,7 +147,7 @@ export const ABILITIES=Object.freeze([
   variants:[
    v('slash','Wide Sweep','90° arc, 9 m, 160 dmg every second.','The plain cut: a 90° sword arc out to 9 m for 160 damage every second. Aim down from the air for a Falling Cut. No extra rules.'),
    v('thrust','Piercing Thrust','14° stab out to 12 m for 320 dmg (200%).','The sword thrusts in a 14° line out to 12 m instead of a 90° cut out to 9 m, for 200% damage (320 dmg). Aim down from the air for a Falling Cut.',{cone:14,range:12,damage:2}),
-   v('flurry','Flurry','Hold the attack button: 4 fast cuts (80 dmg each), then a 2 s pause.','Hold the attack button to unleash a set of 4 fast 90° cuts, one every 0.15 s, each for 50% damage (80 dmg). After the fourth cut the sword needs 2 seconds before the next set. Aim down from the air for a Falling Cut.',{cooldown:.15,damage:.5,hold:true,burst:4,burstCooldown:2})
+   v('flurry','Flurry','Hold the attack button: 4 fast cuts (80 dmg each), then a 2 s pause.','Hold the attack button to unleash a set of 4 fast 90° cuts, one every 0.15 s, each for 50% damage (80 dmg). After the fourth cut the sword needs 2 seconds before the next set. Aim down from the air for a Falling Cut.',{cooldown:.15,damage:.5,hold:true,burst:4,burstCooldown:2,slowWhileCutting:.5})
   ]},
  // ------------------------------------------------------------------ Luxmancer
  {id:'sunlance',hero:'lux',slot:'basic',name:'Sunlance',keys:'Hold attack button (LMB / RMB)',touch:'Hold Sunlance',

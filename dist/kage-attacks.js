@@ -161,6 +161,8 @@ export class KageAttacks {
  // The cone and feedback share a frozen frame centered on the existing cursor aim point.
  captureSlashAim(center){const direction=this.hero.aim().clone().sub(center);if(direction.lengthSq()<1e-8)direction.set(Math.sin(this.hero.yaw),0,Math.cos(this.hero.yaw));direction.normalize();const right=new THREE.Vector3(direction.z,0,-direction.x);if(right.lengthSq()<1e-8)right.set(Math.cos(this.hero.yaw),0,-Math.sin(this.hero.yaw));right.normalize();const up=new THREE.Vector3().crossVectors(direction,right).normalize();this.slashDirection.copy(direction);this.slashRotation.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right,up,direction));const v=this.cutVariant();if(v.roll)this.slashRotation.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),v.roll));}
  // Flurry's four cuts differ: a side cut, a backhand, a rising diagonal, then an overhead finisher. Other slashes use the plain cut.
+ // Flurry slows Kage while a cut is in progress (loadout param slowWhileCutting, 1 = no slowdown).
+ flurrySlow(){const L=this.hero.liberation?.loadout;return this.slashTime>0&&this.cutStyle>=0&&L?.allows('slash')?L.param('slash','slowWhileCutting',1):1;}
  cutVariant(){return FLURRY_CUTS[this.cutStyle]||FLURRY_CUTS[-1];}
  // City Liberation Loadout slash variants change the cone, reach and damage.
  slashConfig(){const L=this.hero.liberation?.loadout;if(!L?.allows('slash'))return this.config.slash;const p=k=>L.param('slash',k,undefined),cone=p('cone'),range=p('range'),cooldown=p('cooldown');return cone||range||cooldown?{...this.config.slash,...(cone?{coneDegrees:cone}:{}),...(range?{range}:{}),...(cooldown?{cooldown}:{})}:this.config.slash;}

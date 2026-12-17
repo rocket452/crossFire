@@ -93,7 +93,7 @@ export class NinjaMotion {
   if(this.jumpBuffer>0&&this.wallJump(sections)){this.jumpBuffer=this.coyote=0;}
   if(this.jumpBuffer>0&&this.jumps<1+this.maxAirJumps){const second=this.jumps>0;this.body.velocity.y=second?NINJA.doubleJumpSpeed:NINJA.jumpSpeed;this.body.mode='air';this.body.normal={x:0,y:1,z:0};this.body.support=null;this.body.departedSupportY=null;this.body.jumpBuffer=this.body.coyote=this.jumpBuffer=this.coyote=0;this.jumps++;this.jumpCount++;if(second)this.doubleJumps++;this.airAge=0;}
   this.jumpRequested=false;
-  this.body.runSpeed=this.body.boostSpeed=this.mode==='air'?NINJA.airSpeed:NINJA.runSpeed;
+  this.body.runSpeed=this.body.boostSpeed=(this.mode==='air'?NINJA.airSpeed:NINJA.runSpeed)*(this.speedScale??1);
   if(this.wallKick>0){this.wallKick=Math.max(0,this.wallKick-dt);this.body.yaw=Math.atan2(this.wallNormal.x,this.wallNormal.z);input={forward:NINJA.wallPushSpeed/NINJA.airSpeed,strafe:0};}
   const motion={...input,player:true,jump:false,airAcceleration:NINJA.airAcceleration,airDrag:NINJA.airDrag,
    gravityScale:NINJA.gravity/25,fallGravityScale:NINJA.fallGravity/25,fallSpeed:NINJA.terminalSpeed};
