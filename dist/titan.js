@@ -1,8 +1,10 @@
+import {TitanWreck} from './titan-wreck.js?v=1';
+import {HaywireFlight} from './titan-haywire.js?v=pinwheel-1';
 import {sfx} from './sfx.js?v=rocket-2';
 import * as THREE from './vendor/three.module.js';
 import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r378x';
 import {TITAN} from './titan-config.js?v=boots-1';
-import {TitanFX,TITAN_HOT,TITAN_GOLD,TITAN_RED} from './titan-fx.js?v=r378x';
+import {TitanFX,TITAN_HOT,TITAN_GOLD,TITAN_RED} from './titan-fx.js?v=pinwheel-1';
 import {segmentBoxFraction} from './combat-collision.js?v=npc-1';
 import {buildTitanMoves} from './titan-moves.js?v=489';
 import {cyberpunkTitan} from './titan-cyber.js?v=titan-cobalt-1';
@@ -79,6 +81,7 @@ export class TitanBoss {
  }
  // ---- lifecycle ----------------------------------------------------------
  reset(){this._aware?.reset();
+  this.wreck?.clear();this.wreck=null;
   this.damage.units=this.damage.units.filter(u=>u.entity!==this);this.combatUnit=null;
   this.spawned=false;this.mode='inactive';this.root.visible=false;this.fx.clear();this.fx.setEnabled(false);
   this.mixer.stopAllAction();this.current=null;this.clip=null;
@@ -129,7 +132,7 @@ export class TitanBoss {
  }
  destroy(){
   if(this.mode!=='active')return;
-  this.endAttack();this.mode='dying';this.deathTime=0;this.setState('dying',this.config.deathSeconds);
+  this.endAttack(this.options.rocketBoots);this.mode='dying';this.deathTime=0;this.setState('dying',this.config.deathSeconds);
   if(this.combatUnit){this.combatUnit.alive=false;this.combatUnit.shapes=[];}
   if(['out','hover','return','recall'].includes(this.fist.state))this.dropFist();
   // Death: the knees give (KneelFire's kneel), then it falls forward onto its face.
@@ -204,6 +207,7 @@ export class TitanBoss {
    this.mixer.update(dt*(stunned?.15:1));
   }
   if(this.mode==='dying'||this.mode==='dead')this.mixer.update(dt);
+  if(this.haywire)this.poseHaywire(dt);
   this.root.updateMatrixWorld(true);
   if(runBefore&&this.clip===runBefore.clip&&(this.state.name==='approach'||this.state.name==='retreat'))this.footfalls(runBefore.clip,runBefore.time);
   this.updateFlinch(dt);
@@ -373,10 +377,10 @@ export class TitanBoss {
    this.warn=this.fx.kit.decal('warn',this.root.position.clone(),c.backflip.takeoffRadius,c.backflip.takeoffAt+.3);}
  }
  // Leave whatever attack is running cleanly (used by stagger and death).
- endAttack(){
+ endAttack(keepPosition=false){
   this.lensCharging=false;this.fx.setCharge(null);this.fx.setSight(null);this.fx.setBeam(null);this.fx.setLane(null);
   if(this.warn){if(this.fx.kit.decals.includes(this.warn))this.fx.kit.removeDecal(this.warn);this.warn=null;}
-  if(this.attack==='backflip'&&this.flip?.airborne&&!this.flip.landed)this.root.position.copy(this.flip.to);
+  if(!keepPosition&&this.attack==='backflip'&&this.flip?.airborne&&!this.flip.landed)this.root.position.copy(this.flip.to);
   this.attack=null;this.beam=null;this.punch=null;this.barrage=null;this.flip=null;
  }
  toIdle(){
@@ -668,59 +672,98 @@ export class TitanBoss {
   }
   this.combatUnit.shapes=shapes;
  }
- // Rocket-boot exhaust: a hot column of glows with smoke and sparks under each foot. dir is the way the jets point (down while landing).
- bootJets(dt,power,dir,{ground=false,feet=['footL','footR'],powers=null}={}){
+ // Landing burn. The failing boots get independent plumes in poseHaywire.
+ bootJets(dt,pw,dir,{ground=false}={}){
   const J=this.config.rocketBoots.jet;
-  feet.forEach((f,n)=>{
-   const pw=(powers?powers[n]:power);if(pw<=.02||!this.bones[f])return;
+  for(const f of ['footL','footR']){
+   if(pw<=.02||!this.bones[f])continue;
    const p=this.bones[f].getWorldPosition(new THREE.Vector3());
    for(let i=0;i<3;i++){const along=p.clone().addScaledVector(dir,i*J.length*.18*pw);this.fx.kit.kit.glow(along,{size:J.size*pw*(1-i*.22),life:.08,color:i===0?TITAN_HOT:i===1?TITAN_GOLD:TITAN_RED,peak:.9});}
    if(Math.random()<dt*28*pw)this.fx.kit.puff(p.clone().addScaledVector(dir,J.length*.3),2.6*pw+.8,.9,ground?1.5:-3);
    if(Math.random()<dt*40*pw)this.fx.kit.kit.spark(p.clone().addScaledVector(dir,1.2),5,16*pw,0,{life:.4,gravity:10});
-  });
+  }
  }
- // Death with rocket boots: the jets stutter and surge, the body spins up and tears around the arena, then it comes down in a crash.
+ // A jammed valve makes the Titan fight its own boots.
  beginHaywire(){
-  const H=this.config.rocketBoots.haywire;
-  this.haywire={t:0,vel:new THREE.Vector3((Math.random()-.5)*10,H.up,(Math.random()-.5)*10),ang:new THREE.Vector3((Math.random()-.5)*2,(Math.random()-.5)*2,(Math.random()-.5)*2),phase:[Math.random()*9,Math.random()*9]};
-  if(this.current)this.current.timeScale=0;
-  this.fx.setRing(null);this.fx.setThruster(null);
+  const h=this.haywire=new HaywireFlight(this);
+  h.pose=['head','upper_armL','upper_armR','forearmL','forearmR','thighL','thighR','shinL','shinR']
+   .map(name=>({bone:this.bones[name],rest:this.bones[name].quaternion.clone()}));
+  h.popAt=.67;h.shedAt=0;
+  this.play('Sentinel',{restart:true,fade:.24});
+  this.ring=null;this.fx.setRing(null);this.fx.setThruster(null);
+  sfx.play('titanFist',{at:this.root.position});
+  const p=this.root.position;
+  if(p.y-this.groundAt(p.x,p.z)<2)this.fx.kit.explosion(p,6,{scorch:false});
  }
  updateHaywire(dt){
-  const h=this.haywire,H=this.config.rocketBoots.haywire,k=Math.min(1,h.t/H.seconds),r=this.root;
-  h.t+=dt;this.deathTime+=dt;
-  const burning=h.t<H.seconds;
-  // Each boot flickers on its own, cutting out and surging; the spread between them is what flips the body over.
-  const pw=h.phase.map((ph,i)=>burning?Math.max(0,Math.min(1.25,.65+.5*Math.sin(h.t*(9+i*4)+ph)*Math.sin(h.t*3.1+ph*2)+.25*(Math.random()-.5))):0);
-  const up=new THREE.Vector3(0,1,0).applyQuaternion(r.quaternion),thrust=(H.thrust+H.thrustGrow*k)*(pw[0]+pw[1])/2;
-  h.vel.addScaledVector(up,thrust*dt);h.vel.y-=H.gravity*dt;
-  const sp=h.vel.length();if(sp>H.maxSpeed)h.vel.multiplyScalar(H.maxSpeed/sp);
-  const roll=new THREE.Vector3(0,0,1).applyQuaternion(r.quaternion),pitch=new THREE.Vector3(1,0,0).applyQuaternion(r.quaternion);
-  if(burning){h.ang.addScaledVector(roll,(pw[0]-pw[1])*H.spin*dt*3);h.ang.addScaledVector(pitch,(Math.random()-.5)*H.spin*dt*(1+k*3));h.ang.y+=(Math.random()-.5)*H.spin*dt;}
-  const am=h.ang.length();if(am>H.spin)h.ang.multiplyScalar(H.spin/am);
-  r.position.addScaledVector(h.vel,dt);
-  const b=this.options.bounds;if(b){const m=14;if(r.position.x<b.minX+m&&h.vel.x<0||r.position.x>b.maxX-m&&h.vel.x>0)h.vel.x*=-.6;if(r.position.z<b.minZ+m&&h.vel.z<0||r.position.z>b.maxZ-m&&h.vel.z>0)h.vel.z*=-.6;}
-  const dq=new THREE.Quaternion().setFromAxisAngle(am>1e-6?h.ang.clone().normalize():up,am*dt);r.quaternion.premultiply(dq);r.updateMatrixWorld(true);
-  const down=up.clone().negate();this.bootJets(dt,0,down,{powers:pw});
-  // Sparks and smoke pour off the body the whole way.
-  const body=this.aimPoint();
-  if(Math.random()<dt*50)this.fx.kit.kit.spark(body.clone().add(new THREE.Vector3((Math.random()-.5)*6,(Math.random()-.5)*6,(Math.random()-.5)*6)),9,14,2,{life:.5});
-  if(Math.random()<dt*22)this.fx.kit.puff(body.clone().add(new THREE.Vector3((Math.random()-.5)*5,(Math.random()-.5)*5,(Math.random()-.5)*5)),3.6,1.8,3);
-  if(Math.random()<dt*7)this.fx.kit.explosion(body.clone().add(new THREE.Vector3((Math.random()-.5)*8,(Math.random()-.5)*6,(Math.random()-.5)*8)),2.6,{ground:false});
-  const ground=this.groundAt(r.position.x,r.position.z);
-  if(h.t>.8&&r.position.y<=ground+.5||h.t>H.seconds+6){
-   const p=r.position.clone();p.y=Math.max(p.y,ground);
-   this.fx.kit.explosion(p,13,{scorch:true});this.fx.kit.decal('scorch',p,9,8);this.impact(p,12,null);
-   for(let i=0;i<8;i++){const a=i/8*Math.PI*2;this.fx.kit.puff(p.clone().add(new THREE.Vector3(Math.cos(a)*6,1,Math.sin(a)*6)),5,2.2,3);}
-   this.fx.kit.kit.spark(p,60,26,6,{life:.9});
-   this.options.onDeath?.(p.clone().setY(p.y+2),{large:true});
-   r.position.y=ground;r.rotation.set(1.32,Math.random()*Math.PI*2,(Math.random()-.5)*.5);r.updateMatrixWorld(true);
-   this.mode='dead';this.haywire=null;this.fx.setRing(null);this.options.onEvent?.('TITAN-06 defeated.');
+  const h=this.haywire,hit=h.advance(this,dt);
+  if(hit&&this.options.physics?.addWreck)this.wreck=new TitanWreck(this,h,hit);
+  // The mixer skips constant tracks. Remove the last additive pose first.
+  for(const {bone,rest} of h.pose)bone.quaternion.copy(rest);
+  this.deathTime+=dt;
+  if(!hit)return;
+  const p=new THREE.Vector3().copy(hit.point),ground=hit.kind==='ground';
+  const speed=h.vel.length(),radius=11+4*speed/this.config.rocketBoots.haywire.maxSpeed;
+  this.mode='dead';this.haywire=null;this.fx.clearBoots();
+  // Blow the armour apart at contact rather than snapping an upright wreck
+  // to street level on a rooftop or façade hit.
+  this.root.visible=false;this.root.position.copy(p);
+  this.fx.kit.explosion(p,radius,{ground,scorch:ground});
+  this.fx.kit.explosion(h.center,6,{ground:false});
+  this.fx.kit.kit.glow(p,{size:radius*2,life:.24,grow:1.9,color:TITAN_HOT,peak:1});
+  for(let i=0;i<8;i++){
+   const a=i*Math.PI/4;
+   const dust=p.clone().add(new THREE.Vector3(Math.cos(a)*7,1,Math.sin(a)*7));
+   this.fx.smoke(dust,new THREE.Vector3(Math.cos(a)*16,10,Math.sin(a)*16),14,1.65,1.25);
+   this.fx.smoke(p,new THREE.Vector3(Math.cos(a)*22,8+i*5,Math.sin(a)*22),18,1.25,1.72);
+  }
+  sfx.play('titanLand',{at:p});
+  this.impact(p,12,ground?null:hit);
+  this.options.onDeath?.(p.clone().setY(p.y+2),{large:true});
+  this.options.onEvent?.('TITAN-06 defeated.');
+ }
+ // Layer frantic counter-swings over the mixer pose before reading the actual
+ // boot positions. A firing leg straightens while the loose one kicks out.
+ poseHaywire(dt){
+  const h=this.haywire,t=h.t,flail=Math.min(1,t*3)*(.55+.45*Math.min(1,h.ang.length()/3));
+  const b=this.bones;
+  for(const {bone,rest} of h.pose)rest.copy(bone.quaternion);
+  for(const [i,side] of ['L','R'].entries()){
+   const {sign,power}=h.boots[i],phase=t*8+sign*1.4;
+   b['upper_arm'+side].rotateX(flail*1.37*Math.sin(phase));
+   b['upper_arm'+side].rotateZ(sign*flail*(.55+.38*Math.cos(phase*1.6)));
+   b['forearm'+side].rotateX(flail*.62*Math.sin(phase-.8));
+   const loose=flail*Math.max(0,1-power);
+   b['thigh'+side].rotateX(loose*.68*Math.sin(phase));
+   b['shin'+side].rotateX(loose*.78);
+  }
+  b.head.rotateY(.48*flail*Math.sin(t*11));
+  this.root.updateMatrixWorld(true);
+  this.fx.clearBoots();
+  for(let i=0;i<2;i++){
+   const boot=h.boots[i],dir=boot.axis.clone().applyQuaternion(this.root.quaternion).negate();
+   const p=(i?b.footR:b.footL).getWorldPosition(new THREE.Vector3()).addScaledVector(dir,1.4);
+   this.fx.bootPlume(i,p,dir,boot.power,t>=h.shedAt);
+  }
+  // Emit on a clock so a faster frame rate doesn't fill the particle pool.
+  if(t>=h.shedAt){
+   h.shedAt=t+.045;
+   this.fx.smoke(h.center,h.vel.clone().multiplyScalar(.23),5,1.15,.3);
+   this.fx.kit.kit.spark(h.center,5,12,1,{life:.46});
+  }
+  if(t>=h.popAt){
+   const p=(h.lead?b.upper_armL:b.upper_armR).getWorldPosition(new THREE.Vector3());
+   this.fx.kit.explosion(p,3.5,{ground:false});
+   if(t<this.config.rocketBoots.haywire.seconds)sfx.play('titanFist',{at:p,volume:.52});
+   h.popAt+=.88+.28*Math.sin(h.phase+t*4);
   }
  }
  // Drops to one knee, then falls forward onto its face showering sparks; stays as a wreck until reset.
  updateDeath(dt){
-  if(this.mode==='dead'){this.fx.setThruster(null);return;}
+  if(this.mode==='dead'){
+   if(this.wreck&&!this.wreck.update(dt)){this.wreck.clear();this.wreck=null;}
+   this.fx.setThruster(null);return;
+  }
   if(this.haywire)return this.updateHaywire(dt);
   this.deathTime+=dt;const D=this.config.deathSeconds,K=this.config.deathKneel,u=Math.min(1,this.deathTime/D);
   if(this.clip==='KneelFire'&&this.clipTime()>=2)this.current.timeScale=0;

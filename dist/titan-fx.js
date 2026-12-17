@@ -63,7 +63,12 @@ export class TitanFX {
   this.ring.frustumCulled=false;this.ring.renderOrder=6;this.ring.visible=false;this.group.add(this.ring);
  }
  setEnabled(on){this.kit.setEnabled(on);}
- clear(){this.kit.clear();this.setBeam(null);this.setCharge(null);this.setSight(null);this.setThruster(null);this.setLane(null);this.setRing(null);for(const b of this.bolts)b.group.visible=false;this.muzzleGlow.visible=false;}
+ clear(){
+  if(this.cloud){
+   this.cloud.visible=false;this.cloudEnd=0;
+   const burn=this.cloud.geometry.attributes.burn;burn.array.fill(0);burn.needsUpdate=true;
+  }
+  this.clearBoots();this.kit.clear();this.setBeam(null);this.setCharge(null);this.setSight(null);this.setThruster(null);this.setLane(null);this.setRing(null);for(const b of this.bolts)b.group.visible=false;this.muzzleGlow.visible=false;}
  // ---- chest beam ---------------------------------------------------------
  setCharge(point,level=0){
   const on=!!point&&level>0;this.lensGlow.visible=this.lensHot.visible=on;if(!on)return;
@@ -84,6 +89,82 @@ export class TitanFX {
   this.beamCore.scale.set(radius*.5*fade,l,radius*.5*fade);this.beamCore.material.opacity=.95*fade;
   this.beamHit.position.copy(to);this.beamHit.scale.setScalar(radius*5*pulse*fade);this.beamHit.material.uniforms.opacity.value=.85*fade;
   this.kit.flash(to,.55*fade);
+ }
+ // One pool of expanding billboards. Only spawn data is uploaded, the
+ // shader advects each puff along its initial exhaust velocity and cools it.
+ smoke(p,velocity,size,life,heat){
+  if(!this.cloud){
+   const count=96,plane=new THREE.PlaneGeometry(1,1),g=new THREE.InstancedBufferGeometry();
+   g.setIndex(plane.index);g.setAttribute('position',plane.attributes.position);
+   for(const key of ['originTime','windSize','burn'])g.setAttribute(key,new THREE.InstancedBufferAttribute(new Float32Array(count*4),4));
+   g.instanceCount=count;
+   const material=new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,toneMapped:false,uniforms:{clock:{value:0}},
+    vertexShader:`attribute vec4 originTime,windSize,burn;
+     uniform float clock;varying vec2 v;varying vec3 info;
+     void main(){
+      float age=clock-originTime.w,t=age/max(.001,burn.x);
+      if(t>=1.||t<0.||burn.x<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
+      vec3 p=originTime.xyz+windSize.xyz*(1.-exp(-age*3.))*.33;
+      p.y+=age*age*2.;
+      vec4 view=modelViewMatrix*vec4(p,1.);
+      view.xy+=position.xy*windSize.w*(.48+sqrt(t));
+      gl_Position=projectionMatrix*view;
+      v=position.xy*2.;info=vec3(t,burn.y,burn.z);
+     }`,
+    fragmentShader:`varying vec2 v;varying vec3 info;
+     void main(){
+      float t=info.x;
+      vec2 q=v*5.+vec2(info.z,3.*t);
+      float n=.11*sin(q.x+sin(q.y))+.09*cos(1.7*q.y+q.x)+.05*sin(3.*q.x-2.*q.y);
+      float d=length(v)+n;
+      float alpha=(1.-smoothstep(.43,1.,d))*(1.-smoothstep(.13,1.,t));
+      float hot=info.y*(1.-smoothstep(.01,.52,t))*(1.-.65*d);
+      vec3 c=mix(vec3(.09,.08,.13),vec3(.38,.34,.4),clamp(d*.72+v.y*.32,0.,1.));
+      c=mix(c,vec3(1.,.23,.045),smoothstep(.08,.46,hot));
+      c=mix(c,vec3(1.,.98,.74),smoothstep(.48,.92,hot));
+      gl_FragColor=vec4(c,alpha*.86);
+     }`});
+   this.cloud=new THREE.Mesh(g,material);this.cloud.frustumCulled=false;
+   this.cloud.renderOrder=3;this.group.add(this.cloud);this.cursor=0;
+  }
+  const g=this.cloud.geometry,i=this.cursor++%g.instanceCount,a=g.attributes;
+  a.originTime.setXYZW(i,p.x,p.y,p.z,this.time);
+  a.windSize.setXYZW(i,velocity.x,velocity.y,velocity.z,size);
+  a.burn.setXYZW(i,life,heat,i*8.31,0);
+  a.originTime.needsUpdate=a.windSize.needsUpdate=a.burn.needsUpdate=true;
+  this.cloud.visible=true;this.cloudEnd=Math.max(this.cloudEnd||0,this.time+life);
+ }
+ // Two nested tapered flames per foot in one draw, allocated only on death.
+ clearBoots(){
+  if(!this.boots)return;
+  this.boots.visible=false;
+  this.nozzle.scale.setScalar(0);this.nozzle.updateMatrix();
+  for(let i=0;i<4;i++)this.boots.setMatrixAt(i,this.nozzle.matrix);
+ }
+ bootPlume(index,p,dir,power,emit){
+  if(!this.boots){
+   const geo=new THREE.ConeGeometry(1,1,10,1,true);
+   geo.translate(0,.5,0);
+   const mat=new THREE.MeshBasicMaterial({...additive,opacity:.84});
+   const mesh=this.boots=new THREE.InstancedMesh(geo,mat,4);
+   mesh.frustumCulled=false;this.group.add(mesh);
+   this.nozzle=new THREE.Object3D();this.clearBoots();
+   for(let i=0;i<4;i++)mesh.setColorAt(i,i%2?TITAN_HOT:TITAN_RED);
+  }
+  const n=this.nozzle,m=this.boots;
+  n.position.copy(p);n.quaternion.setFromUnitVectors(UP,dir);
+  const length=power*(10+1.4*Math.sin(this.time*49+index));
+  for(let k=0;k<2;k++){
+   const w=Math.sqrt(power)*(k?.94:1.75);
+   n.scale.set(w,length*(k?.68:1),w);n.updateMatrix();m.setMatrixAt(2*index+k,n.matrix);
+  }
+  m.instanceMatrix.needsUpdate=true;
+  if(power<.05)return;
+  m.visible=true;
+  this.kit.kit.glow(p,{size:6*power,life:.08,color:TITAN_HOT,peak:.95});
+  this.kit.kit.glow(p.clone().addScaledVector(dir,length*.56),{size:4*power,life:.13,color:TITAN_GOLD,peak:.72});
+  if(emit)this.smoke(p.clone().addScaledVector(dir,length*.52),dir.clone().multiplyScalar(21),5,.88,.85);
  }
  // ---- rocket fist ----------------------------------------------------------
  setThruster(origin,direction,power=1){
@@ -110,6 +191,10 @@ export class TitanFX {
  }
  update(dt){
   this.time+=dt;
+  if(this.cloud?.visible){
+   this.cloud.material.uniforms.clock.value=this.time;
+   this.cloud.visible=this.time<this.cloudEnd;
+  }
   for(const m of [this.beam.material,this.ring.material,this.lane.material])m.uniforms.time.value=this.time;
   this.muzzleAge+=dt;if(this.muzzleGlow.visible){const t=this.muzzleAge/.12;if(t>=1)this.muzzleGlow.visible=false;else{this.muzzleGlow.scale.setScalar(3+5*t);this.muzzleGlow.material.uniforms.opacity.value=1-t;}}
   this.kit.update(dt);

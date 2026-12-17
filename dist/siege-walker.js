@@ -1,4 +1,4 @@
-import {WalkerFall} from './walker-fall.js?v=stumble-1';
+import {WalkerFall} from './walker-fall.js?v=collapse-2';
 import {ENEMY_ALERT} from './enemy-alert.js?v=421';
 import {WalkerWeapons,WALKER_WEAPON_HIT_MULTIPLIER} from './walker-weapons.js?v=r378x';
 import {CannonTracking,CANNON_TRACKING} from './cannon-tracking.js?v=beam-tracking-150';

@@ -4,7 +4,7 @@ import {DefenseRocket,EVAC_ROCKET} from './defense-rocket.js?v=427';
 import {Mireguard} from './mireguard.js?v=merge-1';
 import {Skitter} from './skitter.js?v=r378x';
 import {SKITTER} from './skitter-config.js?v=521';
-import {TitanBoss} from './titan.js?v=boots-1';
+import {TitanBoss} from './titan.js?v=pinwheel-1';
 import {BeamInFX} from './beam-in-fx.js?v=r378x';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r378x';
 import {cloneSkinned} from './humanoid-character.js?v=r378x';
@@ -58,7 +58,7 @@ export class Mission4Battle {
    const clone={...options.titanModel,scene:cloneSkinned(options.titanModel.scene)};
    clone.scene.traverse(o=>{if(o.isMesh)o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();});
    return new TitanBoss(scene,damage,clone,{getTargets:options.getTargets,trace:options.bruiser?.trace,redirect:options.drone?.redirect,groundHeight:options.groundHeight,rainLanding:options.pyroclastGround,
-    getBuildingBoxes:options.titanBuildingBoxes,bounds,onImpact:options.onTitanImpact,onDeath:options.bruiser?.onDeath,onEvent:()=>{},heroPowerScale:K.titans.heroPowerScale,rocketBoots:true});
+    getBuildingBoxes:options.titanBuildingBoxes,bounds,onImpact:options.onTitanImpact,onDeath:options.bruiser?.onDeath,onEvent:()=>{},heroPowerScale:K.titans.heroPowerScale,rocketBoots:true,physics:options.physics});
   }):[];
   this.pool=[...this.mireguards,...this.skitters];
   this.reset();
