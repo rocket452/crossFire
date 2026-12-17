@@ -95,7 +95,7 @@ import {tipsHtml} from './mission-tips.js?v=tips-1';
 import {MissionHeroHealth} from './mission-hero-health.js?v=merge-1';
 import {Mission2Battle} from './mission2-battle.js?v=floor-1';
 import {Mission3Battle} from './mission3-battle.js?v=solid-1';
-import {Mission4Battle} from './mission4-battle.js?v=fail-2';
+import {Mission4Battle} from './mission4-battle.js?v=fail-3';
 import {MissionDialogue} from './mission-dialogue.js?v=mission2-shield-dialogue-1';
 import {showMissionTitleCard} from './mission-title-card.js?v=r378x';
 import {Mission2Terrain,MISSION2_MAP,MISSION2_HERO_START,MISSION2_ALLY_Z,MISSION2_CITY_EDGE,mission2CityBuildings,mission2MovementBounds} from './mission2-map.js?v=gm-1';
@@ -433,7 +433,7 @@ function bankDeathPoints(){
 }
 const campaignMission=mission4Mode?4:mission3Mode?3:mission2Mode?2:1;
 const missionCompleted=()=>{new LoadoutStore().completeMission(campaignMission);sfx.stopLoop('volt-arc');missionHealth?.reset();pendingMissionReport=missionStats?.finish(simTime)||null;feedbackMissionEnd('victory',pendingMissionReport);};
-const missionFailed=(message='The civilian evacuation bunker was destroyed.')=>{pauseMenu?.close();sfx.stopLoop('volt-arc');const report=missionStats?.finish(simTime)||null;feedbackMissionEnd('defeat',report);paused=true;keys.clear();pauseGraceUntil=performance.now()+1500;document.exitPointerLock?.();if(missionHealth){missionHealth.setTips(tipsHtml(sceneKey()));missionHealth.setCheckpoint(latestCheckpoint()?.label||null,restartFromCheckpoint);missionHealth.showScreen('Mission failed',message);}};
+const missionFailed=(message='The civilian evacuation bunker was destroyed.')=>{pauseMenu?.close();sfx.stopLoop('volt-arc');const report=mission4Mode?(bankDeathPoints(),deathReport):(missionStats?.finish(simTime)||null);feedbackMissionEnd('defeat',report);paused=true;keys.clear();pauseGraceUntil=performance.now()+1500;document.exitPointerLock?.();if(mission4Mode){if(deathReport){missionReport.show(deathReport,{tips:tipsHtml(sceneKey()),onRestart:()=>restartMission(),...offerCheckpoint(),...spendOption(),onQuit:()=>{try{sessionStorage.setItem('crossfire.quietTitle','1');}catch{}const u=new URL(location.href);u.search='';location.assign(u);}});return;}}if(missionHealth){missionHealth.setTips(tipsHtml(sceneKey()));missionHealth.setCheckpoint(latestCheckpoint()?.label||null,restartFromCheckpoint);missionHealth.showScreen('Mission failed',message);}};
 const missionReportDue=()=>{if(!pendingMissionReport)return;const report=pendingMissionReport;pendingMissionReport=null;
  try{const wallet=new LoadoutStore();report.banked=report.total;report.wallet=wallet.awardPoints(report.total);}catch(error){console.warn('Mission points could not be banked',error);}
  document.exitPointerLock?.();if(finalMissionMode)finalVictoryReport=report;missionReport.show(report,{...(finalMissionMode?{continueLabel:'Continue'}:{}),...spendOption()});};

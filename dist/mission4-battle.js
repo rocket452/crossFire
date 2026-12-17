@@ -94,7 +94,7 @@ export class Mission4Battle {
   this.music?.stop(3);
   if(!won){this.relay.entity.root.visible=false;this.relay.alive=false;this.relay.health=0;}
   this.options.status(this);
-  if(!won&&this.options.onMissionFailed){this.showBanner('MISSION FAILED','The evacuation rocket was destroyed.');this.options.onMissionFailed('The evacuation rocket was destroyed.');}
+  if(!won&&this.options.onMissionFailed){this.options.onMissionFailed('The evacuation rocket was destroyed.');}
   else this.options.finish(won);
  }
  // Heroes in sight, else the rocket.
