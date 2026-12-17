@@ -83,6 +83,11 @@ step(.2);assert.ok(battle.ships.every(s=>s.engaged&&s.ship.mode==='active'&&!s.a
  const {MissionDialogue}=await import('../dist/mission-dialogue.js');assert.equal(MissionDialogue.line('m2.missile.first').text,'That missile is huge! That thing can damage the shield for sure!');
  const launched=battle.missiles[0],entry=launched.materials.find(material=>material.material.color);
  assert(entry,'heavy missile has a colored hull material');const undamaged=entry.material.color.clone();
+ {// The planned route flies over high ground instead of diving through it.
+  const was=battle.options.groundHeight;battle.options.groundHeight=(x,z)=>(Math.abs(x)<30&&z<-100&&z>-300)?60:0;
+  const probe={position:launched.position.clone(),route:null};probe.position.set(0,90,-440);battle.planMissileFlight(probe);
+  const low=probe.route.filter((p,i)=>i<probe.route.length-1&&p.y<battle.missileFloor(p.x,p.z)-1e-6);assert.equal(low.length,0,'no route point below the terrain floor');
+  battle.options.groundHeight=was;}
  assert.equal(battle.hurtMissile(launched,1),1);battle.updateMissiles(1/60);
  assert(entry.material.color.r>undamaged.r&&entry.material.color.g<undamaged.g&&entry.material.color.b<undamaged.b,'damaged heavy missile flashes red');
  assert.equal(launched.mesh,mesh);
