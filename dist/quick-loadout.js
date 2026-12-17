@@ -28,14 +28,13 @@ export function quickFeature(store,hero,build){
 
 // Short benefit first. The detailed mechanics stay in the full builder.
 const benefits={
- 'focused-conduction':'Steady bolts with extra damage up close.',
  'chain-conduction':'Bolts jump to two nearby enemies.',
  crescendo:'Trade range for rising damage as you fire.',
  'storm-surge':'Bank charge for stronger bolts.',
  magazine:'Fire 20 bolts before recharging.',
  'arc-welder':'Stun enemies in a short cone.',
  siphon:'Deal less damage to recover charge.',
- 'conductive-weld':'Shock two targets to trigger a blast.',
+ 'mobile-weld':'Move at 50% speed while firing, without stunning enemies.',
  'classic-orb':'Release an orb that zaps three targets.',
  'catch-orb':'Catch the orb to refund its cost and cooldown.',
  'wrecking-orb':'Trade zaps for heavy damage to buildings.',
@@ -63,7 +62,7 @@ const benefits={
  'solar-sweep':'Fire instantly for less damage per hit.',
  sunburst:'Spray a stream of light pellets.',
  'solar-mine':'Plant mines as pellets hit the ground.',
- 'nova-impact':'Land twelve hits in a row to trigger a nova.',
+ 'nova-impact':'Twelve hits in a row trigger a nova; consumes energy twice as fast.',
  'homing-comet':'Lock onto four enemies at once.',
  'cluster-comet':'Split each comet into three sparks.',
  'focused-comet':'Concentrate all four comets on one enemy.',
@@ -117,7 +116,7 @@ const art={
  ring:'M32 4 56 18v28L32 60 8 46V18zM32 16l14 16-14 16-14-16z'
 };
 const icons={
- 'lightning-beam':['bolt','chain','pulse','orb','burst'],'welding-beam':['burst','pulse','chain'],
+ 'lightning-beam':['burst','chain','pulse','orb'],'welding-beam':['burst','pulse','dash'],
  'ball-lightning':['orb','ring','burst'],'thunder-punch':['fist','burst','bolt'],'sky-strike':['bolt','ray','burst'],
  kunai:['blade','ring','ray','dash'],'shadow-strike':['dash','blade','ring'],slash:['arc','blade','dash'],'laser-star':['star','burst','chain'],
  sunlance:['ray','dash','arc'],sunburst:['sun','orb','burst'],comet:['meteor','burst','ray','chain','ring'],sunfall:['sun','burst','ring']

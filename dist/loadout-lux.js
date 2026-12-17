@@ -24,6 +24,7 @@ export function installLux(combat,hero){
  // ---------------- costs, reserve and tuning
  combat.loadoutCost=(cost,kind)=>{
   if(kind==='lance'&&L.is('sunlance','solar-sweep'))cost=P('sunlance','cost',cost);
+  if(kind==='spray'&&L.is('sunburst','nova-impact'))cost*=P('sunburst','drain',1)/P('sunburst','rate',1);
   if(kind==='blink'&&L.has('unbound-blink'))cost*=2;
   const paid=cost*costScale();if(kind)state.lastCost[kind]=paid;return paid;
  };

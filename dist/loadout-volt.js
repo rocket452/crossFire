@@ -10,11 +10,11 @@ const kindOf=k=>String(k||'').startsWith('ball-lightning')?'ball-lightning':k;
 
 export function installVolt(combat,hero){
  const L=combat.loadout,run=combat.run,energy=hero.energy,P=(a,k,d)=>L.param(a,k,d),state={
-  ramp:0,rampLast:-9,siphonAt:-9,siphonArcAt:-9,charged:null,
+  ramp:0,rampLast:-9,siphonAt:-9,siphonArcAt:-9,
   momentum:0,overdrive:0,slowFor:0,afterCooldown:0,lastDir:null,turnAt:-9,
   failSafeCooldown:0,halfDrain:0,overclock:0,overclockCooldown:0,recovery:0,
   kineticAt:-9,response:{stacks:0,last:null,lastAt:-9,sameFor:0,shedClock:0},reserve:0,lastCombat:-9,prevAmount:energy.amount,prevSpent:energy.spent,
-  stats:{chains:0,siphoned:0,discharges:0,relays:0,pins:0,claps:0,overdrives:0,afterimages:0,failSafes:0,overclocks:0,kinetic:0,jams:0,reserveSpent:0}};
+  stats:{chains:0,siphoned:0,relays:0,pins:0,claps:0,overdrives:0,afterimages:0,failSafes:0,overclocks:0,kinetic:0,jams:0,reserveSpent:0}};
  const direct=e=>!e.generated,top=()=>hero.motion.boostSpeed||46,speed=()=>hero.motion.speed||0;
  const gainCharge=n=>{const before=energy.amount;energy.amount=Math.min(100,energy.amount+n);return energy.amount-before;};
 
@@ -31,7 +31,6 @@ export function installVolt(combat,hero){
   if(direct(e)){
    if(kind==='electric'&&L.is('lightning-beam','crescendo'))f*=1+P('lightning-beam','maxBonus',2)*Math.min(1,state.ramp/P('lightning-beam','rampSeconds',3));
    if(kind==='welding'&&L.is('welding-beam','siphon'))f*=P('welding-beam','damage',1);
-   if(kind==='welding'&&L.is('welding-beam','conductive-weld'))f*=P('welding-beam','damage',1);
    if(kind==='sky-strike'&&(L.is('sky-strike','wide-strike')||L.is('sky-strike','focused-strike')))f*=P('sky-strike','damage',1);
   }
   if(VOLT_KINDS.includes(kind)||e.generated){
@@ -63,15 +62,6 @@ export function installVolt(combat,hero){
    const dt=Math.min(.1,Math.max(0,combat.now-state.siphonAt));state.siphonAt=combat.now;
    if(gainCharge(P('welding-beam','gain',6)*dt)>0)state.stats.siphoned+=P('welding-beam','gain',6)*dt;
    if(combat.now-state.siphonArcAt>.25){state.siphonArcAt=combat.now;run.options.arc?.(p,vec(hero.root.position).add(new Vector3(0,1.2,0)),electric);}
-  }
-  // Shock · Conductive Shock: charge one target; shocking another discharges it.
-  if(kind==='welding'&&L.is('welding-beam','conductive-weld')){
-   const prev=state.charged;
-   if(prev&&prev!==unit&&prev.alive&&combat.flag(prev,'charged')){
-    const at=vec(prev.shapes[0]?.center||p);combat.clearFlag(prev,'charged');state.charged=null;
-    combat.area(at,P('welding-beam','radius',7),P('welding-beam','discharge',240),e.c,'conductive discharge',electric,null,false);run.options.arc?.(p,at,electric);state.stats.discharges++;
-   }
-   combat.flag(unit,'charged',P('welding-beam','seconds',5));state.charged=unit;
   }
   // Electromagnetic Disruption: jam ordinary robots (not bosses), once per 3 s each.
   if(L.has('em-disruption')&&combat.ordinary(unit)&&!combat.flag(unit,'jammed')){combat.flag(unit,'jammed',3);if(combat.stagger(unit,.45))state.stats.jams++;}

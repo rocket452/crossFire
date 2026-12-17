@@ -43,15 +43,14 @@ const v=(id,name,summary,change,params={})=>({id,name,summary,change,params});
 export const ABILITIES=Object.freeze([
  // ------------------------------------------------------------------ Volt
  {id:'lightning-beam',hero:'volt',slot:'basic',name:'Lightning Bolts',keys:'Hold attack button (LMB / RMB)',touch:'Hold Fire',
-  cost:'About 1.9 charge per bolt (17.5 per second of fire)',cooldown:'None',kinds:['electric'],
-  description:'Fires single lightning bolts at your crosshair, about 9 a second, out to 50 m. Each bolt is instant. Long shots are inefficient: past 14 m each bolt costs more charge and hits softer, reaching 2.5× the charge for 60% damage at maximum range. Fire while running, jumping, dashing or wall-running: it halves your run speed while you hold fire, but never roots you or cuts a dash. Bolts drain charge, so their damage wanes as your energy runs down.',
+  cost:'20-bolt magazine (reloads cost up to 30 charge)',cooldown:'None (1 s reload)',kinds:['electric'],
+  description:'Fires single lightning bolts at your crosshair, about 9 a second, out to 50 m. Each bolt is instant. By default, bolts fire from a 20-bolt magazine at full damage and reload automatically when empty (or with R) using main charge. Fire while running, jumping, dashing or wall-running: it halves your run speed while you hold fire, but never roots you or cuts a dash.',
   mechanics:['Click for one bolt, hold for a steady stream','Slows Volt\'s run speed by 55% while firing (half that while falling), but never roots him or cuts a dash','Charges Ball Lightning orbs it hits'],
   variants:[
-   v('focused-conduction','Focused Conduction','Steady bolts out to 50 m, full damage inside 14 m.','The plain bolts: hold fire for about 9 bolts a second out to 50 m. Full damage inside 14 m, falling to 60% at maximum range, where each bolt also costs 2.5× the charge. No extra rules.'),
-   v('chain-conduction','Chain Conduction','Each bolt forks to 2 more enemies within 10 m.','Each bolt also arcs to up to 2 other enemies within 10 m of the target, for 40% and then 20% of its damage. Never loops back. Best into packed enemies.',{jumps:2,radius:10,falloff:[.4,.2]}),
-   v('crescendo','Crescendo','Half range; damage builds to 300% over 3 s of fire.','Range is halved to 25 m. Bolt damage starts at 100% and builds to 300% over 3 s of unbroken fire. Letting go for 0.4 s resets it.',{range:.5,rampSeconds:3,maxBonus:2,grace:.4}),
-   v('storm-surge','Storm Surge','Bank up to 60 charge, then fire 30%-harder bolts.','Hold to store charge from your tank (up to 60, about 1.5 s), release to fire it all as a stream of bolts for as long as the store lasts: about 3.4 s from a full store. Each bolt hits 30% harder. You can move the whole time. Long shots burn the store faster.',{max:60,rate:40,min:10,damage:1.3}),
    v('magazine','Magazine','A 20-bolt magazine; reloading costs charge.','Bolts fire from their own 60-point ammo bar and cost no charge, at full damage (about 20 bolts: a full magazine empties in about 2.1 s of continuous fire). The ammo never refills on its own: it reloads in 1 s when it is completely empty, or when you press R, and every reload is paid for from your main charge (0.5 per ammo point, up to 30). You cannot fire while reloading.',{max:60,reloadSeconds:1,reloadCost:.5,ammoPerCharge:28/17.5}),
+   v('chain-conduction','Chain Conduction','Each bolt forks to 2 more enemies within 10 m.','Each bolt drains main charge directly and arcs to up to 2 other enemies within 10 m of the target, for 40% and then 20% of its damage. Never loops back. Best into packed enemies.',{jumps:2,radius:10,falloff:[.4,.2]}),
+   v('crescendo','Crescendo','Half range; damage builds to 300% over 3 s of fire.','Drains main charge directly and halves range to 25 m. Bolt damage starts at 100% and builds to 300% over 3 s of unbroken fire. Letting go for 0.4 s resets it.',{range:.5,rampSeconds:3,maxBonus:2,grace:.4}),
+   v('storm-surge','Storm Surge','Bank up to 60 charge, then fire 30%-harder bolts.','Hold to store charge from your tank (up to 60, about 1.5 s), release to fire it all as a stream of bolts for as long as the store lasts: about 3.4 s from a full store. Each bolt hits 30% harder. You can move the whole time. Long shots burn the store faster.',{max:60,rate:40,min:10,damage:1.3}),
   ]},
  {id:'welding-beam',hero:'volt',slot:'basic',name:'Shock',keys:'Hold attack button (LMB / RMB)',touch:'Hold Shock',
   cost:'Drains 17.5 charge per second',cooldown:'None',kinds:['welding'],
@@ -60,7 +59,7 @@ export const ABILITIES=Object.freeze([
   variants:[
    v('arc-welder','Arc Shock','600 dmg/s in a 6 m cone, with a brief stun.','The plain cone: hold to pour 600 damage per second into everything inside 6 m, with a 0.2 s stun on each contact. Costs 17.5 charge per second. No extra rules.'),
    v('siphon','Siphon Shock','Drains targets to refund about 6 charge/s; 70% damage.','Shock no longer spends charge. Instead it drains energy from what it touches and refunds about 6 charge per second of contact. Shock damage is 70%.',{damage:.7,gain:6,refund:25}),
-   v('conductive-weld','Conductive Shock','Mark one target, shock another: 240 dmg in 7 m.','Shock hits Charge the target for 5 s (Shock damage 90%). Shocking a different enemy while one is Charged discharges the first: 240 dmg within 7 m of it. Rewards moving between targets.',{seconds:5,discharge:240,radius:7,damage:.9})
+   v('mobile-weld','Mobile Shock','No stun, but move at 50% speed while firing.','Shock no longer stuns enemies on hit, but Volt is not rooted while firing and can move on the ground, walls and in the air at 50% speed.',{stun:false,moveScale:.5})
   ]},
  {id:'charged-orb',hidden:true,hero:'volt',slot:'basic',name:'Charged Orb',keys:'Hold attack button (LMB / RMB)',touch:'Hold Fire',
   cost:'10 to start, then drains 30 charge per second (up to 60)',cooldown:'0.5 s',kinds:['charged-orb'],
@@ -166,7 +165,7 @@ export const ABILITIES=Object.freeze([
   variants:[
    v('sunburst','Sunburst','19 dmg per pellet, about 23 a second.','Hold for a steady stream of 19-damage pellets, about 23 a second, with a light spread. Cheap per shot (0.5 energy), fast to empty a tank.'),
    v('solar-mine','Solar Mine','Every 10th ground pellet seeds a 140 dmg mine.','Every 10th pellet that strikes the ground or a wall leaves a solar mine (4 at most, 12 s) that bursts for 140 dmg within 4 m when an enemy comes within 3 m. Pellet damage 85%.',{every:10,max:4,life:12,damage:140,radius:4,trigger:3,pellet:.85}),
-   v('nova-impact','Nova Impact','Tighter, slower, 30% harder; 12-hit streak = 160 nova.','Spread cut to 35% of normal, pellet damage 130%, fire rate 75%. Twelve pellets in a row on the same enemy trigger a 5 m nova for 160 dmg.',{spread:.35,damage:1.3,rate:.75,streak:12,nova:160,radius:5})
+   v('nova-impact','Nova Impact','Tighter, slower, 30% harder, 2× drain; 12-hit nova.','Spread cut to 35% of normal, pellet damage 130%, fire rate 75%, consumes energy twice as fast (~1.33 per shot). Twelve pellets in a row on the same enemy trigger a 5 m nova for 160 dmg.',{spread:.35,damage:1.3,rate:.75,drain:2,streak:12,nova:160,radius:5})
   ]},
  {id:'comet',hero:'lux',slot:'basic',name:'Light Volley',keys:'Hold attack button (LMB / RMB) to lock, release',touch:'Hold Lock volley',
   cost:'3 energy per comet',cooldown:'4 s',kinds:['comet'],
