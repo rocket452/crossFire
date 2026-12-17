@@ -2,9 +2,10 @@
 // without the game. Pyroclast (pyroclast.js) owns the movement, the fire trail and the effects; this decides WHEN and HOW MUCH.
 //
 // The idea: he fights like another hero, not like a timer.
-//  - Heat (0..100) pays for his attacks and his dash and slowly refills. He only starts an attack he can pay for, otherwise he rests.
-//  - Every hit he takes drains Heat too, so a player who keeps the pressure on can run him dry. At 0 he burns out for a few seconds:
-//    he cannot attack, drifts down, and takes extra damage. That is the punish window.
+//  - Attack fuel (hidden) pays for his attacks and his dash and slowly refills. He only starts an attack he can pay for, otherwise he rests.
+//  - Heat (the HUD bar, 0..100) is built only by damage he takes; his own attacks never add to it. It bleeds off once he has gone a few seconds
+//    without being hit, so only steady pressure fills it. At 100 he burns out for a few seconds: he cannot attack, drifts down, and takes extra
+//    damage. That is the punish window.
 //  - Flare Dash: when pressured (heavy recent damage, or the hero sitting on top of him) he reacts a beat late, then dashes away
 //    and leaves a short-lived fire trail. A dash on a nearly empty tank can burn him out, so over-pressuring him backfires on him.
 // Only Mission 3 turns this on (pass `duel` in the Pyroclast config); Combat Testing and City Liberation keep the original cycle.
@@ -12,7 +13,7 @@ export const DUEL=Object.freeze({
  heat:Object.freeze({
   max:100,start:100,regen:4,regenPauseSeconds:1.0, // Heat per second (briefly paused after taking damage or during burnout)
   heatPerDamage:.055,maxDrainPerHit:15,  // a hit for 100 damage BUILDS 5.5 Heat; one hit never adds more than 15. Full Heat is a burnout.
-  cool:0,restartHeat:30,                 // Built Heat never bleeds off; where it restarts after a burnout
+  coolDelay:3,coolRate:8,restartHeat:30, // Built Heat bleeds off at coolRate per second once he has gone coolDelay seconds without taking damage; his own attacks never add to it. Where it restarts after a burnout
   restart:40,burnoutSeconds:3.5,burnoutDamage:1.5, // Heat after a burnout; how long it lasts; damage taken meanwhile (x1.5)
   restSeconds:.6,                      // when he cannot afford any attack he waits this long and tries again
   costs:Object.freeze({fireballs:20,tornadoes:25,meteors:40,dash:15})
@@ -28,7 +29,7 @@ export const DUEL=Object.freeze({
 export class PyroclastDuel{
  constructor(tuning=DUEL){this.t=tuning;this.reset();}
  reset(){
-  this.heat=this.t.heat.start;this.built=0;this.burnout=0;this.regenPause=0;this.enraged=false;this.dash=null;this.dashCooldown=0;this.pending=0;this.pressure=0;this.closeTime=0;this.burnAfterDash=false;
+  this.heat=this.t.heat.start;this.built=0;this.sinceHit=0;this.burnout=0;this.regenPause=0;this.enraged=false;this.dash=null;this.dashCooldown=0;this.pending=0;this.pressure=0;this.closeTime=0;this.burnAfterDash=false;
   this.patches=[];this.patchSequence=0;this.stats={dashes:0,burnouts:0,rests:0,drained:0};
  }
  get burnedOut(){return this.burnout>0;}
@@ -54,6 +55,7 @@ export class PyroclastDuel{
  hurt(amount,maxHealth){
   if(!(amount>0))return false;
   this.pressure+=amount/maxHealth;
+  this.sinceHit=0;
   if(this.burnedOut)return false;
   this.regenPause=Math.max(this.regenPause,this.t.heat.regenPauseSeconds||0);
   const h=this.t.heat,gain=Math.min(h.maxDrainPerHit,amount*h.heatPerDamage);this.built=Math.min(h.max,this.built+gain);this.stats.drained+=gain;
@@ -68,9 +70,11 @@ export class PyroclastDuel{
   const out={burnoutEnded:false};
   this.dashCooldown=Math.max(0,this.dashCooldown-dt);this.regenPause=Math.max(0,this.regenPause-dt);this.pressure*=Math.exp(-dt/this.t.dash.pressureWindow);
   this.closeTime=distance<this.t.dash.closeRange?this.closeTime+dt:0;
+  this.sinceHit+=dt;
   if(this.burnedOut){this.burnout-=dt;if(this.burnout<=0){this.endBurnout();out.burnoutEnded=true;}}
   else{
    // Attack fuel always comes back (a hero hitting him constantly must not starve his tornadoes and meteors); only the built-up Heat waits after a hit before cooling.
+   if(this.sinceHit>this.t.heat.coolDelay)this.built=Math.max(0,this.built-this.t.heat.coolRate*dt);
    this.heat=Math.min(this.t.heat.max,this.heat+this.t.heat.regen*(this.enraged?1.2:1)*dt);
   }
   return out;

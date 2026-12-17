@@ -35,7 +35,10 @@ assert(PYROCLAST.duel===undefined,'the base config has no duel: Combat Testing a
  d.reset();assert.equal(d.hurt(200,9800),false);near(d.built,200*DUEL.heat.heatPerDamage,1e-9,'200 damage builds Heat');assert.equal(d.heat,100,'hits do not drain his attack fuel');near(d.fraction,d.built/100,1e-12);
  d.reset();d.hurt(5000,9800);assert.equal(d.built,DUEL.heat.maxDrainPerHit,'one hit never adds more than the cap');
  d.reset();d.built=96;assert.equal(d.hurt(400,9800),true,'filling the Heat bar is a burnout');assert(d.burnedOut&&d.heat===0&&d.built===100);near(d.damageScale(),DUEL.heat.burnoutDamage,1e-9);
- d.reset();d.built=40;for(let i=0;i<60*2;i++)d.step(1/60);near(d.built,40,.01,'built Heat never dissipates over time');
+ d.reset();d.built=40;for(let i=0;i<60*2;i++)d.step(1/60);near(d.built,40,.01,'built Heat holds for the first seconds after a hit');
+ d.reset();d.hurt(200,9800);const b0=d.built;for(let i=0;i<60*(DUEL.heat.coolDelay+1);i++)d.step(1/60);near(d.built,b0-DUEL.heat.coolRate,.3,'then bleeds off at coolRate');for(let i=0;i<60*20;i++)d.step(1/60);assert.equal(d.built,0,'and cools to empty');
+ d.reset();d.built=40;for(let i=0;i<60*8;i++){d.step(1/60);if(i%60===0)d.hurt(1,9800);}assert(d.built>40,'steady pressure keeps it from cooling');
+ d.reset();d.built=40;d.spend('meteors');d.spend('tornadoes');assert.equal(d.built,40,'his own attacks never add Heat');
  d.reset();d.built=96;d.hurt(400,9800);
  assert.equal(d.hurt(400,9800),false,'already burned out: no second burnout');assert.equal(d.stats.burnouts,1);
  assert(d.pressure>0,'hits still build pressure');
