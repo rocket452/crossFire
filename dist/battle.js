@@ -366,7 +366,7 @@ let pauseGraceUntil=0;document.addEventListener('fullscreenchange',()=>{pauseGra
 document.addEventListener('pointerlockchange',()=>{
  const locked=document.pointerLockElement===renderer.domElement;
  if(wasGamePointerLocked&&!locked&&performance.now()>pauseGraceUntil&&inputMode.desktop&&gameIsFullscreen()&&document.hasFocus()
-  &&controlledHero()&&!runner?.settingsOpen&&!document.querySelector('dialog[open]')){if(pauseMenu)pauseMenu.open();else setGameFullscreen(false);}
+  &&controlledHero()&&!runner?.settingsOpen&&!document.querySelector('dialog[open]')&&missionHealth?.screen?.hidden!==false){if(pauseMenu)pauseMenu.open();else setGameFullscreen(false);}
  wasGamePointerLocked=locked;
 });
 // Mission 1 report: kills, damage dealt and taken, and a score for speed and low damage taken.
@@ -424,7 +424,7 @@ function bankDeathPoints(){
 }
 const campaignMission=mission4Mode?4:mission3Mode?3:mission2Mode?2:1;
 const missionCompleted=()=>{new LoadoutStore().completeMission(campaignMission);sfx.stopLoop('volt-arc');missionHealth?.reset();pendingMissionReport=missionStats?.finish(simTime)||null;feedbackMissionEnd('victory',pendingMissionReport);};
-const missionFailed=()=>{pauseMenu?.close();sfx.stopLoop('volt-arc');const report=missionStats?.finish(simTime)||null;feedbackMissionEnd('defeat',report);paused=true;keys.clear();document.exitPointerLock?.();if(missionHealth){missionHealth.setTips(tipsHtml(sceneKey()));missionHealth.setCheckpoint(latestCheckpoint()?.label||null,restartFromCheckpoint);missionHealth.showScreen('Mission failed','The civilian evacuation bunker was destroyed.');}};
+const missionFailed=()=>{pauseMenu?.close();sfx.stopLoop('volt-arc');const report=missionStats?.finish(simTime)||null;feedbackMissionEnd('defeat',report);paused=true;keys.clear();pauseGraceUntil=performance.now()+1500;document.exitPointerLock?.();if(missionHealth){missionHealth.setTips(tipsHtml(sceneKey()));missionHealth.setCheckpoint(latestCheckpoint()?.label||null,restartFromCheckpoint);missionHealth.showScreen('Mission failed','The civilian evacuation bunker was destroyed.');}};
 const missionReportDue=()=>{if(!pendingMissionReport)return;const report=pendingMissionReport;pendingMissionReport=null;
  try{const wallet=new LoadoutStore();report.banked=report.total;report.wallet=wallet.awardPoints(report.total);}catch(error){console.warn('Mission points could not be banked',error);}
  document.exitPointerLock?.();if(finalMissionMode)finalVictoryReport=report;missionReport.show(report,{...(finalMissionMode?{continueLabel:'Continue'}:{}),...spendOption()});};
