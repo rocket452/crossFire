@@ -119,7 +119,12 @@ for(const p of spots)assert(flat(p,centre)<MISSION4.titans.ring+5,'titans land i
 for(let i=0;i<spots.length;i++)for(let j=i+1;j<spots.length;j++)assert(flat(spots[i],spots[j])>25,'titans are spread out');
 assert(!mission.warnGroup.visible);
 assert.equal(result,null);
-for(const x of mission.titans.slice(0,mission.activeTitanCount))x.destroy();
+// A leftover Mireguard keeps the mission going after every Titan is down.
+{const stray=mission.mireguards[0];stray.spawned=true;stray.dead=false;
+ for(const x of mission.titans.slice(0,mission.activeTitanCount))x.destroy();
+ step(18+MISSION4.victoryDelay+5);assert.equal(result,null,'one enemy left: the mission does not end');
+ assert(mission.hud().text.includes('remaining enemies'),mission.hud().text);
+ stray.dead=true;stray.spawned=false;}
 step(18+MISSION4.victoryDelay);   // the boots run away for several seconds before the crash
 assert.equal(result,true,'killing the active Titans wins the mission');
 assert.equal(finishCalls,1,'victory still uses the shared result screen');

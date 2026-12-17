@@ -129,12 +129,14 @@ export class Mission4Battle {
   }
  }
  walkerTargets(){return [];}
+ // Mireguards and Skitters still alive: the mission only ends once every enemy, not just the Titans, is down.
+ stragglers(){return this.pool.filter(u=>u.spawned&&!u.dead).length;}
  // The HUD (battle.js defenseStatus) reads this instead of the wave labels.
  hud(){
   if(!this.titans)return {text:'EVAC ROCKET',countdown:'',takeoff:0};
   const stage=this.stage;
   const alive=this.titans.filter(t=>t.spawned&&!t.dead).length;
-  const state=stage==='prep'?'Preparing':stage==='defend'?'Defend the rocket':stage==='launching'?(this.launchElapsed<EVAC_ROCKET.ignition?'Thrusters igniting':'Liftoff'):stage==='titans'?'Titans inbound':'Titans: '+alive+' / '+this.activeTitanCount;
+  const state=stage==='prep'?'Preparing':stage==='defend'?'Defend the rocket':stage==='launching'?(this.launchElapsed<EVAC_ROCKET.ignition?'Thrusters igniting':'Liftoff'):stage==='titans'?'Titans inbound':(alive===0&&this.stragglers()>0?'Clear the remaining enemies: '+this.stragglers():'Titans: '+alive+' / '+this.activeTitanCount+(this.stragglers()?' · +'+this.stragglers()+' others':''));
   const text='EVAC ROCKET · '+state;
   const K=MISSION4,takeoff=stage==='prep'?0:stage==='defend'?(K.defendSeconds-this.defendLeft)/K.defendSeconds:stage==='launching'?1:1;
   const countdown=stage==='defend'?'Liftoff in '+Math.ceil(this.defendLeft)+'s':stage==='titans'?'Titans beam down in '+Math.ceil(Math.max(0,this.titanTimer))+'s':'';
@@ -260,7 +262,7 @@ export class Mission4Battle {
    this.titanTimer-=dt;{const k=1-Math.max(0,this.titanTimer)/MISSION4.titans.telegraph;for(const g of this.warnMeshes||[]){g.col.scale.x=g.col.scale.z=9*(1-.85*k);g.col.material.opacity=.25+.55*k;g.ring.material.opacity=.4+.4*Math.sin(this.clock*14);}}
    if(this.titanTimer<=0&&!this.titansDropped){this.dropTitans();this.stage='fight';this.phase='fight';}
   }else if(this.stage==='fight'){
-   const active=this.titans.slice(0,this.activeTitanCount),done=active.length>0&&active.every(t=>t.spawned&&t.mode==='dead');
+   const active=this.titans.slice(0,this.activeTitanCount),done=active.length>0&&active.every(t=>t.spawned&&t.mode==='dead')&&this.stragglers()===0;
    if(done){
     if(this.victoryRemaining===null){this.victoryRemaining=K.victoryDelay;if(!this.cleanupDialogueShown){this.cleanupDialogueShown=true;this.dialogue.play([MissionDialogue.line('m4.cleanup.1'),MissionDialogue.line('m4.cleanup.2',{delay:3})]);}}else this.victoryRemaining=Math.max(0,this.victoryRemaining-dt);
     if(this.victoryRemaining<=1e-8){this.finish(true);return;}
