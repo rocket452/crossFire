@@ -1,8 +1,8 @@
 import * as THREE from './vendor/three.module.js';
 import {sfx} from './sfx.js?v=merge-4';
 import {HumanoidCharacter} from './humanoid-character.js?v=r378x';
-import {terrainHeight} from './runner-motion.js?v=merge-4';
-import {NINJA} from './ninja-motion.js?v=merge-4';
+import {terrainHeight} from './runner-motion.js?v=perf-1';
+import {NINJA} from './ninja-motion.js?v=perf-1';
 
 // ───────────────────────── Kage ultimate: SHADOW LEGION ─────────────────────────
 // Hold the ultimate key (X / the ULT button) while a cast bar fills; let go early and nothing happens. When it fills,

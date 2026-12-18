@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {ROBOT_WRECK_SECONDS} from './destruction.js?v=merge-4';
+import {ROBOT_WRECK_SECONDS} from './destruction.js?v=perf-1';
 
 const v=(...args)=>new T.Vector3(...args);
 const smooth=T.MathUtils.smoothstep;

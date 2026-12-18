@@ -2,9 +2,9 @@ import {buildCyberMissileModel} from './cyber-missile-model.js?v=r378x';
 import {projectileSilhouette} from './projectile-silhouette.js?v=r378x';
 import * as THREE from './vendor/three.module.js';
 import {sfx} from './sfx.js?v=merge-4';
-import {segmentBoxFraction} from './combat-collision.js?v=merge-4';
+import {segmentBoxFraction} from './combat-collision.js?v=perf-1';
 
-import {terrainHeight} from './runner-motion.js?v=merge-4';
+import {terrainHeight} from './runner-motion.js?v=perf-1';
 
 export const WALKER_SALVO_SIZE=12;
 export const WALKER_MISSILE_BLAST_RADIUS=3.8; // halved from 7.6

@@ -11,7 +11,7 @@ const {chromium}=require('playwright-core'),fs=require('node:fs'),assert=require
    window.kfx={
     ready:()=>loaded,
     equip:async ultimate=>{
-     const {TestingLoadout}=await import('./testing-loadout.js?v=merge-4');
+     const {TestingLoadout}=await import('./testing-loadout.js?v=perf-1');
      testingLoadout??=new TestingLoadout({enemies:testingEnemies,damage:unitDamage,applyHit:(hit,power,kind)=>damageRobotHit(hit,power,kind,true)});
      testingLoadout.start('ninja',ninja,{basics:['kunai','shadow-strike','slash'],ultimate,variants:{},passives:[]});
     },

@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {traceImpact} from './combat-collision.js?v=merge-4';
+import {traceImpact} from './combat-collision.js?v=perf-1';
 
 const V=THREE.Vector3,STEP=1/120;
 const pivot=new V(0,9,0);

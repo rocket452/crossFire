@@ -1,5 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
+import {batchRigidMeshes} from './rigid-batch.js?v=perf-1';
 
 // A drone is built from ~85 boxes and cylinders. Static pieces that share a parent are baked into one mesh, which cuts the
 // drone to a couple of dozen draws (and the through-cover silhouette overlay and shadow pass shrink with it). Plain
@@ -8,7 +9,7 @@ import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
 // (both are linear), so the drone looks the same. Materials in `keepMaterials` (animated per engine) stay separate.
 const plainKey=m=>m.isMeshStandardMaterial&&!m.transparent&&!m.map&&!m.vertexColors&&m.emissive.r+m.emissive.g+m.emissive.b===0
  ?['std',m.metalness,m.roughness,m.side,m.flatShading,m.opacity].join('|'):null;
-export function mergeStaticParts(group,keep,keepMaterials=new Set()){
+export function mergeStaticParts(group,keep,keepMaterials=new Set(),shared=new Map()){
  const byKey=new Map();
  for(const mesh of [...group.children]){
   if(!mesh.isMesh||keep.has(mesh)||!mesh.visible||Array.isArray(mesh.material)||mesh.children.length)continue;
@@ -18,9 +19,10 @@ export function mergeStaticParts(group,keep,keepMaterials=new Set()){
  }
  for(const parts of byKey.values()){
   const materials=new Set(parts.map(p=>p.material));let material=parts[0].material;
-  if(materials.size>1){// several colours: bake each into vertex colours on a white copy of the shared shading
+  if(materials.size>1||plainKey(material)&&shared.has(plainKey(material))&&!keepMaterials.has(material)){// several colours: bake each into vertex colours on a white copy of the shared shading
    for(const {g,material:m} of parts){const n=g.attributes.position.count,c=new Float32Array(n*3);for(let i=0;i<n;i++){c[i*3]=m.color.r;c[i*3+1]=m.color.g;c[i*3+2]=m.color.b;}g.setAttribute('color',new THREE.BufferAttribute(c,3));}
-   material=material.clone();material.color.setRGB(1,1,1);material.vertexColors=true;
+   // One white vertex-colour copy per shading key, shared by every group of the drone, so the rigid batch below draws them together.
+   const key=plainKey(material);material=key&&shared.get(key)||material.clone();material.color.setRGB(1,1,1);material.vertexColors=true;if(key)shared.set(key,material);
   }
   const geometries=parts.map(p=>p.g);
   const merged=new THREE.Mesh(geometries.length>1?mergeGeometries(geometries):geometries[0],material);merged.castShadow=merged.receiveShadow=true;merged.name='merged static parts';group.add(merged);
@@ -103,6 +105,12 @@ export function buildCombatDrone(config){
  flash.castShadow=false;flash.visible=false;
  // Merge after everything that animation or damage touches has been created; those meshes are kept as they are.
  const keep=new Set([armor,flash,...engines.flatMap(e=>[e.exhaust,e.plume,e.stub])]);
- for(const g of [frame,...engines.flatMap(e=>[e.node,e.fan]),turret,pitch,rotor,muzzle])mergeStaticParts(g,keep,casings);
- return {root,armor,engines,turret,pitch,rotor,muzzle,flash,eye};
+ const shared=new Map();for(const g of [frame,...engines.flatMap(e=>[e.node,e.fan]),turret,pitch,rotor,muzzle])mergeStaticParts(g,keep,casings,shared);
+ // The merged groups still move on their own (engines tilt, fans and the gun rotor spin, the turret aims), so they were
+ // ~11 draws per pass plus the hull and casings. They now draw as one skinned mesh with one group per material. Parts
+ // whose own visibility is toggled (exhausts, stubs, muzzle flash) and the transparent plumes stay separate.
+ const own=new Set([flash,...engines.flatMap(e=>[e.exhaust,e.plume,e.stub])]),sources=[];
+ root.traverse(o=>{if(o.isMesh&&!own.has(o)&&o.visible&&!o.material.transparent)sources.push(o);});
+ const batches=batchRigidMeshes(root,sources,{name:'Combat drone batched parts'});
+ return {root,armor,engines,turret,pitch,rotor,muzzle,flash,eye,batches};
 }

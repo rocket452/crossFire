@@ -1,8 +1,8 @@
-import {SectionQueryGrid} from './section-query-grid.js?v=merge-4';
+import {SectionQueryGrid} from './section-query-grid.js?v=perf-1';
 import * as CANNON from './vendor/cannon-es.js';
 import {CityBroadphase} from './physics-grid.js?v=merge-4';
 import {getPreset,getQuality,onApply} from './quality-presets.js?v=r378x';
-import {segmentBoxFraction} from './combat-collision.js?v=merge-4';
+import {segmentBoxFraction} from './combat-collision.js?v=perf-1';
 import {perfTradeoffs} from './perf-tradeoffs.js?v=r378x';
 export const BUILDING_DURABILITY_MULTIPLIER=1.3;
 export const BUILDING_COLLISION_RELEASE_FRACTION=.75;
@@ -14,7 +14,7 @@ const sectionHealth=type=>({column:10,slab:6,wall:4}[type]??4)*BUILDING_DURABILI
 export class DestructionWorld {
  constructor({onDamage=()=>{},onDetach=()=>{},onCollapse=()=>{},onBuildingDestroyed=()=>{},onFreeze=()=>{},onMove=()=>{},maxDynamic=160,playerReserve=0}={}){
   this.world=new CANNON.World({gravity:new CANNON.Vec3(0,-9.81,0),allowSleep:true});this.world.broadphase=new CityBroadphase();this.world.collisionMatrix=new CANNON.ObjectCollisionMatrix();this.world.collisionMatrixPrevious=new CANNON.ObjectCollisionMatrix();this.presetIterations=getPreset(getQuality()).physicsIterations;onApply(p=>{this.presetIterations=p.physicsIterations;this.applyPerfDebris();});this.world.defaultContactMaterial.friction=.62;this.world.defaultContactMaterial.restitution=.07;
-  this.chunks=[];this.queryGrid=new SectionQueryGrid();this.chunks.querySegment=(a,b,r,impact)=>this.queryGrid.query(a,b,r,impact);this.buildings=new Map();this.dynamic=[];this.falling=new Set();this.wrecks=[];this.robotWrecks=new Map();this.queue=[];this.pending=new Set();this.groundContacts=new Set();this.terrainBodies=new Set();this.terrainSlopes=[];this.collisionlessFragments=0;this.clock=0;this.impacts=0;this.detached=0;this.collapses=0;this.baseMaxDynamic=maxDynamic;this.presetDebris=getPreset(getQuality()).maxActiveDebris;onApply(p=>{this.presetDebris=p.maxActiveDebris;this.applyPerfDebris();});this.playerReserve=Math.max(0,Math.min(maxDynamic-1,playerReserve));this.applyPerfDebris();perfTradeoffs.onChange(id=>{if(id==='debris')this.applyPerfDebris();});this.onDamage=onDamage;this.onDetach=onDetach;this.onCollapse=onCollapse;this.onBuildingDestroyed=onBuildingDestroyed;this.onFreeze=onFreeze;this.onMove=onMove;
+  this.chunks=[];this.queryGrid=new SectionQueryGrid();this.chunks.querySegment=(a,b,r,impact,stop)=>this.queryGrid.query(a,b,r,impact,stop);this.buildings=new Map();this.dynamic=[];this.falling=new Set();this.wrecks=[];this.robotWrecks=new Map();this.queue=[];this.pending=new Set();this.groundContacts=new Set();this.terrainBodies=new Set();this.terrainSlopes=[];this.collisionlessFragments=0;this.clock=0;this.impacts=0;this.detached=0;this.collapses=0;this.baseMaxDynamic=maxDynamic;this.presetDebris=getPreset(getQuality()).maxActiveDebris;onApply(p=>{this.presetDebris=p.maxActiveDebris;this.applyPerfDebris();});this.playerReserve=Math.max(0,Math.min(maxDynamic-1,playerReserve));this.applyPerfDebris();perfTradeoffs.onChange(id=>{if(id==='debris')this.applyPerfDebris();});this.onDamage=onDamage;this.onDetach=onDetach;this.onCollapse=onCollapse;this.onBuildingDestroyed=onBuildingDestroyed;this.onFreeze=onFreeze;this.onMove=onMove;
   const ground=new CANNON.Body({mass:0,shape:new CANNON.Plane()});ground.quaternion.setFromEuler(-Math.PI/2,0,0);ground.position.y=.08;ground.aabbNeedsUpdate=true;this.world.addBody(ground);this.terrainBodies.add(ground);
  }
  // Performance switch 5 (less debris): fewer debris bodies and falling sections, earlier settling, fewer solver passes.

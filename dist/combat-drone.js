@@ -8,7 +8,8 @@ import {segmentBoxFraction} from './combat-collision.js';
 import {COMBAT_DRONE} from './combat-drone-config.js?v=r378x';
 import {DroneFlight} from './combat-drone-flight.js?v=r378x';
 import {DroneGun} from './combat-drone-gun.js?v=r378x';
-import {buildCombatDrone} from './combat-drone-model.js?v=r378x';
+import {buildCombatDrone} from './combat-drone-model.js?v=perf-1';
+import {showRigidSources} from './rigid-batch.js?v=perf-1';
 
 const vector=values=>new CANNON.Vec3(...values);
 const half=size=>vector(size.map(value=>value/2));
@@ -161,7 +162,7 @@ export class CombatDrone {
   engine.node.updateWorldMatrix(true,false);
   const point=engine.node.getWorldPosition(new THREE.Vector3());
   const rotation=engine.node.getWorldQuaternion(new THREE.Quaternion());
-  const chunk=engine.node.clone(true);
+  const chunk=engine.node.clone(true);showRigidSources(chunk);
   engine.node.visible=false;engine.exhaust.visible=false;engine.stub.visible=true;
   chunk.children[engine.node.children.indexOf(engine.exhaust)].visible=false;
   chunk.children[engine.node.children.indexOf(engine.plume)].visible=false;

@@ -15,6 +15,13 @@ export function traceImpact(from,to,{sections=[],targets=[],ignoreUnit=null,radi
  if(ground&&(from.y<=.10+radius||to.y<=.10+radius)){const t=from.y<=.10+radius?0:(from.y-(.10+radius))/(from.y-to.y);if(t<nearest){nearest=t;hit={kind:'ground'};}}
  if(!hit)return null;hit.t=nearest;hit.point={x:from.x+(to.x-from.x)*nearest,y:from.y+(to.y-from.y)*nearest,z:from.z+(to.z-from.z)*nearest};return hit;
 }
+// Yes/no form of traceImpact for city sections only (targets none, ground off): is any section crossed by the segment?
+// Same candidates and the same exact box test, but it stops at the first blocker instead of finding the nearest one.
+export function segmentBlocked(from,to,sections,radius=.10){
+ const blocks=c=>{if(c.hidden||c.collisionDisabled)return false;const position=c.body?.position||{x:c.x,y:c.y,z:c.z},rotation=c.body?.quaternion||IDENTITY,half=c.collisionHalf||(c.collisionHalf={x:c.size[0]/2,y:c.size[1]/2,z:c.size[2]/2});return segmentBoxFraction(from,to,position,half,rotation,radius)!==null;};
+ if(sections.querySegment)return !!sections.querySegment(from,to,radius,true,blocks);
+ for(const c of sections)if(blocks(c))return true;return false;
+}
 export class UnitDamage {
  constructor(onDisabled=()=>{},onDamaged=()=>{},canDamage=()=>true){this.canDamage=canDamage;this.units=[];this.onDisabled=onDisabled;this.onDamaged=onDamaged;this.damageEvents=0;this.disabledEvents=0;}
  add(id,kind,entity,maxHealth=kind==='tank'?100:kind==='helicopter'?90:35){const unit={id,kind,entity,maxHealth,health:maxHealth,alive:true,shapes:[]};this.units.push(unit);entity.combatUnit=unit;return unit;}

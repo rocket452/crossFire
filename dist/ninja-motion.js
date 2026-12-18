@@ -1,4 +1,4 @@
-import {RunnerMotion,terrainHeight} from './runner-motion.js?v=merge-4';
+import {RunnerMotion,terrainHeight} from './runner-motion.js?v=perf-1';
 import {sfx} from './sfx.js?v=merge-4';
 // Air steering response is 40% lower, retaining more takeoff momentum during turns.
 // Jump height scales with launch speed squared: sqrt(0.7) lowers only the first jump by 30%.

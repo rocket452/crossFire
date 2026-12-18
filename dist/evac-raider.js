@@ -49,15 +49,20 @@ export class EvacRaider {
  canAcquireHero(unit,distance){return this.sensesHero(unit)&&distance<=(this.isAlertedTo(unit.entity)?this.weaponRange:this.heroRange);}
  selectTarget(origin){
   const distance=u=>origin.distanceTo(new THREE.Vector3().copy(u.shapes[0].center)),priority=u=>u.decoy?-2:u.kind==='hero'?(this.isAlertedTo(u.entity)?-1:0):u.kind==='helicopter'?1:2;
-  const targets=this.getTargets(origin).filter(u=>u.alive&&!u.dashPhased&&u.shapes.length&&(u.kind!=='hero'||this.canAcquireHero(u,distance(u)))&&this.visible(origin,u.shapes[0].center));targets.sort((a,b)=>priority(a)-priority(b)||distance(a)-distance(b));let next=targets[0]||null;
+  // Line of sight is a long ray through the city, so it is tested lazily: the stable sort orders the cheap-filtered candidates
+  // exactly as the visible subset would be ordered, so the first visible candidate is the same best target, and only the
+  // current target's own visibility is needed besides it (was one ray per candidate per raider per tick).
+  const candidates=this.getTargets(origin).filter(u=>u.alive&&!u.dashPhased&&u.shapes.length&&(u.kind!=='hero'||this.canAcquireHero(u,distance(u))));candidates.sort((a,b)=>priority(a)-priority(b)||distance(a)-distance(b));
+  const seen=new Map(),visible=u=>{let v=seen.get(u);if(v===undefined)seen.set(u,v=!!this.visible(origin,u.shapes[0].center));return v;};
+  let next=candidates.find(visible)||null;const any=!!next,currentVisible=!!this.target&&candidates.includes(this.target)&&visible(this.target);
   // Hysteresis so a raider never flip-flops between two targets: keep the current target while it is still valid unless the
   // newcomer is clearly better (a decoy or an alerting hero), or it is a more urgent kind and the current one has been held a while.
   // A target that merely flickers out of sight or out of the detection cone keeps the lock for a short grace period instead of
    // handing it to whichever other target is valid this frame (that made Bruisers snap back and forth between targets).
    const clock=this.targetClock||0;
-   if(this.target&&targets.includes(this.target))this.targetSeenAt=clock;
-   else if(this.target?.alive&&!this.target.dashPhased&&this.target.shapes?.length&&this.getTargets(origin).includes(this.target)&&clock-(this.targetSeenAt??clock)<RAIDER_COMBAT.lockGrace&&targets.length)return;
-   const cur=this.target&&targets.includes(this.target)?this.target:null,held=(this.targetClock||0)-(this.targetSince??-Infinity);
+   if(currentVisible)this.targetSeenAt=clock;
+   else if(this.target?.alive&&!this.target.dashPhased&&this.target.shapes?.length&&this.getTargets(origin).includes(this.target)&&clock-(this.targetSeenAt??clock)<RAIDER_COMBAT.lockGrace&&any)return;
+   const cur=currentVisible?this.target:null,held=(this.targetClock||0)-(this.targetSince??-Infinity);
   if(cur&&next&&next.id!==cur.id){
    const pn=priority(next),pc=priority(cur),urgent=pn<pc&&pn<=-1,close=pn===pc&&distance(cur)<=distance(next)+RAIDER_COMBAT.switchMargin;
    if(!urgent&&(close||held<RAIDER_COMBAT.switchDwell))next=cur;

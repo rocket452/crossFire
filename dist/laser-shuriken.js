@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {terrainHeight} from './runner-motion.js?v=merge-4';
+import {terrainHeight} from './runner-motion.js?v=perf-1';
 import {CodeStar} from './laser-star-code.js?v=3';
 import {juice} from './juice.js?v=merge-4';
 import {sfx} from './sfx.js?v=merge-4';

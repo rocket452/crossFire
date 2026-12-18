@@ -1,7 +1,7 @@
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r378x';
 import * as THREE from './vendor/three.module.js';
-import {RAIDER_COMBAT} from './evac-raider.js?v=merge-4';
-import {SpiderBruiser} from './spider-bruiser.js?v=merge-4';
+import {RAIDER_COMBAT} from './evac-raider.js?v=perf-1';
+import {SpiderBruiser} from './spider-bruiser.js?v=perf-1';
 import {ESCORT_APPROACH} from './evac-approach.js?v=compact-evac-237';
 import {lodStep} from './perf-tradeoffs.js?v=r378x';
 export class EvacRaiderSquad {
