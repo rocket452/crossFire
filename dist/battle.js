@@ -45,7 +45,7 @@ import {ARCOLOGY} from './liberation-arcology.js?v=488';
 import {districtHeroUnits} from './district-hero-units.js?v=r378x';
 import {EvacuationBastionCinematic} from './evacuation-bastion-cinematic.js?v=flare-1';
 import {EvacuationBastionReinforcement,furthestWall} from './evacuation-bastion-reinforcement.js?v=wall-1';
-import {BastionTesting} from './bastion-testing.js?v=merge-1';
+import {BastionTesting} from './bastion-testing.js?v=bast-2';
 import {evacuationCityBuildings,mission1CityBuildings,mission1LaneBuildings,EVAC_CITY_ROADS,MISSION1_CITY_ROADS,MISSION1_HERO_START,addEvacuationDistrictRoads,MISSION1_MAP,mission1MovementBounds,insideMission1Map,clipRoads} from './evac-city-map.js?v=tall-lane';
 import {guardHeroInSmoke} from './kage-smoke.js?v=390';
 import {EVACUATION_CONFIG,EVACUATION_ENTRANCES,EVACUATION_LANDING} from './evacuation-config.js?v=compact-evac-237';
@@ -54,7 +54,7 @@ import {BuildingSmoke} from './building-smoke.js?v=building-smoke-155';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=argus-sustained-205';
 import {EnemySeparation} from './enemy-separation.js?v=r378x';
 import {HeroEnemyContact} from './hero-enemy-contact.js?v=solid-1';
-import {CombatTesting} from './combat-testing.js?v=merge-1';
+import {CombatTesting} from './combat-testing.js?v=bast-2';
 import {ActorSilhouettes} from './actor-silhouettes.js?v=r378x';
 import {RAIDER_COMBAT} from './evac-raider.js?v=flare-1';
 import {targetedCivilianGroups} from './civilian-targeting.js?v=415';
@@ -1096,8 +1096,10 @@ function traceVioletBarrier(a,b,hit,radius){
  }
  return hit;
 }
+// The Bastion fires only at the player: its shots pass through allied heroes, soldiers and vehicles.
+function bastionOnlyPlayerTargets(){const me=controlledHero();return[...playerHitTargets(),...raiderHeroTargets().filter(u=>me&&u.entity===me)];}
 function traceRaiderProjectile(a,b,owner,radius=RAIDER_COMBAT.projectileRadius){
- let hit=traceImpact(a,b,{sections:physics.chunks,targets:[...unitDamage.units.filter(u=>u.alive&&!u.id.startsWith('evac-raider')&&(!mission1Mode||!u.id.startsWith('combat-drone-'))&&(!(evacuationReinforcement?.adapter.enabled||mission1Mode)||u.kind!=='robot')),...raiderHeroTargets(),...(mission2Mode&&missionRaiders?.bunkerAssault&&missionRaiders.assaultTarget?[missionRaiders.assaultTarget]:[])],ignoreUnit:owner,radius});
+ let hit=traceImpact(a,b,{sections:physics.chunks,targets:owner==='bastion'?bastionOnlyPlayerTargets():[...unitDamage.units.filter(u=>u.alive&&!u.id.startsWith('evac-raider')&&(!mission1Mode||!u.id.startsWith('combat-drone-'))&&(!(evacuationReinforcement?.adapter.enabled||mission1Mode)||u.kind!=='robot')),...raiderHeroTargets(),...(mission2Mode&&missionRaiders?.bunkerAssault&&missionRaiders.assaultTarget?[missionRaiders.assaultTarget]:[])],ignoreUnit:owner,radius});
  const bunkerShield=mission2Mode?missionRaiders?.traceBunkerShield(a,b,radius):null;if(bunkerShield&&(!hit||bunkerShield.t<hit.t))hit=bunkerShield;
  const blocked=shipBlock(a,b,radius,owner);if(blocked&&(!hit||blocked.t<hit.t))hit=blocked;
  if(owner==='bastion'||owner==='evac-raider-titan-06'||owner?.startsWith?.('evac-raider-dreadnought'))hit=traceVioletBarrier(a,b,hit,radius);
@@ -1142,7 +1144,7 @@ function damageRobotHit(hit,power,kind,player=false,team=null,{comet=false,direc
  const impact=player&&hit.unit?.entity?.type==='mireguard'?{source:controlledHero()?.root.position,direction}:null;
  const section=player?component(hit.unit,hit.part):null,wasBroken=broken(section);
  const damage=bastionHit
-  ?bastion.applyHit(hit,power,kind+'-'+(kind==='electric'?'dash-'+runner.dash.dashes:simTime))
+  ?bastion.applyHit(hit,power,kind+'-'+(kind==='electric'?'dash-'+runner.dash.dashes:simTime),!player)
   :unitDamage.hurt(hit.unit,power,hit.point,hit.part,{criticalFx:player,impact,npc:!player});
  if(player&&missionStats)missionStats.dealt(damage);
  if(player&&damage>0)flashBossBar(hit.unit);
@@ -1247,7 +1249,7 @@ function sniperImpact(point,hit,id,direction=null){
  runner?.dash.rescues.impact(id,point,WALKER_SNIPER.radius);
  return false;
 }
-function portalBoltHit(hit,p,power=8){if(hit.orb)return bastionTest().boss.applyHit(hit,power,'portal-'+simTime);if(hit.missile)return hurtAnyMissile(hit.missile,power,'rift');if(hit.unit?.kind==='robot'&&hit.unit.alive||hit.unit?.kind==='orb'&&hit.unit.alive){return damageRobotHit(hit,power,'portal',!!portalHero?.active);}if(hit.section)physics.impact(p,2,.5,hit.section,{source:'rift-warden'});return 0;}
+function portalBoltHit(hit,p,power=8){if(hit.orb)return bastionTest().boss.applyHit(hit,power,'portal-'+simTime,!portalHero?.active);if(hit.missile)return hurtAnyMissile(hit.missile,power,'rift');if(hit.unit?.kind==='robot'&&hit.unit.alive||hit.unit?.kind==='orb'&&hit.unit.alive){return damageRobotHit(hit,power,'portal',!!portalHero?.active);}if(hit.section)physics.impact(p,2,.5,hit.section,{source:'rift-warden'});return 0;}
 function phaseDashAlly(unit,phased){
  const e=unit.entity;if(unit.kind==='tank'){if(phased)unit.dashWasVisible=e.root.visible;e.root.visible=phased?false:unit.alive&&unit.dashWasVisible!==false;if(!phased)delete unit.dashWasVisible;}
  if(phased){for(const m of robotMissiles?.missiles||[])if(m.alive&&m.target===unit)m.lockLost=true;}
@@ -1313,7 +1315,7 @@ function electricAttack(from,target,damageSeconds,{cpu=false}={}){
  if(hit&&damageSeconds>0){
   if(hit.voltOrb){runner.storm.recharge(150*damageSeconds,hit.energyOrb);return{end,kind:'volt-orb',damage:0,enemyHits};}
   const beamPower=!cpu&&loadoutRun()?loadoutRun().attackPower(hit,150*damageSeconds,'electric'):150*damageSeconds;
-  weaponImpacts.electric++;if(hit.orb||(bastionTest()&&hit.unit?.entity===bastionTest().boss)){damage=bastionTest().boss.applyHit(hit,beamPower,cpu?'cpu-beam-'+runner.charge.bursts:'beam-'+runner.playerBeam.activations);if(damage>0){enemyHits.push({unit:hit.unit,damage,point:end});if(!cpu){alertAfterPlayerHit(hit.unit,runner);flashBossBar(hit.unit);loadoutRun()?.onHit(hit,damage);}}return{end,kind:hit.unit?.kind||hit.kind,damage,enemyHits};}
+  weaponImpacts.electric++;if(hit.orb||(bastionTest()&&hit.unit?.entity===bastionTest().boss)){damage=bastionTest().boss.applyHit(hit,beamPower,cpu?'cpu-beam-'+runner.charge.bursts:'beam-'+runner.playerBeam.activations,!!cpu);if(damage>0){enemyHits.push({unit:hit.unit,damage,point:end});if(!cpu){alertAfterPlayerHit(hit.unit,runner);flashBossBar(hit.unit);loadoutRun()?.onHit(hit,damage);}}return{end,kind:hit.unit?.kind||hit.kind,damage,enemyHits};}
   if(hit.missile){damage+=hurtAnyMissile(hit.missile,150*damageSeconds,'volt');return{end,kind:'missile',damage,enemyHits};}
 
   if(hit.section)physics.impact(end,12*damageSeconds/.08,1.4,hit.section,{player:!cpu,source:'volt-rush'});

@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as THREE from '../dist/vendor/three.module.js';
+import {Bastion} from '../dist/bastion.js';
+import {UnitDamage} from '../dist/combat-collision.js';
+const config=JSON.parse(fs.readFileSync(new URL('../dist/bastion-config.json',import.meta.url)));
+const b=new Bastion(new THREE.Scene(),new UnitDamage(),config),u=b.combatUnit,max=u.maxHealth;
+const hit=()=>({unit:u,point:new THREE.Vector3(0,5,0),part:'hull'});
+const dmg=(npc)=>{const h0=u.health;b.applyHit(hit(),100,'t'+Math.random(),npc);return h0-u.health;};
+const full=dmg(false),npcFull=dmg(true);assert(full>0);assert.equal(npcFull,full,'NPC damage is normal while the Bastion is healthy');
+u.health=max*.5;assert.equal(dmg(true),full,'still normal at half health');
+u.health=max*.1;const p=dmg(false),n=dmg(true);assert.equal(p,full,'player damage is never reduced');assert(Math.abs(n-full*.1)<1e-6,'NPC damage is cut by 90% at 10% health');
+console.log('PASS Bastion cuts NPC damage by 90% at 10% health and never player damage');
