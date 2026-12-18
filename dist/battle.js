@@ -26,7 +26,7 @@ import {HeroGuide} from './hero-guide.js?v=hunt-1';
 import {PauseMenu} from './pause-menu.js?v=flare-1';
 import {RUNNER_BEAM} from './runner-beam.js?v=r378x';
 import {WELDING_BEAM,weldStun} from './runner-welder.js?v=em-1';
-import {VOLT_STORM} from './runner-storm.js?v=r378x';
+import {VOLT_STORM} from './runner-storm.js?v=bast-1';
 import {massContacts,CRITICAL_MASS} from './critical-mass.js?v=mass-charge-369';
 import {WALKER_WEAPON_HEALTH_SCALE} from './walker-weapons.js?v=r378x';
 import {EmbercatHero,EMBERCAT} from './embercat-hero.js?v=flare-1';
@@ -44,7 +44,7 @@ import {ARCOLOGY} from './liberation-arcology.js?v=488';
 import {districtHeroUnits} from './district-hero-units.js?v=r378x';
 import {EvacuationBastionCinematic} from './evacuation-bastion-cinematic.js?v=flare-1';
 import {EvacuationBastionReinforcement,furthestWall} from './evacuation-bastion-reinforcement.js?v=wall-1';
-import {BastionTesting} from './bastion-testing.js?v=flare-1';
+import {BastionTesting} from './bastion-testing.js?v=bast-1';
 import {evacuationCityBuildings,mission1CityBuildings,mission1LaneBuildings,EVAC_CITY_ROADS,MISSION1_CITY_ROADS,MISSION1_HERO_START,addEvacuationDistrictRoads,MISSION1_MAP,mission1MovementBounds,insideMission1Map,clipRoads} from './evac-city-map.js?v=tall-lane';
 import {guardHeroInSmoke} from './kage-smoke.js?v=390';
 import {EVACUATION_CONFIG,EVACUATION_ENTRANCES,EVACUATION_LANDING} from './evacuation-config.js?v=compact-evac-237';
@@ -53,7 +53,7 @@ import {BuildingSmoke} from './building-smoke.js?v=building-smoke-155';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=argus-sustained-205';
 import {EnemySeparation} from './enemy-separation.js?v=r378x';
 import {HeroEnemyContact} from './hero-enemy-contact.js?v=solid-1';
-import {CombatTesting} from './combat-testing.js?v=flare-1';
+import {CombatTesting} from './combat-testing.js?v=bast-1';
 import {ActorSilhouettes} from './actor-silhouettes.js?v=r378x';
 import {RAIDER_COMBAT} from './evac-raider.js?v=flare-1';
 import {targetedCivilianGroups} from './civilian-targeting.js?v=415';
@@ -85,16 +85,16 @@ import {WalkerBeamImpact} from './walker-beam-impact.js?v=392';
 import {EnergyBeamEffect} from './energy-beam.js?v=runner-6';
 import {BeamCombat} from './beam-combat.js?v=r378x';
 import {VioletHero} from './violet-hero.js?v=flare-1';
-import {Speedster} from './speedster.js?v=flare-1';
+import {Speedster} from './speedster.js?v=bast-1';
 import {CityLife,citySky,lightCity} from './mission-life.js?v=nopa-1';
 import {MapBackdrop} from './map-backdrop.js?v=b131';
 import {CriticalHitFx} from './critical-hit-fx.js?v=r378x';
 import {addCityBarrier} from './city-barrier.js?v=r378x';
-import {Mission1Battle} from './mission1-battle.js?v=flare-1';
+import {Mission1Battle} from './mission1-battle.js?v=bast-1';
 import {tipsHtml} from './mission-tips.js?v=tips-1';
-import {MissionHeroHealth} from './mission-hero-health.js?v=flare-1';
-import {Mission2Battle} from './mission2-battle.js?v=flare-1';
-import {Mission3Battle} from './mission3-battle.js?v=flare-1';
+import {MissionHeroHealth} from './mission-hero-health.js?v=bast-1';
+import {Mission2Battle} from './mission2-battle.js?v=bast-1';
+import {Mission3Battle} from './mission3-battle.js?v=bast-1';
 import {Mission4Battle} from './mission4-battle.js?v=flare-1';
 import {MissionDialogue} from './mission-dialogue.js?v=mission2-shield-dialogue-1';
 import {showMissionTitleCard} from './mission-title-card.js?v=r378x';
@@ -104,9 +104,9 @@ import {MissileExplosions} from './missile-explosions.js?v=r378x';
 import {PortalHero} from './portal-hero.js?v=flare-1';
 import {SolaraHero} from './solara-hero.js?v=r378x';
 import {HeroRoster,HEROES as ROSTER_HEROES} from './hero-roster.js?v=r378x';
-import {getDifficulty} from './mission-difficulty.js?v=missile-45';
+import {getDifficulty} from './mission-difficulty.js?v=bast-1';
 import {telemetry} from './telemetry.js?v=r378x';
-import {EvacuationBriefing,evacuationTeam,MISSIONS as BRIEFING_MISSIONS} from './evacuation-briefing.js?v=flare-1';
+import {EvacuationBriefing,evacuationTeam,MISSIONS as BRIEFING_MISSIONS} from './evacuation-briefing.js?v=bast-1';
 import {segmentBoxFraction} from './combat-collision.js?v=npc-1';
 import {WalkerSniper,WALKER_SNIPER} from './walker-sniper.js?v=flare-1';
 import {RobotEyeBeams} from './robot-eye-beams.js?v=charged-shuriken-130';
@@ -152,7 +152,7 @@ const {LoadoutStore,debugUnlocked,debugNoCooldown}=loadoutMode||armyMission||mis
 const loadoutStore=loadoutMode?new LoadoutStore():null;
 // Missions: after the hero is chosen, the hero's loadout (saved progress, mission points) is picked and applied in the
 // field through the same wrapper Combat Testing uses.
-const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission||mission4Mode?await Promise.all([import('./testing-loadout.js?v=flare-1'),import('./loadout-ui.js?v=flare-1'),import('./loadout-catalog.js?v=flare-1')]):[];
+const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission||mission4Mode?await Promise.all([import('./testing-loadout.js?v=bast-1'),import('./loadout-ui.js?v=flare-1'),import('./loadout-catalog.js?v=flare-1')]):[];
 // The two towers on the sightline between the player's start (0, 96) and the Walker (0, 0) that are farthest from the player.
 // B02 and B03 stand directly behind the Walker's street: with them gone a 60 m wide lane runs from the Walker north to the map edge, where the second force arrives.
 const MISSION1_CLEARED_TOWERS=['EVAC-ROUTE-TOWER-1','EVAC-ROUTE-TOWER-2','B02','B03'];
@@ -539,7 +539,7 @@ const evacuationBriefing=districtMode||practiceMode?new EvacuationBriefing({
   player.enter(defenseMode?RELAY_INTRO:id==='lux'?{yaw:Math.PI}:undefined);
   const startHero=id==='lux'?lux:id==='vampire'?vampire:player;
   if(liberationMode)missionRaiders.start(id,startHero,build);
-  if(armyMission){missionRaiders.start(id,startHero);applyMissionLoadout(id,build);missionStats.start(simTime);trackHeroDamage();missionReport.hide();missionHealth.start();if(pendingResume){const cp=pendingResume;pendingResume=null;missionRaiders.resume?.(cp.id);missionStats.restore({...cp.stats,restarts:cp.resumed||0},simTime);missionRaiders.checkpoints?.restore(cp,(cp.resumed||0)+1);}for(const a of [runner,ninja,lux,vampire])if(a)a.onLiberationHit=power=>a.active?(heroDowned(a)?false:missionHealth.hit(power)):true;}
+  if(armyMission){missionRaiders.start(id,startHero);{const q=player.position||startHero.position||startHero.root?.position;if(q)missionRaiders.playerStart={x:q.x,z:q.z};}applyMissionLoadout(id,build);missionStats.start(simTime);trackHeroDamage();missionReport.hide();missionHealth.start();if(pendingResume){const cp=pendingResume;pendingResume=null;missionRaiders.resume?.(cp.id);missionStats.restore({...cp.stats,restarts:cp.resumed||0},simTime);missionRaiders.checkpoints?.restore(cp,(cp.resumed||0)+1);}for(const a of [runner,ninja,lux,vampire])if(a)a.onLiberationHit=power=>a.active?(heroDowned(a)?false:missionHealth.hit(power)):true;}
   if(mission4Mode){missionStats.start(simTime);missionReport.hide();trackHeroDamage();missionRaiders.music.play({fadeIn:1.4});applyMissionLoadout(id,build);missionHealth.start();for(const a of [runner,ninja,lux,vampire])if(a)a.onLiberationHit=power=>a.active?(heroDowned(a)?false:missionHealth.hit(power)):true;}
   cityLife?.deploy(simTime);
   feedbackMissionStart(id);
@@ -1663,7 +1663,11 @@ if(districtMode){
  bossConfig.appearance='cyberpunk';bossConfig.dilation.enabled=false;bossConfig.debug.enabled=false;bossConfig.rain.bounds=[districtBounds.minX+8,districtBounds.maxX-8];
  const adapter=new BastionTesting(scene,unitDamage,bossConfig,{mission:true,onDeathBlast:bastionDeathBlast,onWreck:registerRobotWreck,onRemoveDebris:body=>robotDeathEffects.removePart(body),arenaBounds:defenseMode||armyMission?districtMovementBounds():escortMovementBounds(),getHeroes:()=>[runner,hero,solara,portalHero,mochi,ninja,prism,axo,ember,lux,vampire].filter(Boolean).filter(Boolean),getPlayer:()=>controlledHero(),onEvent:feed,traceProjectile:(a,b,r)=>traceRaiderProjectile(a,b,'bastion',r),onProjectileImpact:hit=>{if(hit.section)physics.impact(new THREE.Vector3().copy(hit.point),18,3.8,hit.section,{source:'bastion'});},rainLanding:(x,z)=>{const hit=traceImpact({x,y:130,z},{x,y:-1,z},{sections:physics.chunks.filter(c=>!c.collisionDisabled&&!c.hidden&&c.state==='intact'),ground:false});return hit?new THREE.Vector3().copy(hit.point):new THREE.Vector3(x,terrainHeight(x,z),z);},onRainImpact:(point,radius,power,hit)=>physics.impact(point,32,radius,hit?.section||null,{source:'bastion'})});
  evacuationReinforcement=new EvacuationBastionReinforcement(scene,adapter,transportConfig,{getWalker:()=>robot,getGroundHeight:terrainHeight,getFacingTarget:armyMission?landing=>furthestWallPoint(landing):null,canDeploy:()=>armyMission?!!missionRaiders?.bastionReleased:liberationMode?missionRaiders.stage===1&&missionRaiders.phase==='boss':!defenseMode||missionRaiders.phase==='reinforcements',onEvent:feed,onLanding:point=>{emitParticle('smoke',point,24,5);robotDeathEffects.explode(point,{large:true,secondary:true});evacuationCinematic?.start(point);}});
- adapter.boss.beamWallTowards=()=>missionRaiders?.roninEdge?.()||null;   // Laser walls sweep toward the wall the Astra Ronin spawns at
+ adapter.boss.aoeScale=()=>getDifficulty().aoe||1;
+ adapter.boss.beamWallTowards=()=>{const at=missionRaiders?.playerStart,b=districtMovementBounds();if(!at||!b)return missionRaiders?.roninEdge?.()||null;
+   // The laser walls start at the map wall nearest the player's first spawn and sweep toward the opposite wall.
+   const d=[[at.x-b.minX,'minX'],[b.maxX-at.x,'maxX'],[at.z-b.minZ,'minZ'],[b.maxZ-at.z,'maxZ']].sort((a,c)=>a[0]-c[0])[0][1],cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2;
+   return d==='minX'?{x:b.maxX,z:cz}:d==='maxX'?{x:b.minX,z:cz}:d==='minZ'?{x:cx,z:b.maxZ}:{x:cx,z:b.minZ};};   // Laser walls sweep away from the wall nearest the player's spawn
 
  if(!liberationMode)evacuationCinematic=new EvacuationBastionCinematic({mission1:armyMission&&!mission2Mode&&!mission3Mode,scene,camera,controls,viewport,transport:evacuationReinforcement,violet:hero,rift:portalHero,getPlayer:()=>controlledHero()||[runner,ninja,solara,mochi,prism,axo,ember].find(h=>h.enabled!==false)||runner,clearInput:()=>{keys.clear();heightInput=0;runner.clearInput();ninja.clearInput();hero.player?.clear();portalHero.player?.clear();lux?.player.clear();vampire?.player.clear();pilot?.clearInput();},isSelected:h=>roster.has(h===hero?'violet':'rift'),onComplete:()=>{$('hero-readout').hidden=false;$('portal-readout').hidden=false;feed('Violet Sentinel and Rift Warden join the fight.');if(runner.active)runner.requestMouseLock();if(ninja.active)ninja.requestLock();if(hero.active)hero.player.lock();if(portalHero.active)portalHero.player.lock();if(lux?.active)lux.player.lock();if(vampire?.active)vampire.player.lock();updateStats();}});
 }
@@ -1825,7 +1829,7 @@ function testingEnemies(){const heroes=new Set([runner,ninja,lux,hero,solara,por
 async function openTestingLoadout({heroPicker=false}={}){
  const id=$('test-hero').value;if(!heroPicker&&!TESTING_LOADOUT_HEROES.includes(id))return;
  if(!testingLoadoutScreen){
-  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=flare-1'),import('./loadout-ui.js?v=flare-1'),import('./liberation-ui.js?v=flare-1')]);
+  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=bast-1'),import('./loadout-ui.js?v=flare-1'),import('./liberation-ui.js?v=flare-1')]);
   testingLoadoutUI=new EffectsUI(viewer,scene,{release(){},resume(){},restart(){}});testingLoadoutUI.reset();
   testingLoadout=new TestingLoadout({enemies:testingEnemies,damage:unitDamage,applyHit:(hit,power,kind)=>damageRobotHit(hit,power,kind,true),
    visible:(a,b)=>!traceImpact(a,b,{sections:physics.chunks,ground:false}),ring:(p,r,c)=>testingLoadoutUI.ring(p,r,c),arc:(a,b,c)=>testingLoadoutUI.arc(a,b,c),

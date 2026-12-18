@@ -2,7 +2,7 @@ import {sfx} from './sfx.js?v=flare-1';
 import {ENEMY_ALERT,inFrontOfEnemy} from './enemy-alert.js?v=r378x';
 import {ROBOT_WRECK_SECONDS} from './destruction.js?v=merge-1';
 import {BastionBeamWalls} from './bastion-beam-walls.js?v=flare-1';
-import {BastionRain} from './bastion-rain.js?v=flare-1';
+import {BastionRain} from './bastion-rain.js?v=bast-1';
 import * as THREE from './vendor/three.module.js';
 import {BastionModel} from './bastion-model.js?v=flare-1';
 import {BastionState} from './bastion-state.js?v=bastion-close-quarters-1';

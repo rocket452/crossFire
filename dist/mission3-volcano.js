@@ -1635,6 +1635,7 @@ export class LavaSpawn {
     this.throwSide = 'R';
     this.nextThrowSide = 'R';
     this.fireballs = [];
+    this.trailFX = new MagmaBombFX(scene, position.y ?? 0, 90); // small fire and smoke trails behind rolling magma balls
     this.root = new THREE.Group();
     this.root.position.set(position.x, position.y ?? 0, position.z);
     this.root.scale.setScalar(LAVA_SPAWN_SCALE);
@@ -1675,7 +1676,9 @@ export class LavaSpawn {
     this.shapes[0].half = { x: model.dimensions.x/2 * LAVA_SPAWN_SCALE, y: this.hitY, z: model.dimensions.z/2 * LAVA_SPAWN_SCALE };
   }
 
-  recordHit() { this.flash = .12; this.hitReaction = 1; }
+  recordHit() { if (this.stunRemaining > 0) { this.flash = Math.max(this.flash, .05); return; } this.flash = .12; this.hitReaction = 1; }
+  // A stun (Volt's shock, punch, bombs) holds the monster in one steady slumped pose: no walking, throwing or hit flinch re-triggering while a beam keeps hitting it.
+  stun(seconds) { if (this.dead || !(seconds > 0)) return; this.stunRemaining = Math.max(this.stunRemaining || 0, seconds); this.windup = 0; this.attackStrength = 0; }
 
   destroy() {
     if (this.dead) return;
@@ -1684,6 +1687,7 @@ export class LavaSpawn {
     this.root.visible = false;
     for (const fireball of this.fireballs) this.scene.remove(fireball.mesh);
     this.fireballs.length = 0;
+    this.trailFX?.clear();for(const m of [this.trailFX?.sparkPoints,this.trailFX?.smokePoints])if(m){this.scene.remove(m);m.geometry.dispose();}
     this.scene.remove(this.root);
   }
 
@@ -1756,20 +1760,22 @@ export class LavaSpawn {
     if (!this.combatUnit.alive) return;
     const p = this.root.position;
     let walking=false;
+    const stunned=(this.stunRemaining||0)>0;
+    if(stunned)this.stunRemaining=Math.max(0,this.stunRemaining-dt);
     if (player) {
       const dx = player.x - p.x, dz = player.z - p.z, distance = Math.sqrt(dx * dx + dz * dz);
-      if (distance > 6) { p.x += dx / distance * 2.2 * LAVA_SPAWN_SCALE * dt; p.z += dz / distance * 2.2 * LAVA_SPAWN_SCALE * dt; walking=true; }
-      this.root.rotation.y = Math.atan2(dx, dz);
+      if (distance > 6 && !stunned) { p.x += dx / distance * 2.2 * LAVA_SPAWN_SCALE * dt; p.z += dz / distance * 2.2 * LAVA_SPAWN_SCALE * dt; walking=true; }
+      if (!stunned) this.root.rotation.y = Math.atan2(dx, dz);
     }
     this.walkBlend+=((walking?1:0)-this.walkBlend)*(1-Math.exp(-dt*12));
     if(walking)this.walkPhase=(this.walkPhase+dt*2.2*Math.PI/.62)%(2*Math.PI);
     this.attackStrength=Math.max(0,this.attackStrength-dt/.48);
-    this.hitReaction=Math.max(0,this.hitReaction-dt*3.5);
-    this.throwClock-=dt;
+    this.hitReaction=stunned?this.hitReaction+(.6-this.hitReaction)*(1-Math.exp(-dt*8)):Math.max(0,this.hitReaction-dt*3.5);
+    if(!stunned)this.throwClock-=dt;
     const remaining=this.throwClock;
-    this.windup=player?smoothstep(clamp01((.52-remaining)/.36)):0;
+    this.windup=player&&!stunned?smoothstep(clamp01((.52-remaining)/.36)):0;
     // Bring the arm through before the existing release tick.
-    if(player&&remaining<.16){
+    if(player&&!stunned&&remaining<.16){
       const through=smoothstep(clamp01(1-remaining/.16));
       this.windup*=1-through;
       this.throwSide=this.nextThrowSide;
@@ -1782,8 +1788,8 @@ export class LavaSpawn {
     const shape = this.shapes[0];
     shape.center.x = p.x; shape.center.y = p.y + this.hitY; shape.center.z = p.z;
     this.flash = Math.max(0, this.flash - dt);
-    this.root.scale.setScalar(LAVA_SPAWN_SCALE * (1 + this.flash * (this.model ? .5 : 2)));
-    if (this.throwClock <= 0 && player) { this.throwClock = 2.8 + Math.random() * 1.2; this.throwFireball(player); }
+    this.root.scale.setScalar(LAVA_SPAWN_SCALE * (1 + this.flash * (stunned ? .1 : this.model ? .5 : 2)));
+    if (this.throwClock <= 0 && player && !stunned) { this.throwClock = 2.8 + Math.random() * 1.2; this.throwFireball(player); }
     for (let i = this.fireballs.length - 1; i >= 0; i--) {
       const fireball = this.fireballs[i];
       fireball.life -= dt;
@@ -1793,11 +1799,16 @@ export class LavaSpawn {
       if(Number.isFinite(ground))fireball.groundY=ground;
       fireball.mesh.position.y=fireball.groundY+MAGMA_BALL.radius;
       fireball.mesh.rotateOnAxis(fireball.axis, MAGMA_BALL.speed / MAGMA_BALL.radius * dt);
+      { const t = this.trailFX, back = fireball.velocity, v = new THREE.Vector3(), at = fireball.mesh.position.clone().addScaledVector(back, -.045);
+        fireball.emit = (fireball.emit || 0) + dt * 34;
+        while (fireball.emit >= 1) { fireball.emit -= 1; at.y = fireball.groundY + .25 + Math.random() * .6; t.spark(at, v.set((Math.random() - .5) * 1.4, .8 + Math.random() * 1.6, (Math.random() - .5) * 1.4).addScaledVector(back, -.06), .3 + Math.random() * .3, 1.4); }
+        if (Math.random() < dt * 9) t.puff(at, v.set((Math.random() - .5) * .8, .8 + Math.random() * .8, (Math.random() - .5) * .8), .7 + Math.random() * .5); }
       if (fireball.hitClock <= 0) { fireball.hitClock = MAGMA_BALL.hitInterval; this.hurtHeroes?.(fireball.mesh.position, MAGMA_BALL.hitRadius, MAGMA_BALL.damage); }
       if (fireball.life <= 0) {
         this.scene.remove(fireball.mesh);
         this.fireballs.splice(i, 1);
       }
     }
+    this.trailFX.update(dt);
   }
 }

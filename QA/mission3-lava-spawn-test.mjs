@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
 const root=new URL('../dist/',import.meta.url).href;
 const T=await import(root+'vendor/three.module.js');
-const {LavaSpawn,LAVA_MONSTER,MAGMA_BALL_MATERIAL,skinLavaMonsterGeometry,makeBasaltSpawn}=await import(root+'mission3-volcano.js?v=flare-1');
+const {LavaSpawn,LAVA_MONSTER,MAGMA_BALL_MATERIAL,skinLavaMonsterGeometry,makeBasaltSpawn}=await import(root+'mission3-volcano.js?v=bast-1');
 const {UnitDamage}=await import(root+'combat-collision.js');
 const damage=new UnitDamage(),scene=new T.Scene();
 const spawn=new LavaSpawn(scene,damage,{id:'s',position:{x:0,y:0,z:0},getTargets:()=>[],hurtHeroes:()=>{}});

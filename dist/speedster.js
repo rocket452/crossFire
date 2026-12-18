@@ -16,8 +16,8 @@ import {VOLT_CRITICAL_MASS_ENABLED,VOLT_OVERLOAD_ENABLED,VOLT_RESCUE_DASH_ENABLE
 import {pitchHeroBoom,heroViewDirection,LookFilter} from './hero-camera.js?v=r378x';
 import {stepAttackMovement} from './runner-attack-stop.js?v=beam-slide-370';
 import {HERO_CAMERA} from './hero-camera-config.js?v=shoulder-camera-480';
-import {RunnerStorm,VOLT_STORM} from './runner-storm.js?v=r378x';
-import {RunnerStormFX} from './runner-storm-fx.js?v=r378x';
+import {RunnerStorm,VOLT_STORM} from './runner-storm.js?v=bast-1';
+import {RunnerStormFX} from './runner-storm-fx.js?v=bast-1';
 import {CriticalMass,CRITICAL_MASS} from './critical-mass.js?v=mass-charge-369';
 import {CriticalMassFX} from './critical-mass-fx.js?v=mass-charge-369';
 import {HeroHurt} from './hero-hurt.js?v=hero-hurt-118';
@@ -161,6 +161,13 @@ export class Speedster {
  updateSpeedFX(){const v=this.viewer;if(!v)return;if(!this.speedFx){const e=document.createElement('div');e.id='runner-speed-fx';e.setAttribute('aria-hidden','true');e.innerHTML='<i class="sfx-blur"></i><i class="sfx-lines"></i><i class="sfx-lines sfx-b"></i>';v.appendChild(e);this.speedFx=e;}const f=this.active?this.momentum.fx:0;if(f===this._fx)return;this._fx=f;this.speedFx.style.setProperty('--speed',f.toFixed(3));this.speedFx.style.display=f>0?'block':'none';}
  exit(){if(!this.active)return;this.momentum.reset();this.critical.reset();this.massFX.clear();this.hurt.clear();this.active=false;if(document.pointerLockElement===this.canvas)document.exitPointerLock();this.viewer.classList.remove('runner-eye-hit');this.setSettings(false);this.feedback.clear();this.firing=false;this.ai.resume(this.motion.position);this.fx.clear();this.clearInput();this.hud.hidden=true;this.viewer.classList.remove('is-running');this.controls.enabled=true;this.camera.position.copy(this.saved.position);this.controls.target.copy(this.saved.target);this.camera.fov=this.saved.fov;this.camera.near=this.saved.near;this.camera.up.set(0,1,0);this.camera.updateProjectionMatrix();this.controls.update();this.onExit();}
  basis(){const normal=new THREE.Vector3(this.motion.normal.x,this.motion.normal.y,this.motion.normal.z).normalize(),forward=this.motion.mode==='wall'?new THREE.Vector3(0,1,0):new THREE.Vector3(Math.sin(this.yaw),0,Math.cos(this.yaw));forward.addScaledVector(normal,-forward.dot(normal)).normalize();const right=new THREE.Vector3().crossVectors(normal,forward).normalize();return{normal,forward,right};}
+ // Sky Strike lands at Volt's feet on the ground. Cast from above the ground (a rooftop or mid-air) it lands on the ground where the cursor points instead.
+ strikeGroundPoint(){const p=this.motion.position,gh=this.storm.groundHeight,floor=(x,z)=>gh(x,z)??0,here=new THREE.Vector3().copy(p);if(p.y<=floor(p.x,p.z)+.6||!this.active)return here;
+  const o=this.camera.position,d=this.camera.getWorldDirection(new THREE.Vector3());let hit=null;
+  if(d.y<-.02){let y=floor(p.x,p.z);for(let i=0;i<3;i++){const t=(y-o.y)/d.y,x=o.x+d.x*t,z=o.z+d.z*t;y=floor(x,z);hit={x,z};}const t=(y-o.y)/d.y;hit={x:o.x+d.x*t,z:o.z+d.z*t,y};}
+  const b=this.storm.bounds,range=VOLT_STORM.strikeRange*1.5;
+  if(!hit||Math.hypot(hit.x-p.x,hit.z-p.z)>range){return new THREE.Vector3(p.x,floor(p.x,p.z),p.z);}
+  return new THREE.Vector3(b?THREE.MathUtils.clamp(hit.x,b.minX,b.maxX):hit.x,hit.y,b?THREE.MathUtils.clamp(hit.z,b.minZ,b.maxZ):hit.z);}
  aimDirection(){if(this.active){return heroViewDirection(this.camera,this.cameraFocus(),this.yaw,this.pitch);}const b=this.basis(),yaw=this.motion.mode==='wall'?this.wallYaw:0,c=Math.cos(this.pitch);return b.forward.multiplyScalar(Math.cos(yaw)*c).addScaledVector(b.right,Math.sin(yaw)*c).addScaledVector(b.normal,Math.sin(this.pitch)).normalize();}
  update(dt,time){
   if(this.enabled===false){this.punchChargeSound.hold(false);return;}if(this.isPaused()){this.punchChargeSound.hold(false);this.critical.cancel();this.clearWeldInput();return;}
@@ -356,7 +363,7 @@ export class Speedster {
   }});
  }
  activateStorm(){if(!this.active||this.settingsOpen||this.isPaused()||this.critical.stunned){this.strikePending=this.orbPending=this.bombPending=false;return;}if(this.keys.has('c')&&this.bomb.ready&&this.energy.amount>=VOLT_BOMB.cost)this.bombPending=true;   // buffered: holding C throws as soon as the bomb recharges
- if(this.bombPending){this.bombPending=false;this.throwBomb();}if(this.strikePending){this.updateCamera(0);const point=new THREE.Vector3().copy(this.motion.position);if(this.storm.callStrike(point,this.energy))sfx.play('voltStrikeBuild',{at:point,volume:1,priority:true});else{
+ if(this.bombPending){this.bombPending=false;this.throwBomb();}if(this.strikePending){this.updateCamera(0);const point=this.strikeGroundPoint();if(this.storm.callStrike(point,this.energy))sfx.play('voltStrikeBuild',{at:point,volume:1,priority:true});else{
    const message=this.storm.strikeCooldown>0?'SKY STRIKE RECHARGING':
     'SKY STRIKE NEEDS '+VOLT_STORM.strikeCost+' CHARGE';
    this.feedback.message(message);
