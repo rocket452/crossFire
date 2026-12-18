@@ -1,5 +1,5 @@
 import {audioOptionsHtml,bindAudioOptions} from './audio-options.js?v=flare-1';
-import {loadoutSummaryHtml} from './quick-loadout.js?v=merge-3';
+import {loadoutSummaryHtml} from './quick-loadout.js?v=merge-4';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Escape during a mission opens this pause menu: Resume, restart, or quit. The game is paused while it is open.
 // Native <dialog> so the rest of the page's "a dialog is open" guards already hold the controls still.

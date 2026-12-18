@@ -4,9 +4,9 @@ let seed=12345;Math.random=()=>((seed=Math.imul(seed^seed>>>15,2246822507)+10139
 const root=new URL('../dist/',import.meta.url).href;
 const T=await import(root+'vendor/three.module.js');
 const {UnitDamage}=await import(root+'combat-collision.js');
-const {DestructionWorld}=await import(root+'destruction.js?v=r211x');
+const {DestructionWorld}=await import(root+'destruction.js?v=merge-4');
 const {PYROCLAST}=await import(root+'pyroclast-config.js?v=461');
-const {Pyroclast}=await import(root+'pyroclast.js?v=merge-3');
+const {Pyroclast}=await import(root+'pyroclast.js?v=merge-4');
 
 function fixture({protectedHero=false,dt=1/60}={}){
  const scene=new T.Scene(),events=[],impacts=[],worldImpacts=[],deaths=[];let pyro;

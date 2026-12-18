@@ -154,7 +154,9 @@ missionWorld.damageChunk(towerChunk,25,{source:'siege-walker'});
 assert(towerChunk.hp<hp);
 console.log('PASS Mission 1 fits twelve destructible high-rises and keeps the hero staging area clear');
 
-const {RELAY}=await import('../dist/wave-defense.js');
+// Exercise the destructible relay asset explicitly. Wave defense now uses a
+// separate evacuation rocket with no city facade or floor dimensions.
+const RELAY={id:'relay-fixture',x:0,z:0,asset:'relay',solidPaint:true,footprint:20,floors:24};
 const relayCity=new AssetCity(asset,manifest),relayWorld=new DestructionWorld(),relayBatches={};
 const [relay]=relayCity.fitEvacuationBuildings([RELAY]);
 const towerAsset=relayCity.assets.relay;

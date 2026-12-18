@@ -1,4 +1,4 @@
-import {sfx} from './sfx.js?v=merge-3';
+import {sfx} from './sfx.js?v=merge-4';
 import * as THREE from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
 
@@ -289,6 +289,36 @@ function makeSmokeTexture() {
 }
 
 // Mission 3 starts with the city already burning. Crossed instanced billboards keep the flames readable from every camera angle.
+// These instanced planes only rotate around Y. Write Three's column-major
+// compose result directly, retaining the quaternion half-angle arithmetic.
+function placePlane(mesh,i,x,y,z,yaw,width,height,depth=1){
+  const a=mesh.instanceMatrix.array,j=i*16;
+  const q=Math.sin(yaw*.5),c=1-q*(q+q),sn=Math.cos(yaw*.5)*(q+q);
+  a[j]=c*width; a[j+1]=0; a[j+2]=-sn*width; a[j+3]=0;
+  a[j+4]=0; a[j+5]=height; a[j+6]=0; a[j+7]=0;
+  a[j+8]=sn*depth; a[j+9]=0; a[j+10]=c*depth; a[j+11]=0;
+  a[j+12]=x; a[j+13]=y; a[j+14]=z; a[j+15]=1;
+}
+
+function animateFlames(field,time){
+  for(let i=0;i<field.flames.length;i++){
+    const f=field.flames[i];
+    if(field.destroyedBuildings?.has(f.buildingId))continue;
+    const flicker=.75+.25*Math.sin(time*9+f.phase)+.12*Math.sin(time*23+f.phase*2);
+    const sway=Math.sin(time*3.7+f.phase)*f.width*.12;
+    const yaw=Math.sin(time*2+f.phase)*.12,twist=Math.sin(time*5.3+f.phase)*.12;
+    const x=f.x+sway,y=f.baseY+f.height*.5,z=f.z-sway*.35;
+    for(let side=0;side<2;side++){
+      const angle=side*Math.PI/2+yaw;
+      placePlane(field.fireLayers[side],i,x,y,z,angle,f.width*flicker,f.height*(.94+.06*flicker));
+      placePlane(field.fireCores[side],i,x,y-f.height*.04,z,angle,f.width*.43*flicker,f.height*.43*(.94+.06*flicker));
+      const tongue=.72+.28*(.5+.5*Math.sin(time*15+f.phase*2.7+side*1.8));
+      placePlane(field.fireTips[side],i,f.x+sway*1.45,f.baseY+f.height*.72,f.z-sway*.45,
+        angle+twist,f.width*.42*tongue,f.height*.39*(.82+.18*flicker));
+    }
+  }
+}
+
 export class CityFire {
   constructor(scene, buildings = []) {
     this.scene = scene;
@@ -374,41 +404,21 @@ export class CityFire {
   }
 
   update(dt, time) {
-    for (let i = 0; i < this.flames.length; i++) {
-      const flame = this.flames[i];
-      if(this.destroyedBuildings.has(flame.buildingId))continue;
-      const flicker = .75 + .25 * Math.sin(time * 9 + flame.phase) + .12 * Math.sin(time * 23 + flame.phase * 2);
-      const sway = Math.sin(time * 3.7 + flame.phase) * flame.width * .12;
-      for (let side = 0; side < 2; side++) {
-        const angle = side * Math.PI / 2 + Math.sin(time * 2 + flame.phase) * .12;
-        const place = (mesh, scale, lift) => {
-          this.dummy.position.set(flame.x + sway, flame.baseY + flame.height * .5 + lift, flame.z - sway * .35);
-          this.dummy.rotation.set(0, angle, 0); this.dummy.scale.set(flame.width * scale * flicker, flame.height * scale * (.94 + .06 * flicker), 1);
-          this.dummy.updateMatrix(); mesh.setMatrixAt(i, this.dummy.matrix);
-        };
-        place(this.fireLayers[side], 1, 0); place(this.fireCores[side], .43, -flame.height * .04);
-        const tongue=.72+.28*(.5+.5*Math.sin(time*15+flame.phase*2.7+side*1.8));
-        this.dummy.position.set(flame.x+sway*1.45,flame.baseY+flame.height*.72,flame.z-sway*.45);
-        this.dummy.rotation.set(0,angle+Math.sin(time*5.3+flame.phase)*.12,0);
-        this.dummy.scale.set(flame.width*.42*tongue,flame.height*.39*(.82+.18*flicker),1);this.dummy.updateMatrix();this.fireTips[side].setMatrixAt(i,this.dummy.matrix);
-      }
-    }
+    animateFlames(this,time);
     for(let i=0;i<this.glowSpots.length;i++){
       const glow=this.glowSpots[i];if(this.destroyedBuildings.has(glow.buildingId))continue;
       const pulse=.65+.35*(.5+.5*Math.sin(time*8.5+glow.phase))+.1*Math.sin(time*21+glow.phase*1.9);
-      this.dummy.position.set(glow.x,glow.y,glow.z);this.dummy.rotation.set(0,0,0);this.dummy.scale.set(glow.radius*pulse,1,glow.radius*.72*pulse);this.dummy.updateMatrix();
-      this.groundGlows.setMatrixAt(i,this.dummy.matrix);this.groundGlows.setColorAt(i,_color.setRGB(1,.16+.1*pulse,.012));
+      placePlane(this.groundGlows,i,glow.x,glow.y,glow.z,0,glow.radius*pulse,1,glow.radius*.72*pulse);
+      this.groundGlows.setColorAt(i,_color.setRGB(1,.16+.1*pulse,.012));
     }
     for (let i = 0; i < this.embers.length; i++) {
       const ember = this.embers[i], cycle = (time * .72 + (ember.phase % 3) / 3) % 1;
       if(this.destroyedBuildings.has(ember.buildingId))continue;
       const drift = Math.sin(time * 2.5 + ember.phase) * (1 + cycle * 2);
       for (let side = 0; side < 2; side++) {
-        this.dummy.position.set(ember.x + drift, ember.baseY + cycle * ember.height, ember.z - drift * .35);
-        this.dummy.rotation.set(0, side * Math.PI / 2 + ember.phase, 0);
         const size = ember.size * (.22 + (1 - cycle) * .78);
-        this.dummy.scale.set(size, size * 1.7, 1); this.dummy.updateMatrix();
-        this.emberLayers[side].setMatrixAt(i, this.dummy.matrix);
+        placePlane(this.emberLayers[side],i,ember.x + drift, ember.baseY + cycle * ember.height, ember.z - drift * .35,
+          side * Math.PI / 2 + ember.phase, size, size * 1.7);
       }
     }
     for (let i = 0; i < this.smoke.length; i++) {
@@ -416,11 +426,9 @@ export class CityFire {
       if(this.destroyedBuildings.has(puff.buildingId))continue;
       const drift = Math.sin(time * .36 + puff.phase) * puff.scale * .14;
       for (let side = 0; side < 2; side++) {
-        this.dummy.position.set(puff.x + drift, puff.baseY + cycle * puff.height, puff.z - drift * .4);
-        this.dummy.rotation.set(0, side * Math.PI / 2 + puff.phase, 0);
         const size = puff.scale * (.8 + cycle * .7);
-        this.dummy.scale.set(size, size * (1.15 + cycle * .45), 1); this.dummy.updateMatrix();
-        this.smokeLayers[side].setMatrixAt(i, this.dummy.matrix);
+        placePlane(this.smokeLayers[side],i,puff.x + drift, puff.baseY + cycle * puff.height, puff.z - drift * .4,
+          side * Math.PI / 2 + puff.phase, size, size * (1.15 + cycle * .45));
       }
     }
     for (const mesh of [...this.fireLayers, ...this.fireCores, ...this.fireTips, ...this.smokeLayers, ...this.emberLayers]) mesh.instanceMatrix.needsUpdate = true;
@@ -441,7 +449,7 @@ export class RubbleField {
     this.flames = [];
     const rubbleMaterial = new THREE.MeshStandardMaterial({ color: '#2a2420', roughness: 1 });
     // Each ruin sends up tall dark smoke columns; they read from across the city.
-    this.smoke = [];this.dummy = new THREE.Object3D();
+    this.smoke = [];
     const smokeMaterial = new THREE.MeshBasicMaterial({ map: makeSmokeTexture(), transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
     this.smokeLayers = [new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), smokeMaterial, spots.length * 5 + 1), new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), smokeMaterial, spots.length * 5 + 1)];
     for (const mesh of this.smokeLayers) { mesh.count = 0; mesh.frustumCulled = false; this.group.add(mesh); }
@@ -452,21 +460,23 @@ export class RubbleField {
     this.fireCores = [0, 1].map(() => new THREE.InstancedMesh(plane, fireMaterial, fireCount));
     this.fireTips = [0, 1].map(() => new THREE.InstancedMesh(plane, fireMaterial, fireCount));
     for (const mesh of [...this.fireLayers, ...this.fireCores, ...this.fireTips]) { mesh.count = 0; mesh.frustumCulled = false; this.group.add(mesh); }
+    // One locally culled solid per pile. Smoke and fire remain independently animated.
     for (const [i, spot] of spots.entries()) {
       const footprint = Math.max(6, spot.footprint ?? 10);
       const height = 1.1 + (i % 3) * .45;
       for (let k = 0; k < 5; k++) this.smoke.push({ x: spot.x + Math.cos(i + k * 1.9) * footprint * .15, z: spot.z + Math.sin(i + k * 1.9) * footprint * .15, baseY: height, phase: i * 1.3 + k * 2.1, scale: footprint * (.7 + k * .08), height: 30 + (i % 4) * 6 });
-      const pile = new THREE.Mesh(new THREE.BoxGeometry(footprint * .55, height, footprint * .5), rubbleMaterial);
-      pile.position.set(spot.x, height / 2, spot.z);
-      pile.rotation.y = i * .7;
-      this.group.add(pile);
-      for (let k = 0; k < 3; k++) {
-        const size = 1.2 + k * .5;
-        const piece = new THREE.Mesh(new THREE.BoxGeometry(size, .55, size * .8), rubbleMaterial);
-        piece.position.set(spot.x + Math.cos(k * 2.1) * footprint * .32, .28, spot.z + Math.sin(k * 2.1) * footprint * .32);
-        piece.rotation.set(k * .4, k * 1.1, k * .2);
-        this.group.add(piece);
+      const pieces=[new THREE.BoxGeometry(footprint*.55,height,footprint*.5)
+        .rotateY(i*.7).translate(spot.x,height/2,spot.z)];
+      for(let k=0;k<3;k++){
+        const size=1.2+k*.5;
+        pieces.push(new THREE.BoxGeometry(size,.55,size*.8)
+          .applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(k*.4,k*1.1,k*.2)))
+          .translate(spot.x+Math.cos(k*2.1)*footprint*.32,.28,spot.z+Math.sin(k*2.1)*footprint*.32));
       }
+      const pile=new THREE.Mesh(mergeGeometries(pieces),rubbleMaterial);
+      for(const piece of pieces)piece.dispose();
+      pile.matrixAutoUpdate=false;
+      this.group.add(pile);
       for (let k = 0; k < 2; k++) {
         this.flames.push({ x: spot.x + (k - .5) * footprint * .3, z: spot.z + (k ? -.3 : .3) * footprint * .3, baseY: height, phase: i * 1.9 + k * 2.1, width: 4.2 + footprint * .28, height: 9 + (i % 3) * 2 });
       }
@@ -478,32 +488,13 @@ export class RubbleField {
     for (let i = 0; i < this.smoke.length; i++) {
       const puff = this.smoke[i], cycle = (time * .1 + (puff.phase % 5) / 5) % 1, drift = Math.sin(time * .3 + puff.phase) * puff.scale * .2 + cycle * 6;
       for (let side = 0; side < 2; side++) {
-        this.dummy.position.set(puff.x + drift, puff.baseY + cycle * puff.height, puff.z - drift * .4);
-        this.dummy.rotation.set(0, side * Math.PI / 2 + puff.phase, 0);
         const size = puff.scale * (.8 + cycle * 1.1);
-        this.dummy.scale.set(size, size * (1.2 + cycle * .5), 1); this.dummy.updateMatrix();
-        this.smokeLayers[side].setMatrixAt(i, this.dummy.matrix);
+        placePlane(this.smokeLayers[side],i,puff.x + drift, puff.baseY + cycle * puff.height, puff.z - drift * .4,
+          side * Math.PI / 2 + puff.phase, size, size * (1.2 + cycle * .5));
       }
     }
     for (const mesh of this.smokeLayers) { mesh.count = this.smoke.length; mesh.instanceMatrix.needsUpdate = true; }
-    for (let i = 0; i < this.flames.length; i++) {
-      const flame = this.flames[i];
-      const flicker = .75 + .25 * Math.sin(time * 9 + flame.phase) + .12 * Math.sin(time * 23 + flame.phase * 2);
-      const sway = Math.sin(time * 3.7 + flame.phase) * flame.width * .12;
-      for (let side = 0; side < 2; side++) {
-        const angle = side * Math.PI / 2 + Math.sin(time * 2 + flame.phase) * .12;
-        const place = (mesh, scale, lift) => {
-          this.dummy.position.set(flame.x + sway, flame.baseY + flame.height * .5 + lift, flame.z - sway * .35);
-          this.dummy.rotation.set(0, angle, 0); this.dummy.scale.set(flame.width * scale * flicker, flame.height * scale * (.94 + .06 * flicker), 1);
-          this.dummy.updateMatrix(); mesh.setMatrixAt(i, this.dummy.matrix);
-        };
-        place(this.fireLayers[side], 1, 0); place(this.fireCores[side], .43, -flame.height * .04);
-        const tongue = .72 + .28 * (.5 + .5 * Math.sin(time * 15 + flame.phase * 2.7 + side * 1.8));
-        this.dummy.position.set(flame.x + sway * 1.45, flame.baseY + flame.height * .72, flame.z - sway * .45);
-        this.dummy.rotation.set(0, angle + Math.sin(time * 5.3 + flame.phase) * .12, 0);
-        this.dummy.scale.set(flame.width * .42 * tongue, flame.height * .39 * (.82 + .18 * flicker), 1); this.dummy.updateMatrix(); this.fireTips[side].setMatrixAt(i, this.dummy.matrix);
-      }
-    }
+    animateFlames(this,time);
     for (const mesh of [...this.fireLayers, ...this.fireCores, ...this.fireTips]) mesh.instanceMatrix.needsUpdate = true;
   }
 }

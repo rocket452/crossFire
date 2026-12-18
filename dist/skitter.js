@@ -1,6 +1,6 @@
-import {sfx} from './sfx.js?v=merge-3';
+import {sfx} from './sfx.js?v=merge-4';
 import * as THREE from './vendor/three.module.js';
-import {EvacRaider} from './evac-raider.js?v=merge-3';
+import {EvacRaider} from './evac-raider.js?v=merge-4';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=mireguard-pairs-260';
 import {SKITTER} from './skitter-config.js?v=521';
 import {SkitterModel} from './skitter-model.js?v=496';

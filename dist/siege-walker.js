@@ -1,4 +1,4 @@
-import {WalkerFall} from './walker-fall.js?v=collapse-2';
+import {WalkerFall} from './walker-fall.js?v=merge-4';
 import {ENEMY_ALERT} from './enemy-alert.js?v=421';
 import {WalkerWeapons,WALKER_WEAPON_HIT_MULTIPLIER} from './walker-weapons.js?v=r378x';
 import {CannonTracking,CANNON_TRACKING} from './cannon-tracking.js?v=beam-tracking-150';
@@ -6,7 +6,7 @@ import * as THREE from './vendor/three.module.js';
 import {trackedBeamWarningPlan} from './beam-aim.js?v=beam-tracking-61';
 import {BeamCycle} from './beam-cycle.js?v=384';
 import {WalkerGait,solveLegKnee,angleDelta,WALKER_TURN_SPEED} from './walker-gait.js?v=384';
-import {sfx} from './sfx.js?v=merge-3';
+import {sfx} from './sfx.js?v=merge-4';
 
 const SNIPER_BARREL_Y=1.4;
 const SNIPER_BARREL_BASE=1.9;

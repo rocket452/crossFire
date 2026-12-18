@@ -1,17 +1,18 @@
+import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
 import * as THREE from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=merge-3';
-import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=merge-3';
+import {sfx} from './sfx.js?v=merge-4';
+import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=merge-4';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r378x';
 import {scaledCount,missileInterval} from './mission-difficulty.js?v=merge-1';
-import {Dreadnought} from './dreadnought.js?v=merge-3';
+import {Dreadnought} from './dreadnought.js?v=merge-4';
 import {MissionMusic} from './mission-music.js?v=flare-1';
-import {Mission1Battle} from './mission1-battle.js?v=merge-3';
+import {Mission1Battle} from './mission1-battle.js?v=merge-4';
 import {MissionDialogue} from './mission-dialogue.js?v=mission2-shield-dialogue-1';
 import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds,mission2Solids} from './mission2-map.js?v=gm-1';
 import {lodStep,perfTradeoffs} from './perf-tradeoffs.js?v=r378x';
 import {buildHeavyMissile,flickerMissile,MissileSmoke,MISSILE_SCALE} from './mission2-missile.js?v=blowup-1';
 import {MissionCheckpoints} from './mission-checkpoints.js?v=ckpt-1';
-import {segmentBoxFraction} from './combat-collision.js?v=npc-1';
+import {segmentBoxFraction} from './combat-collision.js?v=merge-4';
 // Mission 2 — Dreadnought fleet. Four DREADNOUGHT battleships cruise in from the open ground north of the city in
 // formation. Each one joins the fight (its full boss AI) when it crosses its engagement line; the mission is won when
 // all four are down.
@@ -272,6 +273,20 @@ export class Mission2Battle{
   const beacon=new THREE.Mesh(new THREE.CylinderGeometry(.28,.4,2.8,8),stripe);beacon.position.set(0,8.4,0);root.add(beacon);
   const beaconTip=new THREE.Mesh(new THREE.SphereGeometry(.58,10,8),glass);beaconTip.position.set(0,9.85,0);root.add(beaconTip);
   for(let i=0;i<8;i++){const a=i*Math.PI/4,x=Math.cos(a)*7.1,z=Math.sin(a)*7.1,p=new THREE.Mesh(new THREE.BoxGeometry(.45,2.2,.45),titanium);p.position.set(x,1.8,z);root.add(p);const lamp=new THREE.Mesh(new THREE.BoxGeometry(.16,1.2,.5),neon);lamp.position.set(x,1.9,z);lamp.rotation.y=-a;root.add(lamp);}
+  // Bake fixed, opaque parts in bunker space before adding the live shield.
+  // All parts here own their geometry and share six material instances.
+  for(const material of [shell,dark,stripe,titanium,neon,glass]){
+   const parts=root.children.filter(part=>part.material===material);
+   if(parts.length<2)continue;
+   const geometry=mergeGeometries(parts.map(part=>{
+    part.updateMatrix();
+    return part.geometry.applyMatrix4(part.matrix);
+   }));
+   for(const part of parts){root.remove(part);part.geometry.dispose();}
+   root.add(new THREE.Mesh(geometry,material));
+  }
+  for(const part of root.children){part.updateMatrix();part.matrixAutoUpdate=false;}
+  root.updateMatrix();root.matrixAutoUpdate=false;
   const shield=this.makeBunkerShield(root);
   return{root,shield,health:MISSION2.bunker.health,maxHealth:MISSION2.bunker.health,hud:null,reset(){this.health=this.maxHealth;this.shield.reset();this.root.visible=false;this.hideHud();},showHud(){if(this.hud||typeof document==='undefined'||!document.createElement)return;const el=document.createElement('div');el.className='mission2-bunker-hud';el.innerHTML='<b>CIVILIAN EVACUATION BUNKER</b><span class="mission2-bunker-value"></span><i><em></em></i>'; (document.getElementById('viewport')||document.body).append(el);this.hud=el;},updateHud(){if(!this.hud)return;const pct=Math.max(0,this.health/this.maxHealth*100);this.hud.querySelector('em').style.width=pct+'%';this.hud.querySelector('.mission2-bunker-value').textContent=Math.ceil(pct)+'%';},hideHud(){this.hud?.remove();this.hud=null;}};
  }

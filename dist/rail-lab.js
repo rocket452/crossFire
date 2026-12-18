@@ -1,5 +1,5 @@
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {createRailView} from './rail-view.js?v=merge-3';
+import {createRailView} from './rail-view.js?v=merge-4';
 import * as T from './vendor/three.module.js';
 import {RailMotion} from './rail-motion.js';
 

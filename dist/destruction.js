@@ -1,8 +1,8 @@
-import {SectionQueryGrid} from './section-query-grid.js?v=r378x';
+import {SectionQueryGrid} from './section-query-grid.js?v=merge-4';
 import * as CANNON from './vendor/cannon-es.js';
-import {CityBroadphase} from './physics-grid.js?v=r378x';
+import {CityBroadphase} from './physics-grid.js?v=merge-4';
 import {getPreset,getQuality,onApply} from './quality-presets.js?v=r378x';
-import {segmentBoxFraction} from './combat-collision.js?v=npc-1';
+import {segmentBoxFraction} from './combat-collision.js?v=merge-4';
 import {perfTradeoffs} from './perf-tradeoffs.js?v=r378x';
 export const BUILDING_DURABILITY_MULTIPLIER=1.3;
 export const BUILDING_COLLISION_RELEASE_FRACTION=.75;
@@ -14,7 +14,7 @@ const sectionHealth=type=>({column:10,slab:6,wall:4}[type]??4)*BUILDING_DURABILI
 export class DestructionWorld {
  constructor({onDamage=()=>{},onDetach=()=>{},onCollapse=()=>{},onBuildingDestroyed=()=>{},onFreeze=()=>{},onMove=()=>{},maxDynamic=160,playerReserve=0}={}){
   this.world=new CANNON.World({gravity:new CANNON.Vec3(0,-9.81,0),allowSleep:true});this.world.broadphase=new CityBroadphase();this.world.collisionMatrix=new CANNON.ObjectCollisionMatrix();this.world.collisionMatrixPrevious=new CANNON.ObjectCollisionMatrix();this.presetIterations=getPreset(getQuality()).physicsIterations;onApply(p=>{this.presetIterations=p.physicsIterations;this.applyPerfDebris();});this.world.defaultContactMaterial.friction=.62;this.world.defaultContactMaterial.restitution=.07;
-  this.chunks=[];this.queryGrid=new SectionQueryGrid();this.chunks.querySegment=(a,b,r)=>this.queryGrid.query(a,b,r);this.buildings=new Map();this.dynamic=[];this.falling=new Set();this.wrecks=[];this.robotWrecks=new Map();this.queue=[];this.pending=new Set();this.groundContacts=new Set();this.terrainBodies=new Set();this.terrainSlopes=[];this.collisionlessFragments=0;this.clock=0;this.impacts=0;this.detached=0;this.collapses=0;this.baseMaxDynamic=maxDynamic;this.presetDebris=getPreset(getQuality()).maxActiveDebris;onApply(p=>{this.presetDebris=p.maxActiveDebris;this.applyPerfDebris();});this.playerReserve=Math.max(0,Math.min(maxDynamic-1,playerReserve));this.applyPerfDebris();perfTradeoffs.onChange(id=>{if(id==='debris')this.applyPerfDebris();});this.onDamage=onDamage;this.onDetach=onDetach;this.onCollapse=onCollapse;this.onBuildingDestroyed=onBuildingDestroyed;this.onFreeze=onFreeze;this.onMove=onMove;
+  this.chunks=[];this.queryGrid=new SectionQueryGrid();this.chunks.querySegment=(a,b,r,impact)=>this.queryGrid.query(a,b,r,impact);this.buildings=new Map();this.dynamic=[];this.falling=new Set();this.wrecks=[];this.robotWrecks=new Map();this.queue=[];this.pending=new Set();this.groundContacts=new Set();this.terrainBodies=new Set();this.terrainSlopes=[];this.collisionlessFragments=0;this.clock=0;this.impacts=0;this.detached=0;this.collapses=0;this.baseMaxDynamic=maxDynamic;this.presetDebris=getPreset(getQuality()).maxActiveDebris;onApply(p=>{this.presetDebris=p.maxActiveDebris;this.applyPerfDebris();});this.playerReserve=Math.max(0,Math.min(maxDynamic-1,playerReserve));this.applyPerfDebris();perfTradeoffs.onChange(id=>{if(id==='debris')this.applyPerfDebris();});this.onDamage=onDamage;this.onDetach=onDetach;this.onCollapse=onCollapse;this.onBuildingDestroyed=onBuildingDestroyed;this.onFreeze=onFreeze;this.onMove=onMove;
   const ground=new CANNON.Body({mass:0,shape:new CANNON.Plane()});ground.quaternion.setFromEuler(-Math.PI/2,0,0);ground.position.y=.08;ground.aabbNeedsUpdate=true;this.world.addBody(ground);this.terrainBodies.add(ground);
  }
  // Performance switch 5 (less debris): fewer debris bodies and falling sections, earlier settling, fewer solver passes.
@@ -50,7 +50,7 @@ export class DestructionWorld {
   if(track){body.removeEventListener('collide',track.onContact);this.robotWrecks.delete(body);}
   const index=this.wrecks.indexOf(body);
   if(index<0)return;
-  this.world.removeBody(body);this.wrecks.splice(index,1);this.world.broadphase.markStaticsDirty();
+  this.world.removeBody(body);this.wrecks.splice(index,1);this.world.broadphase.markStaticsDirty(body);
  }
  expireRobotWrecks(){
   for(const [body,track] of this.robotWrecks){
@@ -72,9 +72,9 @@ export class DestructionWorld {
   // pieces outward and upward at up to 26 m/s with scatter and spin so they really fly; no extra bodies, so it costs nothing.
   const power=strength>3.5,speed=power?Math.min(26,7+(strength-3.5)*2.4)*(.7+Math.random()*.45):Math.min(7,strength*2.0),lift=power?speed*.38:0;
   c.body.applyImpulse(new CANNON.Vec3(delta.x*speed*c.body.mass,(Math.max(-.1,delta.y)*speed+1.3+lift)*c.body.mass,delta.z*speed*c.body.mass));
-  if(power){const spin=Math.min(9,speed*.3);c.body.angularVelocity.set(delta.z*spin+(Math.random()-.5)*spin,(Math.random()-.5)*spin,-delta.x*spin+(Math.random()-.5)*spin);}else c.body.angularVelocity.set(delta.z*.7,.23,-delta.x*.7);c.body.linearDamping=.12;c.body.angularDamping=.3;c.body.sleepSpeedLimit=.25;c.body.sleepTimeLimit=1.5;this.dynamic.push(c);this.queryGrid.release(c);if(!c.hasDetached){this.detached++;c.hasDetached=true;}this.world.broadphase.markStaticsDirty();this.onDetach(c);this.recordDestroyed(c);return true;
+  if(power){const spin=Math.min(9,speed*.3);c.body.angularVelocity.set(delta.z*spin+(Math.random()-.5)*spin,(Math.random()-.5)*spin,-delta.x*spin+(Math.random()-.5)*spin);}else c.body.angularVelocity.set(delta.z*.7,.23,-delta.x*.7);c.body.linearDamping=.12;c.body.angularDamping=.3;c.body.sleepSpeedLimit=.25;c.body.sleepTimeLimit=1.5;this.dynamic.push(c);this.queryGrid.release(c);if(!c.hasDetached){this.detached++;c.hasDetached=true;}this.world.broadphase.markStaticsDirty(c.body);this.onDetach(c);this.recordDestroyed(c);return true;
  }
- freeze(c){const i=this.dynamic.indexOf(c);if(i>=0)this.dynamic.splice(i,1);this.falling.delete(c);c.state='settled';c.body.type=CANNON.Body.STATIC;c.body.mass=0;c.body.velocity.setZero();c.body.angularVelocity.setZero();c.body.updateMassProperties();this.world.broadphase.markStaticsDirty();this.onFreeze(c);}
+ freeze(c){const i=this.dynamic.indexOf(c);if(i>=0)this.dynamic.splice(i,1);this.falling.delete(c);c.state='settled';c.body.type=CANNON.Body.STATIC;c.body.mass=0;c.body.velocity.setZero();c.body.angularVelocity.setZero();c.body.updateMassProperties();this.world.broadphase.markStaticsDirty(c.body);this.onFreeze(c);}
  // Process terrain contacts after Cannon finishes stepping; keep the landed mesh in place.
  disableGroundedCollision(c){if(c.collisionDisabled||!c.hasDetached)return;c.collisionDisabled=true;c.body.collisionFilterMask=0;c.body.collisionResponse=false;this.collisionlessFragments++;this.freeze(c);}
  // Count each original section once, including structural collapse detachments.
@@ -95,8 +95,8 @@ export class DestructionWorld {
     }else{c.body.velocity.set(Math.sin(angle)*.65,-.3,Math.cos(angle)*.65);c.body.angularVelocity.set(Math.cos(angle)*.45,.12,Math.sin(angle)*.45);}
    }
    c.state='falling';c.body.type=CANNON.Body.STATIC;c.body.mass=0;c.body.updateMassProperties();this.falling.add(c);
+   this.world.broadphase.markStaticsDirty(c.body);
   }
-  this.world.broadphase.markStaticsDirty();
  }
  terrainHeight(x,z){let y=.08;for(const t of this.terrainSlopes)y=Math.max(y,.08+t.height-Math.abs(x-t.x)*t.slopeX-Math.abs(z-t.z)*t.slopeZ);return y;}
  stepReleasedDebris(dt){
@@ -161,7 +161,11 @@ export class DestructionWorld {
    }
   }
   // The directly hit section receives full damage once; neighbors receive falloff.
-  for(const c of this.chunks){if(c===direct||c.collisionDisabled||c.state!=='intact')continue;const p=c.body.position,dx=p.x-point.x,dy=p.y-point.y,dz=p.z-point.z,d=Math.hypot(dx,dy,dz);const reach=radius+Math.min(1.6,Math.max(...c.size)*.25);if(d>reach)continue;this.damageChunk(c,power*Math.max(.20,1-d/(reach+.1)),{source});affected.add(c.building);if(c.hp<=0)this.queueDetach(c,point,power*.14);}
+  for(const c of this.chunks){if(c===direct||c.collisionDisabled||c.state!=='intact')continue;const p=c.body.position,dx=p.x-point.x,dy=p.y-point.y,dz=p.z-point.z;
+   // Reject distant sections before computing the exact falloff. Keep chunk order.
+   const limit=radius+1.6;
+   if(Math.abs(dx)>limit||Math.abs(dy)>limit||Math.abs(dz)>limit)continue;
+   const d=Math.hypot(dx,dy,dz),reach=radius+Math.min(1.6,Math.max(...c.size)*.25);if(d>reach)continue;this.damageChunk(c,power*Math.max(.20,1-d/(reach+.1)),{source});affected.add(c.building);if(c.hp<=0)this.queueDetach(c,point,power*.14);}
   // Nearby detached bodies retain their damage tint and respond to blast impulse.
   for(const c of this.dynamic){const d=c.body.position.vsub(new CANNON.Vec3(point.x,point.y,point.z));const length=d.length();if(c!==direct&&length<radius)this.damageChunk(c,power*Math.max(.20,1-length/(radius+.1)),{source});if(length<radius*2&&length>.05){d.normalize();d.scale((1-length/(radius*2))*power*.18*c.body.mass,d);c.body.wakeUp();c.body.applyImpulse(d);}}
   for(const id of affected)this.checkSupports(id);
@@ -186,7 +190,7 @@ export class DestructionWorld {
   for(const c of this.groundContacts)this.disableGroundedCollision(c);this.groundContacts.clear();
   this.stepReleasedDebris(dt);
   this.expireRobotWrecks();
-  for(const b of this.wrecks)if(b.type===CANNON.Body.DYNAMIC&&b.sleepState===CANNON.Body.SLEEPING){b.type=CANNON.Body.STATIC;b.mass=0;b.updateMassProperties();this.world.broadphase.markStaticsDirty();}
+  for(const b of this.wrecks)if(b.type===CANNON.Body.DYNAMIC&&b.sleepState===CANNON.Body.SLEEPING){b.type=CANNON.Body.STATIC;b.mass=0;b.updateMassProperties();this.world.broadphase.markStaticsDirty(b);}
   for(const c of [...this.dynamic])if(c.body.sleepState===CANNON.Body.SLEEPING||(this.clock-c.born>this.debrisSeconds&&c.body.velocity.length()<.3))this.freeze(c);
  }
  reset(){this.queryGrid.reset();for(const b of [...this.wrecks])this.removeWreck(b);for(const c of this.chunks){c.state='intact';c.hasDetached=false;c.collisionDisabled=false;c.body.collisionFilterMask=-1;c.body.collisionResponse=true;c.hp=c.maxHp;c.scorch=0;c.body.type=CANNON.Body.STATIC;c.body.mass=0;c.body.position.set(c.x,c.y,c.z);c.body.quaternion.setFromEuler(0,c.yaw||0,0);c.body.velocity.setZero();c.body.angularVelocity.setZero();this.resizeCollider(c,.5);c.body.updateMassProperties();c.body.aabbNeedsUpdate=true;}this.dynamic=[];this.falling.clear();this.queue=[];this.pending.clear();this.groundContacts.clear();this.collisionlessFragments=0;this.clock=this.impacts=this.detached=this.collapses=0;for(const b of this.buildings.values()){b.failed.clear();b.destroyed.clear();b.collisionDisabled=false;}this.world.broadphase.markStaticsDirty();}

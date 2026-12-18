@@ -20,7 +20,7 @@ const dist=path.resolve(__dirname,'../dist');
   await page.goto('http://audio.test/');
   await page.evaluate(async()=>{
    const {installMenuFeedback}=await import('/feedback-sounds.js');
-   const {sfx}=await import('/sfx.js?v=merge-3');
+   const {sfx}=await import('/sfx.js?v=merge-4');
    sfx.unlock();await sfx.ctx.resume();
    for(const name of ['helicopterRotor','dreadnoughtEngine','droneEngine']){
     const buf=await sfx.clip(name,0);
@@ -61,7 +61,7 @@ const dist=path.resolve(__dirname,'../dist');
   assert.deepEqual(results.map(x=>x.name),['missionVictory','missionDefeat','missionDefeat']);
   assert.ok(results.every(x=>x.priority&&!x.at));
   const held=await page.evaluate(async()=>{
-   const {HoldSound}=await import('/hold-sound.js?v=merge-3');
+   const {HoldSound}=await import('/hold-sound.js?v=merge-4');
    calls.length=0;
    const charge=new HoldSound('/audio/missing.wav',{fallback:'heldCharge',at:{x:1,y:2,z:3}});
    charge.hold(true);

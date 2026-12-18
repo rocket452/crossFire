@@ -1,11 +1,11 @@
-import {TitanWreck} from './titan-wreck.js?v=merge-3';
-import {HaywireFlight} from './titan-haywire.js?v=pinwheel-1';
-import {sfx} from './sfx.js?v=merge-3';
+import {TitanWreck} from './titan-wreck.js?v=merge-4';
+import {HaywireFlight} from './titan-haywire.js?v=merge-4';
+import {sfx} from './sfx.js?v=merge-4';
 import * as THREE from './vendor/three.module.js';
 import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r378x';
 import {TITAN} from './titan-config.js?v=boots-1';
 import {TitanFX,TITAN_HOT,TITAN_GOLD,TITAN_RED} from './titan-fx.js?v=pinwheel-1';
-import {segmentBoxFraction} from './combat-collision.js?v=npc-1';
+import {segmentBoxFraction} from './combat-collision.js?v=merge-4';
 import {buildTitanMoves} from './titan-moves.js?v=489';
 import {cyberpunkTitan} from './titan-cyber.js?v=titan-cobalt-1';
 

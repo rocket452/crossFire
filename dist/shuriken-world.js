@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
-import {traceImpact,segmentBoxFraction} from './combat-collision.js?v=npc-1';
-import {terrainHeight,traceTerrain} from './runner-motion.js?v=feedback1';
+import {traceImpact,segmentBoxFraction} from './combat-collision.js?v=merge-4';
+import {terrainHeight,traceTerrain} from './runner-motion.js?v=merge-4';
 const v=p=>new THREE.Vector3().copy(p);
 export function tagged(object,tag){return object?.[tag]===true||object?.tags?.includes(tag)||object?.userData?.[tag]===true||object?.userData?.tags?.includes(tag);}
 export class ShurikenWorld {

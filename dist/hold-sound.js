@@ -1,4 +1,4 @@
-import {sfx} from './sfx.js?v=merge-3';
+import {sfx} from './sfx.js?v=merge-4';
 import {audioOptions} from './audio-options.js?v=flare-1';
 // A sound that plays while something is held (for example charging a punch) and fades out when it is let go.
 // Cheap to call every frame: hold(true/false). Missing files or blocked playback are harmless.

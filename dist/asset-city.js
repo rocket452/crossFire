@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {SpatialChunkBatch} from './spatial-chunk-batch.js?v=r378x';
+import {SpatialChunkBatch} from './spatial-chunk-batch.js?v=merge-4';
 import {makeRelayAsset} from './relay-design.js?v=347';
 import {ASSET_CITY} from './asset-city-config.js?v=311';
 
@@ -73,7 +73,7 @@ export class AssetCity {
   const sidewalk=new THREE.InstancedMesh(new THREE.BoxGeometry(12,.14,12),new THREE.MeshStandardMaterial({color:'#5d6180',roughness:.82}),buildings.length);
   sidewalk.name='Asset district sidewalks';sidewalk.receiveShadow=true;
   buildings.forEach((b,i)=>{dummy.position.set(b.x,.05,b.z);dummy.rotation.set(0,0,0);dummy.updateMatrix();sidewalk.setMatrixAt(i,dummy.matrix);});
-  sidewalk.computeBoundingSphere();scene.add(sidewalk);
+  sidewalk.matrixAutoUpdate=false;sidewalk.computeBoundingSphere();scene.add(sidewalk);
   this.addSigns(scene,dummy);
  }
  addSigns(scene,dummy){
@@ -98,7 +98,7 @@ export class AssetCity {
     this.attachments.get(section).push({batch,index,offset});
     this.syncAttachments(section);
    });
-   scene.add(batch);
+   batch.matrixAutoUpdate=false;scene.add(batch);
   }
  }
  applyTexture(slot, texture) {

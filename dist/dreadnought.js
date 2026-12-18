@@ -1,14 +1,14 @@
 import * as THREE from './vendor/three.module.js';
-import {DREADNOUGHT} from './dreadnought-config.js?v=merge-3';
-import {DreadnoughtModel} from './dreadnought-model.js?v=merge-3';
-import {DreadnoughtFX} from './dreadnought-fx.js?v=merge-3';
+import {DREADNOUGHT} from './dreadnought-config.js?v=merge-4';
+import {DreadnoughtModel} from './dreadnought-model.js?v=merge-4';
+import {DreadnoughtFX} from './dreadnought-fx.js?v=merge-4';
 import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r378x';
 import {DreadnoughtDebris} from './dreadnought-debris.js?v=r378x';
 import {HullSplit} from './dreadnought-split.js?v=r378x';
-import {segmentBoxFraction} from './combat-collision.js?v=npc-1';
-import {sfx} from './sfx.js?v=merge-3';
+import {segmentBoxFraction} from './combat-collision.js?v=merge-4';
+import {sfx} from './sfx.js?v=merge-4';
 import {COMBAT_DRONE} from './combat-drone-config.js?v=r378x';
-import {BunkerBarrage} from './dreadnought-bunker-fire.js?v=merge-3';
+import {BunkerBarrage} from './dreadnought-bunker-fire.js?v=merge-4';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
 // battery at once: four ventral turrets launch slow photon torpedoes with a wide blast, two dorsal gatling deck
 // guns hose any hero who lands on its walkable upper deck (knocking them off), and the main attacks take turns:
@@ -33,6 +33,9 @@ function separated(P,Q){for(const poly of [P,Q])for(let i=0;i<4;i++){const a=pol
 // Distance between the hull's axis-aligned bounds and a building box: a cheap lower bound on footprintGap (the hull
 // lies inside its bounds), so a building whose bound is already past a threshold can be skipped without the exact test.
 function hullBounds(P){let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;for(const v of P){if(v[0]<minX)minX=v[0];if(v[0]>maxX)maxX=v[0];if(v[1]<minZ)minZ=v[1];if(v[1]>maxZ)maxZ=v[1];}return{minX,maxX,minZ,maxZ};}
+function apart(a,b){
+ return b.minX>a.maxX||a.minX>b.maxX||b.minZ>a.maxZ||a.minZ>b.maxZ;
+}
 function boundsGap(a,b){const dx=Math.max(0,b.minX-a.maxX,a.minX-b.maxX),dz=Math.max(0,b.minZ-a.maxZ,a.minZ-b.maxZ);return Math.hypot(dx,dz);}
 function footprintGap(P,b){const Q=boxCorners(b);if(!separated(P,Q))return 0;let d=Infinity;for(let i=0;i<4;i++){for(const v of P)d=Math.min(d,segDist(v,Q[i],Q[(i+1)%4]));for(const v of Q)d=Math.min(d,segDist(v,P[i],P[(i+1)%4]));}return d;}
 
@@ -121,7 +124,7 @@ export class Dreadnought {
   const P=this.hull(x,z,yaw),PB=hullBounds(P);let roof=this.groundAt(x,z);
   for(const b of this.options.getBuildingBoxes?.()||[]){
    // footprintGap(P,b)>0 exactly when the footprints are separated; apart bounds are always separated.
-   if(this.needs(b)>cap||boundsGap(PB,b)>0||separated(P,boxCorners(b)))continue;roof=Math.max(roof,b.top??36);
+   if((b.top??36)<=roof||apart(PB,b)||this.needs(b)>cap||separated(P,boxCorners(b)))continue;roof=Math.max(roof,b.top??36);
   }
   return Math.max(this.groundAt(x,z)+(deploy?this.config.deploy:this.config.cruise),roof+this.config.clearance+this.keel);
  }
@@ -406,7 +409,7 @@ export class Dreadnought {
    const lim=this.groundAt(p.x,p.z)+this.config.cruise+M.climbOver+this.config.clearance+this.keel;
    let out=false;
    if(floor>lim){const P=this.hull(p.x,p.z,this.root.rotation.y),PB=hullBounds(P);
-    for(const b of this.options.getBuildingBoxes?.()||[]){if((b.top??36)<=lim||boundsGap(PB,b)>0)continue;
+    for(const b of this.options.getBuildingBoxes?.()||[]){if((b.top??36)<=lim||apart(PB,b))continue;
      const cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2,dx=p.x-cx,dz=p.z-cz,l=Math.hypot(dx,dz)||1;
      p.x+=dx/l*M.speed*1.5*dt;p.z+=dz/l*M.speed*1.5*dt;this.vel.x=dx/l*M.speed;this.vel.z=dz/l*M.speed;out=true;break;}}
    if(!out){p.y=Math.min(floor,p.y+Math.max(M.climb*2,3)*dt);this.vel.y=Math.max(this.vel.y,0);}
@@ -433,14 +436,28 @@ export class Dreadnought {
   const p=this.root.position,push=new THREE.Vector3(),dir=desired.lengthSq()>1e-4?desired.clone().normalize():null,boxes=this.options.getBuildingBoxes?.()||[];
   const cap=this.groundAt(p.x,p.z)+this.config.cruise+M.climbOver,P=this.hull(p.x,p.z),PB=hullBounds(P);this.blockAt=Infinity;
   const side=(b,k)=>{if(!dir)return;const ox=(b.minX+b.maxX)/2-p.x,oz=(b.minZ+b.maxZ)/2-p.z,s=Math.sign(dir.x*oz-dir.z*ox)||1;push.x+=dir.z*s*k;push.z+=-dir.x*s*k;};
+  // All obstacles use the same seven predictions for this steering step.
+  let predictions;
   for(const b of boxes){
    const need=this.needs(b);if(need<p.y-1)continue;
    const gap=boundsGap(PB,b)>=M.avoidRange?Infinity:footprintGap(P,b);// the bound already rules the push out
    if(gap<M.avoidRange){const k=(1-gap/M.avoidRange)**2*M.speed*2,nx=THREE.MathUtils.clamp(p.x,b.minX,b.maxX),nz=THREE.MathUtils.clamp(p.z,b.minZ,b.maxZ);
     let dx=p.x-nx,dz=p.z-nz;if(Math.hypot(dx,dz)<.01){dx=p.x-(b.minX+b.maxX)/2;dz=p.z-(b.minZ+b.maxZ)/2;}const l=Math.hypot(dx,dz)||1;push.x+=dx/l*k;push.z+=dz/l*k;side(b,k);}
    if(need<=cap||!dir)continue;
-   const speed=Math.max(2,Math.hypot(this.vel.x,this.vel.z));
-   for(let i=1;i<=7;i++){const t=M.lookAhead*i/7,x=p.x+dir.x*speed*t,z=p.z+dir.z*speed*t;const H=this.hull(x,z);if(boundsGap(hullBounds(H),b)<2&&footprintGap(H,b)<2){side(b,M.speed*1.8*(1-t/(M.lookAhead*1.3)));this.blockAt=Math.min(this.blockAt,speed*t);break;}}
+   if(!predictions){
+    predictions=[];
+    const speed=Math.max(2,Math.hypot(this.vel.x,this.vel.z));
+    for(let i=1;i<=7;i++){
+     const t=M.lookAhead*i/7,hull=this.hull(p.x+dir.x*speed*t,p.z+dir.z*speed*t);
+     predictions.push({t,hull,bounds:hullBounds(hull),distance:speed*t});
+    }
+   }
+   for(const sample of predictions){
+    if(boundsGap(sample.bounds,b)>=2||footprintGap(sample.hull,b)>=2)continue;
+    side(b,M.speed*1.8*(1-sample.t/(M.lookAhead*1.3)));
+    this.blockAt=Math.min(this.blockAt,sample.distance);
+    break;
+   }
   }
   return push;
  }
