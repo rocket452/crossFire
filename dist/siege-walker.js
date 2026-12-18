@@ -6,7 +6,7 @@ import * as THREE from './vendor/three.module.js';
 import {trackedBeamWarningPlan} from './beam-aim.js?v=beam-tracking-61';
 import {BeamCycle} from './beam-cycle.js?v=384';
 import {WalkerGait,solveLegKnee,angleDelta,WALKER_TURN_SPEED} from './walker-gait.js?v=384';
-import {sfx} from './sfx.js?v=rocket-2';
+import {sfx} from './sfx.js?v=flare-1';
 
 const SNIPER_BARREL_Y=1.4;
 const SNIPER_BARREL_BASE=1.9;
@@ -307,7 +307,7 @@ export class SiegeWalker {
   if(state.events.includes('cooling'))this.aiming=false;
   this.root.updateMatrixWorld(true);
   const muzzle=this.nodes.forearm_r.localToWorld(new THREE.Vector3(0,-3.9,0));
-  if(state.events.includes('charging')&&!this.beamCue){this.beamCue=true;sfx.play('walkerBeamCharge',{at:muzzle,volume:1.3,priority:true});}
+  if(state.events.includes('charging')&&!this.beamCue){this.beamCue=true;sfx.play('walkerBeamCharge',{at:muzzle,volume:1.3,priority:true,trimEnd:.5});}
   // walker_beam_02.wav is silent for ~2 s and its blast lands ~3 s in, so it starts that much before the beam fires (a clip started at
   // 'firing' put the bang three seconds after the beam appeared). If the beam fires before the cue ran, play it then.
   if(state.events.includes('charging'))this.beamFireCued=false;

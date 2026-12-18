@@ -1,14 +1,14 @@
 import * as THREE from './vendor/three.module.js';
-import {WAVE_DEFENSE_BOUNDS,RELAY} from './wave-defense.js?v=r378x';
+import {WAVE_DEFENSE_BOUNDS,RELAY} from './wave-defense.js?v=flare-1';
 import {DefenseRocket,EVAC_ROCKET} from './defense-rocket.js?v=427';
-import {Mireguard} from './mireguard.js?v=merge-1';
-import {Skitter} from './skitter.js?v=r378x';
+import {Mireguard} from './mireguard.js?v=flare-1';
+import {Skitter} from './skitter.js?v=flare-1';
 import {SKITTER} from './skitter-config.js?v=521';
-import {TitanBoss} from './titan.js?v=pinwheel-1';
+import {TitanBoss} from './titan.js?v=flare-1';
 import {BeamInFX} from './beam-in-fx.js?v=r378x';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r378x';
 import {cloneSkinned} from './humanoid-character.js?v=r378x';
-import {MissionMusic} from './mission-music.js?v=r378x';
+import {MissionMusic} from './mission-music.js?v=flare-1';
 import {MissionDialogue} from './mission-dialogue.js?v=mission2-shield-dialogue-1';
 
 // Mission 4 — Last Lift. The wave-defense map and rocket, with a different enemy script: packs of three Mireguards walk in
@@ -65,7 +65,7 @@ export class Mission4Battle {
  }
  reset(){
   this.dialogue?.clear();this.prepLineShown=false;this.exportLineShown=false;this.cleanupDialogueShown=false;
-  this.relayFlashRemaining=0;this.relayFlash=0;this.rocket.reset();this.launchElapsed=0;this.launchSound?.stop?.();this.launchSound=null;this.victoryRemaining=null;this.activeTitanCount=0;this.upgrades.clear();
+  this.relayFlashRemaining=0;this.relayFlash=0;this.banner?.remove();this.banner=null;this.rocket.reset();this.launchElapsed=0;this.launchSound?.stop?.();this.launchSound=null;this.victoryRemaining=null;this.activeTitanCount=0;this.upgrades.clear();
   this.relay.shapes=this.rocket.shapes;this.relay.health=this.relay.maxHealth;this.relay.alive=true;
   this.walker.dead=true;this.walker.root.visible=false;if(this.walker.combatUnit){this.walker.combatUnit.alive=false;this.walker.combatUnit.shapes=[];}
   if(!this.mireguards)return;
@@ -86,13 +86,15 @@ export class Mission4Battle {
   this.relayFlash=Math.min(1,this.relayFlashRemaining/(relayFlashSeconds*.6));this.relayFlashRemaining=Math.max(0,this.relayFlashRemaining-dt);this.rocket.pose(this.relayFlash);return true;
  }
  get ended(){return this.phase==='lost'||this.phase==='won';}
+ // The same banner the other missions flash when they fail.
+ showBanner(title,subtitle){const parent=this.options.viewer||(typeof document!=='undefined'?document.getElementById('viewport'):null);if(!parent)return;this.banner?.remove();const box=document.createElement('div');box.className='mission-banner';box.innerHTML='<b></b><span></span>';box.querySelector('b').textContent=title;box.querySelector('span').textContent=subtitle;parent.append(box);this.banner=box;}
  finish(won){
   if(this.ended)return;
   this.phase=won?'won':'lost';
   this.music?.stop(3);
   if(!won){this.relay.entity.root.visible=false;this.relay.alive=false;this.relay.health=0;}
   this.options.status(this);
-  if(!won&&this.options.onMissionFailed)this.options.onMissionFailed();
+  if(!won&&this.options.onMissionFailed){this.options.onMissionFailed('The evacuation rocket was destroyed.');}
   else this.options.finish(won);
  }
  // Heroes in sight, else the rocket.

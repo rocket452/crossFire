@@ -31,6 +31,7 @@ export const arcadeSounds=Object.fromEntries(Object.entries(cues).map(([name,[cl
 // Always prefer the supplied recordings. Only fall back after a missing file
 // or a decode failure, including on browsers without Ogg support.
 export const attackFallbacks={
+ heroHurt:'punch',
  uiFocus:'ping',uiConfirm:'joy',uiBack:'tag',missionVictory:'sunCast',missionDefeat:'void',
  footstep:'skitterLand',jumpTakeoff:'leap',playerLand:'skitterLand',
  energyHitConfirmation:'prism',healthPickup:'ping',

@@ -1,17 +1,17 @@
 import * as THREE from './vendor/three.module.js';
-import {MissionEnemyWaves} from './mission-enemy-waves.js?v=r378x';
-import {EvacRaiderSquad} from './evac-raider-squad.js?v=r378x';
-import {CombatDrone} from './combat-drone.js?v=r378x';
+import {MissionEnemyWaves} from './mission-enemy-waves.js?v=flare-1';
+import {EvacRaiderSquad} from './evac-raider-squad.js?v=flare-1';
+import {CombatDrone} from './combat-drone.js?v=flare-1';
 import {COMBAT_DRONE} from './combat-drone-config.js?v=r378x';
-import {AstraRonin} from './astra-ronin.js?v=gm-1';
+import {AstraRonin} from './astra-ronin.js?v=flare-1';
 import {BeamInFX} from './beam-in-fx.js?v=r378x';
-import {Skitter} from './skitter.js?v=r378x';
+import {Skitter} from './skitter.js?v=flare-1';
 import {SKITTER} from './skitter-config.js?v=521';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
 import {EVACUATION_LANDING as center} from './evacuation-config.js?v=compact-evac-237';
-import {MissionMusic} from './mission-music.js?v=r378x';
+import {MissionMusic} from './mission-music.js?v=flare-1';
 import {MissionDialogue} from './mission-dialogue.js?v=mission2-shield-dialogue-1';
-import {scaledCount} from './mission-difficulty.js?v=missile-45';
+import {scaledCount} from './mission-difficulty.js?v=bast-1';
 import {MissionCheckpoints} from './mission-checkpoints.js?v=ckpt-1';
 import {perfTradeoffs,lodStep} from './perf-tradeoffs.js?v=r378x';
 
@@ -20,7 +20,7 @@ import {perfTradeoffs,lodStep} from './perf-tradeoffs.js?v=r378x';
 // Phase 1: defeat the Walker, the Bruisers and the Drones. Phase 2: an Astra Ronin with more Bruisers, Drones and
 // The Skitters no longer come; two lines of Bruisers come straight for the player while the allies keep fighting. Defeat that force to win.
 export const MISSION1=Object.freeze({
- reportDelay:4,bastionDelay:8,musicFadeSeconds:3,bastionMusicSwell:22,dialogueSeconds:5.5,postRollSeconds:14.5,
+ reportDelay:4,bastionDelay:8,musicFadeSeconds:3,bastionMusicSwell:22,dialogueSeconds:5.5,postRollSeconds:14.5,bastionFadeExtra:3,
  // Seconds the field must stay clear before the next phase starts (so a last wreck does not flicker the state).
  clearDelay:2.5,firstClearLineDelay:2,openingDelay:.6,
  // Breathing room after the Walker force falls before the second force is spawned.
@@ -261,7 +261,7 @@ export class Mission1Battle extends MissionEnemyWaves {
  container(){return this.options.viewer||document.getElementById('viewport');}
  showDialogue(line,speaker='UNIT 0262'){this.dialogue?.show(typeof line==='string'?{speaker,text:line,seconds:MISSION1.dialogueSeconds}:{seconds:MISSION1.dialogueSeconds,...line});}
  stepDialogue(dt){if(this.dialogue)this.dialogue.skippable=!!this.result;this.dialogue?.update(dt);}
- updatePostRoll(dt){if(!this.postRollOverlay||this.postRollReported)return;this.postRollElapsed+=dt;if(this.postRollElapsed>=1.5-1e-8){this.banner?.remove();this.banner=null;this.postRollOverlay.classList.add('is-fading');}if(this.postRollElapsed>=MISSION1.postRollSeconds-1e-8){this.postRollReported=true;this.postRollOverlay.remove();this.postRollOverlay=null;this.options.onMissionReport?.();}}
+ updatePostRoll(dt){if(!this.postRollOverlay||this.postRollReported)return;this.postRollElapsed+=dt;const extra=this.options.hasBastion?MISSION1.bastionFadeExtra:0;if(this.postRollElapsed>=1.5+extra-1e-8){this.banner?.remove();this.banner=null;this.postRollOverlay.classList.add('is-fading');}if(this.postRollElapsed>=MISSION1.postRollSeconds+extra-1e-8){this.postRollReported=true;this.postRollOverlay.remove();this.postRollOverlay=null;this.options.onMissionReport?.();}}
  showBanner(title,subtitle){
   const parent=this.container();if(!parent)return;this.banner?.remove();
   const box=document.createElement('div');box.className='mission-banner';box.innerHTML='<b></b><span></span>';

@@ -1,11 +1,11 @@
 import * as THREE from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=rocket-2';
-import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=r378x';
+import {sfx} from './sfx.js?v=flare-1';
+import {DreadnoughtBruiser} from './dreadnought-bruiser.js?v=flare-1';
 import {RaiderEnergyEffects} from './raider-energy-effects.js?v=r378x';
-import {scaledCount,missileInterval} from './mission-difficulty.js?v=missile-45';
-import {Dreadnought} from './dreadnought.js?v=mission2-gradual-climb-1';
-import {MissionMusic} from './mission-music.js?v=r378x';
-import {Mission1Battle} from './mission1-battle.js?v=wall-1';
+import {scaledCount,missileInterval} from './mission-difficulty.js?v=bast-1';
+import {Dreadnought} from './dreadnought.js?v=flare-1';
+import {MissionMusic} from './mission-music.js?v=flare-1';
+import {Mission1Battle} from './mission1-battle.js?v=bast-1';
 import {MissionDialogue} from './mission-dialogue.js?v=mission2-shield-dialogue-1';
 import {MISSION2_MAP,MISSION2_ALLY_Z,MISSION2_HERO_START,mission2MovementBounds,mission2Solids} from './mission2-map.js?v=gm-1';
 import {lodStep,perfTradeoffs} from './perf-tradeoffs.js?v=r378x';
@@ -36,7 +36,7 @@ export const MISSION2=Object.freeze({
 });
 const MISSION2_MISSILE_HIT_COLOR=new THREE.Color('#ff2626');
 const BUNKER_SHIELD_CENTER_Y=2.0,BUNKER_SHIELD_RADIUS=13.8,BUNKER_SHIELD_UP=new THREE.Vector3(0,1,0);
-const MISSILE_ROUTE_CELL=6,MISSILE_ROUTE_CLEARANCE=18,MISSILE_ROUTE_LOOKAHEAD=36;
+const MISSILE_GROUND_CLEARANCE=9,MISSILE_ROUTE_CELL=6,MISSILE_ROUTE_CLEARANCE=18,MISSILE_ROUTE_LOOKAHEAD=36;
 const ease=t=>t*t*(3-2*t);
 function planMissileRoute(start,target,solids,clearance=MISSILE_ROUTE_CLEARANCE){
  const cell=MISSILE_ROUTE_CELL,minX=MISSION2_MAP.minX+cell,maxX=MISSION2_MAP.maxX-cell,minZ=MISSION2_MAP.minZ+cell,maxZ=MISSION2_MAP.maxZ-cell;
@@ -394,6 +394,8 @@ export class Mission2Battle{
   if(!this.heavyMissileSpoken){this.heavyMissileSpoken=true;this.showDialogue(MissionDialogue.line('m2.missile.first'));}
  }
  // Route the ignited missile around terrain and buildings (main's route planner) from wherever its bay drop ended.
+ // Lowest the missile may fly over (x,z): terrain height plus clearance (clear of the ground everywhere but the final approach to the bunker).
+ missileFloor(x,z){return (this.options.groundHeight?.(x,z)??0)+MISSILE_GROUND_CLEARANCE;}
  planMissileFlight(m){
   const pos=m.position,target=new THREE.Vector3(MISSION2.bunker.x,3.5,MISSION2.bunker.z);
   let route2d=null;
@@ -411,7 +413,9 @@ export class Mission2Battle{
   let traveled=0;
   m.route=route2d.map((point,i)=>{
    if(i)traveled+=Math.hypot(point.x-route2d[i-1].x,point.z-route2d[i-1].z);
-   return new THREE.Vector3(point.x,pos.y+(target.y-pos.y)*(total?traveled/total:1),point.z);
+   // Straight descent from launch height to the bunker, but never below the ground it is crossing: it flies over ridges, it does not dive into them.
+   const y=pos.y+(target.y-pos.y)*(total?traveled/total:1);
+   return new THREE.Vector3(point.x,Math.max(y,i===route2d.length-1?target.y:this.missileFloor(point.x,point.z)),point.z);
   });
   m.routeIndex=1;
  }
@@ -467,6 +471,7 @@ export class Mission2Battle{
    const want=missileRouteAim(m).sub(m.position).normalize();
    m.direction.lerp(want,Math.min(1,powered*.45)).normalize();
    const step=M.speed*powered;m.position.addScaledVector(m.direction,step);
+   {const toBunker=Math.hypot(m.position.x-MISSION2.bunker.x,m.position.z-MISSION2.bunker.z);if(toBunker>20){const floor=this.missileFloor(m.position.x,m.position.z);if(m.position.y<floor){m.position.y=floor;if(m.direction.y<0){m.direction.y=0;m.direction.normalize();}}}}
    if(!m.shieldHit){
     const crossing=this.traceBunkerShield(m.previous,m.position,m.radius*(m.scale||1));
     if(crossing){m.shieldHit=true;this.detonateMissileOnShield(m,crossing.point);continue;}

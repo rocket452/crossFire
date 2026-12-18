@@ -7,7 +7,7 @@ export const MISSION_TIPS=Object.freeze({
   'The second force hunts you directly. Fight it with your back to a building and keep moving; do not stand in the open.'],
  'mission-2':[
   'Only the heavy missiles can hurt the civilian bunker. The Dreadnoughts pound it with every weapon, but those shots break harmlessly on its shielding: ignore them.',
-  'A Dreadnought launches a heavy missile at the bunker right at the start, then another every 30 seconds. Shoot each one down before it arrives: every hit costs the bunker 1,800 health.',
+  'A Dreadnought launches a heavy missile at the bunker right at the start, then another every 30 to 60 seconds (more often on harder difficulties). Shoot each one down before it arrives: every hit costs the bunker 1,800 health.',
   'Fire at the ship\'s hardware: turrets, gatlings and the keel cannon flash red as they take damage. Destroying them weakens the ship.',
   'Watch the red keel-cannon sight and the torpedo warnings, and keep moving. Buildings and rock towers block both.',
   'Standing on a Dreadnought\'s deck is risky: its deck guns and missile rain target you there. Hit it and get back off.'],

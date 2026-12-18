@@ -43,15 +43,14 @@ const v=(id,name,summary,change,params={})=>({id,name,summary,change,params});
 export const ABILITIES=Object.freeze([
  // ------------------------------------------------------------------ Volt
  {id:'lightning-beam',hero:'volt',slot:'basic',name:'Lightning Bolts',keys:'Hold attack button (LMB / RMB)',touch:'Hold Fire',
-  cost:'About 1.9 charge per bolt (17.5 per second of fire)',cooldown:'None',kinds:['electric'],
-  description:'Fires single lightning bolts at your crosshair, about 9 a second, out to 50 m. Each bolt is instant. Long shots are inefficient: past 14 m each bolt costs more charge and hits softer, reaching 2.5× the charge for 60% damage at maximum range. Fire while running, jumping, dashing or wall-running: it halves your run speed while you hold fire, but never roots you or cuts a dash. Bolts drain charge, so their damage wanes as your energy runs down.',
+  cost:'20-bolt magazine (reloads cost up to 30 charge)',cooldown:'None (1 s reload)',kinds:['electric'],
+  description:'Fires single lightning bolts at your crosshair, about 9 a second, out to 50 m. Each bolt is instant. By default, bolts fire from a 20-bolt magazine at full damage and reload automatically when empty (or with R) using main charge. Fire while running, jumping, dashing or wall-running: it halves your run speed while you hold fire, but never roots you or cuts a dash.',
   mechanics:['Click for one bolt, hold for a steady stream','Slows Volt\'s run speed by 55% while firing (half that while falling), but never roots him or cuts a dash','Charges Ball Lightning orbs it hits'],
   variants:[
-   v('focused-conduction','Focused Conduction','Steady bolts out to 50 m, full damage inside 14 m.','The plain bolts: hold fire for about 9 bolts a second out to 50 m. Full damage inside 14 m, falling to 60% at maximum range, where each bolt also costs 2.5× the charge. No extra rules.'),
-   v('chain-conduction','Chain Conduction','Each bolt forks to 2 more enemies within 10 m.','Each bolt also arcs to up to 2 other enemies within 10 m of the target, for 40% and then 20% of its damage. Never loops back. Best into packed enemies.',{jumps:2,radius:10,falloff:[.4,.2]}),
-   v('crescendo','Crescendo','Half range; damage builds to 300% over 3 s of fire.','Range is halved to 25 m. Bolt damage starts at 100% and builds to 300% over 3 s of unbroken fire. Letting go for 0.4 s resets it.',{range:.5,rampSeconds:3,maxBonus:2,grace:.4}),
-   v('storm-surge','Storm Surge','Bank up to 60 charge, then fire 30%-harder bolts.','Hold to store charge from your tank (up to 60, about 1.5 s), release to fire it all as a stream of bolts for as long as the store lasts: about 3.4 s from a full store. Each bolt hits 30% harder. You can move the whole time. Long shots burn the store faster.',{max:60,rate:40,min:10,damage:1.3}),
    v('magazine','Magazine','A 20-bolt magazine; reloading costs charge.','Bolts fire from their own 60-point ammo bar and cost no charge, at full damage (about 20 bolts: a full magazine empties in about 2.1 s of continuous fire). The ammo never refills on its own: it reloads in 1 s when it is completely empty, or when you press R, and every reload is paid for from your main charge (0.5 per ammo point, up to 30). You cannot fire while reloading.',{max:60,reloadSeconds:1,reloadCost:.5,ammoPerCharge:28/17.5}),
+   v('chain-conduction','Chain Conduction','Each bolt forks to 2 more enemies within 10 m.','Fires from the same 20-bolt magazine as the default bolts (reload with R or when empty, paid from main charge). Bolts deal 30% less damage. Each bolt arcs to up to 2 other enemies within 10 m of the target, for 40% and then 20% of its damage. Never loops back. Best into packed enemies.',{jumps:2,radius:10,falloff:[.4,.2],damage:.7,max:60,reloadSeconds:1,reloadCost:.5,ammoPerCharge:28/17.5}),
+   v('crescendo','Crescendo','Half range; damage builds to 300% over 3 s of fire.','Fires from the same 20-bolt magazine as the default bolts (reload with R or when empty, paid from main charge) and halves range to 25 m. Bolt damage starts at 100% and builds to 300% over 3 s of unbroken fire. Letting go for 0.4 s resets it.',{range:.5,rampSeconds:3,maxBonus:2,grace:.4,max:60,reloadSeconds:1,reloadCost:.5,ammoPerCharge:28/17.5}),
+   v('storm-surge','Storm Surge','Bank up to 60 charge, then fire 30%-harder bolts.','Hold to store charge from your tank (up to 60, about 1.5 s), release to fire it all as a stream of bolts for as long as the store lasts: about 3.4 s from a full store. Each bolt hits 30% harder. You can move the whole time. Long shots burn the store faster.',{max:60,rate:40,min:10,damage:1.3}),
   ]},
  {id:'welding-beam',hero:'volt',slot:'basic',name:'Shock',keys:'Hold attack button (LMB / RMB)',touch:'Hold Shock',
   cost:'Drains 17.5 charge per second',cooldown:'None',kinds:['welding'],
@@ -60,7 +59,7 @@ export const ABILITIES=Object.freeze([
   variants:[
    v('arc-welder','Arc Shock','600 dmg/s in a 6 m cone, with a brief stun.','The plain cone: hold to pour 600 damage per second into everything inside 6 m, with a 0.2 s stun on each contact. Costs 17.5 charge per second. No extra rules.'),
    v('siphon','Siphon Shock','Drains targets to refund about 6 charge/s; 70% damage.','Shock no longer spends charge. Instead it drains energy from what it touches and refunds about 6 charge per second of contact. Shock damage is 70%.',{damage:.7,gain:6,refund:25}),
-   v('conductive-weld','Conductive Shock','Mark one target, shock another: 240 dmg in 7 m.','Shock hits Charge the target for 5 s (Shock damage 90%). Shocking a different enemy while one is Charged discharges the first: 240 dmg within 7 m of it. Rewards moving between targets.',{seconds:5,discharge:240,radius:7,damage:.9})
+   v('mobile-weld','Mobile Shock','No stun, but move at 50% speed while firing.','Shock no longer stuns enemies on hit, but Volt is not rooted while firing and can move on the ground, walls and in the air at 50% speed.',{stun:false,moveScale:.5})
   ]},
  {id:'charged-orb',hidden:true,hero:'volt',slot:'basic',name:'Charged Orb',keys:'Hold attack button (LMB / RMB)',touch:'Hold Fire',
   cost:'10 to start, then drains 30 charge per second (up to 60)',cooldown:'0.5 s',kinds:['charged-orb'],
@@ -77,14 +76,16 @@ export const ABILITIES=Object.freeze([
   variants:[
    v('classic-orb','Ball Lightning','1 s cast; 65-dmg zaps to 3 targets every 0.45 s.','After a 1 s cast the orb lives up to 20 s and zaps up to 3 enemies within 32 m every 0.45 s for 65 damage each (6 orb energy per zap). Basic attacks refill it. No extra rules.'),
    v('catch-orb','Catch','After 2 s, touch it to catch it: full refund, no cooldown.','After 2 s in flight the orb can be caught by touching it: the full 66.7 charge is refunded and the cooldown resets. It still zaps normally until then.',{after:2}),
-   v('wrecking-orb','Wrecking Orb','No zaps: 500 dmg per touch, 8× to buildings.','The orb is 30% larger and no longer strikes targets. Anything it touches takes 500 damage (once every 0.4 s per enemy, 3 orb energy each) and buildings take 8× contact damage.',{scale:1.3,damage:500,interval:.4,cost:3,building:8})
+   v('wrecking-orb','Wrecking Orb','No zaps: 500 damage on direct contact.','The orb is 30% larger and no longer zaps targets. It deals 500 damage on direct contact (once every 0.4 s per enemy, 3 orb energy each), and buildings take 8× contact damage.',{scale:1.3,damage:500,interval:.4,cost:3,building:8})
   ]},
  {id:'volt-bomb',hero:'volt',slot:'ultimate',name:'Electric Bomb',keys:'C',touch:'Electric Bomb',
   cost:'40 charge',cooldown:'30 s',kinds:['volt-bomb'],
   description:'Lobs an electrified bomb that arcs up and detonates where it lands: 620 damage and a 2.4 s stagger within 12 m. The backlash stuns Volt for 2 s.',
   mechanics:['Thrown up and slightly forward; the blast circle is marked before it goes off','620 damage at the centre, less toward the 12 m edge','Detonation stuns Volt for 2 s, so throw it away from you'],
   variants:[
-   v('classic-bomb','Electric Bomb','12 m blast, 620 dmg, 2.4 s stagger; 2 s self-stun.','Lobs the bomb up and slightly forward; the blast circle is marked before it goes off. 620 damage at the centre within 12 m, a 2.4 s stagger, and a 2 s stun on Volt if he is inside. No extra rules.')
+   v('classic-bomb','Electric Bomb','12 m blast, 620 dmg, 2.4 s stagger; 2 s self-stun.','Lobs the bomb up and slightly forward; the blast circle is marked before it goes off. 620 damage at the centre within 12 m, a 2.4 s stagger, and a 2 s stun on Volt if he is inside. No extra rules.'),
+   v('insulated-bomb','Insulated Bomb','Deals 50% less damage, but never stuns you.','The same bomb with a grounded casing: the blast deals 50% less damage (310 at the centre) with the same 12 m radius and 2.4 s stagger, and Volt is never stunned by it, even standing in the middle.',{damage:.5,selfStun:0}),
+   v('capacitor-bomb','Capacitor Bomb','30% smaller blast; the self-stun recharges you by 50%.','A tighter blast: the radius is 30% smaller (8.4 m) with the same damage and 2.4 s stagger. Volt is still stunned for 2 s if he is inside it, but the backlash feeds his capacitors and restores 50 charge.',{radius:.7,stunCharge:50})
   ]},
  {id:'sky-strike',hero:'volt',slot:'ultimate',name:'Sky Strike',keys:'Z',touch:'Sky Strike',
   cost:'75 charge',cooldown:'30 s',kinds:['sky-strike'],
@@ -101,8 +102,8 @@ export const ABILITIES=Object.freeze([
   mechanics:['Hold to charge, release to punch','Needs at least 25 charge','1,500 damage at a full 100','Close range'],
   variants:[
    v('thunder-punch','Thunder Punch','25–100 charge: 300–1,500 dmg; reach 7.6 to 12 m.','Hold to charge from 25 up to your whole tank: 300 damage at the 25 minimum, 1,500 at a full 100. The longer you hold, the longer the reach (7.6 to 12 m), the wider the hit and blast, and the longer the stagger (0.42 to 1.3 s). Release to punch.'),
-   v('thunderclap','Thunderclap','The punch also blasts everyone within 4–9 m.','The punch also releases a shockwave around Volt (4–9 m with charge) hitting every enemy inside for 40% of the punch and staggering ordinary enemies for 0.5 s.',{min:4,max:9,share:.4,stagger:.5}),
-   v('capacitor-fist','Capacitor Fist','Spends at most 50; at speed it counts as a full 100.','Spends at most 50 charge. Thrown while moving at 70%+ of top speed it hits as a full 100-charge punch; otherwise as a 50-charge one.',{spend:50,speed:.7})
+   v('reckless-punch','Reckless Punch','30% more damage, but you take 30% of it and are knocked down.','The punch hits 30% harder (390–1,950 damage). The recoil costs Volt health equal to 30% of the damage dealt, scaled to his hero health (a full-power punch costs a big chunk), and throws him to the ground in a ragdoll every time.',{damage:1.3,selfShare:.3}),
+   v('anchored-punch','Anchored Punch','Charges twice as fast, but you cannot move while charging.','The punch charges at twice the speed (it drains your tank twice as fast too), but Volt is rooted in place for as long as he holds the charge. Moving again only happens once the punch is thrown or cancelled.',{rate:2,rooted:true})
   ]},
  // ------------------------------------------------------------------ Kage
  {id:'kunai',hero:'ninja',slot:'basic',name:'Kunai',keys:'Tap attack button (LMB / RMB) · hold to store',touch:'Tap Kunai · hold to store',
@@ -115,7 +116,7 @@ export const ABILITIES=Object.freeze([
    v('fan-volley','Fan Volley','All at once in an 8° fan; store twice as fast.','Stored kunai are released in the same instant, spread in a fan 8° apart, instead of one after another. Kunai are stored twice as fast (0.125 s each). Each hit adds a kunai mark.',{angle:8,chargeRate:2}),
    v('shadow-arrival','Shadow Arrival','Three marks, then Q: 450 backstab + 180 splash.','Every Kage hit (not only kunai) marks the robot; only one enemy stays marked at a time, and the marks fade 15 s after the last hit. At three marks press Q to teleport behind it without aiming: the marked robot takes 450 dmg (180 ×2.5 backstab) and every other robot within 3.2 m takes 180.')
   ]},
- {id:'laser-star',hero:'ninja',slot:'ultimate',name:'Digital Shuriken',keys:'Hold right click or G, release, then press twice',touch:'Hold Shuriken, release, tap twice',
+ {id:'laser-star',hero:'ninja',slot:'basic',name:'Digital Shuriken',keys:'Hold right click or G, release, then press twice',touch:'Hold Shuriken, release, tap twice',
   cost:'None',cooldown:'10 s',kinds:['laser-shuriken','laser-grind'],
   description:'Kage\'s shuriken: charge (0.8 s), throw for 71.5 dmg, stop it to grind (65–143 dmg per second for 2 s), recall it for 130 dmg.',
   mechanics:['Charge sets its size','Stop it in a lane to grind','Recall cuts on the way back'],
@@ -131,14 +132,21 @@ export const ABILITIES=Object.freeze([
   variants:[
    v('classic-cuts','Thousand Cuts','8 s marks, 8 stacks, 150 per slash.','Marks last 8 s and stack up to 8 per enemy; each stack is one slash worth 150 stored damage. 30 s cooldown.')
   ]},
+ {id:'shadow-legion',hero:'ninja',slot:'ultimate',name:'Shadow Legion',keys:'Hold X',touch:'Hold ULT',
+  cost:'None',cooldown:'40 s',kinds:['shadow-clone'],
+  description:'Hold the ultimate key while a 1 s cast bar fills to summon two shadow Kages for 12 s. They leap between enemies and cut them for 50% of Kage\'s damage, are invincible, and draw enemy attention. When Kage dashes, they dash too, crossing his path; a clone\'s dash kill resets his dash.',
+  mechanics:['Hold to cast; let go early to cancel at no cost','Two invincible clones that enemies target','Clones copy your dashes on crossing lines','A clone dash kill resets your dash (not with Stocked Strike)'],
+  variants:[
+   v('shadow-legion','Shadow Legion','Hold 1 s: two invincible clones for 12 s at 50% damage.','Hold the ultimate key for 1 s to summon two shadow clones for 12 s (40 s cooldown). They cut for 80 (half of Slash) and dash for 160 (half of Shadow Strike), cannot be hurt, and enemies attack them. A clone\'s dash kill resets Kage\'s dash unless Stocked Strike is equipped.')
+  ]},
  {id:'shadow-strike',hero:'ninja',slot:'basic',name:'Shadow Strike',keys:'Shift',touch:'Dash',
   cost:'None',cooldown:'6 s (resets on a kill)',kinds:['ninja-dash'],
   description:'A 48 m dash toward the reticle that cuts everything on the path for 320 dmg.',
   mechanics:['Resets when it destroys an enemy or missile','Phases through attacks while dashing','Kage\'s main escape'],
   variants:[
    v('shadow-strike','Shadow Strike','48 m dash for 320 dmg; a kill resets it.','Dash 48 m toward the reticle, cutting everything on the path for 320 dmg; destroying an enemy or missile resets the cooldown.'),
-   v('execution','Execution','2× under 40% HP or staggered; 75% otherwise.','Deals double damage (640) to enemies below 40% health or staggered, 30% more (416) to elites and bosses, and 75% (240) to everything else. The cooldown only resets on those executions.',{threshold:.4,bonus:1,elite:.3,normal:.75}),
-   v('phantom-step','Phantom Step','Leaves a 2.5 s shadow that draws fire within 30 m.','Leaves a shadow at the starting point for 2.5 s. Street robots within 30 m that were targeting Kage turn on the shadow. Cooldown +1 s.',{seconds:2.5,radius:30,cooldown:1})
+   v('phantom-step','Phantom Step','Leaves a 2.5 s shadow that draws fire within 30 m.','Leaves a shadow at the starting point for 2.5 s. Street robots within 30 m that were targeting Kage turn on the shadow. Cooldown +1 s.',{seconds:2.5,radius:30,cooldown:1}),
+   v('dash-charges','Stocked Strike','Builds up to 3 dash charges; kills no longer reset it.','Instead of one dash on a cooldown, Kage stores up to 3 dash charges, regaining one every 6 s (a 0.4 s gap between dashes). Destroying an enemy no longer resets the dash, and enemies are never highlighted as within dash finishing range.',{charges:3,recharge:6,gap:.4})
   ]},
  {id:'slash',hero:'ninja',slot:'basic',name:'Slash',keys:'Attack button (LMB / RMB)',touch:'Slash',
   cost:'None',cooldown:'1 s',kinds:['ninja-slash'],
@@ -156,8 +164,7 @@ export const ABILITIES=Object.freeze([
   mechanics:['1.5 s charge, repeats while held','Long range artillery','Stand still to cast'],
   variants:[
    v('sunlance','Sunlance','1.5 s charge, 350 dmg; repeats every 0.85 s.','Hold 1.5 s to charge a 350-damage lance; keep holding to fire again every 0.85 s. Long range, slight drop, 5 energy per lance.'),
-   v('piercing-light','Piercing Light','Pierces 3 enemies, −30% each; 1.8 s charge.','Lances pass through up to 3 enemies, losing 30% damage per enemy. Charge 1.8 s.',{pierce:3,falloff:.7,charge:1.8}),
-   v('solar-sweep','Solar Sweep','No charge: 122 dmg every 0.3 s for 2 energy.','No charge-up: while held, a lance fires every 0.3 s for 35% damage (122) and 2 energy each, wherever you sweep your aim.',{gap:.3,damage:.35,cost:2})
+   v('piercing-light','Piercing Light','Pierces 3 enemies, −30% each; 1.8 s charge.','Lances pass through up to 3 enemies, losing 30% damage per enemy. Charge 1.8 s.',{pierce:3,falloff:.7,charge:1.8})
   ]},
  {id:'sunburst',hero:'lux',slot:'basic',name:'Sunburst',keys:'Hold attack button (LMB / RMB)',touch:'Hold Sunburst',
   cost:'0.5 energy per shot',cooldown:'None',kinds:['spray'],
@@ -166,7 +173,14 @@ export const ABILITIES=Object.freeze([
   variants:[
    v('sunburst','Sunburst','19 dmg per pellet, about 23 a second.','Hold for a steady stream of 19-damage pellets, about 23 a second, with a light spread. Cheap per shot (0.5 energy), fast to empty a tank.'),
    v('solar-mine','Solar Mine','Every 10th ground pellet seeds a 140 dmg mine.','Every 10th pellet that strikes the ground or a wall leaves a solar mine (4 at most, 12 s) that bursts for 140 dmg within 4 m when an enemy comes within 3 m. Pellet damage 85%.',{every:10,max:4,life:12,damage:140,radius:4,trigger:3,pellet:.85}),
-   v('nova-impact','Nova Impact','Tighter, slower, 30% harder; 12-hit streak = 160 nova.','Spread cut to 35% of normal, pellet damage 130%, fire rate 75%. Twelve pellets in a row on the same enemy trigger a 5 m nova for 160 dmg.',{spread:.35,damage:1.3,rate:.75,streak:12,nova:160,radius:5})
+   v('nova-impact','Nova Impact','Tighter, slower, 30% harder, 2× drain; 12-hit nova.','Spread cut to 35% of normal, pellet damage 130%, fire rate 75%, consumes energy twice as fast (~1.33 per shot). Twelve pellets in a row on the same enemy trigger a 5 m nova for 160 dmg.',{spread:.35,damage:1.3,rate:.75,drain:2,streak:12,nova:160,radius:5})
+  ]},
+ {id:'solar-flare',hero:'lux',slot:'basic',name:'Solar Flare',keys:'Z',touch:'Solar Flare',
+  cost:'20 energy',cooldown:'12 s',kinds:['flare'],
+  description:'An emergency burst of light around Luxmancer: every enemy within 9 m is staggered for 1.5 s and takes a little damage. It buys space to get back to range; it is not a weapon.',
+  mechanics:['Instant, centred on you','Staggers ordinary enemies for 1.5 s (bosses are unaffected)','Only 40 damage: use the space, then fire from range'],
+  variants:[
+   v('solar-flare','Solar Flare','9 m burst: 1.5 s stagger, 40 dmg; 20 energy, 12 s.','Releases a flash around Luxmancer. Ordinary enemies within 9 m are staggered for 1.5 s and take 40 damage. 20 energy, 12 s cooldown.',{radius:9,stagger:1.5,damage:40,cooldown:12})
   ]},
  {id:'comet',hero:'lux',slot:'basic',name:'Light Volley',keys:'Hold attack button (LMB / RMB) to lock, release',touch:'Hold Lock volley',
   cost:'3 energy per comet',cooldown:'4 s',kinds:['comet'],
@@ -208,7 +222,7 @@ export const PASSIVES=Object.freeze([
  p('fail-safe','volt','Fail-Safe','A breaker that trips before you run dry.','The first time an attack would leave Volt under 10 charge, the breaker trips: +30 charge and half drain for 3 s. 25 s cooldown.','A strategic safety valve, not free energy.',{stat:'miniBosses',count:3}),
  p('overclock','volt','Overclock','Run the core past the red line.','Starting an attack above 85 charge overclocks Volt for 5 s: +30% damage, but every cost and drain is 60% higher. Then 4 s of recovery where running earns half charge. 14 s cooldown.','Burst windows with a real price.',{stat:'districts',count:1}),
  p('kinetic-recovery','volt','Kinetic Recovery','Evasion pays.','Jumps, hard landings and sharp turns at speed each restore 4 charge (once per 0.6 s). Standing still earns nothing.','Active, evasive movement keeps the tank topped.'),
- p('em-disruption','volt','Electromagnetic Disruption','Fry their electronics.','Volt\'s hits jam street robots, drones and Skitters: a 0.45 s stun, once per 3 s per enemy. Mini-bosses and district bosses are immune.','Interrupts dangerous attacks from ordinary enemies.',{stat:'kills',count:300}),
+ p('em-disruption','volt','Electromagnetic Disruption','Fry their electronics.','Volt\'s hits jam street robots, drones and Skitters: a 0.45 s stun, once per 3 s per enemy. Mini-bosses and district bosses are immune. Any stun his abilities already cause also lasts 50% longer.','Interrupts dangerous attacks from ordinary enemies.',{stat:'kills',count:300}),
  p('rapid-response','volt','Rapid Response','Switch targets, stay fast.','Hitting a different enemy than the last builds Response (max 5, +6% damage each). Hitting the same enemy for 2.5 s straight, or 3 s without a hit, sheds a stack per second. Kills at 3+ stacks restore 5 charge.','Rewards prioritizing and switching, not tunnelling.'),
  p('living-battery','volt','Living Battery','The fight is a power source.','Damage dealt banks Reserve (1 per 60, max 30). Reserve pays up to half of every cost and drain. Out of combat for 4 s it leaks 4 per second.','Long fights get cheaper; costs never vanish.',{stat:'miniBosses',count:1}),
  // Kage — air time, rhythm, target choice and cooldown flow.
@@ -236,7 +250,7 @@ export const PASSIVES=Object.freeze([
 export const STARTER_PASSIVES=Object.freeze({volt:Object.freeze([]),ninja:Object.freeze([]),lux:Object.freeze([])});
 export const DEFAULT_LOADOUTS=Object.freeze({
  volt:{basics:['lightning-beam','welding-beam'],ultimate:'sky-strike',passives:[]},
- ninja:{basics:['kunai','shadow-strike','slash'],ultimate:'laser-star',passives:[]},
+ ninja:{basics:['kunai','shadow-strike','slash'],ultimate:'thousand-cuts',passives:[]},
  lux:{basics:['sunlance','sunburst'],ultimate:'sunfall',passives:[]}
 });
 

@@ -7,7 +7,7 @@ const ARRIVAL={damage:180,backstab:2.5,radius:3.2};
 
 export function installKage(combat,hero){
  const L=combat.loadout,run=combat.run,P=(a,k,d)=>L.param(a,k,d),motion=hero.motion,state={
-  mark:null,execution:new WeakSet(),deathMark:null,
+  mark:null,deathMark:null,
   rhythm:{stacks:0,last:null,lastHit:-9,flow:0,pending:[]},momentum:{stacks:0,last:-9,still:0},cleanAt:-9,
   evasiveAt:-9,smokeCooldown:0,chain:{count:0,last:null,at:-9},airRestored:false,counters:{double:motion.doubleJumps,wall:motion.wallJumps},
   stats:{marks:0,ambush:0,executions:0,decoys:0,airRestores:0,flows:0,focusHits:0,cleans:0,evades:0,chainLinks:0,momentumStacks:0,arrivals:0}};
@@ -20,17 +20,13 @@ export function installKage(combat,hero){
   const unit=hit.unit,kind=e.kind;let f=1;if(!KAGE_KINDS.includes(kind)&&!e.generated)return 1;
   if(direct(e)){
    if(kind==='ninja-slash'&&L.allows('slash')){f*=P('slash','damage',1);}
-   if(kind==='ninja-dash'&&L.is('shadow-strike','execution')){
-    const t=combat.tier(unit),executes=below(unit,P('shadow-strike','threshold',.4))||combat.flag(unit,'staggered');
-    if(executes){f*=t==='elite'||t==='miniboss'||t==='boss'?1+P('shadow-strike','elite',.3):1+P('shadow-strike','bonus',1);state.execution.add(unit);}else{f*=P('shadow-strike','normal',.75);state.execution.delete(unit);}
-   }
   }
   if(L.has('hunters-focus')&&isolated(unit)){const t=combat.tier(unit);f*=t==='elite'||t==='miniboss'||t==='boss'?1.12:1.25;state.stats.focusHits++;}
   if(L.has('ninja-momentum'))f*=1+.06*state.momentum.stacks;
   return f;
  });
- // Execution only resets the dash on a real execution.
- combat.dashReset=hit=>!L.is('shadow-strike','execution')||state.execution.has(hit.unit);
+ // Stocked Strike banks dash charges instead of resetting the dash on a kill.
+ combat.dashReset=()=>!L.is('shadow-strike','dash-charges');
 
  // ---------------- per-hit effects
  combat.events.on('hit',({hit,e})=>{

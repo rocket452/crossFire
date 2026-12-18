@@ -3,9 +3,9 @@
 // path City Liberation uses. The debug option "Invincible" (loadout-store.js) makes every hit a no-op.
 import {HeroHealthBar} from './hero-health-bar.js?v=r378x';
 import {HealthPickups} from './health-pickups.js?v=r378x';
-import {debugInvincible} from './loadout-store.js?v=merge-1';
-import {sfx} from './sfx.js?v=rocket-2';
-import {getDifficulty} from './mission-difficulty.js?v=missile-45';
+import {debugInvincible} from './loadout-store.js?v=flare-1';
+import {sfx} from './sfx.js?v=flare-1';
+import {getDifficulty} from './mission-difficulty.js?v=bast-1';
 export const MISSION_HERO_HEALTH=Object.freeze({max:120,maxHit:45,safeSeconds:.35});
 const BOSSES=new Set(['SiegeWalker','Bastion','Dreadnought']),MINIBOSSES=new Set(['AstraRonin','Pyroclast','TitanBoss','AssaultSentinel']);
 export function pickupTier(unit){

@@ -21,7 +21,7 @@ for(const hero of Object.keys(HEROES)){
  assert(basics.length>=LOADOUT_SLOTS.basics+(hero==='volt'||hero==='ninja'?0:1),hero+': a real choice of basics ('+basics.length+')');
  assert(ults.length>=1,hero+' has an ultimate');assert.equal(passives.length,hero==='lux'||hero==='volt'?9:hero==='ninja'?7:8,hero+' has '+(hero==='lux'||hero==='volt'?9:hero==='ninja'?7:8)+' passives');
  for(const a of [...basics,...ults]){
-  assert.equal(a.variants.length,(['solar-cannon','volt-bomb','thousand-cuts'].includes(a.id)?1:a.id==='charged-orb'?2:a.id==='comet'?5:a.id==='lightning-beam'?5:a.id==='kunai'?4:['ball-lightning','sky-strike','laser-star'].includes(a.id)?3:3),a.id+' variant count');assert.equal(new Set(a.variants.map(v=>v.id)).size,a.variants.length);
+  assert.equal(a.variants.length,(['solar-cannon','thousand-cuts','shadow-legion','solar-flare'].includes(a.id)?1:a.id==='volt-bomb'?3:a.id==='shadow-strike'?3:a.id==='thunder-punch'?3:a.id==='charged-orb'?2:a.id==='comet'?5:a.id==='sunlance'?2:(a.id==='lightning-beam'||a.id==='kunai')?4:['ball-lightning','sky-strike','laser-star'].includes(a.id)?3:3),a.id+' variant count');assert.equal(new Set(a.variants.map(v=>v.id)).size,a.variants.length);
   for(const v of a.variants){assert(v.summary&&v.change&&v.change.length>20,a.id+'/'+v.id+' explains how it changes the ability');}
   assert(a.kinds.length&&a.kinds.every(k=>abilityForKind(hero,k)===a),a.id+' damage kinds map back to it');
  }
@@ -43,7 +43,7 @@ for(const hero of Object.keys(HEROES)){
 const bad=validateLoadout('volt',{basics:['lightning-beam','lightning-beam','kunai','welding-beam','ball-lightning'],ultimate:'sunfall',variants:{'lightning-beam':'crescendo','welding-beam':'nope'},passives:['afterimage','momentum-engine','momentum-engine','aerial-master']},store);
 assert.deepEqual(bad.loadout.basics,['lightning-beam','welding-beam'],'exactly two distinct basics of the hero');
 assert.equal(bad.loadout.ultimate,'sky-strike','foreign ultimate falls back to the default');
-assert.equal(bad.loadout.variants['lightning-beam'],'focused-conduction','locked variant falls back to the default');
+assert.equal(bad.loadout.variants['lightning-beam'],'magazine','locked variant falls back to the default');
 assert.deepEqual(bad.loadout.passives,[],'locked/duplicate/foreign passives are removed');
 assert(bad.issues.includes('basics')&&bad.issues.includes('ultimate')&&bad.issues.includes('passives')&&bad.issues.includes('variant:lightning-beam'));
 assert(!loadoutComplete('volt',{basics:['lightning-beam'],ultimate:'sky-strike',variants:{},passives:['momentum-engine']},store),'one basic is incomplete');

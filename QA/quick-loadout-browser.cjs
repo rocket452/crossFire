@@ -23,10 +23,10 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
   const shot=async name=>{await p.waitForTimeout(220);await p.screenshot({path:'/tmp/loadout-'+name+'.png'});};
   const title=()=>p.locator('#loadout-title').innerText();
   await shot('volt');assert.equal(await title(),'Lightning Bolts');
-  await click('[data-move="1"]');assert(await p.locator('[data-choice=magazine]').isVisible());
-  await click('[data-choice=magazine]');await click('[data-quick-skip]');
+  await click('[data-move="1"]');assert(await p.locator('[data-choice=storm-surge]').isVisible());
+  await click('[data-choice=storm-surge]');await click('[data-quick-skip]');
   assert.equal(await p.evaluate(()=>lo.store.points),8000);
-  assert.equal(await p.evaluate(()=>deploys[0][1].variants['lightning-beam']),'focused-conduction');
+  assert.equal(await p.evaluate(()=>deploys[0][1].variants['lightning-beam']),'magazine');
   await p.evaluate(()=>lo.open('volt'));
   await click('[data-choice=chain-conduction]');await click('[data-choice=chain-conduction]');
   assert.equal(await p.evaluate(()=>lo.store.points),4000);

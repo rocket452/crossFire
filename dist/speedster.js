@@ -1,12 +1,12 @@
-import {ThunderPunch,THUNDER_PUNCH} from './thunder-punch.js?v=blast1';
-import {HoldSound} from './hold-sound.js?v=feedback1';
+import {ThunderPunch,THUNDER_PUNCH} from './thunder-punch.js?v=anch-1';
+import {HoldSound} from './hold-sound.js?v=flare-1';
 import {ThunderPunchFX} from './thunder-punch-fx.js?v=r378x';
 import {VoltOvercharge} from './volt-overcharge.js?v=520';
 const SKY_STRIKE_SELF_STUN=1.5;
-import {VoltBomb,VOLT_BOMB} from './volt-bomb.js?v=r378x';
+import {VoltBomb,VOLT_BOMB} from './volt-bomb.js?v=bomb-2';
 import {ChargedOrb,CHARGED_ORB} from './charged-orb.js?v=r378x';
-import {debugShootWhileMoving} from './loadout-store.js?v=merge-1';
-import {controls,controls as abilityControls} from './controls.js?v=tc-1';
+import {debugShootWhileMoving} from './loadout-store.js?v=flare-1';
+import {controls,controls as abilityControls} from './controls.js?v=flare-1';
 import {LightningBoltFX} from './lightning-bolt-fx.js?v=remove-sidearm-1';
 import {boltRangeFactor} from './volt-bolt-range.js?v=r378x';
 // Volt's basic attack is a stream of single lightning bolts (about 9 a second), not a held beam. Each bolt is one instant hit worth
@@ -16,13 +16,13 @@ import {VOLT_CRITICAL_MASS_ENABLED,VOLT_OVERLOAD_ENABLED,VOLT_RESCUE_DASH_ENABLE
 import {pitchHeroBoom,heroViewDirection,LookFilter} from './hero-camera.js?v=r378x';
 import {stepAttackMovement} from './runner-attack-stop.js?v=beam-slide-370';
 import {HERO_CAMERA} from './hero-camera-config.js?v=shoulder-camera-480';
-import {RunnerStorm,VOLT_STORM} from './runner-storm.js?v=r378x';
-import {RunnerStormFX} from './runner-storm-fx.js?v=r378x';
+import {RunnerStorm,VOLT_STORM} from './runner-storm.js?v=bast-1';
+import {RunnerStormFX} from './runner-storm-fx.js?v=bast-1';
 import {CriticalMass,CRITICAL_MASS} from './critical-mass.js?v=mass-charge-369';
 import {CriticalMassFX} from './critical-mass-fx.js?v=mass-charge-369';
 import {HeroHurt} from './hero-hurt.js?v=hero-hurt-118';
 import {HeroRagdoll} from './hero-ragdoll.js?v=r378x';
-import {RunnerWelder,WELDING_BEAM,weldAimPoint} from './runner-welder.js?v=r378x';
+import {RunnerWelder,WELDING_BEAM,weldAimPoint} from './runner-welder.js?v=em-1';
 import {inputMode} from './input-mode.js?v=device-controls-59';
 import * as THREE from './vendor/three.module.js';
 import {VOLT_STUN} from './hero-powers.js?v=428';
@@ -39,11 +39,11 @@ import {RunnerCharge} from './runner-charge.js?v=instant-lightning-63';
 import {RunnerDash,DASH} from './runner-dash.js?v=r378x';
 import {TouchStick} from './touch-stick.js?v=twin-stick-22';
 import {selectRunnerAim} from './runner-aim.js?v=r378x';
-import {RunnerFeedback} from './runner-feedback.js?v=r378x';
+import {RunnerFeedback} from './runner-feedback.js?v=flare-1';
 import {HumanoidCharacter} from './humanoid-character.js?v=r378x';
-import {juice} from './juice.js?v=r378x';
+import {juice} from './juice.js?v=flare-1';
 import {scorch} from './scorch-marks.js?v=r378x';
-import {sfx} from './sfx.js?v=rocket-2';
+import {sfx} from './sfx.js?v=flare-1';
 export const WALL_ZOOM_OUT=.2;
 // Lightning beam damage is +30% over the tuned base.
 export const VOLT_BEAM_DAMAGE_BONUS=1.3;
@@ -161,6 +161,13 @@ export class Speedster {
  updateSpeedFX(){const v=this.viewer;if(!v)return;if(!this.speedFx){const e=document.createElement('div');e.id='runner-speed-fx';e.setAttribute('aria-hidden','true');e.innerHTML='<i class="sfx-blur"></i><i class="sfx-lines"></i><i class="sfx-lines sfx-b"></i>';v.appendChild(e);this.speedFx=e;}const f=this.active?this.momentum.fx:0;if(f===this._fx)return;this._fx=f;this.speedFx.style.setProperty('--speed',f.toFixed(3));this.speedFx.style.display=f>0?'block':'none';}
  exit(){if(!this.active)return;this.momentum.reset();this.critical.reset();this.massFX.clear();this.hurt.clear();this.active=false;if(document.pointerLockElement===this.canvas)document.exitPointerLock();this.viewer.classList.remove('runner-eye-hit');this.setSettings(false);this.feedback.clear();this.firing=false;this.ai.resume(this.motion.position);this.fx.clear();this.clearInput();this.hud.hidden=true;this.viewer.classList.remove('is-running');this.controls.enabled=true;this.camera.position.copy(this.saved.position);this.controls.target.copy(this.saved.target);this.camera.fov=this.saved.fov;this.camera.near=this.saved.near;this.camera.up.set(0,1,0);this.camera.updateProjectionMatrix();this.controls.update();this.onExit();}
  basis(){const normal=new THREE.Vector3(this.motion.normal.x,this.motion.normal.y,this.motion.normal.z).normalize(),forward=this.motion.mode==='wall'?new THREE.Vector3(0,1,0):new THREE.Vector3(Math.sin(this.yaw),0,Math.cos(this.yaw));forward.addScaledVector(normal,-forward.dot(normal)).normalize();const right=new THREE.Vector3().crossVectors(normal,forward).normalize();return{normal,forward,right};}
+ // Sky Strike lands at Volt's feet on the ground. Cast from above the ground (a rooftop or mid-air) it lands on the ground where the cursor points instead.
+ strikeGroundPoint(){const p=this.motion.position,gh=this.storm.groundHeight,floor=(x,z)=>gh(x,z)??0,here=new THREE.Vector3().copy(p);if(p.y<=floor(p.x,p.z)+.6||!this.active)return here;
+  const o=this.camera.position,d=this.camera.getWorldDirection(new THREE.Vector3());let hit=null;
+  if(d.y<-.02){let y=floor(p.x,p.z);for(let i=0;i<3;i++){const t=(y-o.y)/d.y,x=o.x+d.x*t,z=o.z+d.z*t;y=floor(x,z);hit={x,z};}const t=(y-o.y)/d.y;hit={x:o.x+d.x*t,z:o.z+d.z*t,y};}
+  const b=this.storm.bounds,range=VOLT_STORM.strikeRange*1.5;
+  if(!hit||Math.hypot(hit.x-p.x,hit.z-p.z)>range){return new THREE.Vector3(p.x,floor(p.x,p.z),p.z);}
+  return new THREE.Vector3(b?THREE.MathUtils.clamp(hit.x,b.minX,b.maxX):hit.x,hit.y,b?THREE.MathUtils.clamp(hit.z,b.minZ,b.maxZ):hit.z);}
  aimDirection(){if(this.active){return heroViewDirection(this.camera,this.cameraFocus(),this.yaw,this.pitch);}const b=this.basis(),yaw=this.motion.mode==='wall'?this.wallYaw:0,c=Math.cos(this.pitch);return b.forward.multiplyScalar(Math.cos(yaw)*c).addScaledVector(b.right,Math.sin(yaw)*c).addScaledVector(b.normal,Math.sin(this.pitch)).normalize();}
  update(dt,time){
   if(this.enabled===false){this.punchChargeSound.hold(false);return;}if(this.isPaused()){this.punchChargeSound.hold(false);this.critical.cancel();this.clearWeldInput();return;}
@@ -213,10 +220,11 @@ export class Speedster {
   const plant=this.active&&this.shootMoving===false&&primaryHeld&&!weldHeld;
   const fireFromDash=plant&&!started&&this.dash.active&&!dialog&&this.stunFlash<=0&&this.energy.beamReady;
   if(fireFromDash)this.dash.finish(this.motion,{coast:true});
-  this.attackMovementLocked=this.thunder.striking||!this.dash.active&&!dialog&&this.stunFlash<=0&&(this.active?this.energy.beamReady&&(plant||weldHeld&&this.motion.mode!=='air'):primaryHeld&&(this.energy.ready||this.charging||this.firing));
-  // Shock does not stop Volt in mid-air; the lightning bolts never stop him at all.
+  const weldMoveScale=this.active&&weldHeld?Math.max(0,this.liberation?.loadout?.param('welding-beam','moveScale',0)||0):0,weldCanMove=weldMoveScale>0;
+  this.attackMovementLocked=this.thunder.striking||(this.thunder.holding&&!!this.liberation?.loadout?.param('thunder-punch','rooted',false))||!this.dash.active&&!dialog&&this.stunFlash<=0&&(this.active?this.energy.beamReady&&(plant||weldHeld&&this.motion.mode!=='air')&&!weldCanMove:primaryHeld&&(this.energy.ready||this.charging||this.firing));
+  // Shock stops Volt on surfaces unless the variant enables movement; the lightning bolts never stop him at all.
   const beamCoast=this.thunder.striking||plant;
-  if(this.dash.active&&!this.active)this.yaw=Math.atan2(this.dash.active.direction.x,this.dash.active.direction.z);const oldMode=this.motion.mode,oldPosition={...this.motion.position},wasReady=this.active?this.energy.beamReady:this.energy.ready;this.motion.yaw=this.active?this.heading.movementYaw(this.yaw,input,this.motion.mode):this.yaw;const momentumOn=this.active&&this.hasRushMomentum()&&!dialog&&!this.dash.active&&!this.attackMovementLocked&&this.stunFlash<=0&&this.eyeHitSeconds<=0&&!this.critical.stunned&&!this.thunder.active;this.momentum.update(dt,{forward:input.forward||0,strafe:input.strafe||0,grounded:this.motion.mode==='ground',allowed:momentumOn,yaw:this.motion.yaw,speed:Math.hypot(this.motion.velocity.x,this.motion.velocity.z),base:this.baseRunSpeed});{const falling=this.motion.mode==='air'&&this.motion.velocity.y<0,slow=this.active&&primaryHeld&&!weldHeld&&!plant&&!dialog?(falling?1-(1-BOLT.moveScale)*BOLT.fallRelief:BOLT.moveScale):1;this.baseBoostSpeed??=this.motion.boostSpeed;this.motion.runSpeed=this.baseRunSpeed*this.momentum.speedScale*slow;this.motion.boostSpeed=this.baseBoostSpeed*slow;}this.updateSpeedFX();const dashing=this.dash.update(dt,this.motion);if(dashing){if(!this.active){this.yaw=Math.atan2(this.dash.active?.direction.x??Math.sin(this.yaw),this.dash.active?.direction.z??Math.cos(this.yaw));this.ai.mode='rescue-dash';}}else stepAttackMovement(this.motion,{...input,player:this.active},dt,this.getSections(),this.attackMovementLocked,beamCoast);this.jumpPending=false;const traveled=Math.hypot(this.motion.position.x-oldPosition.x,this.motion.position.y-oldPosition.y,this.motion.position.z-oldPosition.z);this.energy.earn(traveled,dt,{surface:oldMode!=='air'&&this.motion.mode!=='air',moving:!this.attackMovementLocked&&Math.hypot(input.forward||0,input.strafe||0)>.08,dashing,boost:!!input.boost,momentum:this.active&&!input.boost?this.momentum.earnScale:1,dashMultiplier:this.active?this.dashChargeMultiplier():0});if(!wasReady&&(this.active?this.energy.beamReady:this.energy.ready)&&!(this.active&&(this.heldFire||this.mouseFire||this.pulse>0))){this.energyReadySeconds=.65;if(this.active)this.feedback.ready(this.preferences.sound);}
+  if(this.dash.active&&!this.active)this.yaw=Math.atan2(this.dash.active.direction.x,this.dash.active.direction.z);const oldMode=this.motion.mode,oldPosition={...this.motion.position},wasReady=this.active?this.energy.beamReady:this.energy.ready;this.motion.yaw=this.active?this.heading.movementYaw(this.yaw,input,this.motion.mode):this.yaw;const momentumOn=this.active&&this.hasRushMomentum()&&!dialog&&!this.dash.active&&!this.attackMovementLocked&&this.stunFlash<=0&&this.eyeHitSeconds<=0&&!this.critical.stunned&&!this.thunder.active;this.momentum.update(dt,{forward:input.forward||0,strafe:input.strafe||0,grounded:this.motion.mode==='ground',allowed:momentumOn,yaw:this.motion.yaw,speed:Math.hypot(this.motion.velocity.x,this.motion.velocity.z),base:this.baseRunSpeed});{const falling=this.motion.mode==='air'&&this.motion.velocity.y<0,weldSlow=this.active&&weldHeld&&weldCanMove&&!dialog&&!this.dash.active&&!this.thunder.striking&&this.stunFlash<=0&&this.energy.beamReady?weldMoveScale:1,boltSlow=this.active&&primaryHeld&&!weldHeld&&!plant&&!dialog?(falling?1-(1-BOLT.moveScale)*BOLT.fallRelief:BOLT.moveScale):1,slow=Math.min(weldSlow,boltSlow);this.baseBoostSpeed??=this.motion.boostSpeed;this.motion.runSpeed=this.baseRunSpeed*this.momentum.speedScale*slow;this.motion.boostSpeed=this.baseBoostSpeed*slow;this.motion.wallScale=weldSlow;}this.updateSpeedFX();const dashing=this.dash.update(dt,this.motion);if(dashing){if(!this.active){this.yaw=Math.atan2(this.dash.active?.direction.x??Math.sin(this.yaw),this.dash.active?.direction.z??Math.cos(this.yaw));this.ai.mode='rescue-dash';}}else stepAttackMovement(this.motion,{...input,player:this.active},dt,this.getSections(),this.attackMovementLocked,beamCoast);this.jumpPending=false;const traveled=Math.hypot(this.motion.position.x-oldPosition.x,this.motion.position.y-oldPosition.y,this.motion.position.z-oldPosition.z);this.energy.earn(traveled,dt,{surface:oldMode!=='air'&&this.motion.mode!=='air',moving:!this.attackMovementLocked&&Math.hypot(input.forward||0,input.strafe||0)>.08,dashing,boost:!!input.boost,momentum:this.active&&!input.boost?this.momentum.earnScale:1,dashMultiplier:this.active?this.dashChargeMultiplier():0});if(!wasReady&&(this.active?this.energy.beamReady:this.energy.ready)&&!(this.active&&(this.heldFire||this.mouseFire||this.pulse>0))){this.energyReadySeconds=.65;if(this.active)this.feedback.ready(this.preferences.sound);}
   if(oldMode!=='wall'&&this.motion.mode==='wall')this.wallYaw=0;if(oldMode==='wall'&&this.motion.mode==='ground'){if(!this.active)this.yaw=this.motion.yaw;this.wallYaw=0;}
   const weldRequested=this.active&&!this.thunder.striking&&!dashing&&!dialog&&this.stunFlash<=0&&!this.critical.charging&&(k.has('r')||this.weldPointer!=null||this.weldButtonHeld)&&this.allows('welding-beam');const wasWelding=this.welder.active;this.welder.step(dt,weldRequested,this.energy);
   if(this.welder.active)sfx.loop('volt-weld','voltShock',{at:this.root.position,volume:1});else if(wasWelding)sfx.stopLoop('volt-weld');   // welding beam (R): the shock sound loops while it burns
@@ -260,6 +268,7 @@ export class Speedster {
   this.stormFX.update(dt,time,this.storm);this.updateStormHud();this.massPose(dt,time);this.massEffects(dt,time);this.updateMassHud();
   if(this.active){
    this.thunder.step(dt,()=>this.fireThunderPunch());
+   if(this.pendingKnock){const v=this.pendingKnock;this.pendingKnock=null;this.knockdown(v);}   // Reckless Punch: thrown to the ground once the punch has been released
    if((this.thunder.active||this.thunder.holding)&&!this.firing&&!this.welder.active)this.poseThunderPunch();
   }
   if(this.thunder.holding)this.thunderFX.gather(dt,this.fistPosition(),this.thunder.power.p);this.thunderFX.update(dt,{fist:this.thunder.active?this.fistPosition():null,recovering:this.thunder.active&&!this.thunder.striking,charge:this.thunder.power?.p||0});
@@ -280,14 +289,20 @@ export class Speedster {
   sfx.play('thunderPunch',{at:from,rate:1.15-.32*c.p,volume:.65+.35*c.p});this.thunder.release(from,hit?.point||end,direction);this.liberation?.onPunch?.(c,from,direction);
   this.thunderAim=direction;
   const shoulder=this.character?.world('B_R_UpperArm')??from,fist=shoulder.clone().addScaledVector(direction,.66).addScaledVector(this.bodyUp,.02);
-  if(hit?.unit?.kind==='robot')this.onThunderHit(hit,c.damage,c.stagger,c,direction);
+  const LP=this.liberation?.loadout,dmg=c.damage*(LP?.param('thunder-punch','damage',1)??1);
+  if(hit?.unit?.kind==='robot')this.onThunderHit(hit,dmg,c.stagger*this.emStunScale(),c,direction);
   // The blast: every other robot inside a sphere centred on the fist takes the punch too.
-  if(this.thunderBlastTargets)for(const other of this.thunderBlastTargets(fist,c.blast,hit?.unit||null))this.onThunderHit(other,c.damage,c.stagger,c,direction);
+  if(this.thunderBlastTargets)for(const other of this.thunderBlastTargets(fist,c.blast,hit?.unit||null))this.onThunderHit(other,dmg,c.stagger*this.emStunScale(),c,direction);
+  // Reckless Punch: Volt takes a share of the punch's damage (scaled to his hero health: a full-tank punch is worth a full 1,500 against 120 HP) and is thrown to the ground.
+  const share=LP?.param('thunder-punch','selfShare',0)??0;
+  if(share>0){this.receiveEyeHit(this.massOrigin(),dmg*share*(120/1500));this.pendingKnock=new THREE.Vector3(-direction.x,0,-direction.z).normalize().multiplyScalar(5).setY(3.5);this.feedback.message('RECKLESS PUNCH · KNOCKED DOWN');}
   this.thunderFX.impact(fist,direction,{connected:!!hit,detonated:false,unit:hit?.unit,groundY:this.motion.mode==='air'?null:this.root.position.y,charge:c.p,blast:c.blast});
   this.onThunderImpact?.(hit?.point||end,!!hit,c.p);
   sfx.play(hit?'impactMetal':'laserRetro',{at:hit?.point||end,volume:hit?1.2+c.p*.6:.7,rate:hit?.75-c.p*.2:.8,priority:!!hit});if(hit&&c.p>.4)sfx.play('explosionCrunch',{at:hit.point,volume:.5+c.p*.6,rate:.8});
   this.feedback.thunder(this.preferences.sound,!!hit);
  }
+ // Electromagnetic Disruption passive: every stun Volt's abilities already cause (Thunder Punch, Electric Bomb, Charged Orb, Shock) lasts 50% longer.
+ emStunScale(){return this.liberation?.loadout?.has('em-disruption')?1.5:1;}
  fistPosition(){return this.character?.hand('R')??this.massOrigin();}
  poseThunderPunch(){
   const character=this.character,holding=this.thunder.holding;
@@ -348,7 +363,7 @@ export class Speedster {
   }});
  }
  activateStorm(){if(!this.active||this.settingsOpen||this.isPaused()||this.critical.stunned){this.strikePending=this.orbPending=this.bombPending=false;return;}if(this.keys.has('c')&&this.bomb.ready&&this.energy.amount>=VOLT_BOMB.cost)this.bombPending=true;   // buffered: holding C throws as soon as the bomb recharges
- if(this.bombPending){this.bombPending=false;this.throwBomb();}if(this.strikePending){this.updateCamera(0);const point=new THREE.Vector3().copy(this.motion.position);if(this.storm.callStrike(point,this.energy))sfx.play('voltStrikeBuild',{at:point,volume:1,priority:true});else{
+ if(this.bombPending){this.bombPending=false;this.throwBomb();}if(this.strikePending){this.updateCamera(0);const point=this.strikeGroundPoint();if(this.storm.callStrike(point,this.energy))sfx.play('voltStrikeBuild',{at:point,volume:1,priority:true});else{
    const message=this.storm.strikeCooldown>0?'SKY STRIKE RECHARGING':
     'SKY STRIKE NEEDS '+VOLT_STORM.strikeCost+' CHARGE';
    this.feedback.message(message);
@@ -362,7 +377,7 @@ export class Speedster {
   if(!this.allows('volt-bomb')||this.bomb.busy)return;
   if(this.bomb.cooldown>0){this.feedback.message('BOMB RECHARGING');return;}
   if(this.energy.amount<VOLT_BOMB.cost-1e-8||!this.energy.spend(VOLT_BOMB.cost)){this.feedback.message('BOMB NEEDS '+VOLT_BOMB.cost+' CHARGE');return;}
-  const from=this.character?this.character.hand('R'):this.massOrigin();this.bomb.throw(from,this.aimDirection());sfx.play('voltBombThrow',{at:from,volume:1});this.feedback.message('ELECTRIC BOMB');
+  const from=this.character?this.character.hand('R'):this.massOrigin();this.bomb.radiusScale=this.liberation?.loadout?.param('volt-bomb','radius',1)??1;this.bomb.throw(from,this.aimDirection());sfx.play('voltBombThrow',{at:from,volume:1});this.feedback.message('ELECTRIC BOMB');
  }
  // One lightning bolt: the visual, the crack, and an impact flash on a hit.
  fireBolt(from,result){
@@ -374,7 +389,7 @@ export class Speedster {
  // Storm Surge (Lightning Bolts variant): hold to move charge from the tank into a store, release to unload it as a stream of bolts
  // that lasts as long as the store allows. Long shots burn the store faster (the distance surcharge). Movement is never restricted.
  // Magazine bolts spend from their own ammo bar.
- usesAmmoBar(){const L=this.liberation?.loadout;return !!L&&L.is('lightning-beam','magazine');}
+ usesAmmoBar(){const L=this.liberation?.loadout;return !!L&&(L.is('lightning-beam','magazine')||L.is('lightning-beam','chain-conduction')||L.is('lightning-beam','crescendo'));}
  // Magazine: bolts spend a separate ammo bar instead of charge. The ammo never refills by itself: it reloads only when it is
  // completely empty or when the player presses R, and every reload is paid for from the main charge (reloadCost per ammo point).
  // While reloading the magazine cannot fire; with no charge left the reload stalls.
@@ -477,7 +492,7 @@ export class Speedster {
  }
  orbBlast(center,power){
   sfx.play('voltBombBlast',{at:center,volume:.55+.3*power.p,rate:1.5,priority:true});juice.trauma(.15+.25*power.p,{at:center,range:50,camera:this.camera});scorch.bolt(center);
-  if(this.thunderBlastTargets)for(const hit of this.thunderBlastTargets(center,power.radius,null))this.onThunderHit(hit,power.damage*(1-.4*Math.min(1,hit.point.distanceTo(center)/power.radius)),power.stagger,null,null,'charged-orb');
+  if(this.thunderBlastTargets)for(const hit of this.thunderBlastTargets(center,power.radius,null))this.onThunderHit(hit,power.damage*(1-.4*Math.min(1,hit.point.distanceTo(center)/power.radius)),power.stagger*this.emStunScale(),null,null,'charged-orb');
  }
  bombBlast(center,radius){
   const c=VOLT_BOMB,origin=center.clone();origin.y+=1.2;
@@ -486,10 +501,10 @@ export class Speedster {
   if(this.thunderBlastTargets)for(const hit of this.thunderBlastTargets(origin,Math.max(radius,c.domeHeight),null)){
    const dx=hit.point.x-origin.x,dz=hit.point.z-origin.z,dy=Math.max(0,hit.point.y-center.y),across=Math.hypot(dx,dz)/radius,up=dy/c.domeHeight;
    if(across*across+up*up>1)continue;
-   this.onThunderHit(hit,c.damage*(1-.4*Math.min(1,Math.sqrt(across*across+up*up))),c.stagger,null,null,'volt-bomb');}
-  if(!this.active)return;   // Volt is stunned for selfStun seconds only if he is caught inside his own blast (same sphere that hurts robots)
+   this.onThunderHit(hit,c.damage*(this.liberation?.loadout?.param('volt-bomb','damage',1)??1)*(1-.4*Math.min(1,Math.sqrt(across*across+up*up))),c.stagger*this.emStunScale(),null,null,'volt-bomb');}
+  if(!this.active||(this.liberation?.loadout?.param('volt-bomb','selfStun',1)??1)<=0)return;   // Volt is stunned for selfStun seconds only if he is caught inside his own blast (same sphere that hurts robots)
   {const p=this.motion.position;if(Math.hypot(p.x-center.x,p.y+.9-origin.y,p.z-center.z)>radius)return;}
-  this.overloadMass();this.critical.stun=Math.max(this.critical.stun,c.selfStun);this.feedback.message('BOMB BACKLASH · STUNNED');
+  {const back=this.liberation?.loadout?.param('volt-bomb','stunCharge',0)??0;if(back>0){this.energy.amount=Math.min(100,this.energy.amount+back);this.feedback.message('BOMB BACKLASH · STUNNED · +'+back+' CHARGE');}else this.feedback.message('BOMB BACKLASH · STUNNED');}this.overloadMass();this.critical.stun=Math.max(this.critical.stun,c.selfStun);
  }
  // Sky Strike is called down on Volt's own position: anyone still standing in the column when it lands, Volt included, is hit.
  strikeSelf(base,radius,top){if(!this.active||this.dash.active)return;const p=this.motion.position;if(Math.hypot(p.x-base.x,p.z-base.z)>radius||p.y>top.y||p.y+1.8<base.y)return;this.overloadMass();this.critical.stun=Math.max(this.critical.stun,SKY_STRIKE_SELF_STUN);this.feedback.message('STRUCK BY YOUR OWN SKY STRIKE');}

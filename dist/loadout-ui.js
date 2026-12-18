@@ -1,11 +1,11 @@
-import {controls} from './controls.js?v=tc-1';
-import {LiberationUI,roundClock} from './liberation-ui.js?v=r378x';
-import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=cd-1';
-import {validateLoadout,loadoutComplete,debugAvailable,debugSettings,setDebug,debugInvincible} from './loadout-store.js?v=merge-1';
+import {controls} from './controls.js?v=flare-1';
+import {LiberationUI,roundClock} from './liberation-ui.js?v=flare-1';
+import {HEROES,ABILITIES,PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,heroAbilities,heroPassives,abilityById,passiveById,masteryTiers} from './loadout-catalog.js?v=flare-1';
+import {validateLoadout,loadoutComplete,debugAvailable,debugSettings,setDebug,debugInvincible} from './loadout-store.js?v=flare-1';
 import {HEROES as ROSTER} from './hero-roster.js?v=r378x';
-import {quickFeature,renderQuick,renderReview} from './quick-loadout.js?v=slow-1';
+import {quickFeature,renderQuick,renderReview} from './quick-loadout.js?v=flare-1';
 import {guideFor} from './hero-guide.js?v=hunt-1';
-import {sfx} from './sfx.js?v=rocket-2';
+import {sfx} from './sfx.js?v=flare-1';
 // City Liberation Loadout screens: the pre-deployment loadout builder and the in-mission HUD (no XP, credits, shop
 // or upgrade drafts; the build, passive states and the mission's mastery instead).
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -154,7 +154,7 @@ export class LoadoutScreen{
  }
  debugHtml(){
   if(!debugAvailable())return '';const d=debugSettings();
-  return `<fieldset class="loadout-debug"><legend>Debug options</legend><label><input type="checkbox" data-debug="unlockAll" ${d.unlockAll?'checked':''}> Unlock everything</label><label><input type="checkbox" data-debug="invincible" ${d.invincible?'checked':''}> Invincible (no damage taken)</label><label><input type="checkbox" data-debug="shootWhileMoving" ${d.shootWhileMoving?'checked':''}> Volt Rush: shoot while moving</label></fieldset>`;}
+  return `<fieldset class="loadout-debug"><legend>Debug options</legend><label><input type="checkbox" data-debug="unlockAll" ${d.unlockAll?'checked':''}> Unlock everything</label><label><input type="checkbox" data-debug="invincible" ${d.invincible?'checked':''}> Invincible (no damage taken)</label><label><input type="checkbox" data-debug="shootWhileMoving" ${d.shootWhileMoving?'checked':''}> Volt Rush: shoot while moving</label><label><input type="checkbox" data-debug="noCooldown" ${d.noCooldown?'checked':''}> No ability cooldowns</label></fieldset>`;}
  heroCard(id){const h=HEROES[id],r=ROSTER.find(x=>x.id===id);
   return `<button type="button" class="loadout-hero-card" data-hero="${id}" style="--card:${h.color}"><span class="glyph" aria-hidden="true">${esc(r?.icon||'◆')}</span><b>${esc(h.name)}</b><span class="loadout-role" style="color:${h.color}">${esc(h.role)}</span><small>${esc(h.description||String(h.identity).split(/(?<=\.)\s/)[0])}</small></button>`;}
  bind(){

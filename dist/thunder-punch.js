@@ -50,7 +50,7 @@ export class ThunderPunch {
  refresh(options){const h=this.hold;if(options&&'as'in options)h.as=options.as;this.power=thunderPower(h.as?h.as(h.spent):h.spent,this.config);this.power.spent=h.spent;this.power.held=h.time;}
  stepHold(dt,options){
   const h=this.hold;if(!h)return;h.time+=dt;
-  const take=Math.min(h.max-h.spent,this.config.chargeRate*dt,h.energy.amount);
+  const take=Math.min(h.max-h.spent,this.config.chargeRate*(options?.rate??1)*dt,h.energy.amount);
   if(take>1e-9){h.energy.amount=Math.max(0,h.energy.amount-take);h.energy.spent+=take;h.spent+=take;}
   this.refresh(options);
  }

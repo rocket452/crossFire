@@ -2,8 +2,8 @@
 // ability name on hover, and the hero's health bar and resource bar (if the hero has one) stacked above the slots.
 // Pure DOM; it only writes to the page when a value changes. Slots come from the real bindings (ninja-hero.js, speedster.js,
 // luxmancer.js); heroes the player cannot control directly show no bar.
-import {abilityById,passiveById} from './loadout-catalog.js?v=cd-1';
-import {controls} from './controls.js?v=tc-1';
+import {abilityById,passiveById} from './loadout-catalog.js?v=flare-1';
+import {controls} from './controls.js?v=flare-1';
 export const ACTION_BARS=Object.freeze({
  ferro:{label:'FERRO',resource:null,slots:[
   {key:'Shift',symbol:'〽',name:'Grind',tip:'Hold to build rails. W pushes, S brakes, A/D carve.'},
@@ -52,8 +52,8 @@ export const ACTION_BARS=Object.freeze({
 const UTILITY={ninja:['Space'],volt:['Shift','Space'],lux:['Shift','Space','RMB','X']};
 const ABILITY_SLOT={
  'lightning-beam':{key:'LMB',symbol:'ϟ'},'welding-beam':{key:'R',symbol:'∿'},'ball-lightning':{key:'V',symbol:'◉'},'sky-strike':{key:'Z',symbol:'⇟'},'thunder-punch':{key:'C',symbol:'✊'},'charged-orb':{key:'LMB',symbol:'⦿'},'volt-bomb':{key:'C',symbol:'●'},
- 'kunai':{key:'LMB',symbol:'➶'},'laser-star':{key:'RMB',symbol:'✦'},'shadow-strike':{key:'Shift',symbol:'⇢'},'slash':{key:'R',symbol:'☾'},
- 'sunlance':{key:'LMB',symbol:'☀'},'sunburst':{key:'Q',symbol:'✺'},'comet':{key:'E',symbol:'✧'},'sunfall':{key:'V',symbol:'☄'},'solar-cannon':{key:'V',symbol:'⌖'}
+ 'kunai':{key:'LMB',symbol:'➶'},'laser-star':{key:'RMB',symbol:'✦'},'shadow-strike':{key:'Shift',symbol:'⇢'},'shadow-legion':{key:'X',symbol:'⚇'},'slash':{key:'R',symbol:'☾'},
+ 'sunlance':{key:'LMB',symbol:'☀'},'sunburst':{key:'Q',symbol:'✺'},'comet':{key:'E',symbol:'✧'},'solar-flare':{key:'Z',symbol:'✹'},'sunfall':{key:'V',symbol:'☄'},'solar-cannon':{key:'V',symbol:'⌖'}
 };
 export function barFor(heroId,loadout){
  const base=ACTION_BARS[heroId];if(!base||!loadout)return base;
@@ -68,7 +68,9 @@ export function barFor(heroId,loadout){
  const passive=(loadout.passives||[]).map(passiveById).filter(Boolean);
  // Shadow Arrival is a Kunai variant: its Q slot exists only while that variant is equipped (greyed until a target carries three marks).
  if(heroId==='ninja'&&loadout.variants?.kunai==='shadow-arrival')picked.push({id:'shadow-arrival',key:'Q',symbol:'◈',name:'Shadow Arrival',tip:'With three marks on one enemy, teleport behind it and backstab'});
- return{...base,slots:[...util,...picked],passives:passive.map(x=>x.name),loadout:true};
+ // Stocked Strike shows its dash charges as the resource bar.
+ const stocked=heroId==='ninja'&&(loadout.basics||[]).includes('shadow-strike')&&loadout.variants?.['shadow-strike']==='dash-charges';
+ return{...base,...(stocked?{resource:{name:'DASH CHARGES',color:'#b48cff'}}:{}),slots:[...util,...picked],passives:passive.map(x=>x.name),loadout:true};
 }
 const STATS={
  ninja:{Shift:{cd:6},LMB:{cd:1},RMB:{cd:1.5},R:{cd:1}},

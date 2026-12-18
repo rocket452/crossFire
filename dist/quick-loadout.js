@@ -1,7 +1,7 @@
-import {HEROES,abilityById,passiveById,heroPassives,heroAbilities} from './loadout-catalog.js?v=cd-1';
-import {debugUnlocked} from './loadout-store.js?v=merge-1';
-import {sfx} from './sfx.js?v=rocket-2';
-import {controls} from './controls.js?v=tc-1';
+import {HEROES,abilityById,passiveById,heroPassives,heroAbilities} from './loadout-catalog.js?v=flare-1';
+import {debugUnlocked} from './loadout-store.js?v=flare-1';
+import {sfx} from './sfx.js?v=flare-1';
+import {controls} from './controls.js?v=flare-1';
 
 // Follow saved slot order. Most heroes' third main slot is their ultimate.
 export function quickFeature(store,hero,build){
@@ -28,29 +28,31 @@ export function quickFeature(store,hero,build){
 
 // Short benefit first. The detailed mechanics stay in the full builder.
 const benefits={
- 'focused-conduction':'Steady bolts with extra damage up close.',
  'chain-conduction':'Bolts jump to two nearby enemies.',
  crescendo:'Trade range for rising damage as you fire.',
  'storm-surge':'Bank charge for stronger bolts.',
  magazine:'Fire 20 bolts before recharging.',
  'arc-welder':'Stun enemies in a short cone.',
  siphon:'Deal less damage to recover charge.',
- 'conductive-weld':'Shock two targets to trigger a blast.',
+ 'mobile-weld':'Move at 50% speed while firing, without stunning enemies.',
  'classic-orb':'Release an orb that zaps three targets.',
  'catch-orb':'Catch the orb to refund its cost and cooldown.',
- 'wrecking-orb':'Trade zaps for heavy damage to buildings.',
+ 'anchored-punch':'Charge twice as fast, rooted while charging.',
+ 'reckless-punch':'Hits harder, but hurts and ragdolls you.',
+ 'capacitor-bomb':'Smaller blast; the self-stun recharges you.',
+ 'solar-flare':'Burst that staggers enemies near you.',
+ 'insulated-bomb':'Half damage, but no self-stun.',
+ 'wrecking-orb':'No zaps: 500 damage on direct contact.',
  'classic-strike':'Call down a delayed lightning strike.',
  'focused-strike':'Hit harder in a smaller area.',
  'wide-strike':'Cover more ground with a weaker strike.',
  'thunder-punch':'Spend charge for more power and reach.',
- thunderclap:'Blast nearby enemies with each punch.',
- 'capacitor-fist':'Punch at full power for less charge at speed.',
  'classic-kunai':'Throw three blades in quick succession.',
  'deep-quiver':'Store five blades instead of three.',
  'fan-volley':'Throw all blades at once in a fan.',
  'shadow-arrival':'Land three marks to set up a backstab.',
  'shadow-strike':'Dash through a target. Kills reset the dash.',
- execution:'Hit weakened or staggered enemies twice as hard.',
+ 'dash-charges':'Store 3 dashes; kills no longer reset it.',
  'phantom-step':'Leave a decoy that draws enemy fire.',
  slash:'Sweep through a wide arc.',
  thrust:'Double your damage in a narrow thrust.',
@@ -60,10 +62,9 @@ const benefits={
  'ricochet-star':'Trade grinding for three extra bounces.',
  sunlance:'Charge a powerful beam of light.',
  'piercing-light':'Charge longer to pierce three enemies.',
- 'solar-sweep':'Fire instantly for less damage per hit.',
  sunburst:'Spray a stream of light pellets.',
  'solar-mine':'Plant mines as pellets hit the ground.',
- 'nova-impact':'Land twelve hits in a row to trigger a nova.',
+ 'nova-impact':'Twelve hits in a row trigger a nova; consumes energy twice as fast.',
  'homing-comet':'Lock onto four enemies at once.',
  'cluster-comet':'Split each comet into three sparks.',
  'focused-comet':'Concentrate all four comets on one enemy.',
@@ -117,10 +118,10 @@ const art={
  ring:'M32 4 56 18v28L32 60 8 46V18zM32 16l14 16-14 16-14-16z'
 };
 const icons={
- 'lightning-beam':['bolt','chain','pulse','orb','burst'],'welding-beam':['burst','pulse','chain'],
+ 'lightning-beam':['burst','chain','pulse','orb'],'welding-beam':['burst','pulse','dash'],
  'ball-lightning':['orb','ring','burst'],'thunder-punch':['fist','burst','bolt'],'sky-strike':['bolt','ray','burst'],
- kunai:['blade','ring','ray','dash'],'shadow-strike':['dash','blade','ring'],slash:['arc','blade','dash'],'laser-star':['star','burst','chain'],
- sunlance:['ray','dash','arc'],sunburst:['sun','orb','burst'],comet:['meteor','burst','ray','chain','ring'],sunfall:['sun','burst','ring']
+ kunai:['blade','ring','ray','dash'],'shadow-strike':['dash','blade','ring'],slash:['arc','blade','dash'],'laser-star':['star','burst','chain'],'shadow-legion':['dash','blade','ring'],
+ sunlance:['ray','dash','arc'],sunburst:['sun','orb','burst'],comet:['meteor','burst','ray','chain','ring'],sunfall:['sun','burst','ring'],'solar-flare':['sun','ring','burst']
 };
 function icon(name){
  return `<svg aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><path d="${art[name]}"/></svg>`;

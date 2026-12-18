@@ -1,5 +1,5 @@
 import {Vector3} from './vendor/three.module.js';
-import {VOLT_STORM} from './runner-storm.js?v=r378x';
+import {VOLT_STORM} from './runner-storm.js?v=bast-1';
 // Volt Rush in City Liberation Loadout: the selected ability variants and passive perks, installed on the run's
 // LoadoutCombat. Controller hooks (energy costs, orb behaviour, punch spend) are set here and
 // removed in dispose(), so nothing leaks into another mode or hero.
@@ -10,11 +10,11 @@ const kindOf=k=>String(k||'').startsWith('ball-lightning')?'ball-lightning':k;
 
 export function installVolt(combat,hero){
  const L=combat.loadout,run=combat.run,energy=hero.energy,P=(a,k,d)=>L.param(a,k,d),state={
-  ramp:0,rampLast:-9,siphonAt:-9,siphonArcAt:-9,charged:null,
+  ramp:0,rampLast:-9,siphonAt:-9,siphonArcAt:-9,
   momentum:0,overdrive:0,slowFor:0,afterCooldown:0,lastDir:null,turnAt:-9,
   failSafeCooldown:0,halfDrain:0,overclock:0,overclockCooldown:0,recovery:0,
   kineticAt:-9,response:{stacks:0,last:null,lastAt:-9,sameFor:0,shedClock:0},reserve:0,lastCombat:-9,prevAmount:energy.amount,prevSpent:energy.spent,
-  stats:{chains:0,siphoned:0,discharges:0,relays:0,pins:0,claps:0,overdrives:0,afterimages:0,failSafes:0,overclocks:0,kinetic:0,jams:0,reserveSpent:0}};
+  stats:{chains:0,siphoned:0,relays:0,pins:0,overdrives:0,afterimages:0,failSafes:0,overclocks:0,kinetic:0,jams:0,reserveSpent:0}};
  const direct=e=>!e.generated,top=()=>hero.motion.boostSpeed||46,speed=()=>hero.motion.speed||0;
  const gainCharge=n=>{const before=energy.amount;energy.amount=Math.min(100,energy.amount+n);return energy.amount-before;};
 
@@ -30,8 +30,8 @@ export function installVolt(combat,hero){
   const kind=kindOf(e.kind),unit=hit.unit;let f=1;
   if(direct(e)){
    if(kind==='electric'&&L.is('lightning-beam','crescendo'))f*=1+P('lightning-beam','maxBonus',2)*Math.min(1,state.ramp/P('lightning-beam','rampSeconds',3));
+   if(kind==='electric'&&L.is('lightning-beam','chain-conduction'))f*=P('lightning-beam','damage',1);
    if(kind==='welding'&&L.is('welding-beam','siphon'))f*=P('welding-beam','damage',1);
-   if(kind==='welding'&&L.is('welding-beam','conductive-weld'))f*=P('welding-beam','damage',1);
    if(kind==='sky-strike'&&(L.is('sky-strike','wide-strike')||L.is('sky-strike','focused-strike')))f*=P('sky-strike','damage',1);
   }
   if(VOLT_KINDS.includes(kind)||e.generated){
@@ -50,7 +50,7 @@ export function installVolt(combat,hero){
   // Lightning Beam · Chain Conduction: each tick forks to two more enemies near the target.
   if(kind==='electric'&&L.is('lightning-beam','chain-conduction')){
    const falloff=P('lightning-beam','falloff',[.4,.2]),near=combat.targets(p,P('lightning-beam','radius',10),unit.entity).slice(0,P('lightning-beam','jumps',2));
-   near.forEach((t,i)=>{const ctx=combat.branch(e.c,'chain conduction');if(!ctx)return;run.options.arc?.(p,vec(t.point),electric);combat.damage(t,e.power*falloff[i],{...ctx,kind:'electric'});state.stats.chains++;});
+   near.forEach((t,i)=>{const ctx=combat.branch(e.c,'chain conduction');if(!ctx)return;run.options.arc?.(p,vec(t.point),electric);combat.damage(t,e.power*falloff[i]*P('lightning-beam','damage',1),{...ctx,kind:'electric'});state.stats.chains++;});
   }
   // Lightning Beam · Crescendo: damage builds while the beam stays on; a gap longer than the grace resets it.
   if(kind==='electric'&&L.is('lightning-beam','crescendo')){
@@ -64,15 +64,6 @@ export function installVolt(combat,hero){
    if(gainCharge(P('welding-beam','gain',6)*dt)>0)state.stats.siphoned+=P('welding-beam','gain',6)*dt;
    if(combat.now-state.siphonArcAt>.25){state.siphonArcAt=combat.now;run.options.arc?.(p,vec(hero.root.position).add(new Vector3(0,1.2,0)),electric);}
   }
-  // Shock · Conductive Shock: charge one target; shocking another discharges it.
-  if(kind==='welding'&&L.is('welding-beam','conductive-weld')){
-   const prev=state.charged;
-   if(prev&&prev!==unit&&prev.alive&&combat.flag(prev,'charged')){
-    const at=vec(prev.shapes[0]?.center||p);combat.clearFlag(prev,'charged');state.charged=null;
-    combat.area(at,P('welding-beam','radius',7),P('welding-beam','discharge',240),e.c,'conductive discharge',electric,null,false);run.options.arc?.(p,at,electric);state.stats.discharges++;
-   }
-   combat.flag(unit,'charged',P('welding-beam','seconds',5));state.charged=unit;
-  }
   // Electromagnetic Disruption: jam ordinary robots (not bosses), once per 3 s each.
   if(L.has('em-disruption')&&combat.ordinary(unit)&&!combat.flag(unit,'jammed')){combat.flag(unit,'jammed',3);if(combat.stagger(unit,.45))state.stats.jams++;}
   // Rapid Response: switching targets builds stacks; tunnelling on one sheds them.
@@ -82,16 +73,7 @@ export function installVolt(combat,hero){
  combat.events.on('damageReceived',()=>{if(L.has('momentum-engine'))state.momentum*=.6;});
 
  // ---------------- Thunder Punch variants
- combat.punchOptions=()=>{
-  if(!L.is('thunder-punch','capacitor-fist'))return undefined;
-  const fast=speed()>=top()*P('thunder-punch','speed',.7);return{max:P('thunder-punch','spend',50),as:spent=>fast?spent*2:spent};
- };
- combat.onPunch=(power,from)=>{
-  if(!L.is('thunder-punch','thunderclap'))return;
-  const radius=P('thunder-punch','min',4)+(P('thunder-punch','max',9)-P('thunder-punch','min',4))*(power.p||0),at=vec(hero.root.position);
-  const ctx=combat.casts.get('thunder-punch');for(const t of combat.targets(at,radius))combat.stagger(t.unit,P('thunder-punch','stagger',.5));
-  combat.area(at,radius,power.damage*P('thunder-punch','share',.4),ctx,'thunderclap',electric,null,false);state.stats.claps++;
- };
+ combat.punchOptions=()=>L.is('thunder-punch','anchored-punch')?{rate:P('thunder-punch','rate',2)}:undefined;   // Anchored Punch: charges faster (movement is locked in speedster.js)
  // ---------------- Ball Lightning: Catch (touch the orb to take it back)
  const storm=hero.storm;
  // ---------------- per-frame: passives

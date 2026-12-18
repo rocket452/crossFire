@@ -1,4 +1,4 @@
-import {HEROES,ABILITIES,PASSIVES,DEFAULT_LOADOUTS,STARTER_PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,abilityById,passiveById,heroAbilities,heroPassives,masteryTiers} from './loadout-catalog.js?v=cd-1';
+import {HEROES,ABILITIES,PASSIVES,DEFAULT_LOADOUTS,STARTER_PASSIVES,LOADOUT_SLOTS,basicSlots,STATS,abilityById,passiveById,heroAbilities,heroPassives,masteryTiers} from './loadout-catalog.js?v=flare-1';
 // Persistent City Liberation Loadout progression: selected loadouts, per-ability mastery and per-hero mission stats.
 // Stored under its own key, separate from City Liberation's run (which keeps nothing between missions).
 export const LOADOUT_STORAGE_KEY='crossfire.cityLiberationLoadout';
@@ -22,7 +22,7 @@ export const DEBUG_UNLOCK_ALL=true;
 export const DEBUG_ALWAYS=true;
 //  - "Volt Rush: shoot while moving" (default ON): his lightning bolts never plant him or dash-cut him, but halve his run speed while firing (BOLT.moveScale). OFF restores the
 //    old rule where holding fire stops him (as the beam did).
-export const DEBUG_DEFAULTS=Object.freeze({unlockAll:true,invincible:false,shootWhileMoving:true});
+export const DEBUG_DEFAULTS=Object.freeze({unlockAll:true,invincible:false,shootWhileMoving:true,noCooldown:false});
 const DEBUG_KEY='crossfire.debug';
 export function debugAvailable(){
  if(!DEBUG_UNLOCK_ALL||typeof location==='undefined')return false;
@@ -31,11 +31,12 @@ export function debugAvailable(){
 }
 export function debugSettings(){
  let saved={};try{saved=JSON.parse(globalThis.localStorage?.getItem(DEBUG_KEY)||'{}')||{};}catch{}
- return{unlockAll:typeof saved.unlockAll==='boolean'?saved.unlockAll:DEBUG_DEFAULTS.unlockAll,invincible:typeof saved.invincible==='boolean'?saved.invincible:DEBUG_DEFAULTS.invincible,shootWhileMoving:typeof saved.shootWhileMoving==='boolean'?saved.shootWhileMoving:DEBUG_DEFAULTS.shootWhileMoving};
+ return{unlockAll:typeof saved.unlockAll==='boolean'?saved.unlockAll:DEBUG_DEFAULTS.unlockAll,invincible:typeof saved.invincible==='boolean'?saved.invincible:DEBUG_DEFAULTS.invincible,shootWhileMoving:typeof saved.shootWhileMoving==='boolean'?saved.shootWhileMoving:DEBUG_DEFAULTS.shootWhileMoving,noCooldown:typeof saved.noCooldown==='boolean'?saved.noCooldown:DEBUG_DEFAULTS.noCooldown};
 }
 export function setDebug(key,value){if(!(key in DEBUG_DEFAULTS))return debugSettings();const next={...debugSettings(),[key]:!!value};try{globalThis.localStorage?.setItem(DEBUG_KEY,JSON.stringify(next));}catch{}return next;}
 export const debugUnlocked=()=>debugAvailable()&&debugSettings().unlockAll;
 export const debugShootWhileMoving=()=>true;   // Volt always moves (at half speed) while firing; a saved "planted" debug setting can no longer root him
+export const debugNoCooldown=()=>debugAvailable()&&debugSettings().noCooldown;   // debug option: abilities have no cooldown
 export const debugInvincible=()=>debugAvailable()&&debugSettings().invincible;
 export const POINT_PRICES=Object.freeze({variant:UNLOCK_PRICE,passive:UNLOCK_PRICE});
 

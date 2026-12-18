@@ -80,7 +80,7 @@ window.loadoutHit=(power,kind)=>{const unit=missionRaiders.actors.map(a=>a.comba
    weldButton:document.getElementById('runner-welder')?.hidden,legend:document.querySelector('.volt-hotkeys').innerText,orbButton:document.getElementById('runner-orb')?.hidden};});
   assert.equal(volt.hero,'volt');assert.equal(volt.type,'LoadoutBuild');assert.equal(volt.combat,'LoadoutCombat');assert.deepEqual(volt.basics,['lightning-beam','ball-lightning']);
   assert.equal(volt.rewards,0);assert.equal(volt.credits,0);assert.equal(volt.xp,0);assert.doesNotMatch(volt.hud,/credit|XP|Level/i,'no run currency in the HUD');
-  assert.notEqual(volt.access,false,'no shop / inventory access');assert.match(volt.strip,/Lightning Bolts · Focused Conduction/);
+  assert.notEqual(volt.access,false,'no shop / inventory access');assert.match(volt.strip,/Lightning Bolts · Magazine/);
   assert.doesNotMatch(volt.legend,/HOLD WELD|CIRCUIT BREAKER|THUNDER PUNCH/,'legend lists only equipped abilities');assert.match(volt.legend,/SKY STRIKE · V BALL LIGHTNING/);
   assert.equal(volt.weld,false);assert.equal(volt.orb,true);if(volt.weldButton!==undefined)assert.equal(volt.weldButton,true,'unselected ability button hidden');
   // The inventory key opens nothing and never pauses the mission.
