@@ -156,6 +156,17 @@ export class AssetCityLighting {
   this.nearest=[];this.distances=new Float64Array(this.lights.length);
   this.nextSelection=0;
  }
+ usesBloom(){return this.bloom&&bloomOption.enabled&&!(perfTradeoffs.bloom&&getQuality()==='low');}
+ warmup(scene,camera){
+  const renderer=this.renderer,previous=renderer.getRenderTarget();
+  for(const light of this.lights)light.visible=!perfTradeoffs.signLights;
+  // The bloom pass renders linear colour into a target. Compiling against
+  // the canvas instead produces a different set of shaders for the first fight.
+  try{
+   if(this.usesBloom())renderer.setRenderTarget(this.bloom.world);
+   return renderer.compileAsync?.(scene,camera);
+  }finally{renderer.setRenderTarget(previous);}
+ }
  render(scene,camera,time,signs) {
   this.sky.position.copy(camera.position);
   // Performance switch 3 turns the sign lights off (hidden, so lit shaders stop looping over them).
@@ -182,7 +193,7 @@ export class AssetCityLighting {
    }
   }
   // Switch 2 also drops bloom entirely on Low quality.
-  if(this.bloom&&bloomOption.enabled&&!(perfTradeoffs.bloom&&getQuality()==='low')) this.bloom.render(scene,camera);
+  if(this.usesBloom()) this.bloom.render(scene,camera);
   else this.renderer.render(scene,camera);
  }
 }

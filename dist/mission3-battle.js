@@ -8,7 +8,7 @@ import {MissionDialogue} from './mission-dialogue.js?v=mission2-shield-dialogue-
 import {MissionMusic} from './mission-music.js?v=flare-1';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
 import {VolcanoSolid} from './volcano-solid.js?v=1';
-import {CityFire,RubbleField,Volcano,LavaSpawn,loadLavaMonster} from './mission3-volcano.js?v=bast-1';
+import {CityFire,RubbleField,Volcano,LavaSpawn,loadLavaMonster} from './mission3-volcano.js?v=perf2';
 
 // Mission 3 — Inferno. Pyroclast descends on a burning city. At half health he zips to the middle of the map, raises a
 // volcano and rains telegraphed lava for ten seconds; every lava ball leaves a LavaSpawn behind. Then the fight resumes.

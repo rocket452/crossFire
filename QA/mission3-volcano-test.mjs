@@ -15,6 +15,23 @@ assert.equal(cityFire.groundGlows.count,1,'each burning building has an animated
 assert.equal(cityFire.fireTips[0].count,8,'instanced flame tongues layer above the main fire sprites');
 assert(cityFire.groundGlows.instanceColor,'firelight flicker is stored per building');
 const firstFlame=cityFire.flames[0],flamePoint={x:firstFlame.x,y:firstFlame.baseY+firstFlame.height/2,z:firstFlame.z};
+// Compare direct instance writes against the Three.js transform path.
+const reference=new T.Object3D(),actual=new T.Matrix4();
+for(const time of [0,.35,2]){
+ cityFire.update(1/60,time);
+ for(const [i,f] of cityFire.flames.entries()){
+  const flicker=.75+.25*Math.sin(time*9+f.phase)+.12*Math.sin(time*23+f.phase*2);
+  const sway=Math.sin(time*3.7+f.phase)*f.width*.12;
+  reference.position.set(f.x+sway,f.baseY+f.height*.5,f.z-sway*.35);
+  reference.scale.set(f.width*flicker,f.height*(.94+.06*flicker),1);
+  for(const side of [0,1]){
+   reference.rotation.set(0,side*Math.PI/2+Math.sin(time*2+f.phase)*.12,0);
+   reference.updateMatrix();
+   cityFire.fireLayers[side].getMatrixAt(i,actual);
+   assert(actual.elements.every((v,j)=>v===Math.fround(reference.matrix.elements[j])));
+  }
+ }
+}
 assert(cityFire.flameAt(flamePoint),'the standing building flame is active');
 cityFire.removeBuilding('burning-building');
 assert.equal(cityFire.flameAt(flamePoint),null,'collapsed buildings no longer have damaging flame columns');
