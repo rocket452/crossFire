@@ -192,10 +192,13 @@ const height=S=>S.root.position.y;
  assert.equal(T.gatlings.length,1,'one rear deck gun');assert(T.stats.gatlingShots>0,'the raised gun now reaches a hero on the fore deck');
  // On the back of the ship it winds up slowly (barrels accelerating, no rounds yet), then hoses the hero off.
  const rear=()=>T.ship.point([1.2,1.15,-4.6]),g=T.gatlings[0];T.stats.gatlingShots=0;T.stats.heroHits.gatling=0;deckHero.knocks.length=0;g.state="idle";g.spin=0;g.clock=0;deckHero.root.position.copy(rear());
- const spins=[];B.step(DREADNOUGHT.gatlings.spin*.8,1/60,()=>{deckHero.root.position.copy(rear());spins.push(g.spin);});
- assert.equal(T.stats.gatlingShots,0,'no rounds during the wind-up');assert(g.state==='spin','winding up');
- const q=Math.floor(spins.length/4);assert(spins[q]<spins[q*3]*.6&&spins[q*3]>3,'barrels accelerate gradually: '+spins[q].toFixed(1)+' -> '+spins[q*3].toFixed(1));
- let atKnock=null;B.step(DREADNOUGHT.gatlings.spin*.2+1.2,1/60,()=>{if(!deckHero.knocks.length)deckHero.root.position.copy(rear());else atKnock??=deckHero.root.position.clone().sub(T.root.position);});
+ // Acquisition is the combat drone's: a yellow cone sweeps toward the hero, flashes red for the lock time, then the burst fires.
+ const spins=[],subs=new Set();let coneSeen=false;
+ for(let i=0;i<60*8&&g.state!=='fire';i++){B.step(1/60,1/60,()=>{deckHero.root.position.copy(rear());});spins.push(g.spin);if(g.state==='spin'){subs.add(g.sub);coneSeen||=g.cone?.visible===true;}}
+ assert.equal(T.stats.gatlingShots,0,'no rounds while the cone acquires');assert(g.state==='fire','the gun commits after the lock');
+ assert(subs.has('sweep')&&subs.has('lock'),'sweeps, then locks: '+[...subs]);assert(coneSeen,'the targeting cone is shown while acquiring');
+ assert(spins[spins.length-1]>spins[0]&&Math.max(...spins)>3,'barrels spin up through the lock');
+ let atKnock=null;B.step(1.6,1/60,()=>{if(!deckHero.knocks.length)deckHero.root.position.copy(rear());else atKnock??=deckHero.root.position.clone().sub(T.root.position);});
  assert(T.stats.gatlingShots>5&&T.stats.heroHits.gatling>0,'rear gun hoses the hero: '+T.stats.gatlingShots+' rounds, '+T.stats.heroHits.gatling+' hits');
  const k=deckHero.knocks[0],out=new THREE.Vector3(atKnock.x,0,atKnock.z).normalize();
  assert(k&&new THREE.Vector3(k.x,0,k.z).normalize().dot(out)>.3&&k.y>0,'knocked outward, off the deck '+JSON.stringify(k)+' '+JSON.stringify(out));

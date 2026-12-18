@@ -1,12 +1,13 @@
 import * as THREE from './vendor/three.module.js';
 import {DREADNOUGHT} from './dreadnought-config.js?v=r378x';
-import {DreadnoughtModel} from './dreadnought-model.js?v=r378x';
+import {DreadnoughtModel} from './dreadnought-model.js?v=dgat-1';
 import {DreadnoughtFX} from './dreadnought-fx.js?v=flare-1';
 import {TargetAwareness,coverBlocked} from './target-awareness.js?v=r378x';
 import {DreadnoughtDebris} from './dreadnought-debris.js?v=r378x';
 import {HullSplit} from './dreadnought-split.js?v=r378x';
 import {segmentBoxFraction} from './combat-collision.js?v=npc-1';
 import {sfx} from './sfx.js?v=flare-1';
+import {COMBAT_DRONE} from './combat-drone-config.js?v=r378x';
 import {BunkerBarrage} from './dreadnought-bunker-fire.js?v=flare-1';
 // DREADNOUGHT battleship boss. It descends from the sky onto station above the rooftops and fights with every
 // battery at once: four ventral turrets launch slow photon torpedoes with a wide blast, two dorsal gatling deck
@@ -67,6 +68,7 @@ export class Dreadnought {
   this.slide=null;this.wrecks=[];this.pops=[];this.rounds=[];this.missiles=[];this.tracers=[];this.hitClock=new Map();this.droneCooldown=0;this.warn=null;this.stationAt=null;this.stationClock=0;this.deathTime=0;this.crashed=false;this.sinkTime=0;
   this.turrets=this.ship.turrets.map((art,i)=>{this.ship.reviveTurret(art);return {art,id:art.id,health:this.config.turrets.health,dead:false,shots:0};});this.battery=this.config.turrets.firstDelay;this.turretTurn=0;
   this.sys={cannon:{health:this.config.systems.cannon,dead:false},hangar:{health:this.config.systems.hangar,dead:false},vls:this.ship.vls.map((v,i)=>{this.ship.reviveVLS(v);v.id='vls-'+i;return{v,id:v.id,health:this.config.systems.vls,dead:false};})};this.ship.reviveCannon();this.ship.reviveHangar();
+  for(const old of this.gatlings||[])if(old.cone){this.scene.remove(old.cone);old.cone.geometry.dispose();old.cone.material.dispose();}
   this.gatlings=this.ship.gatlings.map(art=>{this.ship.reviveGatling(art);return {art,id:art.id,health:this.config.gatlings.health,dead:false,state:'idle',clock:0,fireAt:0,spin:0,shots:0,target:null};});
   this.ship.setHatches(0);this.ship.setBay(0);this.ship.setThrust(.5,.25);this.ship.setGlow(1);this.ship.setHeat(0);this.ship.cannon.pitch=.25;this.ship.cannon.yaw=0;this.ship.cannon.pivot.rotation.set(.25,0,0);
   this.stats={attacks:0,cannon:0,missileVolleys:0,missiles:0,launches:0,dronesLaunched:0,turretShots:0,turretsDestroyed:0,gatlingShots:0,gatlingsDestroyed:0,overloads:0,beamTicks:0,
@@ -219,7 +221,7 @@ export class Dreadnought {
   if(!left&&this.attack==='missiles')this.toIdle();
  }
  killGatling(g){
-  g.dead=true;g.state='idle';this.stats.gatlingsDestroyed++;this.ship.killGatling(g.art);if(this.combatUnit)this.combatUnit.shapes=this.combatUnit.shapes.filter(s=>s.part!==g.id);
+  g.dead=true;g.state='idle';if(g.cone)g.cone.visible=false;this.stats.gatlingsDestroyed++;this.ship.killGatling(g.art);if(this.combatUnit)this.combatUnit.shapes=this.combatUnit.shapes.filter(s=>s.part!==g.id);
   this.wreck(g.art.mount.getWorldPosition(new THREE.Vector3()),4,()=>g.art.mount.getWorldPosition(new THREE.Vector3()));this.options.onEvent?.('Dreadnought deck gun destroyed.');
  }
  // Hull-local (source units) position of a world point, and whether it is on or over the walkable deck.
@@ -514,24 +516,47 @@ export class Dreadnought {
  // ---- gatling deck guns ------------------------------------------------------------------------
  // Each gun picks the nearest hero on or over the deck within range, spins up, fires for a while, cools, and repeats
  // while someone is up there. Off-deck heroes are never engaged (the hull hides them).
+ // The drones' targeting cone (same geometry, colours and flicker), one per gun, drawn in world space while the gun acquires.
+ gatlingCone(g){
+  if(g.cone)return g.cone;
+  const geometry=new THREE.ConeGeometry(1,1,16,1,true);geometry.translate(0,-.5,0);geometry.rotateX(-Math.PI/2);
+  g.cone=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color:'#ffd23a',transparent:true,opacity:.1,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,toneMapped:false,fog:false}));
+  g.cone.name='Dreadnought gatling targeting cone';g.cone.visible=false;g.cone.frustumCulled=false;g.cone.renderOrder=89;g.cone.raycast=()=>{};this.scene.add(g.cone);return g.cone;
+ }
+ showGatlingCone(g,muzzle,show){
+  const cone=g.cone||(show?this.gatlingCone(g):null);if(!cone)return;
+  if(cone.visible!==show)cone.visible=show;if(!show)return;
+  const D=COMBAT_DRONE.gun,target=this.heroPosition(g.target),length=THREE.MathUtils.clamp(muzzle.distanceTo(target)+6,8,this.config.gatlings.range+10),radius=length*Math.tan(D.coneDegrees*Math.PI/180);
+  cone.position.copy(muzzle);cone.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),this.ship.gatlingForward(g.art));cone.scale.set(radius,radius,length);
+  const lock=g.sub==='lock';cone.material.color.set(lock?'#ff2d2d':'#ffd23a');
+  cone.material.opacity=lock?(Math.sin((this.time||0)*46)>0?.62:.2):.1+.03*Math.sin((this.time||0)*6);
+ }
  updateGatlings(dt,stunned){
   const G=this.config.gatlings,on=this.targets().filter(u=>this.overDeck(this.heroPosition(u))&&!this.hullBlocks(this.gatlingEye(),this.heroPosition(u)));
   for(const g of this.gatlings){
-   if(g.dead)continue;const muzzle=g.art.muzzle.getWorldPosition(new THREE.Vector3());
+   if(g.dead){if(g.cone)g.cone.visible=false;continue;}const muzzle=g.art.muzzle.getWorldPosition(new THREE.Vector3());
    g.target=on.filter(u=>this.heroPosition(u).distanceTo(muzzle)<=G.range).sort((a,b)=>this.heroPosition(a).distanceTo(muzzle)-this.heroPosition(b).distanceTo(muzzle))[0]||null;
    // Wind-up: during 'spin' the barrels accelerate along an ease-in curve (slow turn -> blur) so the threat reads.
-   const top=G.spinRate??30,want=g.state==='fire'?top:g.state==='spin'?top*Math.pow(THREE.MathUtils.clamp(1-g.clock/G.spin,0,1),1.6):0;
+   const top=G.spinRate??30,want=g.state==='fire'?top:g.state==='spin'?top*(g.sub==='lock'?.25+.75*Math.pow(THREE.MathUtils.clamp(1-g.clock/COMBAT_DRONE.gun.lockSeconds,0,1),1.2):.25):0;
    g.spin=want>g.spin?Math.min(want,g.spin+top*2*dt):THREE.MathUtils.damp(g.spin,want,1.2,dt);g.art.cluster.rotation.z+=g.spin*dt;
    if(g.art.glow)g.art.glow.scale.setScalar(1+g.spin/top*.6);
-   if(stunned||this.state.name==='intro'){if(g.state==='fire')g.state='cool',g.clock=G.cooldown;continue;}
-   if(g.target)this.ship.aimGatling(g.art,this.heroPosition(g.target),dt,G.turnRate,{pitchMin:G.pitchMin,pitchMax:G.pitchMax});
+   if(stunned||this.state.name==='intro'){if(g.state==='fire'||g.state==='spin')g.state='cool',g.clock=G.cooldown;if(g.cone)g.cone.visible=false;continue;}
+   // Acquisition is the combat drone's: a yellow cone sweeps toward the target at the drone's rate, flashes red for the drone's lock time, then the burst fires.
+   const D=COMBAT_DRONE.gun,aimOpts={pitchMin:G.pitchMin,pitchMax:G.pitchMax},aimAt=target=>this.heroPosition(target),deg=Math.PI/180;
+   if(g.target){const rate=(g.state==='fire'?D.firingDegrees:g.sub==='lock'?D.lockDegrees:D.sweepDegrees)*deg;this.ship.aimGatling(g.art,aimAt(g.target),dt,rate,aimOpts);}
    g.clock-=dt;
-   if(g.state==='idle'){if(g.target){g.state='spin';g.clock=G.spin;}}
-   else if(g.state==='spin'){if(!g.target)g.state='idle';else if(g.clock<=0){if(this.skipsFire()){g.state='cool';g.clock=G.cooldown;continue;}g.state='fire';g.clock=G.fire;g.fireAt=0;if(!this.stats.gatlingBursts)this.options.onEvent?.('Deck guns firing: get off the DREADNOUGHT!');this.stats.gatlingBursts=(this.stats.gatlingBursts||0)+1;}}
+   this.showGatlingCone(g,muzzle,g.state==='spin'&&!!g.target);
+   const covers=slack=>g.target&&this.ship.gatlingError(g.art,aimAt(g.target),aimOpts)<=deg*D.coneDegrees*slack+Math.atan(D.targetPadding/Math.max(1,aimAt(g.target).distanceTo(muzzle)));
+   if(g.state==='idle'){if(g.target){g.state='spin';g.sub='sweep';g.clock=D.sweepTimeout;}}
+   else if(g.state==='spin'){
+    if(!g.target)g.state='idle';
+    else if(g.sub==='sweep'){if(covers(1)){g.sub='lock';g.clock=D.lockSeconds;g.lockStart=this.time;}else if(g.clock<=0){g.state='cool';g.clock=G.cooldown;}}
+    else if(!covers(3)){g.sub='sweep';g.clock=D.sweepTimeout;}
+    else if(g.clock<=0){if(this.skipsFire()){g.state='cool';g.clock=G.cooldown;continue;}g.state='fire';g.clock=G.fire;g.fireAt=0;if(!this.stats.gatlingBursts)this.options.onEvent?.('Deck guns firing: get off the DREADNOUGHT!');this.stats.gatlingBursts=(this.stats.gatlingBursts||0)+1;}}
    else if(g.state==='fire'){
     g.fireAt-=dt;while(g.fireAt<=0&&g.target){this.fireTracer(g);g.fireAt+=1/G.rate;}
     if(g.clock<=0||!g.target){g.state='cool';g.clock=G.cooldown;}
-   }else if(g.state==='cool'&&g.clock<=0)g.state=g.target?'spin':'idle',g.clock=G.spin;
+   }else if(g.state==='cool'&&g.clock<=0){g.state=g.target?'spin':'idle';g.sub='sweep';g.clock=D.sweepTimeout;}
   }
  }
  fireTracer(g){

@@ -217,6 +217,21 @@ export class DreadnoughtModel {
   g.mount.updateWorldMatrix(true,true);
   return Math.abs(dy)<.12&&Math.abs(wantPitch-g.pitchAngle)<.12;
  }
+ // Angle (radians) between where the gun barrel points and a world point: the targeting cone's miss distance.
+ gatlingError(g,world,{pitchMin=-.4,pitchMax=1.35}={}){
+  g.mount.updateWorldMatrix(true,false);
+  const mountQ=g.mount.getWorldQuaternion(new THREE.Quaternion()).invert(),origin=g.mount.getWorldPosition(new THREE.Vector3());
+  const local=world.clone().sub(origin).applyQuaternion(mountQ).sub(g.yaw.position);
+  const wantYaw=Math.atan2(local.x,local.z),aim=local.clone().applyAxisAngle(new THREE.Vector3(0,1,0),-wantYaw).sub(g.pitch.position);
+  const wantPitch=THREE.MathUtils.clamp(Math.atan2(aim.y,Math.hypot(aim.x,aim.z)),pitchMin,pitchMax);
+  const dy=Math.atan2(Math.sin(wantYaw-g.yawAngle),Math.cos(wantYaw-g.yawAngle)),dp=wantPitch-g.pitchAngle;
+  return Math.hypot(dy*Math.cos(g.pitchAngle),dp);
+ }
+ // World-space direction the barrel points along (for the targeting cone).
+ gatlingForward(g,out=new THREE.Vector3()){
+  g.mount.updateWorldMatrix(true,false);const q=g.mount.getWorldQuaternion(new THREE.Quaternion()),c=Math.cos(g.pitchAngle);
+  return out.set(Math.sin(g.yawAngle)*c,Math.sin(g.pitchAngle),Math.cos(g.yawAngle)*c).applyQuaternion(q).normalize();
+ }
  // A destroyed weapon blows off its barrels: only a scorched, squashed housing (the nub) is left.
  killGatling(g){g.dead=true;g.lens.visible=false;g.glow.visible=false;g.pitch.visible=false;g.yaw.rotation.set(0,0,0);g.yaw.scale.set(.8,.45,.8);this.char(g.mount);g.mount.visible=false;}
  reviveGatling(g){g.dead=false;this.unchar(g.mount);g.mount.visible=true;g.lens.visible=true;g.pitch.visible=true;g.yaw.scale.set(1,1,1);g.lens.material=this.mat.lens;g.glow.visible=true;g.yaw.rotation.z=0;g.yawAngle=g.pitchAngle=0;g.yaw.rotation.y=0;g.pitch.rotation.x=0;g.cluster.rotation.z=0;}
