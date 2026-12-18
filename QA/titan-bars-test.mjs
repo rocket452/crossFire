@@ -13,3 +13,9 @@ bars.update([T(2600),T(0,true,true),T(500)]);
 assert.equal(bars.bars.length,3);assert.equal(bars.bars[1].pct.textContent,'DOWN');assert(bars.bars[1].el.classList.s.has('is-dead'));
 const battle=fs.readFileSync('dist/battle.js','utf8');assert.match(battle,/titanBars\.update\(/);assert.match(fs.readFileSync('dist/battle.css','utf8'),/\.titan-bars\{/);
 console.log('PASS each Titan has its own top-of-screen health bar');
+// Mission 2 reuses the bars for its Dreadnoughts, with its own label.
+{const src=(await import('node:fs')).readFileSync(new URL('../dist/titan-bars.js',import.meta.url),'utf8');
+assert(/label='TITAN-06'/.test(src)&&/this\.label\+' · '/.test(src),'bar label is configurable');
+const css=(await import('node:fs')).readFileSync(new URL('../dist/battle.css',import.meta.url),'utf8');
+assert(/\.mission2-bunker-hud\{top:auto;bottom:12px;left:12px/.test(css)&&/is-mission4 #defense-hud\.rocket-hud\{top:auto!important;bottom:12px!important;left:12px!important/.test(css),'protected-object bars sit bottom-left');
+const b=(await import('node:fs')).readFileSync(new URL('../dist/battle.js',import.meta.url),'utf8');assert(/label:'DREADNOUGHT'/.test(b));}

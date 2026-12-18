@@ -404,3 +404,8 @@ body.cinematic-active .runner-reticle,body.cinematic-active .pilot-reticle,body.
 .pause-loadout p{margin:3px 0 0;font-size:12px;line-height:1.35;color:#bcd6d4}
 @media(min-width:1021px){dialog.pause-menu[open]:has(.pause-loadout){width:min(96vw,860px);display:grid;grid-template-columns:minmax(0,370px) minmax(0,1fr);gap:14px;align-items:start}dialog.pause-menu[open]:has(.pause-loadout) .pause-loadout{order:-1;position:sticky;top:0}}
 @media(max-width:1020px){.pause-loadout{margin:12px 0 0}}
+
+/* Missions 2 and 4: the thing the player protects (the bunker, the evac rocket) keeps its health bar in the bottom-left corner. */
+.mission2-bunker-hud{top:auto;bottom:12px;left:12px;transform:none;width:min(240px,26vw);padding:7px 10px;font-size:10px}
+.viewer.is-mission4 #defense-hud.rocket-hud{top:auto!important;bottom:12px!important;left:12px!important;right:auto!important;transform:none!important;width:min(240px,26vw)}
+@media(max-width:700px){.mission2-bunker-hud,.viewer.is-mission4 #defense-hud.rocket-hud{width:min(200px,44vw)}}
