@@ -3,7 +3,7 @@ import * as THREE from './vendor/three.module.js';
 import {TitanFX} from './titan-fx.js?v=pinwheel-1';
 import {glowBillboard} from './lightning-kit.js?v=r378x';
 import {buildCyberMissileModel} from './cyber-missile-model.js?v=338';
-import {sfx} from './sfx.js?v=flare-1';
+import {sfx} from './sfx.js?v=merge-3';
 import {perfTradeoffs} from './perf-tradeoffs.js?v=r378x';
 // DREADNOUGHT effects. TitanFX supplies the explosion/smoke/spark kit, ground decals and the beam pieces (sheath,
 // core, charge bloom, sight line) for the keel ion cannon; this adds magenta turret bolts, VLS micro-missiles

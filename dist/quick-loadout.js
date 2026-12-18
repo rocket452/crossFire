@@ -1,6 +1,6 @@
 import {HEROES,abilityById,passiveById,heroPassives,heroAbilities} from './loadout-catalog.js?v=flare-1';
 import {debugUnlocked} from './loadout-store.js?v=flare-1';
-import {sfx} from './sfx.js?v=flare-1';
+import {sfx} from './sfx.js?v=merge-3';
 import {controls} from './controls.js?v=flare-1';
 
 // Follow saved slot order. Most heroes' third main slot is their ultimate.

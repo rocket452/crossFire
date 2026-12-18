@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {slashVertex,slashFragment} from './kage-attacks.js?v=flare-1';
+import {slashVertex,slashFragment} from './kage-attacks.js?v=merge-3';
 // The dash leaves the same cut as the slash, but long and thin: layered ribbons that use the slash's glitch shader
 // (white-hot edge, cyan body, violet halo, torn red/cyan slices) stretched straight along the path he ran. It follows
 // the dash's code tear, opening with it and fading as it stitches shut.
@@ -17,13 +17,18 @@ export class KageDashCut {
     vertexShader:slashVertex,fragmentShader:slashFragment,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,toneMapped:false}));
    mesh.frustumCulled=false;mesh.renderOrder=6;this.group.add(mesh);return{mesh,width,gain,positions};
   });
-  this.up=new THREE.Vector3(0,1,0);this.p=new THREE.Vector3();
+  this.up=new THREE.Vector3();this.axis=new THREE.Vector3();this.side=new THREE.Vector3();this.p=new THREE.Vector3();
  }
  hide(){this.group.visible=false;}
  // a to b is the cut; open is the tear's 0..1 openness; time drives the glitch steps.
  set(a,b,open,time){
   if(open<=.01){this.group.visible=false;return;}
   this.group.visible=true;const p=this.p,step=Math.floor(time*24),phase=Math.floor(time*30);
+  // Build a blade plane perpendicular to the dash, including vertical strikes.
+  const axis=this.axis.subVectors(b,a).normalize(),up=this.up.set(0,1,0);
+  if(Math.abs(axis.y)>.96)up.set(1,0,0);
+  const side=this.side.crossVectors(axis,up).normalize();
+  up.crossVectors(side,axis);
   for(const [n,layer] of this.layers.entries()){
    const u=layer.mesh.material.uniforms,w=layer.width*(.35+.65*open);
    // The red and cyan layers flicker like the slash's torn slices.
@@ -31,7 +36,13 @@ export class KageDashCut {
    u.fade.value=open*layer.gain*flicker;u.uStep.value=step;
    const pos=layer.positions;
    for(let i=0;i<=this.segments;i++){const t=i/this.segments,taper=Math.sin(Math.PI*Math.min(1,t*.9+.05))*.85+.15;p.lerpVectors(a,b,t);
-    pos[i*9]=p.x;pos[i*9+1]=p.y-w*taper;pos[i*9+2]=p.z;pos[i*9+3]=p.x;pos[i*9+4]=p.y;pos[i*9+5]=p.z;pos[i*9+6]=p.x;pos[i*9+7]=p.y+w*taper;pos[i*9+8]=p.z;}
+    const roll=.72*Math.sin(t*5.4+open*1.4);
+    const r=w*taper*(1+.68*Math.pow(Math.max(0,1-Math.abs(t-open)*6),2));
+    const x=r*(up.x+side.x*roll),y=r*(up.y+side.y*roll),z=r*(up.z+side.z*roll);
+    if(n>=3)p.addScaledVector(side,(n===3?1:-1)*.13*open*taper);
+    pos[i*9]=p.x-x;pos[i*9+1]=p.y-y;pos[i*9+2]=p.z-z;
+    pos[i*9+3]=p.x;pos[i*9+4]=p.y;pos[i*9+5]=p.z;
+    pos[i*9+6]=p.x+x;pos[i*9+7]=p.y+y;pos[i*9+8]=p.z+z;}
    layer.mesh.geometry.attributes.position.needsUpdate=true;
   }
  }

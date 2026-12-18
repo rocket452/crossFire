@@ -1,9 +1,9 @@
 import {VOLT_CRITICAL_MASS_ENABLED,VOLT_OVERLOAD_ENABLED,VOLT_RESCUE_DASH_ENABLED,LUX_SOLAR_DISC_ENABLED} from './hero-ability-config.js?v=434';
-import {SOLAR_CONFIG} from './lux-solar.js?v=r378x';
-import {HEROES} from './hero-roster.js?v=merge-1';
-import {DIFFICULTIES,getDifficulty,setDifficulty} from './mission-difficulty.js?v=merge-1';
-import {menuMusic} from './menu-music.js?v=r378x';
-import {MissionMusic} from './mission-music.js?v=r378x';
+import {SOLAR_CONFIG} from './lux-solar.js?v=flare-1';
+import {HEROES} from './hero-roster.js?v=merge-3';
+import {DIFFICULTIES,getDifficulty,setDifficulty} from './mission-difficulty.js?v=bast-1';
+import {menuMusic} from './menu-music.js?v=flare-1';
+import {MissionMusic} from './mission-music.js?v=flare-1';
 import {telemetry} from './telemetry.js?v=r378x';
 import {debugAvailable,debugSettings,setDebug} from './loadout-store.js?v=flare-1';
 import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=433';
@@ -12,8 +12,8 @@ import {startBackgroundMission,signalHeroReady} from './mission-handoff.js?v=mus
 const training={
  ferro:{
   tip:'Hold Shift and W. Build speed before raising the rail. Steer early because the track forms ahead of you.',
-  controls:[['Create rail / push / brake','Shift / W / S','Keyboard required'],['Steer and lean','A/D and Q/E','—'],['Ramp up / down','↑ / ↓','—'],['Jump and catch','Space · Release Shift, then press it on descent','—'],['Crouch and pump','Hold C downhill and release uphill','—'],['Aim and fire','Mouse · Left click or F','—'],['Face camera direction on foot','R','—']],
-  bonus:'Prototype · Carve too hard without leaning and you’ll lose balance. A steep ramp can stall you.'},
+  controls:[['Paint rail / push / brake','Shift / W / S','Keyboard required'],['Steer and lean','A/D and Q/E','—'],['Ramp up / down','↑ / ↓','—'],['Jump and catch','Space · Release Shift, then press it on descent','—'],['Crouch and pump','Hold C downhill and release uphill','—'],['Aim and fire','Mouse · Left click or F','—'],['Face camera direction on foot','R','—']],
+  bonus:'Carve too hard without leaning and you’ll lose balance. A steep ramp can stall you.'},
  lux:{tip:'Use the highway sightlines. Aim slightly above distant targets to account for Sunlance drop.',
   controls:[['Move and jump','WASD · Space','Stick · Jump'],['Sprint','Hold Shift on the ground · Casting disabled','—'],['Sunlance · charges for 1.5s','Hold left click or F to repeat · Stand still while held','Hold Sunlance to repeat · Stand still while held'],['Sunburst machine gun','Hold right click or G','Hold Sunburst'],['Light Volley','Hold E and sweep across targets · Release to fire early','Hold Lock volley and aim · Release to fire early'],
    ['Solar Blink','X to blink · X again to return · Aim at a roof edge to jump to the rooftop','Tap Solar Blink · Tap again to return'],
@@ -283,7 +283,7 @@ export class EvacuationBriefing {
  }
  choices(){
   const target=this.choiceScene,ids=target?target==='mission-4'?['volt','ninja','violet','rift','lux','vampire']:['volt','ninja','lux','vampire']:(this.practice?['volt','ninja','lux','vampire',...(debugAvailable()?['violet','rift','mochi','prism','ember']:[])]:this.defenseMode?['volt','ninja','violet','rift','lux','vampire']:this.liberationMode?['volt','ninja','lux']:this.armyMission?['volt','ninja','lux','vampire']:['volt','ninja']);
-  if(ids.includes('vampire')&&this.inputMode?.desktop)ids.push('ferro');
+  if(ids.includes('vampire')&&this.inputMode?.desktop&&this.painterAvailable!==false)ids.push('ferro');
   return `<div class="evac-briefing-heroes">${ids.map(id=>{
    const hero=HEROES.find(entry=>entry.id===id);
    return `<button type="button" class="evac-briefing-hero" data-hero="${id}" style="--hero-accent:${hero.color}">

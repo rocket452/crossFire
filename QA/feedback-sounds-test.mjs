@@ -39,6 +39,11 @@ for(const name of Object.keys(SFX_FILES)){
  assert.ok(SFX_DEFAULTS[name],name);
  for(let i=0;i<SFX_FILES[name].length;i++)assert.ok(await player.clip(name,i),name);
 }
+assert.equal(await player.clip('heroHurt',0),'./sfx/arcade/punch.mp3');
+paths.length=0;
+player.load=async url=>{paths.push(url);return url;};
+assert.equal(await player.clip('heroHurt',0),'./audio/sfx/hero_hurt.mp3');
+assert.deepEqual(paths,['./audio/sfx/hero_hurt.mp3'],'private hit recording takes priority');
 for(const [key,end] of [['luxLance','fire'],['energyHitConfirmation','impact'],['luxLanceImpact','impact']]){
  const original=player.file(key,0),generated='./audio/sfx/luxmancer_sunlance_'+end+'.wav';
  for(const available of [original,generated,null]){

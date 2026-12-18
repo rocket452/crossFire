@@ -1,4 +1,5 @@
-import {createRailView} from './rail-view.js';
+import {GLTFLoader} from './vendor/GLTFLoader.js';
+import {createRailView} from './rail-view.js?v=merge-3';
 import * as T from './vendor/three.module.js';
 import {RailMotion} from './rail-motion.js';
 
@@ -31,7 +32,6 @@ for(const [x,y,z] of [[0,1,-28],[0,5,-61],[0,2,-98],[14,1,-136],[38,4,-161],[74,
  }
  box(gate,0xffbf31,0,y+4,0,10.3,.28,.34);
 }
-const {draw}=createRailView(scene,sim);
 const shadow=new T.Mesh(new T.CircleGeometry(.55,20),new T.MeshBasicMaterial({color:0x111820,transparent:true,opacity:.48}));
 shadow.rotation.x=-Math.PI/2;scene.add(shadow);
 const keys=new Set(),held=(...codes)=>codes.some(c=>keys.has(c)),el=id=>document.getElementById(id);
@@ -45,6 +45,13 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>keys.clear());
+el('hint').textContent='Loading Cyber Painter…';
+const asset=await new GLTFLoader().loadAsync('city-assets/licensed-characters/painter.glb?v=paint-1').catch(error=>{
+ document.getElementById('hint').textContent='Cyber Painter requires the private painter.glb model.';
+ throw error;
+});
+const {draw}=createRailView(scene,sim,asset);
+previous=performance.now();
 function frame(now){
  const dt=Math.min(.1,(now-previous)/1000);previous=now;
  const input={rail:held('ShiftLeft','ShiftRight'),push:held('KeyW'),brake:held('KeyS'),

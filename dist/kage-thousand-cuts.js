@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=flare-1';
-import {juice} from './juice.js?v=flare-1';
+import {sfx} from './sfx.js?v=merge-3';
+import {juice} from './juice.js?v=merge-3';
 
 // ───────────────────────── Kage ultimate: THOUSAND CUTS ─────────────────────────
 // Every point of damage Kage deals to an enemy lays a "shadow mark" on it (stacking, expiring, capped). The ultimate
@@ -140,44 +140,11 @@ export class ShadowMarks {
  }
 }
 
-// ───────────────────────────── slash afterimages ─────────────────────────────
-class CutEffects {
- constructor(scene,config){
-  this.scene=scene;this.config=config;this.pool=[];this.geometry=new THREE.PlaneGeometry(1,1);
-  this.group=new THREE.Group();scene.add(this.group);
- }
- acquire(){
-  let item=this.pool.find(entry=>!entry.live);
-  if(!item){
-   if(this.pool.length>=72)item=this.pool.reduce((a,b)=>a.age>b.age?a:b);
-   else{const material=new THREE.MeshBasicMaterial({color:this.config.colors.slash,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,side:THREE.DoubleSide});
-    const mesh=new THREE.Mesh(this.geometry,material);mesh.frustumCulled=false;this.group.add(mesh);item={mesh,live:false,age:0,life:.4};this.pool.push(item);}
-  }
-  return item;
- }
- // A thin white blade line (crimson edge) at `point`, as a camera-facing streak at a random roll — the slash's afterimage.
- cut(point,camera,{length=4.2,thick=.1,life=.42,roll=Math.random()*Math.PI,color=null}={}){
-  const item=this.acquire();item.live=true;item.age=0;item.life=life;item.length=length;item.thick=thick;
-  item.mesh.position.copy(point);item.mesh.quaternion.copy(camera.quaternion);item.mesh.rotateZ(roll);
-  item.mesh.material.color.set(color||this.config.colors.slash);item.mesh.visible=true;item.mesh.scale.set(.01,thick,1);return item;
- }
- // Detonation: a star of cuts on one target.
- star(point,camera,big=1){for(let i=0;i<5;i++)this.cut(point,camera,{length:6.5*big,thick:.16,life:.6,roll:i*Math.PI/5,color:i%2?this.config.colors.edge:null});}
- update(dt){
-  for(const item of this.pool){
-   if(!item.live)continue;item.age+=dt;const k=item.age/item.life;
-   if(k>=1){item.live=false;item.mesh.visible=false;continue;}
-   const grow=Math.min(1,k*6);item.mesh.scale.set(item.length*grow,item.thick*(1-k*.85),1);item.mesh.material.opacity=(1-k)**1.6;
-  }
- }
- clear(){for(const item of this.pool){item.live=false;item.mesh.visible=false;}}
-}
-
 // ───────────────────────────── the ultimate ─────────────────────────────
 export class ThousandCuts {
  constructor(hero,config=THOUSAND_CUTS){
   this.hero=hero;this.config=config;this.hooks=defaultHooks(config);
-  this.marks=new ShadowMarks(hero,config,this.hooks);this.fx=new CutEffects(hero.scene,config);
+  this.marks=new ShadowMarks(hero,config,this.hooks);
   this.cooldown=config.startCharged?0:config.cooldown;this.run=null;this.pending=false;
   this.stats={uses:0,slashes:0,detonations:0,kills:0,blinks:0,aborted:0,noMarks:0};
  }
@@ -214,6 +181,11 @@ export class ThousandCuts {
   if(shape)return target.copy(shape.center);
   return unit.entity.root.getWorldPosition(target).add(new THREE.Vector3(0,1.2,0));
  }
+ // Use only the target hull for visual depth. Hit points and stored damage stay unchanged.
+ cutDepth(unit){
+  const box=unit.shapes?.[0]?.half;
+  return box?Math.min(5,Math.hypot(box.x,box.y,box.z)+.1):0;
+ }
  inBounds(point){
   const b=this.hero.motion.body.bounds;if(!b)return true;
   return point.x>=(b.minX??-Infinity)&&point.x<=(b.maxX??Infinity)&&point.z>=(b.minZ??-Infinity)&&point.z<=(b.maxZ??Infinity);
@@ -235,7 +207,7 @@ export class ThousandCuts {
   }
   this.stats.uses++;
   this.run={sequence,index:0,timer:this.config.windup,elapsed:0,phase:'cut',phaseTimer:0,stored:new Map(),start:origin.clone(),startYaw:h.yaw,kills:0,refund:0,landing:null};
-  h.attacks?.cancelHold?.();
+  h.attacks?.cancelHold?.();h.artFX?.seal(origin,undefined,1.25);
   juice.flash?.(.35,'255,40,70');sfx.tone?.({freq:90,to:520,dur:.28,type:'sawtooth',gain:.3,attack:.01,tail:.1});
   return true;
  }
@@ -244,13 +216,13 @@ export class ThousandCuts {
   const h=this.hero;
   if(!this.run){
    this.cooldown=Math.max(0,this.cooldown-dt);
-   this.marks.step(dt,false);this.fx.update(dt);
+   this.marks.step(dt,false);
    if(this.pending){this.pending=false;if(h.active&&h.canInput())this.activate();}
    if(h.active)this.hud();
    return;
   }
   this.pending=false;
-  this.marks.step(dt,true);this.fx.update(dt);
+  this.marks.step(dt,true);
   const run=this.run,cfg=this.config;run.elapsed+=dt;
   // Hold him in place between blinks (no gravity drift, no input).
   h.motion.body.velocity={x:0,y:0,z:0};
@@ -281,6 +253,7 @@ export class ThousandCuts {
    // Blink behind the target (rear landing); if no clear landing exists, cut from where he is.
    const landing=h.shurikenWorld.rearLanding(unit,centre);
    if(landing?.valid&&this.inBounds(landing.point)){
+    h.artFX?.blink(h.root.position,landing.point);
     h.arrive(landing.point,{...h.shurikenConfig.arrival,preserveVelocity:false},false);this.stats.blinks++;
    }
    const away=h.root.position;h.yaw=h.motion.body.yaw=Math.atan2(centre.x-away.x,centre.z-away.z);
@@ -288,8 +261,9 @@ export class ThousandCuts {
   // The afterimage cut: a crossing blade streak on the target; damage is stored, not dealt.
   const stored=run.stored.get(unit)||{damage:0,slashes:0};
   stored.damage+=this.hooks.damagePerSlash(unit,mark,slash);stored.slashes++;run.stored.set(unit,stored);
-  const jitter=new THREE.Vector3((Math.random()-.5)*.8,(Math.random()-.5)*.8,(Math.random()-.5)*.8);
-  this.fx.cut(centre.clone().add(jitter),h.camera,{length:4.4,thick:.09});
+  // Cross-cut pairs, with a shallow third angle to punctuate long combos.
+  const angle=[.76,-.76,.14,-.45][slash%4];
+  h.artFX?.slice(centre,angle,unit.maxHealth>=this.config.eliteHealth?1.4:1,this.cutDepth(unit));
   h.glitch?.attack?.('slash',centre,null);h.burst(centre,4);h.throwPose=.12;
   sfx.play('kageSlash',{at:centre,volume:.7});juice.trauma?.(this.config.slashTrauma);
   this.stats.slashes++;
@@ -302,8 +276,9 @@ export class ThousandCuts {
   for(const [unit,stored] of run.stored){
    if(!unit.alive)continue;
    const centre=this.centre(unit),near=h.shurikenWorld.nearest(unit,centre);
+   const depth=this.cutDepth(unit); // lethal hits may immediately remove the collision shapes
    const result=h.hit({kind:'unit',unit,part:near?.part,point:near?.point?near.point:centre},stored.damage,'thousand-cuts');
-   this.fx.star(centre,h.camera,unit.maxHealth>=cfg.eliteHealth?1.5:1);h.burst(centre,14);count++;
+   h.artFX?.rupture(centre,unit.maxHealth>=cfg.eliteHealth?1.5:1,depth);h.burst(centre,14);count++;
    if(result?.killed||!unit.alive){run.kills++;run.refund+=this.hooks.killRefundDuringUltimate(unit)||0;}
   }
   this.stats.detonations++;this.stats.kills+=run.kills;
@@ -322,7 +297,7 @@ export class ThousandCuts {
   this.run=null;this.marks.clear();
   if(how!=='done')this.stats.aborted++;
   const ground=h.shurikenWorld.support?.(run.start);
-  if(h.active&&h.enabled){h.arrive(run.start,{...h.shurikenConfig.arrival,preserveVelocity:false},false);h.yaw=h.motion.body.yaw=run.startYaw;h.pitch=0;}
+  if(h.active&&h.enabled){h.artFX?.blink(h.root.position,run.start);h.arrive(run.start,{...h.shurikenConfig.arrival,preserveVelocity:false},false);h.yaw=h.motion.body.yaw=run.startYaw;h.pitch=0;}
   else{h.motion.body.position={x:run.start.x,y:run.start.y,z:run.start.z};h.root.position.copy(run.start);}
   void ground;
   this.cooldown=Math.max(0,this.config.cooldown-run.refund);
@@ -331,7 +306,7 @@ export class ThousandCuts {
 
  // Scene rebuild / mission restart: drop everything without paying out.
  reset(){
-  const run=this.run;this.run=null;this.pending=false;this.marks.clear();this.fx.clear();
+  const run=this.run;this.run=null;this.pending=false;this.marks.clear();
   this.cooldown=this.config.startCharged?0:this.config.cooldown;
   if(run&&this.hero.enabled){this.hero.motion.body.position={x:run.start.x,y:run.start.y,z:run.start.z};this.hero.root.position.copy(run.start);}
  }

@@ -1,4 +1,4 @@
-import {arcadeSounds,attackFallbacks} from './arcade-sounds.js?v=titan-step-1';
+import {arcadeSounds,attackFallbacks} from './arcade-sounds.js?v=merge-3';
 import {audioOptions,legacySound} from './audio-options.js?v=flare-1';
 // Sound effects (Kenney Sci-Fi Sounds, CC0). One shared WebAudio player: clips are fetched and decoded on first use, played from
 // buffers with random variant/pitch, attenuated by distance from the listener (the camera) and panned left/right, with a cap

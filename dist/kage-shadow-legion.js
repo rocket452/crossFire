@@ -1,8 +1,8 @@
 import * as THREE from './vendor/three.module.js';
-import {sfx} from './sfx.js?v=flare-1';
+import {sfx} from './sfx.js?v=merge-3';
 import {HumanoidCharacter} from './humanoid-character.js?v=r378x';
 import {terrainHeight} from './runner-motion.js?v=feedback1';
-import {NINJA} from './ninja-motion.js?v=flare-1';
+import {NINJA} from './ninja-motion.js?v=merge-3';
 
 // ───────────────────────── Kage ultimate: SHADOW LEGION ─────────────────────────
 // Hold the ultimate key (X / the ULT button) while a cast bar fills; let go early and nothing happens. When it fills,
@@ -61,7 +61,24 @@ export class ShadowLegion{
    try{
     character=new HumanoidCharacter(h.model,{variant:'ninja',height:2.318});
     if(character.nodes.B_KageScarf&&!character.metadata.textured)character.root.scale.set(1.24,1,1.24);
-    this.material??=new THREE.MeshStandardMaterial({color:c.colors.body,roughness:.55,metalness:.25,emissive:c.colors.glow,emissiveIntensity:.06,transparent:true,opacity:.93});
+    // Shade the real skinned silhouette. One shared material for both decoys.
+    if(!this.material){
+     this.material=new THREE.MeshStandardMaterial({color:c.colors.body,roughness:.55,metalness:.25,emissive:c.colors.glow,emissiveIntensity:.035,transparent:true,opacity:.94});
+     this.phase={value:0};this.fade={value:0};
+     this.material.onBeforeCompile=shader=>{
+      shader.uniforms.legionAge=this.phase;shader.uniforms.legionFade=this.fade;
+      shader.fragmentShader='uniform float legionAge,legionFade;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+       float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.3);
+       float scan=smoothstep(.83,1.,sin(vViewPosition.y*53.+legionAge*13.));
+       float flare=1.-smoothstep(0.,.42,legionAge);
+       outgoingLight+=vec3(1.,.014,.092)*(rim*(.82+.48*flare)+scan*.026)+vec3(.041,.003,.115)*flare;
+       float row=fract(sin(floor(vViewPosition.y*24.)*37.1)*4375.31);
+       if(row<legionFade)discard;
+       outgoingLight+=vec3(.38,.02,.65)*legionFade*scan;
+       #include <opaque_fragment>
+      `);
+     };
+    }
     character.body.traverse(o=>{if(o.isMesh){o.material=Array.isArray(o.material)?o.material.map(()=>this.material):this.material;o.castShadow=true;}});
     group.add(character.root);
     const hand=character.nodes.B_L_Hand;
@@ -83,13 +100,14 @@ export class ShadowLegion{
   const p=V().copy(h.motion.position),yaw=h.root?.rotation?.y||0,right=V(Math.cos(yaw),0,-Math.sin(yaw));
   for(const k of this.clones){
    k.pos.copy(p).addScaledVector(right,k.side*c.followOffset);k.pos.y=Math.max(k.pos.y,this.ground(k.pos,p.y));
+   h.artFX?.blink(p,k.pos);h.artFX?.seal(k.pos);
    k.vel.set(0,10,0);k.mode='air';k.airAge=0;k.target=null;k.attack=null;k.dash=null;k.cd=0;k.yaw=yaw;k.group.visible=true;k.unit.alive=true;
    h.glitch?.hit?.(k.pos.clone().add(V(0,1.2,0)));h.burst?.(k.pos.clone().add(V(0,1,0)),14);
   }
   this.lastDash=h.motion.dash||null;
   sfx.play('kageDash',{at:p,volume:.8,rate:.7,priority:true});
  }
- dismiss(){for(const k of this.clones){if(k.group.visible){this.hero.burst?.(k.pos.clone().add(V(0,1,0)),10);}k.group.visible=false;k.unit.alive=false;k.unit.shapes=[];k.dash=null;k.attack=null;if(k.blade)k.blade.visible=false;}this.time=0;}
+ dismiss(){for(const k of this.clones){if(k.group.visible){this.hero.artFX?.end(k,k.pos);this.hero.artFX?.seal(k.pos);this.hero.burst?.(k.pos.clone().add(V(0,1,0)),10);}k.group.visible=false;k.unit.alive=false;k.unit.shapes=[];k.dash=null;k.attack=null;if(k.blade)k.blade.visible=false;}this.time=0;}
  reset(){this.dismiss();this.cooldown=0;this.cast=0;this.touchHeld=false;this.showBar(null);}
  // Decoy targets for the enemies (only while the clones are out).
  units(){return this.time>0?this.clones.filter(k=>k.unit.alive).map(k=>k.unit):[];}
@@ -142,6 +160,7 @@ export class ShadowLegion{
    if(this.cast>0){this.cast=0;}this.showBar(null);}
   if(!this.active)return;
   this.time=Math.max(0,this.time-dt);if(this.time<=0||!h.active){this.dismiss();return;}
+  if(this.phase){this.phase.value=c.duration-this.time;this.fade.value=1-THREE.MathUtils.smoothstep(this.time,0,.36);}
   const dash=h.motion.dash||null;if(dash&&dash!==this.lastDash)this.mirrorDash(dash);this.lastDash=dash;
   const enemies=this.enemies(),kage=V().copy(h.motion.position);
   for(const k of this.clones)this.stepClone(k,dt,enemies,kage);
@@ -152,10 +171,11 @@ export class ShadowLegion{
   k.retarget-=dt;if(k.retarget<=0||!k.target){k.retarget=.35;k.target=this.pickTarget(k,enemies);}
   if(k.mode==='dash'){
    const step=Math.min(k.dash.left,c.dashSpeed*dt),from=k.pos.clone();k.pos.addScaledVector(k.dash.dir,step);k.dash.left-=step;
+   this.hero.artFX?.trail(k,from,k.pos);
    const seg=new THREE.Line3(from.add(V(0,1.2,0)),k.pos.clone().add(V(0,1.2,0))),near=V();   // the clone's chest
    for(const u of enemies){if(k.dash.hit.has(u))continue;const p=centerOf(u);seg.closestPointToPoint(p,true,near);if(near.distanceTo(p)<=c.dashRadius+sizeOf(u)*.5){k.dash.hit.add(u);this.strike(u,c.dashDamage*c.damageScale,true);}}
    k.yaw=Math.atan2(k.dash.dir.x,k.dash.dir.z);
-   if(k.dash.left<=1e-6){k.dash=null;if(k.blade)k.blade.visible=false;k.vel.set(0,0,0);const g=this.ground(k.pos);k.mode=k.pos.y>g+.2?'air':'ground';if(k.mode==='ground')k.pos.y=g;k.airAge=0;}
+   if(k.dash.left<=1e-6){this.hero.artFX?.end(k,k.pos);k.dash=null;if(k.blade)k.blade.visible=false;k.vel.set(0,0,0);const g=this.ground(k.pos);k.mode=k.pos.y>g+.2?'air':'ground';if(k.mode==='ground')k.pos.y=g;k.airAge=0;}
   }else if(k.mode==='air'){
    k.airAge+=dt;k.vel.y-=c.gravity*dt;k.pos.addScaledVector(k.vel,dt);
    if(Math.hypot(k.vel.x,k.vel.z)>1)k.yaw=Math.atan2(k.vel.x,k.vel.z);
@@ -165,7 +185,7 @@ export class ShadowLegion{
    if(!a.struck&&a.t>=c.strikeAt){a.struck=true;this.stats.slashes++;const at=centerOf(a.target)||k.pos;
     if(a.target?.alive)this.strike(a.target,c.slashDamage*c.damageScale,false);
     for(const u of enemies)if(u!==a.target&&u.alive&&centerOf(u).distanceTo(at)<=c.splash)this.strike(u,c.slashDamage*c.damageScale,false);
-    this.hero.burst?.(at,6);sfx.play('kageSlash',{at:k.pos,volume:.45,rate:1.25});}
+    this.hero.artFX?.slice(at,k.side*.85,.78,Math.min(3,sizeOf(a.target)+.14));this.hero.burst?.(at,6);sfx.play('kageSlash',{at:k.pos,volume:.45,rate:1.25});}
    if(a.t>=c.attackSeconds){k.attack=null;k.mode='ground';k.cd=c.attackGap;if(k.blade)k.blade.visible=false;}
   }
   if(k.mode==='ground'){
@@ -191,14 +211,27 @@ export class ShadowLegion{
  }
  pose(k,dt){
   const ch=k.character;if(!ch)return;
-  const air=k.mode==='air',clip=k.mode==='dash'?'Run':air?(k.vel.y>1?'Jump':'Fall'):k.moving&&k.mode==='ground'&&!k.target?'Run':'Idle';
+  const air=k.mode==='air',clip=k.mode==='dash'?'Run':air?(k.vel.y>1?'Jump':'Fall'):k.moving&&k.mode==='ground'?'Run':'Idle';
   const duration=ch.clips.get(clip)?.duration||1,progress=clip==='Jump'?Math.min(.58,k.airAge/.32*.58):Math.min(.7,Math.max(0,-k.vel.y)/NINJA.terminalSpeed*.7);
   ch.update(clip,dt,{rate:clip==='Run'?1.6:1,loop:!air,time:air?duration*progress:null});
   const n=ch.nodes;
   if(k.mode==='dash'){n.B_Spine1?.rotateX(.4);n.B_L_Thigh?.rotateX(-.8);n.B_R_Thigh?.rotateX(.3);n.B_L_Calf?.rotateX(.9);n.B_R_Calf?.rotateX(.5);}
+  if(air){
+   const lift=Math.min(1,Math.abs(k.vel.y)/10);
+   n.B_Spine1?.rotateX(.26);n.B_Spine1?.rotateY(.32*k.side);
+   n.B_L_Thigh?.rotateX(-.74*lift);n.B_L_Calf?.rotateX(.91*lift);
+   n.B_R_Thigh?.rotateX(.34*lift);
+  }
   k.group.updateMatrixWorld(true);
-  if(k.mode==='attack'&&k.attack){const t=Math.min(1,k.attack.t/this.config.attackSeconds),s=THREE.MathUtils.smoothstep(t,0,.5);
-   const from=V(-.9,2,.35),to=V(.9,.9,1.2),point=k.group.localToWorld(from.lerp(to,s));ch.arm?.('L',point);n.B_Spine1?.rotateY((.5-s)*.9);}
+  if(k.mode==='attack'&&k.attack){
+   const c=this.config,t=k.attack.t,s=THREE.MathUtils.smoothstep(t,.02,c.strikeAt+.06);
+   const follow=1-THREE.MathUtils.smoothstep(t,c.strikeAt+.08,c.attackSeconds);
+   const arc=(2*s-1)*follow;
+   n.B_Spine1?.rotateY(arc*.65);n.B_Spine1?.rotateX(.24*follow);
+   n.B_L_Thigh?.rotateX(-.45*follow);n.B_L_Calf?.rotateX(.67*follow);
+   ch.arm('L',k.group.localToWorld(V(arc,1.55+k.side*.64*arc,1.15)));
+   ch.arm('R',k.group.localToWorld(V(.65-.42*arc,1.44,-.34)));
+  }
   else if(k.mode==='dash'){ch.arm?.('L',k.group.localToWorld(V(-.5,1.7,1)));}
  }
  diagnostics(){return{active:this.active,time:this.time,cooldown:this.cooldown,cast:this.cast,clones:this.clones.map(k=>({mode:k.mode,alive:k.unit.alive,visible:k.group.visible,hasModel:!!k.character,target:k.target?.id||null,pos:[+k.pos.x.toFixed(1),+k.pos.y.toFixed(1),+k.pos.z.toFixed(1)]})),stats:{...this.stats}};}

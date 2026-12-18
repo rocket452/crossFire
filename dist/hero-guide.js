@@ -1,9 +1,17 @@
-import {HEROES} from './hero-roster.js?v=merge-1';
+import {HEROES} from './hero-roster.js?v=merge-3';
 // F1 hero guide: a pause-and-read card about the character the player is controlling (controls, what the hero is good at),
 // plus a small always-on reminder of the hotkey. Any key (or a click/tap) closes it and the game resumes.
 // The text is written from the real bindings (ninja-hero.js, speedster.js, luxmancer.js); heroes without a manual-control
 // guide show their roster card text and say they act on their own.
 export const GUIDES=Object.freeze({
+ ferro:{name:'Cyber Painter',role:'Rail skating',
+  goal:'Build speed on the street, carve a route above the fight and jump between rails.',
+  controls:[['Shift','Hold to paint a rail and grind'],['W / S','Push / brake'],['A / D','Carve left / right'],
+   ['↑ / ↓','Ramp up / down'],['Q / E','Lean left / right into turns'],['C','Crouch downhill and release uphill to pump'],
+   ['Space','Jump. Release Shift, then press it again on descent to catch a rail.'],
+   ['R','Face the camera direction on foot'],['Left-click / F','Fire ink while skating']],
+  tips:['Build speed before a steep climb. Steer early because the rail forms ahead of you.',
+   'Lean into tight turns to keep your balance. Line up with the rail before landing.']},
  vampire:{name:'Vampire Flyer',role:'Blood predator · aerial hunter',
   goal:'Latch onto isolated enemies to feed. Escape before the crowd closes in. Turn altitude into speed for a precise Crimson Harpoon shot.',
   controls:[['W A S D','Move · in flight throttle, brake and strafe'],['Alt','Sprint or boost'],['Space / Ctrl','Jump or climb / descend'],

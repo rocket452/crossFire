@@ -1,23 +1,22 @@
 import * as T from './vendor/three.module.js';
 import {ManualHeroControls} from './manual-hero-controls.js?v=tc-1';
-import {RailMotion} from './rail-motion.js?v=merge-1';
-import {createRailView} from './rail-view.js?v=merge-1';
-import {sfx} from './sfx.js?v=flare-1';
+import {RailMotion} from './rail-motion.js?v=ferro-1';
+import {createRailView} from './rail-view.js?v=merge-3';
+import {sfx} from './sfx.js?v=merge-3';
 
 const codes=['ShiftLeft','ShiftRight','KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE','KeyC','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyF','KeyR'];
-const hint='Shift grind · W push · S brake · A/D carve · ↑/↓ ramp · Q/E lean · C pump · Space jump · R face camera · Click fire';
+const hint='Shift paint & grind · W push · S brake · A/D carve · ↑/↓ ramp · Q/E lean · C pump · Space jump · R face camera · Click ink shot';
 const v=(x,y,z)=>new T.Vector3(x,y,z);
 
 export class Ferro {
  constructor(scene,options){
-  this.root=new T.Group();this.root.name='Ferro';scene.add(this.root);
+  this.root=new T.Group();this.root.name='Cyber Painter';scene.add(this.root);
   this.active=false;this.enabled=false;
   this.velocity=v();
   this.player=new FerroControls(this,options);
   this.sim=new RailMotion(this.player);
-  this.view=createRailView(scene,this.sim);
-  this.root.add(this.view.rider);
-  this.tracer=new T.Line(new T.BufferGeometry().setFromPoints([v(),v()]),new T.LineBasicMaterial({color:0xffbf42}));
+  this.view=createRailView(scene,this.sim,options.painterModel,this.root);
+  this.tracer=new T.Line(new T.BufferGeometry().setFromPoints([v(),v()]),new T.LineBasicMaterial({color:0xff2da9}));
   this.tracer.frustumCulled=false;scene.add(this.tracer);
   this.setEnabled(false);
  }
@@ -37,9 +36,6 @@ export class Ferro {
  }
  pose(input){
   this.view.draw(input);
-  this.view.rider.position.set(0,0,0);
-  this.view.rider.rotation.y=Math.PI;
-  this.root.rotation.y=Math.PI-this.sim.yaw;
  }
  receiveEyeHit(point,power){
   if(!this.active||this.dead)return false;
@@ -62,18 +58,23 @@ export class Ferro {
   const yaw=s.yaw;
   s.update(dt,input);p.yaw-=s.yaw-yaw;
   this.velocity.set(s.x,s.y,s.z).sub(this.root.position).multiplyScalar(1/Math.max(dt,.001));
-  this.root.position.set(s.x,s.y,s.z);this.pose(input);
+  this.root.position.set(s.x,s.y,s.z);
+  input.fire=(k.has('Fire')||k.has('KeyF'))&&s.mode!=='wipeout';
+  this.pose(input);
   this.cooldown-=dt;this.tracer.visible=this.cooldown>.115;
-  if((k.has('Fire')||k.has('KeyF'))&&this.cooldown<=0&&s.mode!=='wipeout'){
+  if(input.fire&&this.cooldown<=0){
    this.cooldown=.18;p.frame();
    const from=p.cameraFocus(),end=p.camera.position.clone().addScaledVector(p.camera.getWorldDirection(v()),250);
    const hit=p.shoot(from,end);
-   if(hit?.point)end.copy(hit.point);
+   if(hit?.point){end.copy(hit.point);this.view.splash(end,19,1.3);}
+   from.copy(this.view.tip);
+   this.view.splash(from,7,.62);
+   this.tracer.material.color.setHex([0x0cffff,0xff31b8,0xffac17][Math.floor(s.clock*5)%3]);
    const line=this.tracer.geometry.attributes.position;
    line.setXYZ(0,from.x,from.y,from.z);line.setXYZ(1,end.x,end.y,end.z);line.needsUpdate=true;
    this.tracer.visible=true;sfx.play('laserSmall',{at:from,volume:.5});
   }
-  p.output.textContent='Ferro · '+s.mode+' · '+Math.round(s.speed*3.6)+' km/h · '+
+  p.output.textContent='Cyber Painter · '+s.mode+' · '+Math.round(s.speed*3.6)+' km/h · '+
    (s.notice|| (Math.abs(s.bank)>.2?(s.bank>0?'Lean right (E)':'Lean left (Q)'):s.mode==='air'?'Press Shift on descent':'Balanced'));
  }
 }
@@ -93,7 +94,7 @@ class FerroControls extends ManualHeroControls{
  exit(){
   if(!this.hero.active)return;
   this.clear();this.hero.active=false;this.controls.enabled=true;
-  this.hud.hidden=true;this.hero.tracer.visible=false;this.hero.view.track.count=0;
+  this.hud.hidden=true;this.hero.tracer.visible=false;this.hero.view.reset();
   if(document.pointerLockElement===this.canvas)document.exitPointerLock();
  }
  floor(x,z){return this.terrain(x,z)+.15;}

@@ -1,27 +1,28 @@
-import {sfx} from './sfx.js?v=flare-1';
-import {juice} from './juice.js?v=flare-1';
+import {KageCombatFX,poseKageArt} from './kage-combat-fx.js?v=merge-3';
+import {sfx} from './sfx.js?v=merge-3';
+import {juice} from './juice.js?v=merge-3';
 import {pitchHeroBoom,heroViewDirection,LookFilter} from './hero-camera.js?v=r378x';
-import {KunaiMarks,KUNAI_MARKS_REQUIRED} from './kunai-marks.js?v=flare-1';
-import {LaserShuriken} from './laser-shuriken.js?v=flare-1';
+import {KunaiMarks,KUNAI_MARKS_REQUIRED} from './kunai-marks.js?v=merge-3';
+import {LaserShuriken} from './laser-shuriken.js?v=merge-3';
 import {HERO_CAMERA} from './hero-camera-config.js?v=r378x';
 import {KageSmoke,guardHeroInSmoke} from './kage-smoke.js?v=r378x';
 import {KageBombs} from './kage-bombs.js?v=r378x';
 import {KAGE_BOMB_ABILITIES_ENABLED} from './kage-ability-config.js?v=r378x';
-import {KageAttacks,kageHitPower} from './kage-attacks.js?v=flare-1';
+import {KageAttacks,kageHitPower} from './kage-attacks.js?v=merge-3';
 import {ChargedShuriken} from './charged-shuriken.js?v=r378x';
 import {ShurikenWorld} from './shuriken-world.js?v=r378x';
 import {ShurikenEffects} from './shuriken-effects.js?v=flare-1';
 import {KageGlitch} from './kage-glitch.js?v=r378x';
 import {KageTearField} from './kage-tears.js?v=r378x';
-import {ThousandCuts} from './kage-thousand-cuts.js?v=flare-1';
-import {ShadowLegion} from './kage-shadow-legion.js?v=flare-1';
-import {KageDashCut} from './kage-dash-cut.js?v=flare-1';
+import {ThousandCuts} from './kage-thousand-cuts.js?v=merge-3';
+import {ShadowLegion} from './kage-shadow-legion.js?v=merge-3';
+import {KageDashCut} from './kage-dash-cut.js?v=merge-3';
 import {traceImpact} from './combat-collision.js?v=npc-1';
 import {HeroHurt} from './hero-hurt.js?v=r378x';
 import {HeroRagdoll} from './hero-ragdoll.js?v=r378x';
 import * as THREE from './vendor/three.module.js';
 import {HumanoidCharacter} from './humanoid-character.js?v=r378x';
-import {NinjaMotion,NINJA} from './ninja-motion.js?v=flare-1';
+import {NinjaMotion,NINJA} from './ninja-motion.js?v=merge-3';
 import {useKageSprint} from './kage-sprint.js?v=r378x';
 import {fixKageElbows} from './kage-elbow.js?v=r378x';
 import {swingArms} from './kage-arm-swing.js?v=r378x';
@@ -36,11 +37,14 @@ export class NinjaHero {
   Object.assign(this,{scene,kunaiModel,camera,controls,canvas,getSections,traceWorld,onHit,getRobot,getDashEnemies,getMissile,getAttackThreats,getSmokeThreats,legacyShuriken,redirect,isPaused,onEnter,onExit});
   this.root=new THREE.Group();this.root.name='Kage / Shadow Ninja';scene.add(this.root);this.visual=new THREE.Group();this.visual.position.y=0;this.somersaultPivot=new THREE.Group();this.somersaultPivot.position.y=1.1;this.root.add(this.somersaultPivot);this.somersaultPivot.add(this.visual);this.ragdoll=new HeroRagdoll(null,this.root);
   this.appearances=new Map();this.bodyUp=UP.clone();this.velocity=new THREE.Vector3();
-  this.motion=new NinjaMotion({hasExtraAirJump,sweep:(a,b,grounded)=>this.traceDash(a,b,grounded),onHit:hit=>this.shuriken.dashStrike(hit)??this.hit(hit,NINJA.dashDamage,'ninja-dash'),onDashEnd:p=>{this.shuriken.crosscutTarget=null;this.burst(p,12);}});this.keys=new Set();this.active=false;this.hud=$('ninja-hud');this.dashResetNotice=document.createElement('div');this.dashResetNotice.id='ninja-dash-reset';this.dashResetNotice.hidden=true;this.dashResetNotice.setAttribute('role','status');this.dashResetNotice.setAttribute('aria-live','polite');this.dashResetNotice.innerHTML='<b>ϟ DASH RESET</b><span></span>';this.hud.append(this.dashResetNotice);this.viewer=document.querySelector('.viewer');
+  this.motion=new NinjaMotion({hasExtraAirJump,sweep:(a,b,grounded)=>this.traceDash(a,b,grounded),onHit:hit=>{
+   if(hit.point)this.artFX.slice(hit.point,-.72,.78);
+   return this.shuriken.dashStrike(hit)??this.hit(hit,NINJA.dashDamage,'ninja-dash');
+  },onDashEnd:p=>{this.shuriken.crosscutTarget=null;this.burst(p,12);}});this.keys=new Set();this.active=false;this.hud=$('ninja-hud');this.dashResetNotice=document.createElement('div');this.dashResetNotice.id='ninja-dash-reset';this.dashResetNotice.hidden=true;this.dashResetNotice.setAttribute('role','status');this.dashResetNotice.setAttribute('aria-live','polite');this.dashResetNotice.innerHTML='<b>ϟ DASH RESET</b><span></span>';this.hud.append(this.dashResetNotice);this.viewer=document.querySelector('.viewer');
   this.vfx=new THREE.Group();scene.add(this.vfx);
   // Digital-glitch energy on dashes, teleports, attacks and afterimages (kage-glitch.js); it replaces the old cyan
   // dash ring and box trail.
-  this.tears=new KageTearField(scene);this.dashTear=null;this.dashCut=new KageDashCut(scene);this.glitch=new KageGlitch(scene);this.dummy=new THREE.Object3D();this.silver=new THREE.MeshStandardMaterial({color:'#d7e7e8',metalness:.8,roughness:.28,emissive:'#7ddbd2',emissiveIntensity:.22});this.red=new THREE.MeshStandardMaterial({color:'#ba344c',roughness:.7});this.dark=new THREE.MeshStandardMaterial({color:'#13222b',roughness:.8});this.glow=new THREE.MeshBasicMaterial({color:'#9fffee',toneMapped:false,transparent:true,opacity:.7,depthWrite:false,blending:THREE.AdditiveBlending});
+  this.artFX=new KageCombatFX(scene);this.tears=new KageTearField(scene);this.dashTear=null;this.dashCut=new KageDashCut(scene);this.glitch=new KageGlitch(scene);this.dummy=new THREE.Object3D();this.silver=new THREE.MeshStandardMaterial({color:'#d7e7e8',metalness:.8,roughness:.28,emissive:'#7ddbd2',emissiveIntensity:.22});this.red=new THREE.MeshStandardMaterial({color:'#ba344c',roughness:.7});this.dark=new THREE.MeshStandardMaterial({color:'#13222b',roughness:.8});this.glow=new THREE.MeshBasicMaterial({color:'#9fffee',toneMapped:false,transparent:true,opacity:.7,depthWrite:false,blending:THREE.AdditiveBlending});
   this.shurikenSource=shurikenModel?'original':'procedural';
   if(shurikenModel){shurikenModel.scene.updateMatrixWorld(true);let mesh;shurikenModel.scene.traverse(o=>{if(o.isMesh)mesh=o;});if(!mesh)throw Error('Shuriken mesh missing');this.starGeometry=mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);if(!this.starGeometry.attributes.normal)this.starGeometry.computeVertexNormals();}else{const star=new THREE.Shape();for(let i=0;i<16;i++){const a=i*Math.PI/8,r=i%4===0?.30:i%2?.075:.14;i?star.lineTo(Math.cos(a)*r,Math.sin(a)*r):star.moveTo(Math.cos(a)*r,Math.sin(a)*r);}star.closePath();this.starGeometry=new THREE.ExtrudeGeometry(star,{depth:.025,bevelEnabled:false});this.starGeometry.translate(0,0,-.0125);this.starGeometry.scale(NINJA.shurikenScale,NINJA.shurikenScale,NINJA.shurikenScale);}
   this.starGeometry.scale(shurikenConfig.feedback.shurikenVisualScale,shurikenConfig.feedback.shurikenVisualScale,shurikenConfig.feedback.shurikenVisualScale);
@@ -126,7 +130,7 @@ export class NinjaHero {
   const edge=new THREE.Mesh(new THREE.ShapeGeometry(edgeShape),new THREE.MeshBasicMaterial({color:'#66e6ff',transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,toneMapped:false}));
   edge.renderOrder=6;this.blade.add(edge);this.blade.userData.edge=edge;
  }
- reset(){this.ultimate?.reset();this.legion?.reset();this.tears?.reset();this.dashTear=null;this.dashFade=null;this.dashCut?.hide();if(this.active)this.exit();this.ragdoll.cancel();this.clearDashReset();this.dashResetNotices=0;this.kunaiMarks?.reset();this.shuriken?.reset();this.shurikenEffects?.reset();this.attacks?.reset();this.bombs?.reset();this.smokeBombs?.reset();this.smoke?.reset();this.hurt.reset();this.hitSeconds=0;this.motion.reset();this.character.reset();this.projectiles=[];this.particles=[];this.ribbons=[];this.throwTimer=0;this.throwPose=0;this.airTuck=0;this.somersault=0;this.wallPose=0;this.landing=0;this.landingStrength=0;this.shots=0;this.damage=0;this.kills=0;this.missileKills=0;this.hitCount=0;this.lastHit=null;this.eyeHits=0;this.time=0;this.aiJump=1;this.patrolIndex=0;this.yaw=Math.PI;this.pitch=HERO_CAMERA.defaultPitch;this.clearInput();this.stars.count=this.sparks.count=this.trails.count=0;this.glitch?.reset();this.slash.visible=false;this.visual.rotation.set(0,0,0);this.root.position.copy(new THREE.Vector3().copy(this.motion.position));this.root.visible=this.vfx.visible=this.enabled===true;this.pose(0,null);}
+ reset(){this.ultimate?.reset();this.legion?.reset();this.artFX.clear();this.tears?.reset();this.dashTear=null;this.dashFade=null;this.dashCut?.hide();if(this.active)this.exit();this.ragdoll.cancel();this.clearDashReset();this.dashResetNotices=0;this.kunaiMarks?.reset();this.shuriken?.reset();this.shurikenEffects?.reset();this.attacks?.reset();this.bombs?.reset();this.smokeBombs?.reset();this.smoke?.reset();this.hurt.reset();this.hitSeconds=0;this.motion.reset();this.character.reset();this.projectiles=[];this.particles=[];this.ribbons=[];this.throwTimer=0;this.throwPose=0;this.airTuck=0;this.somersault=0;this.wallPose=0;this.landing=0;this.landingStrength=0;this.shots=0;this.damage=0;this.kills=0;this.missileKills=0;this.hitCount=0;this.lastHit=null;this.eyeHits=0;this.time=0;this.aiJump=1;this.patrolIndex=0;this.yaw=Math.PI;this.pitch=HERO_CAMERA.defaultPitch;this.clearInput();this.stars.count=this.sparks.count=this.trails.count=0;this.glitch?.reset();this.slash.visible=false;this.visual.rotation.set(0,0,0);this.root.position.copy(new THREE.Vector3().copy(this.motion.position));this.root.visible=this.vfx.visible=this.enabled===true;this.pose(0,null);}
  setEnabled(value){this.enabled=!!value;this.reset();this.root.visible=this.vfx.visible=this.enabled;}
  // Ability buffering: a key held while its ability recharges fires the moment it is ready.
  bufferHeldAbilities(){const h=this.heldAbilityKeys;if(!h?.size)return;if(h.has('c')&&this.bombs.cooldown<=0)this.bombPending=true;if(h.has('v')&&this.smoke.cooldown<=0)this.smokePending=true;if(h.has('r')&&this.attacks?.slashCooldown<=0)this.slashPending=true;if(h.has('shift')&&this.motion.cooldown<=0&&!this.motion.active)this.dashPending=true;}
@@ -179,9 +183,10 @@ export class NinjaHero {
   const m=this.motion,tears=this.tears;if(!tears)return;
   if(m.active&&m.dash){
    const p=new THREE.Vector3(m.position.x,m.position.y+1,m.position.z);
+   this.artFX.trail(this,m.dash.origin,m.position);
    if(!this.dashTear?.active){const o=m.dash.origin,start=new THREE.Vector3(o.x,o.y+1,o.z);tears.portal(new THREE.Vector3(o.x,o.y,o.z),this.camera,{hold:.35});this.dashTear=tears.open({a:start,b:p.clone().add(new THREE.Vector3(.01,0,.01)),side:new THREE.Vector3(0,.22,0),hold:true,openSeconds:.1,closeSeconds:.65});}
    else this.dashTear.setAxis(null,p);
-  }else if(this.dashTear){this.dashTear.release();this.dashFade=this.dashTear;this.dashTear=null;tears.portal(new THREE.Vector3(m.position.x,m.position.y,m.position.z),this.camera,{hold:.3,height:1.1,width:.6});}
+  }else if(this.dashTear){this.artFX.end(this,m.position);this.dashTear.setAxis(null,new THREE.Vector3(m.position.x,m.position.y+1,m.position.z));this.dashTear.release();this.dashFade=this.dashTear;this.dashTear=null;tears.portal(new THREE.Vector3(m.position.x,m.position.y,m.position.z),this.camera,{hold:.3,height:1.1,width:.6});}
   tears.update(dt,time);
   {const t=this.dashTear||this.dashFade;if(t?.active)this.dashCut.set(t.a,t.b,t.openAmount(),time);else{this.dashCut.hide();this.dashFade=null;}}
  }
@@ -267,14 +272,14 @@ export class NinjaHero {
   }if(this.laserStar?.state==='charging'){
    const palm=this.root.localToWorld(new THREE.Vector3(-.46,2.85,.22));
    this.character.arm('R',palm);
-  }this.heldStar.visible=this.throwPose<=0&&!!this.shuriken?.charging;this.attacks?.poseSlash();this.blade.visible=this.motion.active||this.shurikenEffects?.strikeTime>0||this.attacks?.slashTime>0;this.root.updateMatrixWorld(true);
+  }this.heldStar.visible=this.throwPose<=0&&!!this.shuriken?.charging;this.attacks?.poseSlash();this.blade.visible=this.motion.active||this.shurikenEffects?.strikeTime>0||this.attacks?.slashTime>0;poseKageArt(this);this.root.updateMatrixWorld(true);
  }
  renderEffects(dt){
   for(let i=this.particles.length-1;i>=0;i--){const p=this.particles[i];p.life-=dt;if(p.life<=0){this.particles.splice(i,1);continue;}p.p.addScaledVector(p.v,dt);}this.particles=this.particles.slice(-120);
   for(let i=0;i<this.particles.length;i++){const p=this.particles[i];this.dummy.position.copy(p.p);this.dummy.quaternion.identity();this.dummy.scale.setScalar(.07*p.life/p.max);this.dummy.updateMatrix();this.sparks.setMatrixAt(i,this.dummy.matrix);}this.sparks.count=this.particles.length;
   for(let i=0;i<this.projectiles.length;i++){const p=this.projectiles[i];this.dummy.position.copy(p.position);this.dummy.quaternion.setFromUnitVectors(Z,p.dir);this.dummy.rotateZ(p.age*this.shurikenConfig.feedback.spinSpeed);this.dummy.scale.setScalar(1);this.dummy.updateMatrix();this.stars.setMatrixAt(i,this.dummy.matrix);}this.stars.count=this.projectiles.length;
   this.ribbons=this.ribbons.filter(r=>(r.life-=dt)>0);for(let i=0;i<this.ribbons.length;i++){const r=this.ribbons[i],next=this.ribbons[i+1]?.p||this.root.position.clone().add(new THREE.Vector3(0,1.1,0)),d=next.clone().sub(r.p);this.dummy.position.copy(r.p).lerp(next,.5);this.dummy.quaternion.setFromUnitVectors(Z,d.clone().normalize());this.dummy.scale.set(.3*r.life/.3,.7*r.life/.3,Math.max(.1,d.length()));this.dummy.updateMatrix();this.trails.setMatrixAt(i,this.dummy.matrix);}this.trails.count=this.glitch?0:this.ribbons.length;
-  this.slash.visible=this.motion.active&&!this.glitch;this.updateTears(dt,time);this.glitch?.update(dt,this.camera,this);this.slash.position.copy(this.root.position).y+=1.2;this.slash.rotation.set(this.time*20,this.root.rotation.y,Math.PI/3);for(const p of[this.stars,this.sparks,this.trails])p.instanceMatrix.needsUpdate=true;
+  this.slash.visible=this.motion.active&&!this.glitch;this.updateTears(dt,this.time);this.artFX.update(dt,this);this.glitch?.update(dt,this.camera,this);this.slash.position.copy(this.root.position).y+=1.2;this.slash.rotation.set(this.time*20,this.root.rotation.y,Math.PI/3);for(const p of[this.stars,this.sparks,this.trails])p.instanceMatrix.needsUpdate=true;
  }
  updateCamera(dt=1/60,snap=false){if(!this.active)return;const base=new THREE.Vector3(Math.sin(this.yaw),0,Math.cos(this.yaw)),side=new THREE.Vector3().crossVectors(UP,base),target=this.cameraFocus(),desired=target.clone().addScaledVector(base,-6.5).addScaledVector(side,HERO_CAMERA.lateralOffset).add(new THREE.Vector3(0,2.94*HERO_CAMERA.heightMultiplier-1.65,0)),safe=p=>{const hit=this.traceWorld(target,p,{sectionsOnly:true});if(hit){const direction=p.clone().sub(target).normalize();p.copy(hit.point).addScaledVector(direction,-.35);}p.y=Math.max(terrainHeight(p.x,p.z)+.4,p.y);return p;};safe(pitchHeroBoom(desired,target,base,this.pitch,{downStart:HERO_CAMERA.defaultPitch}));const follow=snap?1:1-Math.exp(-22*dt),vertical=snap?1:1-Math.exp(-28*dt);this.camera.position.x+=(desired.x-this.camera.position.x)*follow;this.camera.position.z+=(desired.z-this.camera.position.z)*follow;this.camera.position.y+=(desired.y-this.camera.position.y)*vertical;safe(this.camera.position);const direction=heroViewDirection(this.camera,target,this.yaw,this.pitch);this.camera.up.copy(UP);this.camera.lookAt(this.camera.position.clone().addScaledVector(direction,50));}
  // City Liberation Loadout / Combat Testing loadouts: a key for an ability that is not equipped shows why nothing

@@ -6,7 +6,7 @@ const T=await import(root+'vendor/three.module.js');
 const {UnitDamage}=await import(root+'combat-collision.js');
 const {DestructionWorld}=await import(root+'destruction.js?v=r211x');
 const {PYROCLAST}=await import(root+'pyroclast-config.js?v=461');
-const {Pyroclast}=await import(root+'pyroclast.js?v=flare-1');
+const {Pyroclast}=await import(root+'pyroclast.js?v=merge-3');
 
 function fixture({protectedHero=false,dt=1/60}={}){
  const scene=new T.Scene(),events=[],impacts=[],worldImpacts=[],deaths=[];let pyro;

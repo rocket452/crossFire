@@ -1,5 +1,5 @@
 import {ThunderPunch,THUNDER_PUNCH} from './thunder-punch.js?v=anch-1';
-import {HoldSound} from './hold-sound.js?v=flare-1';
+import {HoldSound} from './hold-sound.js?v=merge-3';
 import {ThunderPunchFX} from './thunder-punch-fx.js?v=r378x';
 import {VoltOvercharge} from './volt-overcharge.js?v=520';
 const SKY_STRIKE_SELF_STUN=1.5;
@@ -41,9 +41,9 @@ import {TouchStick} from './touch-stick.js?v=twin-stick-22';
 import {selectRunnerAim} from './runner-aim.js?v=r378x';
 import {RunnerFeedback} from './runner-feedback.js?v=flare-1';
 import {HumanoidCharacter} from './humanoid-character.js?v=r378x';
-import {juice} from './juice.js?v=flare-1';
+import {juice} from './juice.js?v=merge-3';
 import {scorch} from './scorch-marks.js?v=r378x';
-import {sfx} from './sfx.js?v=flare-1';
+import {sfx} from './sfx.js?v=merge-3';
 export const WALL_ZOOM_OUT=.2;
 // Lightning beam damage is +30% over the tuned base.
 export const VOLT_BEAM_DAMAGE_BONUS=1.3;

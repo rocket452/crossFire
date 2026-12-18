@@ -1,11 +1,11 @@
 import * as THREE from './vendor/three.module.js';
-import {MissionEnemyWaves} from './mission-enemy-waves.js?v=flare-1';
-import {EvacRaiderSquad} from './evac-raider-squad.js?v=flare-1';
-import {CombatDrone} from './combat-drone.js?v=flare-1';
+import {MissionEnemyWaves} from './mission-enemy-waves.js?v=merge-3';
+import {EvacRaiderSquad} from './evac-raider-squad.js?v=merge-3';
+import {CombatDrone} from './combat-drone.js?v=merge-3';
 import {COMBAT_DRONE} from './combat-drone-config.js?v=r378x';
-import {AstraRonin} from './astra-ronin.js?v=flare-1';
+import {AstraRonin} from './astra-ronin.js?v=merge-3';
 import {BeamInFX} from './beam-in-fx.js?v=r378x';
-import {Skitter} from './skitter.js?v=flare-1';
+import {Skitter} from './skitter.js?v=merge-3';
 import {SKITTER} from './skitter-config.js?v=521';
 import {mission1MovementBounds} from './evac-city-map.js?v=tall-lane';
 import {EVACUATION_LANDING as center} from './evacuation-config.js?v=compact-evac-237';
