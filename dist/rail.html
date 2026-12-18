@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rail skating practice</title>
+<link rel="icon" href="data:,">
+<style>
+body{margin:0;background:#20262c;color:white;font:15px/1.55 system-ui;overflow:hidden}
+canvas{display:block}
+aside,output{position:fixed;background:#111b24de;padding:10px 14px;border-radius:5px;pointer-events:none}
+aside{bottom:12px;left:12px;max-width:calc(100vw - 52px)}
+output{top:12px;left:12px;font-variant-numeric:tabular-nums;min-width:205px}
+b{color:#87eaff}#bar{position:relative;height:7px;background:linear-gradient(90deg,#f65,#586f7a 28%,#586f7a 72%,#f65);margin:6px 0}
+#mark{position:absolute;width:4px;height:13px;background:white;top:-3px}
+#hint{position:fixed;top:12%;width:100%;text-align:center;font:bold 19px system-ui;text-shadow:0 1px 4px #112}
+</style>
+<output><strong id="state"></strong><br><span id="stats"></span><div id="bar"><i id="mark"></i></div><span id="balance"></span></output>
+<div id="hint"></div>
+<aside id="help">
+<b>Shift</b> hold to build & grind · <b>W</b> push · <b>S</b> brake · <b>A/D</b> steer · <b>↑/↓</b> ramp up/down<br>
+<b>Q/E</b> lean left/right into hard turns · <b>Space</b> jump · <b>C</b> crouch · <b>R</b> reset · <b>H</b> hide help<br>
+Release Shift after jumping. Hold it again on descent to catch a rail or lay a landing strip.<br>
+Pump by crouching on a downhill and releasing on the next uphill.
+</aside>
+<script type="module" src="./rail-lab.js"></script>
+</html>
