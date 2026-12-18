@@ -5,7 +5,7 @@ export class TitanBars{
  }
  // titans: the active TitanBoss list. A bar appears when its Titan spawns and greys out once it is down.
  update(titans=[]){
-  const live=titans.filter(t=>t.spawned);
+  const live=this.live=titans.filter(t=>t.spawned);
   if(this.el.hidden!==!live.length)this.el.hidden=!live.length;
   while(this.bars.length<live.length){
    const el=document.createElement('div');el.className='titan-bar';
@@ -20,5 +20,7 @@ export class TitanBars{
    b.el.classList.toggle('is-dead',!!t.dead);b.el.classList.toggle('is-overdrive',!!t.overdrive&&!t.dead);
   });
  }
+ // The player struck this unit: its bar gets the same red flash and kick as the boss bar.
+ flash(unit){const n=this.live?.findIndex(t=>t.combatUnit===unit)??-1,b=this.bars[n];if(!b)return;b.el.classList.remove('is-hit-flash');void b.el.offsetWidth;b.el.classList.add('is-hit-flash');}
  hide(){this.el.hidden=true;}
 }

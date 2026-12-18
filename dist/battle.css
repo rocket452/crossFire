@@ -409,3 +409,5 @@ body.cinematic-active .runner-reticle,body.cinematic-active .pilot-reticle,body.
 .mission2-bunker-hud{top:auto;bottom:12px;left:12px;transform:none;width:min(240px,26vw);padding:7px 10px;font-size:10px}
 .viewer.is-mission4 #defense-hud.rocket-hud{top:auto!important;bottom:12px!important;left:12px!important;right:auto!important;transform:none!important;width:min(240px,26vw)}
 @media(max-width:700px){.mission2-bunker-hud,.viewer.is-mission4 #defense-hud.rocket-hud{width:min(200px,44vw)}}
+
+.titan-bar.is-hit-flash{animation:boss-hit-flash .32s ease-out}.titan-bar.is-hit-flash .titan-bar-meter i{animation:boss-hit-fill .32s ease-out}

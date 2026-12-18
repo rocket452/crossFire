@@ -22,7 +22,7 @@ export const DREADNOUGHT=Object.freeze({
  damageState:{at:.5},punch:{full:1500,fraction:.51},
  // Weak points: damage multiplier by hit part. The hangar only takes hits while open; hitting the keel cannon
  // while it charges builds an overload (a fraction of max health) that blows the shot and stuns the ship.
- parts:{vls:1,hull:.55,prow:.55,bridge:1.4,engine:1.25,turret:1,gatling:1,cannon:1,cannonCharging:2.6,hangar:2.2},
+ parts:{vls:1.35,hull:.55,prow:.55,bridge:1.4,engine:1.25,turret:1.35,gatling:1.35,cannon:1,cannonCharging:2.6,hangar:2.2},
  // Four ventral turrets fire as one battery that keeps running through every other attack (cannon, missiles, drones):
  // one photon torpedo (a fast glowing orb with a large blast; `life` keeps its reach near `range`) every `spacing` s
  // (`overdriveSpacing` at battle stations), the turrets taking turns, so the shots are evenly spaced, never bunched.

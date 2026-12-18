@@ -278,6 +278,9 @@ const height=S=>S.root.position.y;
  A.until(()=>S.ship.bay>.6,2);A.step(.05);
  const hangar=S.combatUnit.shapes.find(s=>s.part==='hangar');assert(hangar,'the open hangar is a target');
  assert(Math.abs(A.damage.hurt(S.combatUnit,100,hangar.center,'hangar')-100*DREADNOUGHT.parts.hangar)<1e-6,'hangar takes '+DREADNOUGHT.parts.hangar+'x while open');
+ {const crits=[];A.damage.onCritical=(u,p,part,m)=>crits.push([part,m]);
+  const ts=S.combatUnit.shapes.find(x=>/^turret-/.test(x.part));if(ts){const t=S.turrets.find(x=>x.id===ts.part);if(t&&!t.dead){const dealt=A.damage.hurt(S.combatUnit,10,ts.center,ts.part);assert(Math.abs(dealt-10*DREADNOUGHT.parts.turret)<1e-6&&DREADNOUGHT.parts.turret>1.05,'turrets take weak-point damage');assert(crits.some(c=>c[0]===ts.part),'a turret hit raises the weak-point effect');}}
+  assert(DREADNOUGHT.parts.gatling>1.05&&DREADNOUGHT.parts.vls>1.05,'gatling and launchers are weak points too');A.damage.onCritical=null;}
  A.until(()=>S.attack===null,10);
  const live=A.pool.filter(d=>d.spawned&&d.combatUnit?.alive);
  assert.equal(live.length,DREADNOUGHT.drones.perLaunch,'launched '+live.length+' drones');

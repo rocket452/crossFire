@@ -54,7 +54,7 @@ import {BuildingSmoke} from './building-smoke.js?v=building-smoke-155';
 import {COMBAT_ARENA} from './combat-arena-config.js?v=argus-sustained-205';
 import {EnemySeparation} from './enemy-separation.js?v=r378x';
 import {HeroEnemyContact} from './hero-enemy-contact.js?v=solid-1';
-import {CombatTesting} from './combat-testing.js?v=dgat-1';
+import {CombatTesting} from './combat-testing.js?v=dgat-2';
 import {ActorSilhouettes} from './actor-silhouettes.js?v=r378x';
 import {RAIDER_COMBAT} from './evac-raider.js?v=flare-1';
 import {targetedCivilianGroups} from './civilian-targeting.js?v=415';
@@ -62,7 +62,7 @@ import {NinjaHero} from './ninja-hero.js?v=flare-1';
 import {RobotDeathEffects} from './robot-death-effects.js?v=r378x';
 import {shieldBeamIntersection,frontBarrierHit,absorbDirectionalBarrier} from './hero-defense.js?v=390';
 import {EnemyDamageFlash} from './enemy-damage-flash.js?v=npc-1';
-import {TitanBars} from './titan-bars.js?v=bars-1';
+import {TitanBars} from './titan-bars.js?v=dgat-2';
 import {HeroMinimap} from './hero-minimap.js?v=r378x';
 import {inputMode} from './input-mode.js?v=device-controls-59';
 import {projectileSilhouette} from './projectile-silhouette.js?v=charged-shuriken-130';
@@ -94,7 +94,7 @@ import {addCityBarrier} from './city-barrier.js?v=r378x';
 import {Mission1Battle} from './mission1-battle.js?v=merge-1';
 import {tipsHtml} from './mission-tips.js?v=tips-1';
 import {MissionHeroHealth} from './mission-hero-health.js?v=merge-1';
-import {Mission2Battle} from './mission2-battle.js?v=dgat-1';
+import {Mission2Battle} from './mission2-battle.js?v=dgat-2';
 import {Mission3Battle} from './mission3-battle.js?v=merge-1';
 import {Mission4Battle} from './mission4-battle.js?v=flare-1';
 import {MissionDialogue} from './mission-dialogue.js?v=mission2-shield-dialogue-1';
@@ -1131,7 +1131,7 @@ function loadoutRun(){return liberationMode?missionRaiders:testingLoadout?.activ
 abilityControls.provider=()=>{try{for(const [id,h] of [['volt',runner],['ninja',ninja],['lux',lux]]){if(!h?.active)continue;const L=h.liberation?.loadout?.loadout;return L?{hero:id,basics:L.basics,ultimate:L.ultimate}:null;}}catch{}return null;};
 // The boss health bar flashes red when the PLAYER damages the unit it shows (never for ally or enemy damage).
 let hudBossUnit=null;
-function flashBossBar(unit){if(!unit||unit!==hudBossUnit)return;const hud=document.querySelector('.boss-health-hud');if(!hud||hud.hidden)return;hud.classList.remove('is-hit-flash');void hud.offsetWidth;hud.classList.add('is-hit-flash');}
+function flashBossBar(unit){titanBars?.flash(unit);dreadBars?.flash(unit);if(!unit||unit!==hudBossUnit)return;const hud=document.querySelector('.boss-health-hud');if(!hud||hud.hidden)return;hud.classList.remove('is-hit-flash');void hud.offsetWidth;hud.classList.add('is-hit-flash');}
 function damageRobotHit(hit,power,kind,player=false,team=null,{comet=false,direction=null}={}){
  const bastion=bastionTest()?.boss;
  if(player&&loadoutRun())power=loadoutRun().attackPower(hit,power,kind);

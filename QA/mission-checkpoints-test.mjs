@@ -29,7 +29,7 @@ assert(m.resume('walker'));assert(walker.dead&&!walker.root.visible&&!walker.com
 assert.equal(m.flow.phase,'reinforcements');assert(calls.includes('spawn')&&calls.includes('b')&&calls.includes('d'),'phase-1 force cleared, reinforcements spawned');
 calls.length=0;m=mk();assert(m.resume('reinforcements'));assert.equal(m.flow.phase,'complete');assert(calls.includes('second'));assert(m.bastionIn<=3,'Bastion follows quickly');
 // Mission 2
-const {Mission2Battle}=await import('../dist/mission2-battle.js?v=dgat-1');
+const {Mission2Battle}=await import('../dist/mission2-battle.js?v=dgat-2');
 const ships=[0,1,2,3].map(()=>({engaged:false,arrived:false,ship:{reset(){this.mode='inactive';},root:{visible:true},mode:'active'}}));
 const m2=Object.assign(Object.create(Mission2Battle.prototype),{ships,checkpoints:new MissionCheckpoints(),intro:{skip(){this.skipped=true;}},dialogue:{clear(){}}});
 assert(m2.resume('two-down'));assert.equal(m2.destroyedDreadnoughts,2);assert(ships[0].engaged&&ships[1].engaged&&!ships[2].engaged);assert(m2.intro.skipped);assert.equal(m2.remaining(),2);
