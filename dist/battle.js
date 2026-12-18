@@ -10,7 +10,7 @@ import {BattleParticles} from './particle-batch.js';
 const damagedUnitScratch=[];
 import {Luxmancer,LuxPlayer} from './luxmancer.js?v=nobuf-1';
 import {VampireFlyer,VampirePlayer,predatorColor} from './vampire-flyer.js?v=surface-latch-1';
-import {Ferro} from './ferro.js?v=merge-1';
+import {Ferro} from './ferro.js?v=merge-2';
 let vampire=null,ferro=null;
 import {RiftPlayer} from './rift-player.js?v=feedback1';
 import {VioletPlayer} from './violet-player.js?v=r378x';

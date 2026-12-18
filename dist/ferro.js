@@ -2,7 +2,7 @@ import * as T from './vendor/three.module.js';
 import {ManualHeroControls} from './manual-hero-controls.js?v=tc-1';
 import {RailMotion} from './rail-motion.js?v=merge-1';
 import {createRailView} from './rail-view.js?v=merge-1';
-import {sfx} from './sfx.js?v=rocket-2';
+import {sfx} from './sfx.js?v=flare-1';
 
 const codes=['ShiftLeft','ShiftRight','KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE','KeyC','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyF','KeyR'];
 const hint='Shift grind · W push · S brake · A/D carve · ↑/↓ ramp · Q/E lean · C pump · Space jump · R face camera · Click fire';
