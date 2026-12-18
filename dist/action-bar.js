@@ -5,6 +5,13 @@
 import {abilityById,passiveById} from './loadout-catalog.js?v=cd-1';
 import {controls} from './controls.js?v=tc-1';
 export const ACTION_BARS=Object.freeze({
+ ferro:{label:'FERRO',resource:null,slots:[
+  {key:'Shift',symbol:'〽',name:'Grind',tip:'Hold to build rails. W pushes, S brakes, A/D carve.'},
+  {key:'↑ ↓',symbol:'↗',name:'Ramp',tip:'Raise or lower the rail ahead'},
+  {key:'Q E',symbol:'↔',name:'Lean',tip:'Lean into hard turns to stay balanced'},
+  {key:'C',symbol:'↧',name:'Pump',tip:'Crouch downhill and release uphill'},
+  {key:'Space',symbol:'↟',name:'Jump',tip:'Release Shift and press again on descent to catch'},
+  {key:'LMB',symbol:'•',name:'Fire',tip:'Hold to fire while grinding'}]},
  ninja:{label:'KAGE',resource:null,slots:[
   {key:'Shift',symbol:'⇢',name:'Dash',tip:'Dash toward the reticle (kills reset it)'},
   {key:'Space',symbol:'↟',name:'Jump',tip:'High jump · double jump · wall jump'},
