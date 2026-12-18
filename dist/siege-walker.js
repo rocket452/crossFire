@@ -243,12 +243,18 @@ export class SiegeWalker {
   }
   this.root.updateMatrixWorld(true);
  }
+ // While the dying Walker stumbles, smoke pours and sparks burst from its whole body.
+ stumbleFx(dt){if(!this.onEffect)return;const names=['chest','head','rocket_pod','plasma_cannon','waist','pelvis','upperarm_l','upperarm_r','forearm_l','forearm_r'].filter(n=>this.nodes?.[n]);if(!names.length)return;
+  this.fxSmoke=(this.fxSmoke||0)+dt*26;this.fxSpark=(this.fxSpark||0)+dt*7;const at=()=>this.nodes[names[Math.floor(Math.random()*names.length)]].getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3((Math.random()-.5)*5,(Math.random()-.3)*5,(Math.random()-.5)*5));
+  while(this.fxSmoke>=1){this.fxSmoke--;this.onEffect(at(),true);}
+  while(this.fxSpark>=1){this.fxSpark--;this.onEffect(at(),false);}}
  update(dt,time,targets){this.perceptionTime+=dt;
   if(this.stunRemaining>0&&!this.dead){this.stunRemaining=Math.max(0,this.stunRemaining-dt);if(this.stunRemaining<1e-8)this.stunRemaining=0;this.animateStagger(dt,time);if(this.stunRemaining===0)this.restoreStagger();this.onBeam(null);return;}
   this.plasmaRecoil=Math.max(0,this.plasmaRecoil-dt*1.5);if(this.nodes.plasma_cannon)this.nodes.plasma_cannon.position.z=this.restPositions.plasma_cannon.z-this.plasmaRecoil;this.flash=Math.max(0,this.flash-dt);this.podRecoil=Math.max(0,this.podRecoil-dt*.8);if(this.nodes.rocket_pod)this.nodes.rocket_pod.position.z=this.restPositions.rocket_pod.z-this.podRecoil;
   if(this.dead){
    this.deathTime+=dt;
    this.fall?.update(dt);
+   if(!this.broken)this.stumbleFx(dt);
    return;
   }
   const available=targets.filter(u=>u.alive&&!u.dashPhased&&u.kind!=='robot'&&u.id!==this.protectedUnit);

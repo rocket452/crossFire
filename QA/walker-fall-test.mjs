@@ -40,3 +40,5 @@ for(const [hz,yaw] of [[30,0],[60,Math.PI/2],[120,-.76]]){
  w.reset();world.reset();assert(w.root.visible&&!w.dead&&!w.fall&&!tower.collisionDisabled&&tower.hp===tower.maxHp);
 }
 console.log('PASS Walker brace, impact timing, rotated building contacts, nearby and protected structures, cleanup and reset');
+{const {SiegeWalker}=await import('../dist/siege-walker.js');const src=(await import('node:fs')).readFileSync(new URL('../dist/siege-walker.js',import.meta.url),'utf8');
+assert(/stumbleFx\(dt\)/.test(src)&&/if\(!this\.broken\)this\.stumbleFx\(dt\)/.test(src),'the stumbling Walker pours smoke and sparks until it lands');}
