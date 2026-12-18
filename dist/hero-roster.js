@@ -12,7 +12,7 @@ const ALL_HEROES=[
  {id:'volt',name:'Volt Rush',element:'LIGHTNING',role:'Speed & lightning',detail:'Run to charge lightning, intercept missiles, and call strikes from the sky.',control:'Player or CPU',color:'#81e8f5',icon:'ϟ'},
  {id:'violet',name:'Violet Sentinel',element:'FORCE',role:'Air defense',detail:'Absorb hits with a force shield to power a stationary sustained beam. Also fires purple orbs.',control:'CPU defender',color:'#bc8bf5',icon:'◈'},
  {id:'solara',name:'Solara Frost',element:'FIRE / ICE',role:'Missile / plasma defense',detail:'Track incoming missiles with fireballs, ride an ice path and raise protective domes over allies.',control:'CPU defender',color:'#9bdfff',icon:'✦'},
- {id:'ferro',name:'Ferro',element:'RAIL SKATING',role:'Rail creation · momentum',detail:'Build rails, bank through corners and jump across rooftops. Desktop prototype.',control:'Player',color:'#55d8ee',icon:'〽'},
+ {id:'ferro',name:'Cyber Painter',element:'CHROMATIC INK',role:'Paint skating · momentum',detail:'Paint a path through the sky, carve through turns and leap between rooftops. Keyboard required.',control:'Player',color:'#55d8ee',icon:'〽'},
  {id:'vampire',name:'Vampire Flyer',element:'BLOOD / DIGITAL',role:'Blood predator · aerial hunter',detail:'Pounce and feed to earn blood. Escape as a bat, build speed in a dive and drive Crimson Harpoon through your prey.',control:'Player',color:'#ff3d5e',icon:'⛧'},
  {id:'rift',name:'Rift Warden',element:'PORTALS',role:'Evacuation & barrage',detail:'Personal teleport, up to three autonomous firing portals, and a large transport pair for allies and projectiles.',control:'CPU defender',color:'#a6e8bf',icon:'◎'}
 ];

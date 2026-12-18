@@ -282,3 +282,16 @@ blender --factory-startup --disable-autoexec -b --python-exit-code 1 \
   /private/textures/vleermuisTexture.jpeg \
   dist/city-assets/licensed-characters/vampire-bat.glb
 ```
+
+### Cyber Painter (internal hero ID `ferro`)
+
+Keep the original `paintermodel.glb` outside the repository. From the repository root,
+run `python3 source/build_painter.py /path/to/paintermodel.glb` with NumPy and Pillow
+installed. The script checks the original file against the landmark-specific checksum,
+retains the mesh topology and UVs, adds a 15-joint skin, and compresses the textures.
+Install the ignored output `dist/city-assets/licensed-characters/painter.glb` in
+the private runtime for both the desktop game and `rail.html`. The brush, split
+coat, animations and ink effects are added at runtime. Keep both GLBs private.
+
+With the private assets installed and dist served on localhost port 8766,
+run `node QA/ferro-browser.cjs` for practice and Mission 1 coverage.

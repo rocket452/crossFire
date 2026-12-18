@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rail skating practice</title>
+<title>Cyber Painter · Skating practice</title>
 <link rel="icon" href="data:,">
 <style>
 body{margin:0;background:#20262c;color:white;font:15px/1.55 system-ui;overflow:hidden}
@@ -17,10 +17,11 @@ b{color:#87eaff}#bar{position:relative;height:7px;background:linear-gradient(90d
 <output><strong id="state"></strong><br><span id="stats"></span><div id="bar"><i id="mark"></i></div><span id="balance"></span></output>
 <div id="hint"></div>
 <aside id="help">
-<b>Shift</b> hold to build & grind · <b>W</b> push · <b>S</b> brake · <b>A/D</b> steer · <b>↑/↓</b> ramp up/down<br>
+<b>Shift</b> hold to paint & grind · <b>W</b> push · <b>S</b> brake · <b>A/D</b> steer · <b>↑/↓</b> ramp up/down<br>
 <b>Q/E</b> lean left/right into hard turns · <b>Space</b> jump · <b>C</b> crouch · <b>R</b> reset · <b>H</b> hide help<br>
 Release Shift after jumping. Hold it again on descent to catch a rail or lay a landing strip.<br>
 Pump by crouching on a downhill and releasing on the next uphill.
 </aside>
-<script type="module" src="./rail-lab.js"></script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script type="module" src="./rail-lab.js?v=paint-1"></script>
 </html>

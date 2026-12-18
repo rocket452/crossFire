@@ -20,6 +20,19 @@ const {chromium}=require('playwright-core');
     const {mode,speed,y,notice}=ferro.sim;
     return {mode,speed,y,notice,track:ferro.view.track.count,shot:ferro.tracer.visible};
    };
+   window.painterCheck=()=>{
+    const {model,tip,track,sparks}=ferro.view;
+    const {mesh,brush}=model;
+    mesh.updateWorldMatrix(true,false);
+    const p=tip.clone();
+    for(let i=0;i<mesh.geometry.attributes.position.count;i+=173){
+     if(!Number.isFinite(mesh.getVertexPosition(i,p).length()))throw Error('Invalid skin');
+    }
+    return {skinned:mesh.isSkinnedMesh,hand:brush.parent.name,triangles:mesh.geometry.index.count/3,
+     stream:track.geometry.drawRange.count/6-track.count,sparks:sparks.count,
+     bend:model.chest.rotation.x,offset:p.fromBufferAttribute(ferro.tracer.geometry.attributes.position,0).distanceTo(tip)};
+   };
+   window.painterShot=()=>{renderer.render(scene,camera);return renderer.domElement.toDataURL('image/jpeg',.94).split(',')[1];};
    window.resetFerro=()=>ferro.reset();
    window.testCityWall=()=>{
     const p=ferro.player,s=ferro.sim;
@@ -43,13 +56,20 @@ const {chromium}=require('playwright-core');
    else await page.locator('[data-start]').click();
    await page.waitForFunction(()=>window.riding());
    const ground=await tick(1);
+   const check=()=>page.evaluate(()=>window.painterCheck());
+   const idle=await check();
+   assert.ok(idle.skinned&&idle.hand==='HandR'&&idle.triangles===49918);
    await page.keyboard.down('Shift');
    await page.keyboard.down('w');
    const grind=await tick(160);
    assert.equal(grind.mode,'rail');
    assert.ok(grind.speed>15&&grind.track>40);
+   const ride=await check();
+   assert.ok(ride.bend>idle.bend+.2&&ride.stream>0&&ride.sparks>0);
+   if(process.env.QA_SHOTS)require('node:fs').writeFileSync(process.env.QA_SHOTS+'/'+scene.split('&')[0]+'.jpg',Buffer.from(await page.evaluate(()=>window.painterShot()),'base64'));
    await page.keyboard.down('f');
    assert.ok((await tick(1)).shot);
+   assert.ok((await check()).offset<.0001);
    await page.keyboard.up('f');
    await page.keyboard.down('ArrowUp');
    assert.ok((await tick(58)).y>ground.y+4);
@@ -66,6 +86,7 @@ const {chromium}=require('playwright-core');
    await page.keyboard.up('w');
    await page.evaluate(()=>window.resetFerro());
    assert.deepEqual(await tick(1),ground);
+   assert.equal((await check()).sparks,0);
    if(scene!=='practice')assert.ok(await page.evaluate(()=>window.testCityWall()),'city facade stops rail');
    assert.deepEqual(errors,[]);
    console.log('PASS',scene);

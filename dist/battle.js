@@ -10,7 +10,7 @@ import {BattleParticles} from './particle-batch.js';
 const damagedUnitScratch=[];
 import {Luxmancer,LuxPlayer} from './luxmancer.js?v=flare-1';
 import {VampireFlyer,VampirePlayer,predatorColor} from './vampire-flyer.js?v=flare-1';
-import {Ferro} from './ferro.js?v=guide-2';
+import {Ferro} from './ferro.js?v=paint-1';
 let vampire=null,ferro=null;
 import {RiftPlayer} from './rift-player.js?v=feedback1';
 import {VioletPlayer} from './violet-player.js?v=r378x';
@@ -23,7 +23,7 @@ import {ASSET_CITY} from './asset-city-config.js?v=311';
 import {AssetCity} from './asset-city.js?v=port04-1';
 import {modelOptions} from './model-options.js?v=r378x';
 import {ModelStrip} from './model-strip.js?v=r378x';
-import {HeroGuide} from './hero-guide.js?v=guide-2';
+import {HeroGuide} from './hero-guide.js?v=paint-1';
 import {PauseMenu} from './pause-menu.js?v=flare-1';
 import {RUNNER_BEAM} from './runner-beam.js?v=r378x';
 import {WELDING_BEAM,weldStun} from './runner-welder.js?v=em-1';
@@ -104,10 +104,10 @@ import {RobotMissiles,WALKER_SALVO_SIZE,WALKER_MISSILE_BLAST_RADIUS,WALKER_MISSI
 import {MissileExplosions} from './missile-explosions.js?v=r378x';
 import {PortalHero} from './portal-hero.js?v=flare-1';
 import {SolaraHero} from './solara-hero.js?v=r378x';
-import {HeroRoster,HEROES as ROSTER_HEROES} from './hero-roster.js?v=kage-fx-1';
+import {HeroRoster,HEROES as ROSTER_HEROES} from './hero-roster.js?v=paint-1';
 import {getDifficulty} from './mission-difficulty.js?v=bast-1';
 import {telemetry} from './telemetry.js?v=r378x';
-import {EvacuationBriefing,evacuationTeam,MISSIONS as BRIEFING_MISSIONS} from './evacuation-briefing.js?v=kage-fx-1';
+import {EvacuationBriefing,evacuationTeam,MISSIONS as BRIEFING_MISSIONS} from './evacuation-briefing.js?v=paint-1';
 import {segmentBoxFraction} from './combat-collision.js?v=npc-1';
 import {WalkerSniper,WALKER_SNIPER} from './walker-sniper.js?v=flare-1';
 import {RobotEyeBeams} from './robot-eye-beams.js?v=charged-shuriken-130';
@@ -128,7 +128,7 @@ import {PracticeArena} from './practice-arena.js?v=2';
 import {menuMusic} from './menu-music.js?v=flare-1';
 import {MissionMusic} from './mission-music.js?v=flare-1';
 import {embeddedMission,signalMissionReady,stopParentMenuMusic,setHeroReceiver,returnToMissionSelect} from './mission-handoff.js?v=music-stop-1';
-import {ActionBar} from './action-bar.js?v=kage-fx-1';
+import {ActionBar} from './action-bar.js?v=paint-1';
 const testingMode=(new URLSearchParams(location.search).get('scene')||'mission-1')==='testing';legacySound.set(!testingMode); // the training arena plays only the recorded effects, not the old synthesized cues
 const practiceMode=testingMode&&new URLSearchParams(location.search).has('practice');let testingArena=null,assetCity=null,testingLoadout=null,testingLoadoutUI=null,testingLoadoutScreen=null,practiceArena=null;
 function activeRaiders(){return testingArena||evacuation?.raider||missionRaiders;}
@@ -153,7 +153,7 @@ const {LoadoutStore,debugUnlocked,debugNoCooldown}=loadoutMode||armyMission||mis
 const loadoutStore=loadoutMode?new LoadoutStore():null;
 // Missions: after the hero is chosen, the hero's loadout (saved progress, mission points) is picked and applied in the
 // field through the same wrapper Combat Testing uses.
-const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission||mission4Mode?await Promise.all([import('./testing-loadout.js?v=bast-1'),import('./loadout-ui.js?v=flare-1'),import('./loadout-catalog.js?v=flare-1')]):[];
+const [missionLoadoutKit,missionLoadoutUiKit,missionCatalog]=armyMission||mission4Mode?await Promise.all([import('./testing-loadout.js?v=bast-1'),import('./loadout-ui.js?v=paint-1'),import('./loadout-catalog.js?v=flare-1')]):[];
 // The two towers on the sightline between the player's start (0, 96) and the Walker (0, 0) that are farthest from the player.
 // B02 and B03 stand directly behind the Walker's street: with them gone a 60 m wide lane runs from the Walker north to the map edge, where the second force arrives.
 const MISSION1_CLEARED_TOWERS=['EVAC-ROUTE-TOWER-1','EVAC-ROUTE-TOWER-2','B02','B03'];
@@ -1659,17 +1659,26 @@ if(defenseMode||liberationMode||testingMode||armyMission){
     if(hit.section)return physics.impact(point,power*.06,1,hit.section,{source:'luxmancer'});
   }});
  lux.player=new LuxPlayer(lux,groundOptions);
- if(testingMode||defenseMode||armyMission){
-  ferro=new Ferro(scene,{...groundOptions,shoot:(from,to)=>{
-   // Aim through the reticle, then check the path from the rider for cover.
-   const aim=traceWorld(camera.position,to,{allied:true,livingOnly:true});
-   if(aim?.point)to.copy(aim.point);
-   const hit=traceWorld(from,to,{allied:true,livingOnly:true,radius:.16});
-   if(hit?.orb||hit?.unit?.kind==='robot')damageRobotHit(hit,30,'ferro',true);
-   else if(hit?.missile)hurtAnyMissile(hit.missile,30,'ferro');
-   return hit;
-  }});
-  ferro.setEnabled(roster.has('ferro'));
+ if(roster.ferroAvailable){
+  const painterModel=await new GLTFLoader().loadAsync('city-assets/licensed-characters/painter.glb?v=paint-1').catch(error=>{
+   console.warn('Cyber Painter unavailable. Install the private painter.glb.',error);
+   roster.ferroAvailable=false;
+   if(evacuationBriefing)evacuationBriefing.painterAvailable=false;
+   document.querySelector('#test-hero option[value="ferro"]')?.remove();
+   return null;
+  });
+  if(painterModel){
+   ferro=new Ferro(scene,{...groundOptions,painterModel,shoot:(from,to)=>{
+    // Aim through the reticle, then check the path from the rider for cover.
+    const aim=traceWorld(camera.position,to,{allied:true,livingOnly:true});
+    if(aim?.point)to.copy(aim.point);
+    const hit=traceWorld(from,to,{allied:true,livingOnly:true,radius:.16});
+    if(hit?.orb||hit?.unit?.kind==='robot')damageRobotHit(hit,30,'ferro',true);
+    else if(hit?.missile)hurtAnyMissile(hit.missile,30,'ferro');
+    return hit;
+   }});
+   ferro.setEnabled(roster.has('ferro'));
+  }
  }
  if(testingMode||defenseMode||armyMission){const vampireModel=await new GLTFLoader().loadAsync('city-assets/licensed-characters/vampire-model.glb?v=1').catch(()=>null);const vampireBat=await new GLTFLoader().loadAsync('city-assets/licensed-characters/vampire-bat.glb?v=r378x').catch(()=>null);vampire=new VampireFlyer(scene,{model:vampireModel,batModel:vampireBat,getUnits:vampireUnits,shake:n=>{droneImpactShake=Math.max(droneImpactShake,Math.min(2.5,n));},onBiteHeal:amount=>missionHealth?.heal(amount),onHit:(hit,point,power,kind)=>hit.unit?.missile?missionRaiders?.hurtMissile(hit.unit.missile,power):damageRobotHit(hit,power,kind,true)});vampire.player=new VampirePlayer(vampire,{allowRefill:testingMode,...(testingMode?manualOptions:groundOptions),getBoxes:climbableBuildingBoxes});const pick=$('test-hero');if(pick&&!pick.querySelector('option[value=vampire]')){const o=document.createElement('option');o.value='vampire';o.textContent='Vampire Flyer';pick.append(o);}vampire.setEnabled(roster.has('vampire'));}
  if(defenseMode){const playLux=document.createElement('button');playLux.id='play-lux';playLux.textContent='Play Luxmancer';
@@ -1856,7 +1865,7 @@ function testingEnemies(){const heroes=new Set([runner,ninja,lux,hero,solara,por
 async function openTestingLoadout({heroPicker=false}={}){
  const id=$('test-hero').value;if(!heroPicker&&!TESTING_LOADOUT_HEROES.includes(id))return;
  if(!testingLoadoutScreen){
-  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=bast-1'),import('./loadout-ui.js?v=flare-1'),import('./liberation-ui.js?v=flare-1')]);
+  const [{TestingLoadout,UnlockedLoadoutStore},{LoadoutScreen},{LiberationUI:EffectsUI}]=await Promise.all([import('./testing-loadout.js?v=bast-1'),import('./loadout-ui.js?v=paint-1'),import('./liberation-ui.js?v=flare-1')]);
   testingLoadoutUI=new EffectsUI(viewer,scene,{release(){},resume(){},restart(){}});testingLoadoutUI.reset();
   testingLoadout=new TestingLoadout({enemies:testingEnemies,damage:unitDamage,applyHit:(hit,power,kind)=>damageRobotHit(hit,power,kind,true),
    visible:(a,b)=>!traceImpact(a,b,{sections:physics.chunks,ground:false}),ring:(p,r,c)=>testingLoadoutUI.ring(p,r,c),arc:(a,b,c)=>testingLoadoutUI.arc(a,b,c),
@@ -1899,7 +1908,7 @@ function syncTestingLoadoutPanel(){const button=$('test-loadout');if(!button)ret
  button.hidden=!TESTING_LOADOUT_HEROES.includes(id);$('test-loadout-clear').hidden=!on;
  $('test-loadout-state').textContent=button.hidden?'':on?'Loadout: '+testingLoadout.describe():'Full kit · no loadout';}
 function resetTestingEnemies(){axo?.clearChills();testingArena.reset();if(testingLoadout?.loadout){if(testingLoadout.heroId===$('test-hero').value)testingLoadout.restart();else testingLoadout.clear();syncTestingLoadoutPanel();}positionTestingHeroes();robot.root.visible=testingArena.walkerEnabled;if(testingArena.walkerEnabled){robot.spawnOrigin=COMBAT_ARENA.enemyCorner;robot.applyWalkPose(robot.walkPose);robot.combatUnit.shapes=robot.shapes();}if(!testingArena.walkerEnabled){robot.combatUnit.alive=false;robot.combatUnit.health=0;robot.combatUnit.shapes=[];robot.dead=true;robot.broken=true;robot.weapon.stop();arsenal.phase='off';}const pyro=testingArena.pyroclast?.spawned,titanBoss=testingArena.titan?.spawned,dreadnoughtBoss=testingArena.dreadnought?.spawned;document.querySelector('.boss-health-hud').hidden=!testingArena.walkerEnabled&&!bastionTest()&&!pyro&&!titanBoss&&!dreadnoughtBoss;document.querySelector('.boss-health-hud b').textContent=bastionTest()?'THE BASTION':pyro?'PYROCLAST':titanBoss?'TITAN-06':dreadnoughtBoss?'DREADNOUGHT':robot.root.name.toUpperCase()+' · WEAPONS';document.querySelector('.robot-readout').hidden=!testingArena.walkerEnabled;}
-if(testingMode){const requestedEnemy=new URLSearchParams(location.search).get('enemy');const requestedHero=new URLSearchParams(location.search).get('hero');if(['volt','ninja','lux','vampire','ferro'].includes(requestedHero))roster.apply([requestedHero]);if(['mireguard-1','mireguard-3','ronin','drone','drone-pair','pyroclast','sentinel-1','sentinel-3','skitter-1','skitter-3','titan-06','dreadnought'].includes(requestedEnemy)){$('test-enemy-preset').value=requestedEnemy;$('test-walker').checked=false;$('test-drones').disabled=true;}if(requestedEnemy==='bastion'){$('test-enemy-preset').value='bastion';$('test-walker').checked=false;$('test-walker').disabled=true;$('test-drones').disabled=true;}$('test-config-open').hidden=false;if(practiceMode)$('test-config-open').textContent='Practice setup';$('test-config-open').onclick=()=>{ferro?.player.exit();ninja?.exit();runner?.exit();if(practiceMode)$('test-controls').hidden=!$('test-controls').hidden;if(!$('test-controls').hidden)$('test-controls').scrollIntoView({block:'center'});};document.querySelector('.hero-select-header p:last-child').textContent='Choose exactly one hero for this test.';document.querySelector('.hero-select-footer>div>span').textContent='Deploying restarts this test. Your main mission team is preserved.';$('test-controls').hidden=!!practiceMode;$('test-hero').value=roster.active[0];refreshModelStrips();document.querySelector('.headline>p').innerHTML=practiceMode?'Practice arena.<br>Warm up before the mission.':'Combat testing.<br>One hero. Your choice of enemies.';$('test-note').textContent='Ferro, Kage, Volt, Vampire and Luxmancer support direct control; other heroes use CPU abilities. Spawn / Reset starts a fresh test and rebuilds the city.';$('test-enemy-preset').onchange=()=>{$('test-drones').disabled=$('test-enemy-preset').value!=='basic';$('test-walker').disabled=$('test-enemy-preset').value==='bastion';if($('test-enemy-preset').value!=='basic')$('test-walker').checked=false;};$('test-hero').onchange=()=>{roster.apply([$('test-hero').value]);syncTestingLoadoutPanel();};$('test-loadout').onclick=()=>openTestingLoadout();$('test-loadout-clear').onclick=()=>{testingLoadout?.clear();syncTestingLoadoutPanel();feed('Full kit restored: every ability, no variants or passives.');};syncTestingLoadoutPanel();$('test-spawn').onclick=()=>{if(!loaded)return;$('reset').click();setView('overview');feed('Test field reset with your selected enemies.');};$('test-play').onclick=()=>{$('viewport').scrollIntoView({block:'center'});if(roster.has('ferro')&&ferro){setView('overview');ferro.player.enter();startDesktopPlay();}else if(roster.has('vampire')&&vampire){setView('overview');vampire.player.enter({yaw:Math.PI});startDesktopPlay();}else if(roster.has('ninja'))ninja.enter();else if(roster.has('volt'))runner.enter();else if(roster.has('lux')&&lux){setView('overview');lux.player.enter({yaw:Math.PI});startDesktopPlay();}else if(roster.has('violet')&&hero?.player){setView('overview');hero.player.enter({yaw:Math.PI},false);startDesktopPlay();}else if(roster.has('rift')&&portalHero?.player){setView('overview');portalHero.player.enter({yaw:Math.PI},false);startDesktopPlay();}else setView({violet:'hero',rift:'portal',solara:'solara',mochi:'mochi',prism:'prism',axo:'axo',ember:'ember'}[roster.active[0]]);};}
+if(testingMode){const requestedEnemy=new URLSearchParams(location.search).get('enemy');const requestedHero=new URLSearchParams(location.search).get('hero');if(['volt','ninja','lux','vampire','ferro'].includes(requestedHero))roster.apply([requestedHero]);if(['mireguard-1','mireguard-3','ronin','drone','drone-pair','pyroclast','sentinel-1','sentinel-3','skitter-1','skitter-3','titan-06','dreadnought'].includes(requestedEnemy)){$('test-enemy-preset').value=requestedEnemy;$('test-walker').checked=false;$('test-drones').disabled=true;}if(requestedEnemy==='bastion'){$('test-enemy-preset').value='bastion';$('test-walker').checked=false;$('test-walker').disabled=true;$('test-drones').disabled=true;}$('test-config-open').hidden=false;if(practiceMode)$('test-config-open').textContent='Practice setup';$('test-config-open').onclick=()=>{ferro?.player.exit();ninja?.exit();runner?.exit();if(practiceMode)$('test-controls').hidden=!$('test-controls').hidden;if(!$('test-controls').hidden)$('test-controls').scrollIntoView({block:'center'});};document.querySelector('.hero-select-header p:last-child').textContent='Choose exactly one hero for this test.';document.querySelector('.hero-select-footer>div>span').textContent='Deploying restarts this test. Your main mission team is preserved.';$('test-controls').hidden=!!practiceMode;$('test-hero').value=roster.active[0];refreshModelStrips();document.querySelector('.headline>p').innerHTML=practiceMode?'Practice arena.<br>Warm up before the mission.':'Combat testing.<br>One hero. Your choice of enemies.';$('test-note').textContent='Cyber Painter, Kage, Volt, Vampire and Luxmancer support direct control; other heroes use CPU abilities. Spawn / Reset starts a fresh test and rebuilds the city.';$('test-enemy-preset').onchange=()=>{$('test-drones').disabled=$('test-enemy-preset').value!=='basic';$('test-walker').disabled=$('test-enemy-preset').value==='bastion';if($('test-enemy-preset').value!=='basic')$('test-walker').checked=false;};$('test-hero').onchange=()=>{roster.apply([$('test-hero').value]);syncTestingLoadoutPanel();};$('test-loadout').onclick=()=>openTestingLoadout();$('test-loadout-clear').onclick=()=>{testingLoadout?.clear();syncTestingLoadoutPanel();feed('Full kit restored: every ability, no variants or passives.');};syncTestingLoadoutPanel();$('test-spawn').onclick=()=>{if(!loaded)return;$('reset').click();setView('overview');feed('Test field reset with your selected enemies.');};$('test-play').onclick=()=>{$('viewport').scrollIntoView({block:'center'});if(roster.has('ferro')&&ferro){setView('overview');ferro.player.enter();startDesktopPlay();}else if(roster.has('vampire')&&vampire){setView('overview');vampire.player.enter({yaw:Math.PI});startDesktopPlay();}else if(roster.has('ninja'))ninja.enter();else if(roster.has('volt'))runner.enter();else if(roster.has('lux')&&lux){setView('overview');lux.player.enter({yaw:Math.PI});startDesktopPlay();}else if(roster.has('violet')&&hero?.player){setView('overview');hero.player.enter({yaw:Math.PI},false);startDesktopPlay();}else if(roster.has('rift')&&portalHero?.player){setView('overview');portalHero.player.enter({yaw:Math.PI},false);startDesktopPlay();}else setView({violet:'hero',rift:'portal',solara:'solara',mochi:'mochi',prism:'prism',axo:'axo',ember:'ember'}[roster.active[0]]);};}
 
 
 if(convoyMode){$('watch-convoy').hidden=false;document.querySelectorAll('[data-view="robot"],[data-view="artillery"]').forEach(b=>b.hidden=true);document.querySelector('.viewer').classList.add('is-convoy');document.querySelector('.headline>p').innerHTML='Convoy defense.<br> Two pickups. Get the civilians out.';}
