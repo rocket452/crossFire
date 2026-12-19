@@ -8,7 +8,7 @@ const tankFrom=new THREE.Vector3(),heliFrom=new THREE.Vector3(),heliRoute=new TH
 const TANK_SHAPE_HALF={x:1.75,y:1.05,z:2.3},HELI_BODY_HALF={x:1.1,y:1.05,z:2.25},HELI_TAIL_HALF={x:.40,y:.5,z:1.8};
 import {BattleParticles} from './particle-batch.js';
 const damagedUnitScratch=[];
-import {Luxmancer,LuxPlayer} from './luxmancer.js?v=perf-1';
+import {Luxmancer,LuxPlayer} from './luxmancer.js?v=merge-5';
 import {VampireFlyer,VampirePlayer,predatorColor} from './vampire-flyer.js?v=perf-1';
 import {Ferro} from './ferro.js?v=merge-4';
 let vampire=null,ferro=null;
