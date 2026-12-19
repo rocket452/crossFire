@@ -13,9 +13,49 @@ registerHooks({resolve(name,context,next){
 const {GLTFLoader}=await import('../dist/vendor/GLTFLoader.js');
 const bytes=fs.readFileSync('dist/city-assets/licensed-characters/luxmancer.glb');
 const model=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+let maskWhite;
+model.scene.traverse(o=>{if(o.material?.name==='pearl')maskWhite=o.material.color.r;});
+assert(maskWhite>.96,'white mask in the source model');
 const scene=new T.Scene(),targets=[],hits=[],ray=new T.Vector3(0,0,1);
 const hero=new Luxmancer(scene,model,{getUnits:()=>targets,visible:()=>true,
  traceBolt:(a,b)=>traceImpact(a,b,{targets,ground:false}),onHit:(hit,p,damage)=>hits.push([hit.unit,damage])});
+// Sample the actual skinned caps in the mantle's bind frame. The arm can
+// emerge below the plate, but must never poke through its top, sides or rim.
+const character=hero.character,skeleton=character.meshes[0].skeleton;
+const chest=character.nodes.B_Spine2,chestBind=skeleton.boneInverses[skeleton.bones.indexOf(chest)].clone().invert();
+const caps=[],plates=[];
+for(const mesh of character.meshes){
+ const {position,skinIndex}=mesh.geometry.attributes,index=mesh.geometry.index;
+ const bone=i=>skeleton.bones[skinIndex.getX(i)];
+ for(let i=0;i<position.count;i++){
+  if(Math.abs(position.getX(i))<.32&&bone(i).name.endsWith('UpperArm'))caps.push([mesh,i]);
+ }
+ for(let i=0;i<index.count;i+=3){
+  const ids=[index.getX(i),index.getX(i+1),index.getX(i+2)];
+  if(ids.every(j=>bone(j)===chest&&position.getY(j)>1.33&&Math.abs(position.getX(j))>.07)&&
+     ids.some(j=>Math.abs(position.getX(j))>.20||Math.abs(Math.abs(position.getX(j))-.071)<1e-5)){
+   plates.push(ids.map(j=>new T.Vector3().fromBufferAttribute(position,j)));
+  }
+ }
+}
+assert(caps.length&&plates.length);
+const rayUp=new T.Ray(new T.Vector3(),new T.Vector3(0,1,0)),hit=new T.Vector3();
+const inverse=new T.Matrix4();
+for(const name of ['Idle','Run']){
+ character.update(name,.2);
+ for(let frame=0;frame<60;frame++){
+  character.update(name,0,{time:frame*character.clips.get(name).duration/60});
+  character.root.updateMatrixWorld(true);
+  inverse.copy(chest.matrixWorld).invert().premultiply(chestBind);
+  for(const [mesh,i] of caps){
+   const v=mesh.getVertexPosition(i,rayUp.origin).applyMatrix4(mesh.matrixWorld).applyMatrix4(inverse);
+   assert(plates.some(([a,b,c])=>rayUp.intersectTriangle(a,b,c,false,hit)),name+' frame '+frame+' exposed cap at '+v.toArray());
+  }
+ }
+}
+hero.reset();
+console.log('PASS Luxmancer shoulder clearance through idle and run cycles');
+
 const camera=new T.PerspectiveCamera();camera.position.set(0,1.5,-5);camera.lookAt(0,1.5,50);
 const p=Object.assign(Object.create(LuxPlayer.prototype),{hero,camera,keys:new Set(),taps:new Set(),
  hurt:{step(){},applyPose(){}},output:{},grounded:true,yaw:0,move(){},frame(){},available:()=>true});
@@ -336,7 +376,7 @@ const baseline=materials.map(m=>m.emissive.clone());
 const other=new Luxmancer(new T.Scene(),model,{});
 const gold=new Set(['gold','gold edge','sun']);
 assert.equal(materials.filter(m=>gold.has(m.name)).length,3);
-assert.ok(materials.find(m=>m.name==='pearl').color.r>.96,'white mask');
+assert.equal(materials.find(m=>m.name==='pearl').color.r,maskWhite*.9,'runtime white shading on the mask');
 function checkGlow(lit){
  for(const [i,m] of materials.entries()){
   assert.equal(hero.character.meshes[i].material,m,'no per-frame material swaps');
@@ -360,7 +400,10 @@ hero.reset();hero.energy=0;p.keys.add('Fire');step(15);checkGlow(false);
 hero.energy=100;step(20);checkGlow(true);
 assert.ok(hero.knockdown(new T.Vector3(1,2,0)));checkGlow(false);
 p.keys.clear();hero.reset();p.grounded=true;
+// Equip Judgment explicitly so Z does not select Solar Flare.
+hero.liberation={expend(){},loadout:{allows:id=>id==='judgment'}};
 p.taps.add('KeyZ');step(15);checkGlow(true);
+hero.liberation=null;
 step(160);checkGlow(false);
 hero.reset();
 const {installLux}=await import('../dist/loadout-lux.js');

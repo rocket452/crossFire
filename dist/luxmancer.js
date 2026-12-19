@@ -81,12 +81,46 @@ function halo(){
  mark.add(star);
  return mark;
 }
+// Dawnlight adds a rigid mantle over the shared suit's moving shoulder caps.
+// Fit the caps around their bind-pose pivots once, keeping the source GLB,
+// skeleton, elbow weights and spell attachments independent of this adjustment.
+function fitMantle(character){
+ if(!character.metadata.source?.startsWith('Luxmancer armor'))return;
+ const point=new T.Vector3(),inverseBind=new T.Matrix4();
+ for(const mesh of character.meshes){
+  const {bones,boneInverses}=mesh.skeleton;
+  const {position,skinIndex,skinWeight}=mesh.geometry.attributes;
+  const pivots=[];
+  inverseBind.copy(mesh.bindMatrix).invert();
+  for(const side of ['L','R']){
+   const i=bones.indexOf(character.nodes['B_'+side+'_UpperArm']);
+   if(i>=0)pivots[i]=new T.Vector3().setFromMatrixPosition(boneInverses[i].clone().invert()).applyMatrix4(inverseBind);
+  }
+  let fitted;
+  for(let i=0;i<position.count;i++){
+   const pivot=pivots[skinIndex.getX(i)];
+   if(!pivot||skinWeight.getX(i)!==1)continue;
+   point.fromBufferAttribute(position,i);
+   // The cap ends within 13.5 cm of the pivot. The next sleeve ring is 17 cm away.
+   if(point.distanceToSquared(pivot)>.135**2)continue;
+   fitted??=mesh.geometry.clone();
+   point.lerp(pivot,.44);
+   fitted.attributes.position.setXYZ(i,point.x,point.y,point.z);
+  }
+  if(fitted)mesh.geometry=fitted;
+ }
+}
+
 export class Luxmancer {
  constructor(scene,model,options){
   Object.assign(this,options);
   this.scene=scene;this.root=new T.Group();this.root.name='Luxmancer';
   shadeLuxmancerWhites(model.scene);
-  this.character=new HumanoidCharacter(model,{height:2.5});this.character.shoulderRelief={clavicle:.2,arm:.2};this.ragdoll=new HeroRagdoll(this.character,this.root);
+  this.character=new HumanoidCharacter(model,{height:2.5});
+  fitMantle(this.character);
+  // Seat both joints below the mantle while maintaining clearance for the elbows.
+  this.character.shoulderRelief={clavicle:-.25,arm:.25};
+  this.ragdoll=new HeroRagdoll(this.character,this.root);
   this.root.add(this.character.root);scene.add(this.root);
   // HumanoidCharacter already gives each actor independent finish materials.
   // Reuse their emissive uniforms, including the crest seen from behind.
